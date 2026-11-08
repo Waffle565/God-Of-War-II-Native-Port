@@ -194,3 +194,32 @@ languages (USA disc only: English unless another disc appears), save format (tit
 - Diagnostics added: `GOW_VIF_BADDUMP=<file>` (ext: first unknown VIF1 code dumps the chain bytes + the tags of the
   last VIF1 chain), `PS2X_EE_WATCH_MAX=<n>` (ext ee_watch.cpp, default 400), `GOW_DL_DIAG=1` (overrides: list
   diagnostics above).
+
+## Play work (agent gow2-play2, 2026-11-08) - handoff
+- **Movie-start hang fixed** (ext 0a720d8): the "interleaved contexts" were the upstream `sceIpuInit` stub running a
+  fixed guest address 0x126428 (another game's setD4_CHCR) as an HleCall; in GoW II that is the middle of the menu
+  drawer 0x126148. Removed. `GOW_INV_LOG=<n>` (invocation push/pop) found it.
+- **Intro movie plays with sound** (docs/fmv.md): the game waits in movie state 10 (0x2D8190) until the level script
+  sets 0x33757C (~170 s of in-engine scene at the current speed; `GOW_MOVIE_NOW=1` starts it at once), then plays the
+  Rhodes movie (3750 pictures, ~125 s, ~26 pictures/s = 0.87x) and returns to the game. Sound: PSS audio is SPU ADPCM
+  (SShd type 0x10, sub-stream 0xA1) -> the stub picks the codec from SShd; the game's deinterleave uses scratchpad DMA
+  interleave mode (ext cd65fb1, `tryProcessScratchpadDma` MOD 2). Checked with a `GOW_AUDIO_PCM` dump (smooth audio,
+  RMS 2-8k) and `taken=N refused=0`. Title sound also produces samples (RMS ~2k).
+- **After the movie** (port/play23, `tools/pad_run.sh 420 play23 GOW_PAD_GUION="15:x,22:x,240:lup*15,..."
+  GOW_MOVIE_NOW=1`): in-engine scenes with Kratos (port/play23/gow_pad_test_6..8.png); the last two show a flat green
+  environment around Kratos (*unverified* whether a scene effect or a rendering bug: PCSX2 lists autoFlush / RT
+  readback and bloom fixes for GoW II, docs/prior-work.md). Kratos moving under the stick was **not** confirmed: the
+  game was still in scripted scenes at 415 s.
+- **Speed (PC, RelWithDebInfo)**: title ~5.5 fps, New Game / in-engine scenes ~4 fps (game frames per second from
+  the vid VSync wait). Guest time follows executed cycles, so everything (scene scripts, sound) runs at ~7 % of real
+  time; only the movie is paced to the host clock. The VU1 interpreter is ~80 % of the game thread (prof1).
+- **Next**: (1) speed: VU1 microcode captures + native VU1 programs (plan.md "VU1"; GoW1 tools/vu1/vu1n_gen.py,
+  GOW_VU1N_RECORD) - without it every test past the intro takes minutes; (2) reach player control (keep pressing
+  through scenes; the cutscene-skip flag 0x2D8194 = 1 from the PCSX2 patch may let X skip scripted scenes) and confirm
+  Kratos moves; (3) check the green environment against a reference (PCSX2 screenshot or the ps2-web-recomp notes);
+  (4) prior-work leads still to check: recompiler delay slot at the end of a 16 KiB unit, VU clip-flag latency 3,
+  exact VU1 status flags (mvuFlag 0).
+- Diagnostics added: `GOW_INV_LOG`, `GOW_MPEG_DIAG=<n>`, `GOW_MOVIE_NOW`, `PS2X_TRACE_RPC` short sends/replies,
+  `GOW_SND_TRANSLOG`, `GOW_SND_VOICEDUMP=2` (docs/fmv.md "Diagnostics"). Build note: `port/overrides/gow2_overrides.cpp`
+  is compiled from its copy `ext/PS2Recomp/ps2xRuntime/src/runner/gow2_overrides.cpp` (git-ignored there): copy it
+  (tools/sync_runner) before building. Runtime-only changes relink in ~20 s.

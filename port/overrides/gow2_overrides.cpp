@@ -189,6 +189,15 @@ namespace
             frames = 0;
             readsMark = reads;
         }
+        // GOW_MOVIE_NOW=1 (test): a movie that is loaded and waits for its start (movie state 0x2D8190 == 10, start flag
+        // 0x33757C, set by 0x190E88 when the level script asks) starts at once, so movie tests skip the in-engine scene
+        // before it (~170 s at the current PC speed for the intro).
+        static const bool movieNow = std::getenv("GOW_MOVIE_NOW") != nullptr;
+        if (movieNow && FAST_READ32(0x2D8190u) == 10u && FAST_READ32(0x33757Cu) == 0u)
+        {
+            FAST_WRITE32(0x33757Cu, 1u);
+            std::fprintf(stderr, "[gow2-movie] start forced\n");
+        }
         g_vsyncWaitOriginal(rdram, ctx, runtime);
     }
 
