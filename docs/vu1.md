@@ -71,7 +71,7 @@ product is zero while both operands are non-zero (and results below FLT_MIN), ev
 | | title / menus | in-engine scenes / gameplay |
 |---|---|---|
 | interpreter only (before) | ~5.5 fps | ~4 fps |
-| compiled programs (default now) | 20-25 fps | (loading at 60 s, not reached in 150 s) |
+| compiled programs (default now) | 20-25 fps | 12-14 fps (combat tutorial reached at ~205 s) |
 | native blocks `GOW_VU1_NATIVE=1` | 60 fps (vsync-capped) | 48-54 fps (combat tutorial, Skip Cutscenes pnach) |
 
 ## Clip-flag timing (ps2-web-recomp lead, docs/prior-work.md)
@@ -79,11 +79,13 @@ product is zero while both operands are non-zero (and results below FLT_MIN), ev
 NOP | CLIP ; MTIR vi4, vf5x ; FCGET vi2 must give both clips (MTIR stalls on the MFIR result), and without the MTIR
 only the first. GoW II's real pattern is in the fixed code at 0x1770-0x1798 (MSUB vf19 -> CLIP, CLIP -> MTIR vi10, vf19x
 -> B -> FCGET in the delay slot); the native blocks give the same CLIP/FCGET results as the exact engine on all
-recorded runs (no clip differences in the bisections). Result of the self-test: see docs/status.md.
+recorded runs (no clip differences in the bisections). Self-test result: both clips seen (vi2 = 0x48); without the
+MTIR the FCGET runs at cycle 3 and sees neither (0). The exact engine is right here.
 
 ## Green layer over gameplay
 With the native blocks the combat tutorial renders with a translucent green layer over the environment (characters and HUD
-less or not tinted), port/fps_nat/gow_pad_test_1.png. See docs/status.md for what was checked.
+less or not tinted), port/fps_nat/gow_pad_test_1.png - and the same with the exact engine (port/exact2/gow_pad_test_2.png):
+not caused by the native blocks nor by the clip-timing case. Leads in docs/status.md (MAX/MINI hardware semantics, GS).
 
 ## Tools
 - `tools/vu1/vu1cmp.py` (capture comparison), `vudis.py` / `natdis.py` (from GoW1: `vudis.py --bin <img> 0 2048 > x.dis`,
