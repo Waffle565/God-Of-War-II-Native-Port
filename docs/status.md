@@ -311,3 +311,19 @@ Details: [vu1.md](vu1.md). Ext commit 74ec166 (branch gow2).
 - Records / replays: with families on by default they are switched off automatically under `GOW_VU1N_RECORD` /
   `GOW_VU1N_REPLAY` (else the replay never starts). Use `tools/vu1/run_quiet.sh` and private exe copies
   (port/bin_vu1/<build>/, git-ignored) for parallel runs.
+
+## GS work (agent gow2-gs, 2026-11-08) - handoff
+Details: [gs.md](gs.md). Ext commit 117586d (branch gow2), `gs_hw_backend.cpp` `tryShuffle` only.
+- **Green layer fixed (GS side, not VU1)**: the gameplay shadow pass sets G = 127 over the whole frame, counts the
+  volumes in G and swaps G/A back through CT16 channel shuffles (temp at fbp 344). GoW II draws those shuffles on
+  texel centres (u = x + 8.5, bottom edge 895.4); `tryShuffle` wanted whole numbers (reject reason 9), so the swap was
+  dropped and the environment kept G = 127. Now GS sprite coverage / texel rules (ceil edges, floor(u), one 8 px
+  offset at both ends).
+- **Flat polygon over the sky fixed**: the `A <- Z[15:8]` shuffle then failed (reason 13) because the Z source was the
+  last target with ZBP 0x78 (a small bloom target); now the one whose depth was written last. Light shafts fade with
+  depth again.
+- Verified: dumped gameplay frame has no rejected shuffles; shots `port/gs_fix/` (before / after, not in git);
+  fps 45-48 in the combat tutorial (46-51 before), native VU1 default.
+- Open: a horizontal lighter band across the sea below the horizon (probably haze; check against PCSX2);
+  PCSX2's other GoW II GS fixes (autoFlush for sun occlusion, halfPixelOffset bloom, alignSprite water) not checked.
+- Test tip: run from a private cwd (the runner writes `gow_pad_test_*.ppm` and `gs_hw_rt*.ppm` into the cwd).
