@@ -277,6 +277,11 @@ def gen_module(name, base, words, out, module_hash=None):
             if is_delay(i):
                 # entered directly (not after its branch): an ordinary instruction
                 L.append(f'D{i:x}:')
+                if is_branch(w):
+                    # a branch right after a branch (data words that decode as branches, GoW II LIBSD / 989NOMID):
+                    # its own slot is a D label too, so hand the pair over to the interpreter
+                    L.append(f'    cpu.pc = seg | 0x{a:x}u; stop = true; return n;')
+                    continue
                 L.extend(emit(w, a, False))
                 L.append(f'    cpu.pc = seg | 0x{a + 4:x}u;')
                 L.append(f'    {go(a + 4) if i + 1 < hi else "return n;"}')
