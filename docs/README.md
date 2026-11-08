@@ -17,6 +17,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [plan.md](plan.md) | How the GoW1 PS2Recomp setup is reused: what carries over, what is redone, the order of work. |
 | [disc.md](disc.md) | Disc images found, layout (LSNs, layers), SYSTEM.CNF, IRX modules, extraction. |
 | [elf.md](elf.md) | SCUS_974.81 facts: sections, libraries, comparison with GoW1, function map, survey scripts. |
+| [prior-work.md](prior-work.md) | Existing GoW II projects (ps2-web-recomp, PS3 HD recomp), symbols/prototypes, PCSX2 fixes/patches, format tools, takeaways. |
 | [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
 
 ## Project layout
