@@ -18,6 +18,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [disc.md](disc.md) | Disc images found, layout (LSNs, layers), SYSTEM.CNF, IRX modules, extraction. |
 | [elf.md](elf.md) | SCUS_974.81 facts: sections, libraries, comparison with GoW1, function map, survey scripts. |
 | [fmv.md](fmv.md) | Movies: the game's player and state machine, movie sound path (SPU ADPCM via 989snd), fixes, diagnostics. |
+| [vu1.md](vu1.md) | VU1: captures, compiled programs (default) and native blocks (`GOW_VU1_NATIVE=1`), exactness checks and fixes, speed, clip timing. |
 | [prior-work.md](prior-work.md) | Existing GoW II projects (ps2-web-recomp, PS3 HD recomp), symbols/prototypes, PCSX2 fixes/patches, format tools, takeaways. |
 | [patches.md](patches.md) | PCSX2 pnach files at run time (`GOW_PNACH`): which GoW II patches apply, why code patches need a recompile. |
 | [credits.md](credits.md) | Outside work used (ps2-web-recomp, PCSX2 patches) and what was taken from it. |

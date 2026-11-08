@@ -248,3 +248,35 @@ languages (USA disc only: English unless another disc appears), save format (tit
 - Next: (1) gow2-vu1: check `test 9` pattern in the interpreter and the native clip programs against the green layer;
   (2) 16:9 later via the OSD screen type (their `--widescreen`) or the pnach data + the code patch at 0x234A48 in
   recomp.toml.
+
+## VU1 work (agent gow2-vu1, 2026-11-08) - handoff
+Details: [vu1.md](vu1.md). Ext commit a10e070 (branch gow2).
+- **Captures**: 989 micro memories (`port/vu1_micro`, git-ignored) over title, New Game, intro movie, post-movie scenes
+  (`GOW_VU1_CAPTURA` works only with `GOW_VU1_NATIVE_OFF=1`). vs GoW1: fixed code 405870c1 (GoW1's main version) in 880
+  images, a20bd049 in 6, new a34398dc (102, a different program) and d501c4d9 (movie); 84 % of GoW II's distinct pairs
+  occur in GoW1. GoW1's hand-written families match GoW II by code key (`GOW_VU1_NATIVE_RUN=m`, 1.35M runs: 7ab32108
+  556k, misc 496k, 6df5c750 202k, 39f38df4 86k, 93febeec 3.6k, 3d0d1206 3k): not enabled (need natcheck against the exact
+  engine; they were verified against GoW1's vu1n blocks, which had the MADD bug below).
+- **Build** now uses `PS2X_VU1_MICROCODE_DIR=port/vu1_micro` + `tools/vu1/generar_vu1.cpp` (CMake runs vu1n_gen.py too).
+- **Exactness**: interpreter recordings (`port/vu1rec/rec_a.rec`, `rec_b.rec`, 11000 runs) replayed bit-exact on the native
+  blocks: 1228 differ with GoW1's backend as is, **11 after two fixes** (MAX/MINI denormal operand; MADD/MSUB wide path
+  rounding all four lanes once). Left: MSUB product underflow (-0 + MAC U in the exact engine, +0 native). So the native
+  blocks are **opt-in** (`GOW_VU1_NATIVE=1`); default = the exact engine's compiled programs (`GOW_VU1C_VERIFICAR=50`:
+  6.4M blocks, 0 mismatches).
+- **Speed** (PC RelWithDebInfo): interpreter title ~5.5 / scenes ~4 fps -> compiled (default) title 20-25, gameplay 12-14
+  -> native (`GOW_VU1_NATIVE=1`) title 60 (cap), gameplay 48-54 fps.
+- **Clip timing (ps2-web-recomp test 9)**: `GOW_VU1_SELFTEST=1` -> the exact engine gives both clips (vi2=0x48) when MTIR
+  stalls on MFIR: correct. The native blocks agree with the exact engine on GoW II's real pattern (0x1770-0x1798) in all
+  recorded runs. Not the cause of the green layer.
+- **Green layer over gameplay**: present with the exact engine too (port/exact2/gow_pad_test_2.png, compiled path,
+  verified exact) and with the native blocks (port/fps_nat): not a native-VU1 bug, and not the clip-timing case. Leads:
+  (a) the exact engine's MAX/MINI flush denormal operands while the hardware compares them as integers (PCSX2 mVU
+  `MIN_MAX_PS`; GoW II moves integer 0x400 through MAX into GIF packets, docs/vu1.md) - try hardware semantics in the
+  exact engine + compiled + native together; (b) GS side (PCSX2 GameIndex fixes for GoW II: autoFlush, RT readback).
+- **Recompiler delay-slot lead**: not present. Our recompiler emits per function (no 16 KiB units); a scan of all 6580
+  functions found one ending in a branch (sub_002D2700, a stub: sceSifWriteBackDCache) and no branch into another
+  branch's delay slot. A branch whose delay slot lies outside the function gets a NOP slot (function_emitter.cpp
+  makeSyntheticDelaySlot) - would be a bug if it ever happened, but no GoW II function has it.
+- **Next**: (1) finish native exactness (underflow lanes in maddc's slow path with FTZ off + a U mark for macVal / status),
+  replay rec_a/rec_b to 0 differ, then make native the default; (2) green-layer lead (a); (3) natcheck GoW1's hand-written
+  families on GoW II recordings (Switch speed later).

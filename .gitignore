@@ -26,3 +26,7 @@ build*/
 __pycache__/
 *.pyc
 ext/
+
+# VU1 captures and recordings (game data)
+port/vu1rec/
+*.rec
