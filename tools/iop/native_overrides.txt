@@ -1,5 +1,11 @@
 # IRX functions replaced by native C++ (ps2xIOP/src/native/iop_native_overrides.cpp).
 # <module ident> <offset hex from the module base> <name>
+# hash <module ident> <fnv hex>: the offsets belong to that module text (GoW1 USA); other versions get no hand-over
+hash mc2_d_irx 321aa71f6bfb9dc3
+hash sio2man_irx 1382b06ff1a52d50
+hash sio2d_irx 610bdfda12df2dd2
+hash libsd_irx 793db85fafdd4f41
+hash 989nomid_irx b6aacc61174545a
 mc2_d_irx 0c8c read_page
 mc2_d_irx 0fdc write_page
 mc2_d_irx 0a98 erase_block

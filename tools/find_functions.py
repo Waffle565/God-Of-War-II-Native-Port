@@ -87,7 +87,23 @@ for a in range(TEXT_START, TEXT_END, 4):
 
 starts |= jal
 starts.add(_e[4])  # the ELF entry (0x100008): the recompiler needs it as a function start for the bootstrap
-starts |= {t for t in jmp | ptrs | built if on_boundary(t)}
+def prologue(t):
+    w = word(t)
+    return (w >> 16) == 0x27BD and (w & 0x8000)  # addiu $sp, $sp, -N
+
+# Every text pointer in .data/.rodata, including runs taken for switch tables above (vtables of small methods look the
+# same); kept only when it points at a stack-frame prologue.
+all_ptrs = set()
+for lo, hi in DATA_RANGES:
+    for a in range(lo, hi, 4):
+        if is_text_ptr(word(a)):
+            all_ptrs.add(word(a))
+
+# J targets, data pointers and code-built addresses on a function boundary, or starting with a stack-frame prologue:
+# a function whose previous one ends in a branch to a shared epilogue has no `jr $ra` right before it (GoW II
+# 0x185748, called through a pointer built in code).
+starts |= {t for t in jmp | ptrs | built if on_boundary(t) or prologue(t)}
+starts |= {t for t in all_ptrs if prologue(t)}
 starts = sorted(s for s in starts if TEXT_START <= s < TEXT_END)
 
 with open(csv, 'w') as f:

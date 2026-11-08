@@ -215,26 +215,29 @@ def load_overrides():
     """tools/iop/native_overrides.txt: `<module ident> <offset hex> <name>` = IRX functions replaced by native C++
     (ps2xIOP/src/native/iop_native_overrides.cpp); the compiled code hands control to the dispatcher there."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_overrides.txt')
-    result = {}
+    result, hashes = {}, {}
     if os.path.exists(path):
         for line in open(path):
             parts = line.split('#')[0].split()
-            if len(parts) >= 2:
+            if len(parts) >= 3 and parts[0] == 'hash':   # `hash <ident> <fnv hex>`: offsets valid for that text only
+                hashes[parts[1]] = int(parts[2], 16)
+            elif len(parts) >= 2:
                 result.setdefault(parts[0], set()).add(int(parts[1], 16))
-    return result
+    return result, hashes
 
 
-OVERRIDES = load_overrides()
+OVERRIDES, OVERRIDE_HASHES = load_overrides()
 
 
-def gen_module(name, base, words, out):
+def gen_module(name, base, words, out, module_hash=None):
     n = len(words)
     stub = [False] * n
     for i in range(n - 1):
         if words[i] == 0x03E00008 and (words[i + 1] & 0xFFFF0000) == 0x24000000:
             stub[i] = True
     module = name.rsplit('_', 1)[0]  # ident without the base suffix
-    for offset in OVERRIDES.get(module, ()):
+    known = OVERRIDE_HASHES.get(module)
+    for offset in (OVERRIDES.get(module, ()) if known is None or known == module_hash else ()):
         if offset % 4 == 0 and offset // 4 < n:
             stub[offset // 4] = True     # native override: hand over like an import stub
     fn = f'iopn_{name}'
@@ -356,7 +359,7 @@ def main():
         words = list(struct.unpack(f'<{size // 4}I', data[:size // 4 * 4]))
         ident = f'{name}_{base:x}'
         with open(os.path.join(outdir, f'iopn_{ident}.cpp'), 'w', newline='\n') as f:
-            fn = gen_module(ident, base, words, f)
+            fn = gen_module(ident, base, words, f, h)
         entries.append((name, base, size, h, fn))
         print(f'{name}: base 0x{base:x}, {len(words)} instructions')
     with open(os.path.join(outdir, 'iopn_registry.cpp'), 'w', newline='\n') as f:

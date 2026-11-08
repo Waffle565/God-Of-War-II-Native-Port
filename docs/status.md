@@ -29,6 +29,49 @@ Regenerate:
     python -I tools/find_functions.py disc/SCUS_974.81 port/output port/functions.csv
     rm -rf port/output && ext/PS2Recomp/out/build-tools/ps2xRecomp/Release/ps2_recomp.exe port/recomp.toml > port/recomp.log
 
+## Boot work (agent gow2-boot, 2026-11-08)
+PC runner on ext branch `gow2`, build folder `ext/PS2Recomp/out/build` (RelWithDebInfo), configured with
+`-DPS2X_BUILD_RECOMP=OFF -DPS2X_BUILD_TEST=OFF -DPS2X_BUILD_ANALYZER=OFF -DPS2X_BUILD_STUDIO=OFF
+-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF -DPS2X_ENABLE_DEBUG_UI=OFF -DPS2X_ENABLE_IOP_RPC_TRACE=OFF -DPS2X_ENABLE_RUNTIME_LOGS=OFF
+-DPS2X_ENABLE_SCCACHE=OFF` (no VU1 microcode / pregenerated dirs: VU1 runs on the interpreter path). Build:
+`cmake --build out/build --config RelWithDebInfo --parallel 3 --target ps2EntryRunner > port/build.log` (first full build
+~45 min; the runner has no /MP, so memory stays low). Run: `tools/run.sh <s> <name> GOW_WINDOW_BACKGROUND=1 ...`
+(minimized, unfocused; log `port/<name>.log`; `GOW_HOST_SHOT=<host frame>` writes `disc/host_shot.png`).
+
+Done:
+- GoW1's runner `gow_overrides.cpp` removed from the runner; `port/overrides/gow2_overrides.cpp` registered for
+  SCUS_974.81 (tools/sync_runner.sh copies it with port/output). It links without GoW1 hooks (the runtime only needs
+  `gowDumpBranchRing`, defined in ps2_runtime.cpp).
+- The Switch snapshot did not build with MSVC: GNU `__builtin_expect` / `__builtin_prefetch` (now `PS2_UNLIKELY` /
+  `PS2_PREFETCH` in ps2_inline.h) and GNU vector types in the native VU1 (`ps2_vu1_native.h` typed accesses,
+  `MacBits`, `lane`): MSVC branches with plain SSE intrinsics (ext 1c5d744, 5602619).
+- IOP: the native IRX overrides (`iop_native_overrides.cpp`, mc2_d / sio2man / sio2d / libsd offsets) now apply only to
+  the module version they were written for (`moduleHash` = GoW1's text hash), so GoW II's different LIBSD keeps its own
+  code (ext 15d57fe). The GoW1 `iopn_*` modules are still compiled in; they run only on an exact base+hash match.
+- First boot (no hooks): EE spins in `_sceCd_scmd_prechk` 0x2B67A8 (binding cdvdfsv 0x80000593, which this IOP does
+  not serve), called only from sceCdReadDvdDualInfo 0x2B6BF0: GoW1 had the same and answered it in its overrides.
+- SDK hooks ported from GoW1's overrides (addresses via sdk_map.csv / `tools/survey/sigfind.py`):
+  sceCdReadDvdDualInfo 0x2B6BF0 (layer 1 at 2083872), sceSifLoadStartModuleBuffer 0x2D4850 (GoW1 0x298CE8),
+  DelayThread 0x2D06A0, InitTimer 0x2D5428 / StartTimerSystemTime 0x2D5588 (no-ops), scePad2* 0x2B78D8-0x2B7C88 and
+  sceVib* 0x2B8080 / 0x2B8100 (pad on the EE from the host backend). Plus `GOW_THREAD_WATCH=<s>` (EE threads).
+  sceSifInitRpc / iWakeupThread do not need GoW1's address binding (GoW II's recompile has them as proper stubs).
+  The 989snd send-command wrapper is 0x2A7FA0 in GoW II (GoW1 0x26BF28; logging only, not ported).
+- Boot args: the Switch snapshot had lost GoW1-EU's SetupThread fix; with argc 0 GoW II (0x1875E0, boot mode word
+  0x2D7FE8) takes a host boot and loads no IRX, then spins in sceDbcInit 0x2B6DF0 binding DBCMAN 0x80001300. Now
+  SetupThread writes argc 1, argv[0] `cdrom0:\SCUS_974.81;1` (ext f38de98): IOP reboot + all 8 IRX load from
+  `cdrom0:\` (sio2man 0x10000, dbcman 0x11000, sio2d 0x16200, mc2_d 0x19000, ds2u_d 0x1DD00, libsd 0x20400, 989nomid
+  0x26100, smpd 0x4CD00), 989snd v3.1.7 and the SMPD streamer initialise (ISO9660 sanity read of sector 261 works),
+  the pad sockets open.
+- IOP natives regenerated from a GoW II dump (`PS2X_IOP_DUMP_MODULES=port/iop_mods`, idents without ";1"):
+  `python -I tools/iop/iopn_gen.py port/iop_mods <ext>/ps2xIOP/src/native` (sio2man, dbcman, sio2d, mc2_d, ds2u_d come
+  out byte-identical to GoW1's). `tools/iop/native_overrides.txt` now has `hash <ident> <fnv>` lines: GoW1's hand-over
+  offsets are only compiled into the module text they belong to. GoW II's LIBSD therefore runs as compiled IRX code
+  (no SoundEngine shortcuts yet: re-find sceSdInit & co. by LIBSD's export table for step b).
+- First missing target: JALR 0x1890C0 -> 0x185748, a function after one that ends in a branch to a shared epilogue
+  (no `jr $ra` before it). `tools/find_functions.py` now also takes J / pointer / code-built targets and any data
+  pointer that start with `addiu $sp,$sp,-N`: +67 starts (6504). Recompiled (6507 files).
+- `tools/sync_runner.py`: the sync in one Python process (37 s instead of ~10 min for the shell version).
+
 ## Next steps (handoff)
 1. **Runner build on PC** (`ext/PS2Recomp`, branch `gow2`): the runner globs `ps2xRuntime/src/runner/*.cpp`;
    generated code is copied in by `tools/sync_runner.sh` (copied from GoW1; it **deletes** runner .cpp files not in

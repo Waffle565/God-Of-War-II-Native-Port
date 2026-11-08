@@ -26,8 +26,9 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
       disc/            all disc files extracted + .disc_layout/.disc_meta (gitignored)
       port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)
       port/recomp.toml recompiler config (recomp-analyzer.toml = raw analyzer output); port/output/ generated C++
-      tools/           iso_extract.py, find_functions.py, sync_runner.sh, iop/ (IOP native generator), all from GoW1;
-                       survey/ (ELF survey scripts)
+      port/overrides/  gow2_overrides.cpp: the GoW II game hooks (copied into the runner by sync_runner)
+      tools/           iso_extract.py, find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
+                       native generator), all from GoW1; survey/ (ELF survey scripts, sigfind.py: GoW1 -> GoW II)
       ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md)
 
 ## Rules
