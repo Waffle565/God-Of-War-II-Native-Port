@@ -39,12 +39,86 @@ with depth.
 
 Result (combat tutorial, Skip Cutscenes pnach, native VU1, PC RelWithDebInfo): no rejected shuffles left in a dumped
 gameplay frame; 45-48 fps (46-51 before, same scenes). Shots: `port/gs_fix/` (before_green, after_shuffle_fix,
-after_zsrc_fix; not in git). *Unverified*: a horizontal lighter band across the sea below the horizon (probably the
-sea haze; needs a PCSX2 reference).
+after_zsrc_fix; not in git).
+
+## The rest of the gameplay frame (dumped 2026-11-09, combat tutorial)
+After the characters (batches #1-57 of a ~100-batch frame):
+- **#58** T8H of the frame (tbp 0x100) through the CLUT at 0x2B00, alpha only (FBMSK 0xFFFFFF), 16 sprites of 32 px
+  with texel-centre UVs: A := fog density of A (= Z[15:8] from the shuffle before it).
+- **#59** fog: a triangle strip with ZTST GREATER (only where the scene is farther than the fog sheet), texture 0x38A0,
+  `(Cs - Cd) * Ad + Cd`.
+- #60-64 small glows; #65 / #66 A := 98 everywhere, then A := 254 where Z >= the sheet's depth (the bloom weight).
+- **Bloom chain**, all CT24 with FBMSK 0xFF000000 and bilinear: #67 frame -> fbp 152 (256x256, `Cs * As`), #68 -> 120
+  (128x128, in the Z buffer's memory: ZBP 0x78 = fbp 120), #69-77 ping-pong blur at 64x64 between 152 and 120 with
+  u = x + 1 and u = x (each pass blends neighbours, the two directions cancel), #78 / #79 back up to 256, #80 / #81 two
+  blur passes of 152 into itself, **#82** composite `Cs * 89 / 128 + Cd` over the frame, #83 / #84 frame -> 120 ->
+  fbp 0 for the next frame.
+- #85 on: HUD; #102 copy of the frame to fbp 232 (display); #103 clear.
+
+## PCSX2's GoW II GS fixes, checked against this renderer (2026-11-09)
+GameIndex SCUS-97481 (and the Colossus demo SCUS-97482): `halfPixelOffset: 5 # Fixes misaligned bloom`,
+`alignSprite: 1 # Fixes water vertical lines`, `autoFlush: 1 # Fixes sun occlusion`, `nativeScaling: 1 # Fixes light
+blooms` (plus `mvuFlag: 0`, a VU1 setting: vu1.md). halfPixelOffset, alignSprite and nativeScaling only matter when
+upscaling: at `PS2X_GS_HW_SCALE=1` this renderer follows the GS and needs none of them. Ours runs at 2x by default.
+
+| PCSX2 fix | What it is for | Here | State |
+|---|---|---|---|
+| halfPixelOffset 5 (align to native + texture offset) | upscaled reads of render targets land half a texel off | needed: the fog outlines and the bloom offset below | fixed |
+| nativeScaling 1 (draw downscale passes at native resolution) | at 2x the bloom blur is half as wide | needed: the bloom chain now filters on GS texels | fixed |
+| alignSprite 1 (extend sprites whose right edge is at x.5) | 1-host-pixel gaps between strip sprites at 2x | `GOW_GS_HW_SELFLOG` finds no sprite with a half-pixel right / bottom edge in the menus, the intro movie, the combat tutorial or the first fights; the water scenes are not reached yet | open (diagnostic in place) |
+| autoFlush 1 (sprites only) | a sprite reads pixels an earlier sprite of the same draw wrote | the only such batches in the scenes reached are the two 152 self-blur passes (#80 / #81): each 32 px strip reads one column of its left neighbour through the bilinear tap (half weight, one column; no visible effect). The sun occlusion pass (PCSX2 issue 5427: the sun shows through walls as blocks) is in daytime scenes not reached yet | open (diagnostic in place) |
+
+### Fog outlines: texel-centre point sampling at 2x (fixed)
+The fog alpha (#58) is a point-sampled T8H read of the frame with u = x + 0.5. GS pixel x samples texel floor(u) = x;
+at 2x, host pixel 2x + 1 interpolates u = x + 1.0 and took texel x + 1, and the reinterpreting fetch read the owner
+pixel at its centre (always the odd host texel). The fog alpha came out one host row / column off the depth it was
+made from, and the fog sheet (#59, Z-tested against the real depth) fogged the top / left host row of every silhouette
+with the alpha of the object below it: **light blue outlines along all edges against the sea**. Now (`centreToHost`
+in the sprite path of `submit`): for a point-sampled sprite axis with slope 1 whose coordinate at the first covered
+GS sample is not whole and whose texture lives in a render target (`textureIsTarget`), u moves by
+`-frac + 0.5 / scale`; each host pixel stays in texel floor(u) of its GS pixel and lands on host texel
+`scale * floor(u) + k` of the target; the reinterpreting fetch reads that host texel inside the owner pixel
+(`uHostSub`, `gRtSub`). Textures from memory and whole coordinates (GoW1's copies and shuffles) are left alone, so
+GoW1's picture does not change.
+
+### Bloom up-left of the lights and too narrow (fixed)
+A render-target pixel x holds the GS sample at point x, which as a texel is centred at u = x + 0.5; at scale s that is
+host texel s * x, centred at host coordinate s * x + 0.5, but the bilinear read used s * u: (s - 1) / (2 s) of a source
+texel too far right / down on every pass (a quarter texel at 2x). With ~16 passes, most at 64 px, the glow sat
+several PS2 pixels up-left of the lamps (A/B below), and every blur pass, which blends texels one GS texel apart on
+the PS2, blended host texels half a GS texel apart (a narrower glow). Bilinear reads of CT24 render-target views now
+filter on GS texels (`uRtNative`: four fetches of the texels' host-block means with the GS's weights): the GS's
+result at native resolution, as PCSX2's nativeScaling draws such passes. The 2x frame is read only by the first
+downsample (#67), and the composite adds the native-resolution bloom back with the GS's smooth filter.
+`GOW_GS_HW_RTNATIVE`: unset = CT24 views only, 1 = every bilinear render-target read, 0 = off, 2 = on in even frames
+only (A/B of consecutive frames of one run). The gate is the CT24 view because GoW II's whole chain samples CT24
+targets and GoW1 is not known to read CT24 targets bilinearly (not tested on GoW1: no GoW1 runner is built now); mode 1
+would also correct GoW1's filtered copies and should be checked there first.
+Checked by eye on the lamps (`port/gs_fix2/bloom_before.png`: the glow blob up-left of the lamp;
+`bloom_after.png`: centred on it) and against a `PS2X_GS_HW_SCALE=1` run (glow centred, as now at 2x). A numeric
+A/B of consecutive frames (`GOW_GS_HW_RTNATIVE=2`) was inconclusive: frame and batch numbering of the RT dumps did
+not line up two comparable composites.
+
+### The lighter band across the sea (not a bug)
+The far sea is one untextured triangle strip in a flat lavender (20, 19, 27), the first draw of the frame, ending at
+the horizon where the sky textures start (y = 178). The lamps' light cones (#45-50, additive fans from the top of the
+screen down to y ~265) brighten it to ~(42, 46, 62), and the bloom composite adds ~+20 to everything dark. The sea's
+fog alpha is ~2 (almost no fog). So the band is the scene's own sea plane plus the light cones, not a rendering error;
+what was wrong around it were the blue outlines (fog alpha) and the displaced glow, both fixed. The blocky outline of
+the distant cliffs and city is already in the colour before any post pass (the backdrop's own geometry or texture),
+*unverified* against PCSX2.
+
+Shots (not in git): `port/gs_fix2/` (before / after crops and frames).
 
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
   rejected shuffles / skipped draws as `[gs-hw-skip] ... why=<n>` (tryShuffle's reject reason).
 - `GOW_GS_HW_RTDUMPAT=<s> GOW_GS_HW_RTDUMPFBP=8 GOW_GS_HW_RTDUMPRANGE=1-400`: the frame target after each batch
-  (`gs_hw_rt8_p<present>_b<batch>.ppm` + alpha `.pgm` in the cwd; rows bottom-up, 1024x1024 at scale 2).
+  (`gs_hw_rt8_p<present>_b<batch>.ppm` + alpha `.pgm` in the cwd; rows top-down, 1024x1024 at scale 2 with the
+  picture in the top 1024x896; the header `P6 w h 255 ` is on one line: read them with PIL, not tools/ppm2png.py).
+- `GOW_GS_HW_SELFLOG=<n>`: the first n sprite batches that read texels an earlier sprite of the same batch wrote
+  (`[gs-hw-self]`, PCSX2's autoFlush case) and the first n sprites with a right / bottom edge at a half pixel
+  (`[gs-hw-halfedge]`, PCSX2's alignSprite case).
+- `GOW_GS_HW_RTNATIVE=2`: bloom filtering on GS texels in even frames only; two consecutive dumped frames are an A/B
+  of the same scene.
 - Test runs from a private cwd keep the `gow_pad_test_*.ppm` captures apart from other agents' runs.

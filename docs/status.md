@@ -327,3 +327,25 @@ Details: [gs.md](gs.md). Ext commit 117586d (branch gow2), `gs_hw_backend.cpp` `
 - Open: a horizontal lighter band across the sea below the horizon (probably haze; check against PCSX2);
   PCSX2's other GoW II GS fixes (autoFlush for sun occlusion, halfPixelOffset bloom, alignSprite water) not checked.
 - Test tip: run from a private cwd (the runner writes `gow_pad_test_*.ppm` and `gs_hw_rt*.ppm` into the cwd).
+
+## GS work 2 (agent gow2-gs2, 2026-11-09) - handoff
+Details: [gs.md](gs.md) ("PCSX2's GoW II GS fixes"). Ext commit fbb7512 (branch gow2), `gs_hw_backend.cpp` only.
+- PCSX2's GameIndex GS fixes for SCUS-97481 checked one by one. halfPixelOffset / nativeScaling / alignSprite are
+  upscaling fixes (at `PS2X_GS_HW_SCALE=1` the renderer needs none); ours runs at 2x, where two were needed:
+  - **light blue outlines along every silhouette against the sea, fixed**: the point-sampled T8H fog-alpha pass uses
+    texel-centre UVs (u = x + 0.5); at 2x every other host row / column read the next texel, so the fog alpha sat one
+    host pixel off the depth. Sprite copies from render targets with non-whole UVs now map 1:1 onto host texels
+    (`centreToHost`, `uHostSub`).
+  - **bloom up-left of the lights and too narrow, fixed**: bilinear reads of render targets were (s - 1) / (2 s)
+    texel off per pass and blurred s times less; the CT24 bloom chain now filters on GS texels (`uRtNative`,
+    `GOW_GS_HW_RTNATIVE`), i.e. native-resolution bloom as PCSX2's nativeScaling.
+  - alignSprite (water lines) and autoFlush (sun occlusion): no case in the scenes reached (new `GOW_GS_HW_SELFLOG`
+    lists both kinds of draw); the water and daytime-sun scenes are not reached yet.
+- **Lighter band across the sea: not a bug** (flat sea plane + lamp light cones + bloom; gs.md).
+- GoW1: both fixes are gated on GS state GoW1 is not known to use (non-whole UVs on render-target copies; bilinear
+  CT24 render-target views). Not run on GoW1 (no GoW1 runner built).
+- fps (same pad script, t 85-165 s, sequential runs): before 52.0 mean (47-55), after 51.4 (48-55) and 50.4 (48-52) in two runs; run-to-run spread ~5 fps.
+- Shots: `port/gs_fix2/` (outline_before / after, bloom_before / after, before_frame / after_frame; not in git).
+- Switch: the deko3d shaders (`gs_dk_shaders_gen.cpp`) are not regenerated; they keep the old sampling.
+- Next: when gameplay reaches water or sunny scenes, run with `GOW_GS_HW_SELFLOG=40` and check the alignSprite and
+  autoFlush cases there (PCSX2 issue 5427 screenshot: the sun glow shows through a pillar as blocks).
