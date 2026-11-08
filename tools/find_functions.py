@@ -27,10 +27,16 @@ def ends_function(w):
 def word(addr):
     return struct.unpack_from('<I', d, addr - FILE_BASE)[0]
 
+def dead(w):
+    return w == NOP or ((w >> 16) == 0x27BD and not (w & 0x8000))  # nop / `addiu $sp, $sp, +N` left after a return
+
 def on_boundary(addr):
+    # Walk back over nop padding and dead `addiu $sp, $sp, +N` words the compiler left after a return (GoW II
+    # 0x18A278 the GS interrupt handler, `jr $ra; swc1 ..; addiu $sp, 0xE0; nop`; 0x288468 a vtable `jr $ra` method
+    # after two such leftovers); the word before the run, or a word in it, must be the delay slot of `jr $ra` / `j`.
     a = addr - 4
-    while a >= TEXT_START and word(a) == NOP and a >= addr - 64:
-        if a - 4 >= TEXT_START and ends_function(word(a - 4)):   # the nop was the delay slot
+    while a >= TEXT_START and dead(word(a)) and a >= addr - 64:
+        if a - 4 >= TEXT_START and ends_function(word(a - 4)):   # this word was the delay slot
             return True
         a -= 4
     return a - 4 >= TEXT_START and ends_function(word(a - 4))     # `a` is a non-nop delay slot
@@ -103,7 +109,7 @@ for lo, hi in DATA_RANGES:
 # a function whose previous one ends in a branch to a shared epilogue has no `jr $ra` right before it (GoW II
 # 0x185748, called through a pointer built in code).
 starts |= {t for t in jmp | ptrs | built if on_boundary(t) or prologue(t)}
-starts |= {t for t in all_ptrs if prologue(t)}
+starts |= {t for t in all_ptrs if prologue(t) or (word(t) == JR_RA and on_boundary(t))}
 starts = sorted(s for s in starts if TEXT_START <= s < TEXT_END)
 
 with open(csv, 'w') as f:

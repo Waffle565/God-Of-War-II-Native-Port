@@ -71,6 +71,17 @@ Done:
   (no `jr $ra` before it). `tools/find_functions.py` now also takes J / pointer / code-built targets and any data
   pointer that start with `addiu $sp,$sp,-N`: +67 starts (6504). Recompiled (6507 files).
 - `tools/sync_runner.py`: the sync in one Python process (37 s instead of ~10 min for the shell version).
+- Run boot5 (6504 starts, all 8 IRX native): IOP fine, pad sockets open, then missing target JALR 0x272138 ->
+  0x288468, a vtable `jr $ra` method behind two dead `addiu $sp,+N` words. find_functions `on_boundary` now skips
+  nops and dead `addiu $sp,$sp,+N` after a return, and every data pointer to an on-boundary `jr $ra` is a start:
+  6542 starts (incl. 0x18A278 = the GS interrupt handler, GoW1 0x182DD8). Recompiled 6545 files.
+- SMPD.IRX (GoW II) reads `cdrom0:\GODOFWAR.TOC` with ioman open/lseek/read/close (imports ioman 4/8/6/5, version
+  0x104), which the IOP HLE did not serve: `IopIoman` now opens host files through `translateGuestPath` (read-only;
+  `PS2X_TRACE_IOMAN=1` logs the calls). (GoW1's SMPD_IOP read the TOC by raw sectors.)
+- GoW1 vid hooks found by signature for later (speed / native display, not needed to boot): GS FINISH handler
+  0x18A278 (GoW1 0x182DD8), its installer 0x18A328 (0x182E88), display setup 0x18A8B8 (0x183360), vid VSync wait
+  0x186D38 (0x17A1D0, prefix match), WaitForDMAComplete 0x186E08 (0x17A2A0, prefix). The frame clock (GoW1 0x17D778)
+  was not found. Their game-data addresses (flags, timers) must be re-read from the GoW II code before porting.
 
 ## Next steps (handoff)
 1. **Runner build on PC** (`ext/PS2Recomp`, branch `gow2`): the runner globs `ps2xRuntime/src/runner/*.cpp`;
