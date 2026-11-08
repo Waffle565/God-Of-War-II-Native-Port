@@ -87,20 +87,24 @@ Done:
   0x186D38 (0x17A1D0, prefix match), WaitForDMAComplete 0x186E08 (0x17A2A0, prefix). The frame clock (GoW1 0x17D778)
   was not found. Their game-data addresses (flags, timers) must be re-read from the GoW II code before porting.
 
-## Next steps (handoff)
-1. **Runner build on PC** (`ext/PS2Recomp`, branch `gow2`): the runner globs `ps2xRuntime/src/runner/*.cpp`;
-   generated code is copied in by `tools/sync_runner.sh` (copied from GoW1; it **deletes** runner .cpp files not in
-   `port/output` / `port/overrides` — read it before running). GoW1's `gow_overrides.cpp` is in the runner: replace
-   it with an empty GoW II overrides file (`port/overrides/gow2_overrides.cpp`) and fix the link errors where the
-   runtime calls into it (e.g. `gowFrameClock`, see `ee_scheduler.h` comments). Configure options: copy from GoW1's
-   build-and-run.md (PS2X_* flags; VU1 pregenerated / microcode dirs off at first). Check free RAM >= 6 GB first.
-2. **IOP**: `ps2xIOP/src/native/iopn_*` are generated from GoW1's IRX (gitignored, absent here). Regenerate with
-   `tools/iop/iopn_gen.py` from `disc/*.IRX` (989NOMID, SMPD and LIBSD differ from GoW1; the pad / card chain is
-   identical and native C++ in GoW1). Read GoW1 docs/native-port.md and docs/iop-thread.md first.
-3. Boot to the first `[guest-branch:missing-target]` / IOP stall; fix generically, GoW II hooks only in the new
-   overrides file. Port GoW1 hooks only when the GoW II run shows it needs them (addresses via `port/sdk_map.csv`
-   for SDK code; game code must be found again).
-4. TOC/SMPD: confirm the TOC format (docs/disc.md) against the SMPD reads.
+## Next steps (handoff from gow2-boot, 2026-11-08)
+State: boot7 (6578 starts, ext gow2 31697d2, main 2759a9d + this commit) runs without any missing target for 75 s:
+all 8 IRX run native, the TOC is read, the pad sockets open, but nothing is presented yet (host shot magenta =
+no GS frame, `port/boot7_host_shot.png`). The main thread (no wait, EE thread 2 = 0x2B8CC0 dormant) polls a state
+machine in 0x18CF70: state word 0x2D8130 (1/2/3), timer from COP0 Count (0x2D7780/84), calls 0x18CE38, 0x14B248,
+0x179228 / 0x179078, 0x18D6D8 / 0x18D738 (a ring of 0x20-byte records at 0x32F758, a buffer object at *0x2D8168).
+It looks like the boot movie / stream reader waiting for data (compare GoW1's movie hooks 0x188B80 stream service,
+0x18A788 video ring write in the old gow_overrides.cpp, ext branch gow1-switch; GoW1 docs/fmv.md).
+1. Find what 0x18CF70 waits for: `GOW_EE_SAMPLE`, `PS2X_TRACE_RPC=` (989snd 0x00123456/7, SMPD's SIDs),
+   `PS2X_TRACE_CDVD=1`, `PS2X_TRACE_IOMAN=1`; a JALR through *0x362CA0 (vtable +0x8C / +0x94) feeds s6. If it is the
+   movie: either make the stream deliver (SMPD reads, sceCdRead, IPU) or skip movies first (GoW1's GOW_SKIP_FMV
+   hooks, re-found by signature) to reach the title.
+2. GS: nothing reached the GS yet. The vid hooks are located (status above) if VSync / FINISH waits stall later.
+3. Sound: GoW II LIBSD runs as compiled IRX (no SoundEngine hand-over); re-find the libsd entry points through
+   LIBSD's export table and give `iop_native_overrides.cpp` GoW II offsets + hash (native_overrides.txt `hash` lines).
+4. Build cost: every new function start changes `ps2_recompiled_functions.h` (in the runner PCH) = full runner
+   rebuild ~40 min at `--parallel 3`. Batch function-map fixes; consider dropping that header from the PCH.
+5. Free RAM was 5.5-8 GB (a foreign qemu holds 8.4 GB); the runner build has no /MP and stayed well within it.
 
 ## Estimate (rough, by analogy with GoW1; agent-days of focused work)
 Carries over unchanged: recompiler + its fixes, EE runtime, DiscSource / HLE cdvdman, native pad / memory card /
