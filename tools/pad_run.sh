@@ -8,7 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 secs=$1; name=$2; shift 2
 cd "$ROOT/disc"
 rm -f gow_pad_test_*.ppm
-R="$ROOT/ext/PS2Recomp/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe"
+R="${GOW_RUNNER:-$ROOT/ext/PS2Recomp/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe}"
 env GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=${GOW_FPS_LOG:-5} "$@" "$R" "$(cygpath -w "$PWD/SCUS_974.81")" > "$ROOT/port/$name.log" 2>&1 &
 pid=$!
 sleep "$secs"

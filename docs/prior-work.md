@@ -64,3 +64,42 @@ https://gamedeveloper.com/design/gdc-i-god-of-war-i-how-the-left-and-right-brain
 4. Engine variables known from the pnach: widescreen flag 0x2D86D8, aspect floats 0x32F300/0x32F338/0x363810, hidden 640x448 mode at 0x25A258.
 5. Asset formats: use god_of_war_browser (`pack/wad/gow2.go`) as the reference instead of re-reversing WAD tags.
 6. No symbols exist publicly; prototypes are disc-only.
+
+## ps2-web-recomp source review (agent gow2-web, 2026-11-08, commit 76554ba)
+MIT licensed (reuse allowed; credited in [credits.md](credits.md)). Read as untrusted data, nothing of it was run. It
+has **no game-specific code at all**: no GoW II addresses, overrides, hooks or skipped functions. Every GoW II fix it
+made is a generic emulator fix, so what it gives us is knowledge, compared here with our runtime:
+
+| Their GoW II fix | Our state |
+|---|---|
+| IOP hard timer (timrman AllocHardTimer / SetTimerHandler, scheduled interrupt) drives the sound driver tick | Covered: ps2xIOP `iop_timrman.cpp` (handler + compare), title and movie sound mix samples. |
+| Scratchpad DMA destination-chain mode | Covered: `processScratchpadChain` (GoW1, bone palette) and interleave MOD 2 (ext cd65fb1). |
+| IRX loaded from memory, BIOS-like boot path | Covered (boot reaches title / movie / in-engine scenes). |
+| Render list ran past the end of memory just before gameplay and overwrote the vblank handlers | Not reached yet by us; their cause was the recompiler delay-slot bug below. |
+| PCSX2 pnach support (`--pnach`, `--pnach-section`) | Ported as `GOW_PNACH` ([patches.md](patches.md)); code patches need a recompile. |
+| `--widescreen`: OSD config screen type 16:9 (`GetOsdConfigParam`, value 2<<1) + 16:9 present | Not ported (16:9 is a later goal); our `GetOsdConfigParam` is in ext `Kernel/Syscalls/System.cpp`. |
+
+### For the VU1 / recompiler owner (gow2-vu1)
+- **Clip-flag timing, corrected**: the earlier "latency 3" note above is imprecise. Their model
+  (`runtime/include/ps2/vu_ops.hpp` `clip()`): clip flags reach FCAND/FCOR/FCEQ/FCGET **4 cycles after CLIP, stalls
+  included**. GoW II's culling reads them with an **FCGET three instructions after a pair of CLIPs, with an MTIR in
+  between that waits 1-2 cycles for its operand (written by an MFIR)**; their old model counted 4 *instructions* and
+  missed the stall, so FCGET saw stale flags and triangles that should be culled were drawn as giant polygons. Their
+  unit test `scripts/test_vu_codegen.py` test 9 is the exact pattern: `MFIR.x vf5,vi0 | CLIP vf1,vf3w` ;
+  `NOP | CLIP vf1,vf0w` ; `MTIR vi4,vf5x` ; `FCGET vi2` -> vi2 must hold **both** clips. Our interpreter queues clip
+  writes with readyCycle = m_cycle + kFmacLatency (4) on a stall-aware cycle counter (`ps2_vu1_core.cpp`
+  `pushFlagEntry` / `decodeLowerUsage`), so it should be right if the MTIR-on-MFIR VF hazard stalls; not checked.
+  Native VU1 programs must keep the same "both clips" result at that FCGET.
+- **Their symptom matches ours**: "the intro after the difficulty menu was a mess of huge flat polygons", then giant
+  polygons over parts of the screen in combat (culling). Our flat green environment after the intro movie
+  (port/play23/gow_pad_test_7.png) is the same place in the game.
+- **Delay slot at a unit boundary**: their recompiler splits code into 16 KiB units; a branch as the last instruction
+  of a unit continued the not-taken path at the delay slot (running it twice, or running a likely-skipped slot). Ours
+  emits per function, so the analogous case is a branch(-likely) as the last instruction of a function whose not-taken
+  path falls through into the next function start. The effect in GoW II was a corrupted linked render list (overrun
+  past the end of memory into the vblank handlers) when gameplay begins.
+
+### Other lessons (speed, GS)
+- VU1 AOT to SIMD C++ plus GS on GPU compute took them from ~3 fps to ~70 fps natively (GT4); same lever as ours.
+- GS batching: hoisting texture / CLUT uploads ahead of independent triangles cut ~650 dispatches per frame to ~80; a
+  16 MB cache of recently uploaded texture contents cut per-frame upload traffic by ~60 % (GT4).

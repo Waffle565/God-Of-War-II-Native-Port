@@ -172,6 +172,94 @@ namespace
     unsigned g_padReads = 0;
     PS2Runtime::RecompiledFunction g_vsyncWaitOriginal = nullptr;
 
+    // GOW_PNACH=<file.pnach> [GOW_PNACH_SECTIONS="Skip Cutscenes,Widescreen 16:9"]: PCSX2 patch files, applied the way
+    // PCSX2 / ps2-web-recomp (scripts/pnach.py, runtime/src/system.cpp apply_patches) do: lines outside any section plus
+    // the named sections; place 0 once at the first game frame, place 1 at every game frame (vid VSync wait). EE data
+    // writes only (byte/short/word/double, extended 0/1/2). Patches inside .text (0x100000-0x2D7724) are refused: the
+    // code is recompiled ahead of time, so they belong in port/recomp.toml `patches.instructions` + a recompile
+    // (docs/patches.md). File: PCSX2 resources/patches.zip -> SCUS-97481_2F123FD8.pnach.
+    struct PnachPatch { uint8_t place, size; uint32_t address; uint64_t value; };
+    std::vector<PnachPatch> loadPnach()
+    {
+        std::vector<PnachPatch> out;
+        const char *path = std::getenv("GOW_PNACH");
+        if (!path)
+            return out;
+        std::vector<std::string> wanted;
+        if (const char *s = std::getenv("GOW_PNACH_SECTIONS"))
+        {
+            std::stringstream list(s);
+            for (std::string name; std::getline(list, name, ',');)
+                wanted.push_back(name);
+        }
+        const auto trim = [](std::string t) {
+            const auto a = t.find_first_not_of(" \t\r\n"), b = t.find_last_not_of(" \t\r\n");
+            return a == std::string::npos ? std::string() : t.substr(a, b - a + 1);
+        };
+        std::ifstream in(path);
+        if (!in)
+            std::fprintf(stderr, "[gow2-pnach] cannot open %s\n", path);
+        bool use = true; // lines before the first section always apply
+        std::string section;
+        for (std::string raw; std::getline(in, raw);)
+        {
+            std::string line = trim(raw.substr(0, raw.find("//")));
+            if (line.size() > 1 && line.front() == '[' && line.back() == ']')
+            {
+                section = trim(line.substr(1, line.size() - 2));
+                use = std::find(wanted.begin(), wanted.end(), section) != wanted.end();
+                continue;
+            }
+            if (!use || line.compare(0, 6, "patch=") != 0)
+                continue;
+            std::vector<std::string> f;
+            std::stringstream fields(line.substr(6));
+            for (std::string x; std::getline(fields, x, ',');)
+                f.push_back(trim(x));
+            if (f.size() != 5 || f[1] != "EE")
+            {
+                std::fprintf(stderr, "[gow2-pnach] skipped: %s\n", line.c_str());
+                continue;
+            }
+            PnachPatch p{static_cast<uint8_t>(std::strtoul(f[0].c_str(), nullptr, 10)), 0,
+                         static_cast<uint32_t>(std::strtoul(f[2].c_str(), nullptr, 16)), std::strtoull(f[4].c_str(), nullptr, 16)};
+            const std::string &kind = f[3];
+            if (kind == "extended")
+            {
+                const uint32_t type = p.address >> 28;
+                p.size = type == 0u ? 1u : type == 1u ? 2u : type == 2u ? 4u : 0u;
+            }
+            else
+                p.size = kind == "byte" ? 1u : kind == "short" ? 2u : kind == "word" ? 4u : kind == "double" ? 8u : 0u;
+            p.address &= kind == "extended" ? 0x0FFFFFFFu : 0x1FFFFFFFu;
+            p.address &= 0x01FFFFFFu;
+            if (p.size == 0u)
+            {
+                std::fprintf(stderr, "[gow2-pnach] unsupported type: %s\n", line.c_str());
+                continue;
+            }
+            if (p.address >= 0x100000u && p.address < 0x2D7724u)
+            {
+                std::fprintf(stderr, "[gow2-pnach] code patch refused (needs recomp.toml + recompile): %s\n", line.c_str());
+                continue;
+            }
+            std::fprintf(stderr, "[gow2-pnach] [%s] place %u %08x size %u = %llx\n", section.c_str(), p.place, p.address,
+                         p.size, static_cast<unsigned long long>(p.value));
+            out.push_back(p);
+        }
+        return out;
+    }
+
+    void applyPnach(uint8_t *rdram)
+    {
+        static const std::vector<PnachPatch> patches = loadPnach();
+        static bool booted = false;
+        for (const PnachPatch &p : patches)
+            if (p.place != 0u || !booted)
+                std::memcpy(rdram + p.address, &p.value, p.size); // little-endian host, as the guest
+        booted = true;
+    }
+
     void gow2VsyncWait(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         static const double period = [] { const char *v = std::getenv("GOW_FPS_LOG"); return v ? std::atof(v) : 0.0; }();
@@ -198,6 +286,7 @@ namespace
             FAST_WRITE32(0x33757Cu, 1u);
             std::fprintf(stderr, "[gow2-movie] start forced\n");
         }
+        applyPnach(rdram);
         g_vsyncWaitOriginal(rdram, ctx, runtime);
     }
 

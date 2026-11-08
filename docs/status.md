@@ -223,3 +223,28 @@ languages (USA disc only: English unless another disc appears), save format (tit
   `GOW_SND_TRANSLOG`, `GOW_SND_VOICEDUMP=2` (docs/fmv.md "Diagnostics"). Build note: `port/overrides/gow2_overrides.cpp`
   is compiled from its copy `ext/PS2Recomp/ps2xRuntime/src/runner/gow2_overrides.cpp` (git-ignored there): copy it
   (tools/sync_runner) before building. Runtime-only changes relink in ~20 s.
+
+## Web-recomp review (agent gow2-web, 2026-11-08) - handoff
+- **ps2-web-recomp read** (MIT, commit 76554ba; docs/prior-work.md "ps2-web-recomp source review", docs/credits.md):
+  it has no GoW II-specific code; its GoW II fixes are generic (IOP hard timer, scratchpad dest chain, memory IRX,
+  boot path), all already present in our runtime, plus two that belong to gow2-vu1 (VU clip flags 4 cycles after CLIP
+  *counting stalls*, their test 9; recompiler delay slot at a unit boundary -> render-list overrun).
+- **Ported: PCSX2 pnach support** `GOW_PNACH=<file>` + `GOW_PNACH_SECTIONS` (port/overrides/gow2_overrides.cpp,
+  docs/patches.md), data patches only (code patches need recomp.toml + recompile). `tools/pad_run.sh` takes
+  `GOW_RUNNER=<exe>` to run a private copy of the runner (so tests don't race another agent's rebuild).
+- **Gameplay reached** (port/web1, `GOW_PNACH=SCUS-97481_2F123FD8.pnach "GOW_PNACH_SECTIONS=Skip Cutscenes"
+  GOW_MOVIE_NOW=1`, X every 10 s from 40 s, stick up 260-290 s and 310-330 s): the combat tutorial ("Press O for Light
+  Attack", HUD with health/magic bars) from ~60 s, fights with soldiers, the camera moves through the Rhodes streets
+  while the stick is held; at 400 s a dark screen with near-empty health (*probably* Kratos died; not checked).
+  Game frames/s (`[gow2-fps]`, runner built 20:33 incl. gow2-vu1's uncommitted VU1 work): title 60, gameplay 43-52,
+  heavier spots 32-34.
+- **Baseline without the patch** (port/web0, same exe without the pnach code, same pad script): intro movie ~20-170 s,
+  then in-engine scenes **rendered correctly (no green)** (Kratos with lightning, the throne room), gameplay with the
+  green layer from ~240 s; gameplay fps the same (46-52). So the patch costs nothing and saves ~3 minutes per test.
+- **Open: green layer over the whole 3D scene in gameplay only** (HUD not tinted, scene visible under it; port/web1 shots).
+  ps2-web-recomp saw "huge flat polygons" in the same intro and "giant polygons over parts of the screen" in combat,
+  caused by culled triangles drawn because FCGET read stale clip flags; prime suspect for us too (VU1 clip latency /
+  native VU1 clip programs, gow2-vu1's area), else a GS issue (PCSX2 GameIndex fixes: autoFlush, halfPixelOffset).
+- Next: (1) gow2-vu1: check `test 9` pattern in the interpreter and the native clip programs against the green layer;
+  (2) 16:9 later via the OSD screen type (their `--widescreen`) or the pnach data + the code patch at 0x234A48 in
+  recomp.toml.
