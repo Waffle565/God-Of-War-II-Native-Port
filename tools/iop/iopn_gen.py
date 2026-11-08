@@ -213,20 +213,22 @@ def static_target(w, a):
 
 def load_overrides():
     """tools/iop/native_overrides.txt: `<module ident> <offset hex> <name>` = IRX functions replaced by native C++
-    (ps2xIOP/src/native/iop_native_overrides.cpp); the compiled code hands control to the dispatcher there."""
+    (ps2xIOP/src/native/iop_native_overrides.cpp); the compiled code hands control to the dispatcher there.
+    `hash <ident> <fnv hex>` makes the following offset lines of that ident valid for that module text only (one
+    group per module version, e.g. GoW1's and GoW II's LIBSD); offsets before any hash line apply to every text."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_overrides.txt')
-    result, hashes = {}, {}
+    result, current = {}, {}
     if os.path.exists(path):
         for line in open(path):
             parts = line.split('#')[0].split()
-            if len(parts) >= 3 and parts[0] == 'hash':   # `hash <ident> <fnv hex>`: offsets valid for that text only
-                hashes[parts[1]] = int(parts[2], 16)
+            if len(parts) >= 3 and parts[0] == 'hash':
+                current[parts[1]] = int(parts[2], 16)
             elif len(parts) >= 2:
-                result.setdefault(parts[0], set()).add(int(parts[1], 16))
-    return result, hashes
+                result.setdefault((parts[0], current.get(parts[0])), set()).add(int(parts[1], 16))
+    return result
 
 
-OVERRIDES, OVERRIDE_HASHES = load_overrides()
+OVERRIDES = load_overrides()
 
 
 def gen_module(name, base, words, out, module_hash=None):
@@ -236,8 +238,7 @@ def gen_module(name, base, words, out, module_hash=None):
         if words[i] == 0x03E00008 and (words[i + 1] & 0xFFFF0000) == 0x24000000:
             stub[i] = True
     module = name.rsplit('_', 1)[0]  # ident without the base suffix
-    known = OVERRIDE_HASHES.get(module)
-    for offset in (OVERRIDES.get(module, ()) if known is None or known == module_hash else ()):
+    for offset in OVERRIDES.get((module, None), set()) | OVERRIDES.get((module, module_hash), set()):
         if offset % 4 == 0 and offset // 4 < n:
             stub[offset // 4] = True     # native override: hand over like an import stub
     fn = f'iopn_{name}'

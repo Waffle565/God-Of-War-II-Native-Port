@@ -106,6 +106,36 @@ It looks like the boot movie / stream reader waiting for data (compare GoW1's mo
    rebuild ~40 min at `--parallel 3`. Batch function-map fixes; consider dropping that header from the PCH.
 5. Free RAM was 5.5-8 GB (a foreign qemu holds 8.4 GB); the runner build has no /MP and stayed well within it.
 
+## Boot work (agent gow2-boot2, 2026-11-08)
+- **The 0x18CF70 "hang" was a frozen COP0 Count.** 0x18CF70 is the resource loader's step (state word 0x2D8130:
+  1 = open pending, 2 = reading records, 3 = record payload), called in a loop by the loader 0x18D528 / 0x1EAAE0 together
+  with the 989snd pump 0x17F578 (which runs the batch callbacks, e.g. 0x187808 that fills the stream handle at
+  0x32F740 when SMPD answers an open). Each step polls `mfc0 Count` for a ~0.5M-cycle budget (64-bit with the wrap
+  counter 0x2D7780/84) and only returns when it runs out. The recompiler read Count from `ctx->cop0_count`, which
+  nothing advanced, so the first step never returned and the open callback never ran. Fix (ext 7735a50): generated
+  `mfc0 Count` = `ctx->cop0_count` (now a bias set by mtc0) + `PS2Runtime::eeCycleLow()` (low 32 bits of the EE guest
+  cycle). Only one GoW II function reads Count.
+- Loader record handlers (0x18CC00 registers them by type with 0x18D988): type 0x15 = 0x18CB68 (sets the
+  "no-time-budget" flag 0x2D8170), 0x16 = 0x18CBE0 (clears it).
+- SMPD protocol so far (989snd sid 0x123456, cmd 0x68 / batched 0x4D, plugin 'SMPD'): fn 1 init (EE status blocks
+  0x338500 +0x40 and 0x338540 +0x5C0, word 0 = sequence counter), fn 0xF open by name ("R_LglScA", "R_PermA",
+  flags 0x10000210), fn 6 fill EE buffer (0x3DD2C0 / 0x3FD2C0, 0x20000 each, by SIF DMA), fn 7 close, fn 0xD load sound
+  bank from EE memory ("SBP_general"), fn 0x1F / 0x1D (startup). Disc reads are 16-sector cd reads into an IOP ring
+  0xBCE90..0x11CE90.
+- **First picture (boot8)**: the "Sony Computer Entertainment presents" legal screen, `port/boot8_host_shot.png`.
+  It then stops: the EE loops in the loader (0x1EAAE0 / 0x18CF70, state 2) after SMPD fn 0xD "SBP_general" (sound
+  bank load into SPU RAM); no more disc reads. GoW II's LIBSD ran as plain compiled IRX code, whose SPU2 DMA never
+  completes on this IOP. Next fix: hand GoW II's LIBSD to the native SoundEngine like GoW1's: the same 16 entry points,
+  offsets from LIBSD's export table (same export numbers; sceSdVoiceTrans now takes size from the stack like the
+  native code expects), bus setup 0x1550 by signature. `tools/iop/native_overrides.txt` now has one `hash` group per
+  module version (iopn_gen.py reads offsets per (ident, hash)); `iop_native_overrides.cpp` has the GoW II rows.
+- Diagnostics: `GOW_PEEK=<hex addr>[:<words>],...` prints guest words with every `GOW_THREAD_WATCH` line;
+  `PS2X_IOP_TRACE_DMA=1` (IOP -> EE SIF DMA), `PS2X_TRACE_RPC=123456`, `GOW_CD_TRACE=1` are the useful boot traces.
+- Build: cmake is not on PATH in Git Bash: `"/c/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/
+  CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"`. A ps2_runtime.h change rebuilt the runner in 20 min at
+  `--parallel 3` (6.4 GB free RAM). Moving `ps2_recompiled_functions.h` out of the PCH would not avoid that: every
+  generated file includes it directly; only per-file callee declarations from the recompiler would.
+
 ## Estimate (rough, by analogy with GoW1; agent-days of focused work)
 Carries over unchanged: recompiler + its fixes, EE runtime, DiscSource / HLE cdvdman, native pad / memory card /
 SIF chain (identical IRX), native GS renderer (PC GL + Switch deko3d), FMV (libmpeg2, same PsIIShlMpeg 1230),

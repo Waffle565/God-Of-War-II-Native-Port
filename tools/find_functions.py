@@ -2,6 +2,7 @@
 Starts = functions already known to the recompiler (port/output file names)
        + JAL targets
        + the ELF entry point
+       + port/extra_starts.txt (run-time missing targets no rule finds)
        + J targets and data pointers (minus jump tables) that sit on a function boundary (right after `jr $ra`/`j` + delay slot,
          optionally followed by nop padding). Ends = next start (clamped to .text end).
 usage: find_functions.py ELF OUTPUT_DIR CSV"""
@@ -130,6 +131,14 @@ for lo, hi in DATA_RANGES:
         if run >= 3 or on_boundary(t) or prologue(t) or word(t) == JR_RA:
             if run >= 2 or on_boundary(t):
                 starts.add(t)
+# Starts no rule finds, seen at run time as `[guest-branch:missing-target]` (one hex address per line, `#` comments):
+# extra_starts.txt next to the CSV.
+extra = os.path.join(os.path.dirname(os.path.abspath(csv)), 'extra_starts.txt')
+if os.path.exists(extra):
+    for line in open(extra):
+        line = line.split('#')[0].strip()
+        if line:
+            starts.add(int(line, 16))
 starts = sorted(s for s in starts if TEXT_START <= s < TEXT_END)
 
 with open(csv, 'w') as f:

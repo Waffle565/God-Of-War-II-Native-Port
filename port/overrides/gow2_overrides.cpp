@@ -240,6 +240,27 @@ namespace
                 for (const EeThreadSnapshot &t : snapshot.threads)
                     std::fprintf(stderr, "[gow-threads]   id=%d entry=%08x prio=%d status=%d wait=%d/%d pc=%08x ra=%08x\n", t.id,
                                  t.entry, t.currentPriority, int(t.status), int(t.waitReason), t.waitId, t.pc, t.ra);
+                // GOW_PEEK=<hex addr>[:<words>],...: guest words printed with every watch (diagnostics).
+                static const char *peek = std::getenv("GOW_PEEK");
+                for (const char *p = peek; p && *p;)
+                {
+                    char *end = nullptr;
+                    const uint32_t addr = static_cast<uint32_t>(std::strtoul(p, &end, 16));
+                    if (end == p)
+                        break;
+                    uint32_t count = 1u;
+                    if (*end == ':')
+                        count = std::min(64u, static_cast<uint32_t>(std::strtoul(end + 1, &end, 10)));
+                    std::fprintf(stderr, "[gow-peek] %08x:", addr);
+                    for (uint32_t i = 0; i < count; ++i)
+                    {
+                        uint32_t w = 0u;
+                        std::memcpy(&w, runtime.memory().getRDRAM() + ((addr + 4u * i) & 0x01FFFFFCu), 4u);
+                        std::fprintf(stderr, " %08x", w);
+                    }
+                    std::fprintf(stderr, "\n");
+                    p = (*end == ',') ? end + 1 : end;
+                }
             }
         }).detach();
     }

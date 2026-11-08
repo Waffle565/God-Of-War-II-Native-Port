@@ -1,0 +1,2 @@
+# Function starts no find_functions rule finds (missing targets seen at run time). One hex address per line.
+280FE8  # JALR from 0x14D8FC (pointer at obj+8); follows a block of `lw $v0,X($v0); nop` fragments, no pointer in the ELF
