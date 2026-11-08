@@ -129,6 +129,14 @@ It looks like the boot movie / stream reader waiting for data (compare GoW1's mo
   offsets from LIBSD's export table (same export numbers; sceSdVoiceTrans now takes size from the stack like the
   native code expects), bus setup 0x1550 by signature. `tools/iop/native_overrides.txt` now has one `hash` group per
   module version (iopn_gen.py reads offsets per (ident, hash)); `iop_native_overrides.cpp` has the GoW II rows.
+- **Title screen reached (boot11, `port/boot11_title.png`)**: main menu (New Game / Load / Options / Treasures) drawn
+  by the native GS renderer, 695 disc reads in 120 s; the main thread is in the frame loop (vid VSync wait 0x186D38).
+  Steps after the legal screen: the LIBSD hand-over above made the bank load finish (ext db089d8), then a missing
+  target JALR 0x14D8FC -> 0x280FE8 (a DMA-tag end routine reached through a draw-callback list; the code before it is
+  a block of `lw $v0,X($v0); nop` fragments with no `jr $ra`, so no rule sees a boundary): `port/extra_starts.txt`
+  (read by find_functions.py) lists such run-time starts; 6579 starts.
+- Not checked yet: sound output, intro movie (the boot went legal screen -> title without one; GoW II may play the
+  intro only on New Game), pad input in the menu, speed.
 - Diagnostics: `GOW_PEEK=<hex addr>[:<words>],...` prints guest words with every `GOW_THREAD_WATCH` line;
   `PS2X_IOP_TRACE_DMA=1` (IOP -> EE SIF DMA), `PS2X_TRACE_RPC=123456`, `GOW_CD_TRACE=1` are the useful boot traces.
 - Build: cmake is not on PATH in Git Bash: `"/c/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/
