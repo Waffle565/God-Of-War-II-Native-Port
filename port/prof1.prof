@@ -1,0 +1,70 @@
+hilo 30784: 545 muestras, 100.0% fuera de esperas del sistema
+   11.6%  ps2EntryRunner!VU1Interpreter::stepInterpreted
+    9.7%  ps2EntryRunner!VU1Interpreter::runNative
+    9.4%  ps2EntryRunner!VU1Interpreter::execUpper
+    8.3%  ps2EntryRunner!VU1Interpreter::normalizeFmacResult
+    5.7%  ps2EntryRunner!VU1Interpreter::calculateFmacProductSticky
+    5.0%  ps2EntryRunner!VU1Interpreter::updateFmacFlags
+    4.8%  ps2EntryRunner!VU1Interpreter::execLower
+    3.3%  ps2EntryRunner!VU1Interpreter::advanceOneCycle
+    2.8%  ps2EntryRunner!VU1Interpreter::runNative+0x17e8
+    1.7%  ps2EntryRunner!VU1Interpreter::getDecodedInstructionPairForPc
+    1.5%  ps2EntryRunner!VU1Interpreter::commitReadyPipelines
+    1.1%  ps2EntryRunner!vu1hle::enabled
+    0.9%  ps2EntryRunner!VU1Interpreter::pushFlagEntry
+    0.7%  ps2EntryRunner!sub_00186D38_0x186d38+0x6e2
+    0.7%  ps2EntryRunner!std::_Countr_zero_tzcnt<unsigned int>
+    0.7%  ps2EntryRunner!VU1Interpreter::run+0x17dc
+    0.7%  ps2EntryRunner!VU1Interpreter::normalizeFmacResult+0x49f
+    0.7%  ps2EntryRunner!VU1Interpreter::execLower+0x105a
+    0.6%  ps2EntryRunner!std::_Checked_x86_x64_countr_zero<unsigned int>
+    0.6%  ps2EntryRunner!__security_check_cookie
+    0.6%  ps2EntryRunner!VU1Split::engineFor
+    0.6%  ps2EntryRunner!VU1Interpreter::stepInterpreted+0xbb3
+    0.6%  ps2EntryRunner!VU1Interpreter::stepInterpreted+0x9a3
+    0.6%  ps2EntryRunner!VU1Interpreter::stepInterpreted+0x57a
+    0.6%  ps2EntryRunner!VU1Interpreter::normalizeFmacResult+0x4c8
+  marcos del ejecutable desde DLL: 1/545 muestras (porcentaje del hilo)
+      0.2%  ps2EntryRunner!std::_Impl_copy_memmeow_tail<0,unsigned int *>
+hilo 13556: 545 muestras, 2.6% fuera de esperas del sistema
+   89.9%  ntdll!ZwDelayExecution
+    5.5%  ntdll!RtlQueryPerformanceCounter
+    1.7%  win32u!NtUserWindowFromDC
+    1.7%  ps2EntryRunner!glfwGetTime
+    0.2%  win32u!NtUserGetWindowPlacement
+    0.2%  win32u!NtUserGetThreadDesktop
+    0.2%  ps2EntryRunner!_glfwPlatformGetTimerValue
+    0.2%  ps2EntryRunner!EndShaderMode
+    0.2%  nvoglv64!DrvPresentBuffers+0xb7de2
+    0.2%  nvoglv64!DrvPresentBuffers+0x2dc50
+    0.2%  nvoglv64!DrvPresentBuffers+0x19b06d
+  marcos del ejecutable desde DLL: 532/545 muestras (porcentaje del hilo)
+     89.9%  ps2EntryRunner!WaitTime
+      5.5%  ps2EntryRunner!_glfwPlatformGetTimerValue
+      2.0%  ps2EntryRunner!EndDrawing
+      0.2%  ps2EntryRunner!GSHostPresentation::renderFrame
+hilo 25588: 545 muestras, 1.7% fuera de esperas del sistema
+   98.2%  ntdll!ZwWaitForAlertByThreadId
+    0.6%  nvoglv64
+    0.2%  win32u!NtGdiDdDDISubmitCommandToHwQueue
+    0.2%  ps2EntryRunner!GSMem::`anonymous namespace'::writeRunT<0,std::array<std::array<std::array<unsigned short,64>,32>,32>,`GSMem::WriteRun'::`2'::<lambda_1> >
+    0.2%  nvoglv64!vk_icdNegotiateLoaderICDInterfaceVersion+0x63d4bb
+    0.2%  nvoglv64!DrvPresentBuffers+0x8d825
+    0.2%  nvoglv64!DrvPresentBuffers+0x1e9fe5
+    0.2%  nvoglv64!DrvPresentBuffers+0x19fcb6
+    0.2%  nvoglv64!DrvPresentBuffers+0x197cfa
+  marcos del ejecutable desde DLL: 543/545 muestras (porcentaje del hilo)
+     98.2%  ps2EntryRunner!GSThreadedBackend::WorkerLoop
+      0.4%  ps2EntryRunner!GSHwBackend::Impl::draw+0x3e4c
+      0.2%  ps2EntryRunner!GSHwBackend::Impl::useDrawProgram
+      0.2%  ps2EntryRunner!GSHwBackend::Impl::streamVertices
+      0.2%  ps2EntryRunner!GSHwBackend::Impl::setupReinterpret
+      0.2%  ps2EntryRunner!GSHwBackend::Impl::draw+0x3e94
+      0.2%  ps2EntryRunner!GSHwBackend::Impl::draw+0x395e
+      0.2%  ps2EntryRunner!GSHwBackend::Impl::draw+0x10fa
+hilo 42016: 545 muestras, 0.0% fuera de esperas del sistema
+  100.0%  ntdll!NtWaitForWorkViaWorkerFactory
+hilo 37220: 545 muestras, 0.0% fuera de esperas del sistema
+  100.0%  ntdll!NtWaitForWorkViaWorkerFactory
+hilo 33252: 545 muestras, 0.0% fuera de esperas del sistema
+  100.0%  ntdll!NtWaitForWorkViaWorkerFactory

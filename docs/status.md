@@ -154,3 +154,43 @@ languages (USA disc only: English unless another disc appears), save format (tit
 - (a) boot to title on PC: 2–5 days (runner without GoW1 overrides, regenerated IOP, first missing targets).
 - (b) playable on PC: 2–4 weeks (game hooks re-found, rendering / sound / movie bugs, VU1 native for speed).
 - (c) Switch package: +1–3 weeks after (b) (build env exists; speed work toward 50–60 fps is the open-ended part).
+
+## Play work (agent gow2-play, 2026-11-08) - handoff
+- **Test tooling**: `tools/pad_run.sh <s> <name> [ENV=..]` runs the PC build minimized without focus
+  (`GOW_WINDOW_BACKGROUND=1`, ported from GoW1 into ext ps2_runtime.cpp; the ShowWindow helper sits in
+  ps2_pad_rumble_win.cpp so the unity lists stay unchanged), `GOW_PAD_TEST=1` + `GOW_PAD_GUION="15:x,25:x*0.3,30:lup*4"`
+  (scripted pad 1, English or GoW1 Spanish button names, sticks), `GOW_PAD_CAPTURAS="t1,t2"` (presented frames ->
+  port/<name>/gow_pad_test_<n>.png), `GOW_FPS_LOG=<s>` (`[gow2-fps]`: game frames/s from the vid VSync wait 0x186D38 +
+  pad reads/s). All in port/overrides/gow2_overrides.cpp (padTestApply, gow2VsyncWait). tools/eedis.py (disassembly of
+  port/output), tools/ppm2png.py, tools/vifbad.py (reads `GOW_VIF_BADDUMP` files), tools/prof/muestrear.exe (sampling
+  profiler, built from GoW1's ref copy: `muestrear <pid> <s> 6 25`).
+- **Verified**: pad works in the menu (X on New Game -> "Choose Difficulty", X -> Spartan starts the new game:
+  camera zooms on Kratos, port/play2_sheet.png, port/play3_sheet.png). Title shows at ~10 s.
+- **Speed**: title/menus ~5.4 game fps, ~3.8 after New Game (RelWithDebInfo, PC). Profile (port/prof1.prof): ~80 % of
+  the game thread in the VU1 interpreter (stepInterpreted / execUpper / FMAC flags): GoW II has no captured /
+  native VU1 programs yet (plan.md "VU1"). This is the main speed lever.
+- **Blocker (open)**: ~25 s after choosing the difficulty the intro movie starts (`[MPEG:AddCallback]` type 1 0x192BA8
+  Nodata, type 4 0x192CE0 Background, type 0 0x192D18) and the main thread hangs in 0x18ADD0 (spins while
+  0x2D8104 == 1, waiting for the GS FINISH interrupt 0x18A278 that sets it to 2) called from 0x14E380 (flip-time
+  list kick: buffer *0x364004, list stack 0x3632E4/0x3632E8, list pointer *0x3636E8, open tag *0x363FD8, list start
+  *0x363FDC; 0x14CF60 opens a cnt tag, 0x14D440/0x14D468 open/close DIRECT, 0x14D000 closes the tag, 0x14D2E8 selects a
+  buffer). FINISH never comes because the VIF1 chain is corrupt: tag 0x56B500 (the frame tail "MARK 0x1234, DIRECT 2,
+  FINISH") is OR-ed with a wrapped qwc (0x1FFA94BF) by 0x14D000 called from the menu drawer 0x126148 (via vfunc
+  0x126EB0) with list pointer 0xD4.
+  Cause found with `GOW_DL_DIAG=1` (ring of list calls with the R5900Context, printed at the first bad close): two
+  EE contexts of thread 1 interleave. One context runs 0x126148 and is suspended inside its 0x14CF60 call (0x126420);
+  the other runs the flip 0x27F8F8 -> 0x186E08 -> 0x186C48 -> 0x14E380 (sets the list pointer to the flip buffer, kicks,
+  waits for FINISH) and blocks in the spin; then the first context resumes at 0x126428 and writes into the flip
+  buffer state (pointer moved, open tag stale). Nested contexts = GuestInvocations of the scheduler (Interrupt / Alarm /
+  GsCallback / HleCall...). Most likely the libmpeg HLE (ext Stubs/MPEG.cpp: dispatchNodataCallback, the background
+  callback) runs the game's movie callbacks as HleCall invocations, and GoW II's background callback runs a full game
+  frame (draw + flip) while the code that called sceMpeg is itself mid-frame - or the reverse. Not yet confirmed which
+  context is the invocation and which kind.
+- **Next**: (1) log GuestInvocation push/pop (kind, pc) around the movie start to see which context is which; on the
+  PS2 the callbacks run synchronously on the caller's stack, so an invocation must never let the suspended parent
+  context run until it completes (check how the scheduler resumes the parent when the invocation blocks in a spin /
+  VSync wait). (2) Option: skip the movie first (GoW1 GOW_SKIP_FMV hooks, re-found) to reach gameplay. (3) Then sound
+  output, then VU1 captures + native VU1 for speed.
+- Diagnostics added: `GOW_VIF_BADDUMP=<file>` (ext: first unknown VIF1 code dumps the chain bytes + the tags of the
+  last VIF1 chain), `PS2X_EE_WATCH_MAX=<n>` (ext ee_watch.cpp, default 400), `GOW_DL_DIAG=1` (overrides: list
+  diagnostics above).

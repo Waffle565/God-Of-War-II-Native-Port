@@ -15,7 +15,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <thread>
+#include <vector>
 
 namespace
 {
@@ -156,6 +160,230 @@ namespace
         returnTo(ctx, 4u);
     }
 
+    // ---- test tooling (as GoW1's gowPad2ReadState, docs/testing.md) ----
+    // GOW_PAD_TEST=1: the script alone drives pad 1 (host pad / keyboard ignored).
+    // GOW_PAD_GUION="5:start,12:down,16:x*0.3,30:lup*4": presses at wall-clock seconds since the first pad read,
+    //   held 0.7 s or "*<s>". Buttons: start select up down left right x circle square triangle l1 r1 l2 r2 (GoW1's
+    //   Spanish names arriba abajo izquierda derecha circulo cuadrado triangulo also work); sticks lup ldown lleft
+    //   lright rup rdown rleft rright.
+    // GOW_PAD_CAPTURAS="t1,t2,...": the presented frame is written to gow_pad_test_<n>.ppm (cwd) at those seconds.
+    // GOW_FPS_LOG=<s>: every s seconds "[gow2-fps]" with game frames per second (calls of the vid VSync wait
+    //   0x186D38, one per game frame) and pad reads per second.
+    unsigned g_padReads = 0;
+    PS2Runtime::RecompiledFunction g_vsyncWaitOriginal = nullptr;
+
+    void gow2VsyncWait(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        static const double period = [] { const char *v = std::getenv("GOW_FPS_LOG"); return v ? std::atof(v) : 0.0; }();
+        static const auto start = std::chrono::steady_clock::now();
+        static double mark = 0.0;
+        static unsigned frames = 0, readsMark = 0;
+        ++frames;
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        if (period > 0.0 && seconds - mark >= period)
+        {
+            const unsigned reads = g_padReads;
+            std::fprintf(stderr, "[gow2-fps] t=%.1f fps=%.1f padreads/s=%.1f\n", seconds, frames / (seconds - mark),
+                         (reads - readsMark) / (seconds - mark));
+            mark = seconds;
+            frames = 0;
+            readsMark = reads;
+        }
+        g_vsyncWaitOriginal(rdram, ctx, runtime);
+    }
+
+    // Diagnostics: 0x14D000 closes the open DMA cnt tag (*0x363FD8) of the display list (pointer *0x3636E8). Logs
+    // calls where the pointer is below the tag (the qwc would wrap).
+    PS2Runtime::RecompiledFunction g_closeTagOriginal = nullptr;
+    void dumpDlRing();
+
+    void gow2CloseTagDiag(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        uint32_t ptr = 0, tag = 0, start = 0;
+        std::memcpy(&ptr, rdram + 0x3636E8u, 4);
+        std::memcpy(&tag, rdram + 0x363FD8u, 4);
+        std::memcpy(&start, rdram + 0x363FDCu, 4);
+        static unsigned logged = 0;
+        if (ptr <= tag && logged++ < 20u)
+            std::fprintf(stderr, "[gow2-dl] close tag=%08x ptr=%08x start=%08x ra=%08x thread=%d\n", tag, ptr, start,
+                         GPR_U32(ctx, 31), runtime->eeScheduler().currentThreadId());
+        if (ptr <= tag && logged == 1u)
+            dumpDlRing();
+        g_closeTagOriginal(rdram, ctx, runtime);
+    }
+
+    // Diagnostics: ring of the last display-list calls (function, caller, list pointer before/after), printed at the
+    // first bad tag close.
+    struct DlEvent { uint32_t func, ra, before, after, pc; const void *ctx; bool enter; int thread; };
+    std::array<DlEvent, 96> g_dlRing{};
+    unsigned g_dlCount = 0;
+    std::array<std::pair<uint32_t, PS2Runtime::RecompiledFunction>, 10> g_dlOriginals{};
+
+    template <int N>
+    void gow2DlTrace(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        uint32_t before = 0, after = 0;
+        std::memcpy(&before, rdram + 0x3636E8u, 4);
+        const uint32_t ra = GPR_U32(ctx, 31), pc = ctx->pc;
+        const int thread = runtime->eeScheduler().currentThreadId();
+        g_dlRing[g_dlCount++ % g_dlRing.size()] = {g_dlOriginals[N].first, ra, before, before, pc, ctx, true, thread};
+        g_dlOriginals[N].second(rdram, ctx, runtime);
+        std::memcpy(&after, rdram + 0x3636E8u, 4);
+        g_dlRing[g_dlCount++ % g_dlRing.size()] = {g_dlOriginals[N].first, ra, before, after, ctx->pc, ctx, false, thread};
+    }
+
+    void dumpDlRing()
+    {
+        const unsigned n = std::min<unsigned>(g_dlCount, static_cast<unsigned>(g_dlRing.size()));
+        for (unsigned i = g_dlCount - n; i < g_dlCount; ++i)
+        {
+            const DlEvent &e = g_dlRing[i % g_dlRing.size()];
+            std::fprintf(stderr, "[gow2-dl] ring %s %06x ra=%08x pc=%08x ptr %08x -> %08x ctx=%p th=%d\n", e.enter ? "enter" : "leave",
+                         e.func, e.ra, e.pc, e.before, e.after, e.ctx, e.thread);
+        }
+    }
+
+    // Diagnostics: 0x14E380 (flip-time list kick, buffer *0x364004, list stack 0x3632E4/0x3632E8).
+    PS2Runtime::RecompiledFunction g_flipKickOriginal = nullptr;
+
+    void gow2FlipKickDiag(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        auto w = [rdram](uint32_t a) { uint32_t v = 0; std::memcpy(&v, rdram + (a & 0x01FFFFFCu), 4); return v; };
+        const uint32_t buf = w(0x364004u);
+        const uint32_t b0 = w(buf), b1 = w(buf + 4), depth = w(0x3632E4u), ptr = w(0x3636E8u);
+        const bool resumed = ctx->pc != 0x14E380u;
+        g_flipKickOriginal(rdram, ctx, runtime);
+        static unsigned logged = 0;
+        const uint32_t ptr2 = w(0x3636E8u);
+        if ((ptr2 < 0x100000u || b1 < 0x100000u || resumed || depth != 0x100u) && logged++ < 20u)
+            std::fprintf(stderr, "[gow2-dl] 14e380 pc=%08x buf=%08x {%08x %08x} depth=%x ptr=%08x -> ptr=%08x depth=%x buf1=%08x\n",
+                         resumed ? 1u : 0u, buf, b0, b1, depth, ptr, ptr2, w(0x3632E4u), w(buf + 4));
+    }
+
+    // Diagnostics: movie-path display-list writer 0x126148 entries (thread, caller, list pointer).
+    PS2Runtime::RecompiledFunction g_movieListOriginal = nullptr;
+
+    void gow2MovieListDiag(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        uint32_t ptr = 0;
+        std::memcpy(&ptr, rdram + 0x3636E8u, 4);
+        static unsigned logged = 0;
+        static unsigned resumes = 0;
+        if (ctx->pc != 0x126148u && resumes++ < 20u)
+            std::fprintf(stderr, "[gow2-dl] 126148 resume pc=%08x ptr=%08x t5=%08x thread=%d\n", ctx->pc, ptr, GPR_U32(ctx, 13),
+                         runtime->eeScheduler().currentThreadId());
+        if (ptr < 0x100000u)
+        {
+            auto w = [rdram](uint32_t a) { uint32_t v = 0; std::memcpy(&v, rdram + (a & 0x01FFFFFCu), 4); return v; };
+            const uint32_t s2 = GPR_U32(ctx, 18), s3 = GPR_U32(ctx, 19), depth = w(0x3632E4u);
+            std::fprintf(stderr, "[gow2-dl] bad list ptr=%08x s2=%08x s3=%08x s3[0..3]=%08x %08x %08x %08x depth=%u\n", ptr, s2, s3,
+                         w(s3), w(s3 + 4), w(s3 + 8), w(s3 + 12), depth);
+            for (uint32_t i = 0; i < 8u; ++i)
+            {
+                const uint32_t b = w(0x3632E8u + 4u * i);
+                std::fprintf(stderr, "[gow2-dl]   stack[%u]=%08x {%08x %08x}\n", i, b, b ? w(b) : 0u, b ? w(b + 4) : 0u);
+            }
+        }
+        if (logged++ < 10u)
+            std::fprintf(stderr, "[gow2-dl] 126148 enter pc=%08x ptr=%08x ra=%08x thread=%d\n", ctx->pc, ptr, GPR_U32(ctx, 31),
+                         runtime->eeScheduler().currentThreadId());
+        g_movieListOriginal(rdram, ctx, runtime);
+        std::memcpy(&ptr, rdram + 0x3636E8u, 4);
+        if (logged <= 10u)
+            std::fprintf(stderr, "[gow2-dl] 126148 leave pc=%08x ptr=%08x thread=%d\n", ctx->pc, ptr,
+                         runtime->eeScheduler().currentThreadId());
+    }
+
+    void padTestApply(uint8_t *, PS2Runtime *runtime, uint8_t *state)
+    {
+        static const auto testStart = std::chrono::steady_clock::now();
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - testStart).count();
+        ++g_padReads;
+        static const bool test = [] { const char *v = std::getenv("GOW_PAD_TEST"); return v && std::strcmp(v, "1") == 0; }();
+        if (!test)
+            return;
+        state[2] = state[3] = 0xFF;
+        state[4] = state[5] = state[6] = state[7] = 128;
+        for (size_t i = 8; i < 32; ++i)
+            state[i] = 0;
+        struct Press { double at; uint8_t byte; uint8_t mask; double hold; bool axis; };
+        static const std::vector<Press> script = [] {
+            std::vector<Press> presses;
+            const char *text = std::getenv("GOW_PAD_GUION");
+            if (!text)
+                return presses;
+            static const std::pair<const char *, std::pair<uint8_t, uint8_t>> buttons[] = {
+                {"select", {2, 0x01}}, {"start", {2, 0x08}}, {"up", {2, 0x10}}, {"right", {2, 0x20}}, {"down", {2, 0x40}},
+                {"left", {2, 0x80}}, {"arriba", {2, 0x10}}, {"derecha", {2, 0x20}}, {"abajo", {2, 0x40}},
+                {"izquierda", {2, 0x80}}, {"l2", {3, 0x01}}, {"r2", {3, 0x02}}, {"l1", {3, 0x04}}, {"r1", {3, 0x08}},
+                {"triangle", {3, 0x10}}, {"circle", {3, 0x20}}, {"x", {3, 0x40}}, {"square", {3, 0x80}},
+                {"triangulo", {3, 0x10}}, {"circulo", {3, 0x20}}, {"cuadrado", {3, 0x80}}};
+            // state[4..7] = RX, RY, LX, LY (0 = left/up, 255 = right/down)
+            static const std::pair<const char *, std::pair<uint8_t, uint8_t>> sticks[] = {
+                {"lleft", {6, 0}}, {"lright", {6, 255}}, {"lup", {7, 0}}, {"ldown", {7, 255}},
+                {"rleft", {4, 0}}, {"rright", {4, 255}}, {"rup", {5, 0}}, {"rdown", {5, 255}}};
+            std::string item;
+            std::istringstream stream(text);
+            while (std::getline(stream, item, ','))
+            {
+                const size_t colon = item.find(':');
+                if (colon == std::string::npos)
+                    continue;
+                std::string name = item.substr(colon + 1);
+                double hold = 0.7;
+                if (const size_t star = name.find('*'); star != std::string::npos)
+                {
+                    hold = std::strtod(name.c_str() + star + 1, nullptr);
+                    name.resize(star);
+                }
+                const double at = std::strtod(item.c_str(), nullptr);
+                for (const auto &[button, bit] : buttons)
+                    if (name == button)
+                        presses.push_back({at, bit.first, bit.second, hold, false});
+                for (const auto &[stick, axis] : sticks)
+                    if (name == stick)
+                        presses.push_back({at, axis.first, axis.second, hold, true});
+            }
+            return presses;
+        }();
+        for (const Press &press : script)
+            if (seconds >= press.at && seconds < press.at + press.hold)
+            {
+                if (press.axis)
+                    state[press.byte] = press.mask;
+                else
+                    state[press.byte] &= static_cast<uint8_t>(~press.mask);
+            }
+        static const std::vector<double> captures = [] {
+            std::vector<double> times;
+            if (const char *text = std::getenv("GOW_PAD_CAPTURAS"))
+            {
+                std::string item;
+                std::istringstream stream(text);
+                while (std::getline(stream, item, ','))
+                    times.push_back(std::strtod(item.c_str(), nullptr));
+            }
+            return times;
+        }();
+        static size_t capture = 0;
+        if (runtime && capture < captures.size() && seconds >= captures[capture])
+        {
+            std::vector<uint8_t> pixels;
+            uint32_t width = 0, height = 0, display = 0, source = 0;
+            bool preferred = false;
+            if (runtime->gs().copyLatchedHostPresentationFrame(pixels, width, height, &display, &source, &preferred))
+            {
+                const std::string name = "gow_pad_test_" + std::to_string(capture) + ".ppm";
+                std::ofstream file(name, std::ios::binary);
+                file << "P6\n" << width << ' ' << height << "\n255\n";
+                for (size_t i = 0; i + 3 < pixels.size(); i += 4)
+                    file.write(reinterpret_cast<const char *>(pixels.data() + i), 3);
+                std::fprintf(stderr, "[gow2-pad:test] frame=%s seconds=%.2f %ux%u\n", name.c_str(), seconds, width, height);
+            }
+            ++capture;
+        }
+    }
+
     void gow2Pad2Read(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         uint8_t *buffer = padBuffer(rdram, GPR_U32(ctx, 5), 18);
@@ -176,6 +404,7 @@ namespace
             state[5] = IsKeyDown(KEY_I) ? 0 : IsKeyDown(KEY_K) ? 255 : 128;
         }
 #endif
+        padTestApply(rdram, runtime, state);
         const auto packet = gow_pad2::makePacket(state);
         std::memcpy(buffer, packet.data(), packet.size());
         returnTo(ctx, 18u);
@@ -285,6 +514,26 @@ namespace
         runtime.replaceFunction(0x002B7C88u, gow2Pad2GetState);
         runtime.replaceFunction(0x002B8080u, gow2VibGetProfile);
         runtime.replaceFunction(0x002B8100u, gow2VibSetActParam);
+        if (std::getenv("GOW_DL_DIAG") && (g_closeTagOriginal = runtime.lookupFunction(0x0014D000u)) != nullptr)
+            runtime.replaceFunction(0x0014D000u, gow2CloseTagDiag);
+        if (std::getenv("GOW_DL_DIAG") && (g_flipKickOriginal = runtime.lookupFunction(0x0014E380u)) != nullptr)
+            runtime.replaceFunction(0x0014E380u, gow2FlipKickDiag);
+        if (std::getenv("GOW_DL_DIAG") && (g_movieListOriginal = runtime.lookupFunction(0x00126148u)) != nullptr)
+            runtime.replaceFunction(0x00126148u, gow2MovieListDiag);
+        if (std::getenv("GOW_DL_DIAG"))
+        {
+            const uint32_t traced[] = {0x14CF60u, 0x14D440u, 0x14D468u, 0x14D2E8u, 0x14D150u, 0x18ADD0u, 0x186E08u, 0x186C48u};
+            const PS2Runtime::RecompiledFunction wrappers[] = {gow2DlTrace<0>, gow2DlTrace<1>, gow2DlTrace<2>, gow2DlTrace<3>,
+                                                               gow2DlTrace<4>, gow2DlTrace<5>, gow2DlTrace<6>, gow2DlTrace<7>};
+            for (int i = 0; i < 8; ++i)
+                if ((g_dlOriginals[i].second = runtime.lookupFunction(traced[i])) != nullptr)
+                {
+                    g_dlOriginals[i].first = traced[i];
+                    runtime.replaceFunction(traced[i], wrappers[i]);
+                }
+        }
+        if ((g_vsyncWaitOriginal = runtime.lookupFunction(0x00186D38u)) != nullptr)
+            runtime.replaceFunction(0x00186D38u, gow2VsyncWait); // vid VSync wait (GoW1 0x17A1D0), frame counter
     }
 }
 
