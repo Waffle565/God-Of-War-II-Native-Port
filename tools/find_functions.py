@@ -110,6 +110,26 @@ for lo, hi in DATA_RANGES:
 # 0x185748, called through a pointer built in code).
 starts |= {t for t in jmp | ptrs | built if on_boundary(t) or prologue(t)}
 starts |= {t for t in all_ptrs if prologue(t) or (word(t) == JR_RA and on_boundary(t))}
+
+# GCC 2.x vtables: 8-byte entries {u16 delta, u16 index; pfn}, i.e. a small word before each text pointer. A run of 3+
+# such pairs is a vtable and every pfn a function (GoW II 0x27F820, a `jr $ra; li $v0,1` method after a function
+# ending in a branch to its epilogue); shorter runs only when the target looks like a function start.
+def small(v):
+    return v < 0x10000 or (v >> 16) == 0xFFFF
+
+def vt_pair(a):
+    return is_text_ptr(word(a)) and small(word(a - 4))
+
+for lo, hi in DATA_RANGES:
+    for a in range(lo + 4, hi, 4):
+        if not vt_pair(a):
+            continue
+        run = 1 + sum(1 for k in (1, 2) if a - 8 * k >= lo + 4 and vt_pair(a - 8 * k)) \
+                + sum(1 for k in (1, 2) if a + 8 * k < hi and vt_pair(a + 8 * k))
+        t = word(a)
+        if run >= 3 or on_boundary(t) or prologue(t) or word(t) == JR_RA:
+            if run >= 2 or on_boundary(t):
+                starts.add(t)
 starts = sorted(s for s in starts if TEXT_START <= s < TEXT_END)
 
 with open(csv, 'w') as f:

@@ -78,6 +78,10 @@ Done:
 - SMPD.IRX (GoW II) reads `cdrom0:\GODOFWAR.TOC` with ioman open/lseek/read/close (imports ioman 4/8/6/5, version
   0x104), which the IOP HLE did not serve: `IopIoman` now opens host files through `translateGuestPath` (read-only;
   `PS2X_TRACE_IOMAN=1` logs the calls). (GoW1's SMPD_IOP read the TOC by raw sectors.)
+- Run boot6: the TOC read through ioman works (39,000 bytes), then missing target JALR 0x2721C4 -> 0x27F820, again
+  a virtual method. GCC 2.x vtables are 8-byte {u16 delta, u16 index; pfn} entries: find_functions now treats a run
+  of 3+ {small word, text pointer} pairs in .data/.rodata as a vtable and every pfn as a start (shorter runs only at a
+  function-start shape): 6578 starts, 6581 files.
 - GoW1 vid hooks found by signature for later (speed / native display, not needed to boot): GS FINISH handler
   0x18A278 (GoW1 0x182DD8), its installer 0x18A328 (0x182E88), display setup 0x18A8B8 (0x183360), vid VSync wait
   0x186D38 (0x17A1D0, prefix match), WaitForDMAComplete 0x186E08 (0x17A2A0, prefix). The frame clock (GoW1 0x17D778)
