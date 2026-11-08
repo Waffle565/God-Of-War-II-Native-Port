@@ -349,3 +349,22 @@ Details: [gs.md](gs.md) ("PCSX2's GoW II GS fixes"). Ext commit fbb7512 (branch 
 - Switch: the deko3d shaders (`gs_dk_shaders_gen.cpp`) are not regenerated; they keep the old sampling.
 - Next: when gameplay reaches water or sunny scenes, run with `GOW_GS_HW_SELFLOG=40` and check the alignSprite and
   autoFlush cases there (PCSX2 issue 5427 screenshot: the sun glow shows through a pillar as blocks).
+
+## Playability check (agent gow2-play3, 2026-11-09) - handoff
+Details: [play.md](play.md). Ext commit 7f0beae (register_functions.cpp); overrides in port/overrides/gow2_overrides.cpp.
+- **Works**: Kratos is under player control (walk / light + heavy attack / jump / pause-Power Up menu, port/pl2);
+  sound in gameplay (music + SFX, native sound engine); 600 s of scripted play on Mortal without crash or hang: the
+  balcony arena is cleared, Kratos reaches the barred gate (R1 prompt) and the lion-statue hall (port/pm1); end to end
+  without Skip Cutscenes (scenes -> intro movie -> scenes -> combat tutorial at ~190 s, port/ns1 / ns2): no regression;
+  memory card found and read (title Load -> "No God of War II Data found", port/mc1).
+- **Fixed**: (1) missing target 0x28EFE0 (crash ~105 s into the fight): find_functions' code-built pointer window
+  8 -> 16 instructions + every prologue after a return is a start (6585 starts, recompiled); (2) audio underruns
+  15-20 % in gameplay below 60 fps and game time behind wall time: `catchUpToWall` before every VSync wait
+  (`GOW_FCLK_CATCHUP=0` off; `[gow2-fps] caught_up_fields/s`), now `missing=0`; (3) intro movie at 0.85x with 17 %
+  underruns: `catchUpToHost` in the movie loop (0x191BD0), now 30 pictures/s, audio in sync.
+- **fps** (PC RelWithDebInfo, native VU1, incl. gow2-gs2's GS edits of 00:30): gameplay 41-57 (arena 46-51, heavy
+  spots 41-43), title / menus 60.
+- **Open**: (1) saves in game: reach the first save altar (R1 at the gate, then navigate) or a debug hook into the
+  save-point menu; then save + load from the title; (2) ~5 full-scale samples/s in fights (mixer clamp?).
+- Test tooling: `tools/pad_run.sh` takes `GOW_RUNDIR=<private cwd>` (and `GOW_RUNNER`); give `GOW_PNACH` an absolute
+  path then. Private runner copy: port/bin_play/ (git-ignored).

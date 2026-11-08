@@ -264,18 +264,29 @@ namespace
     {
         static const double period = [] { const char *v = std::getenv("GOW_FPS_LOG"); return v ? std::atof(v) : 0.0; }();
         static const auto start = std::chrono::steady_clock::now();
-        static double mark = 0.0;
+        static double mark = 0.0, addedFields = 0.0;
         static unsigned frames = 0, readsMark = 0;
         ++frames;
+        // Guest time up to the wall clock once per frame (GoW1 gowFrameClock / EeScheduler::catchUpToWall, docs/play.md
+        // "Frame clock"). Below 60 fps the EE runs behind the VBlank wall grid: the game counted fewer VBlanks / T0
+        // ticks than wall time (slow motion) and the IOP, whose sample clock is the EE cycles granted to it, produced
+        // too few samples (audio underruns of ~20 % at 48 fps). At most 4 fields per frame (the rest stays as lag);
+        // catchUpToWall leaves a lag below 1/8 field alone and drops a lag above 250 ms (host stalls).
+        // GOW_FCLK_CATCHUP=0 turns it off.
+        static const bool catchUp = [] { const char *v = std::getenv("GOW_FCLK_CATCHUP"); return !(v && v[0] == '0'); }();
+        if (catchUp && runtime)
+            addedFields += runtime->eeScheduler().catchUpToWall(4u * (EeScheduler::kEeClockHz / 60u)) /
+                           (EeScheduler::kEeClockHz / 60.0);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         if (period > 0.0 && seconds - mark >= period)
         {
             const unsigned reads = g_padReads;
-            std::fprintf(stderr, "[gow2-fps] t=%.1f fps=%.1f padreads/s=%.1f\n", seconds, frames / (seconds - mark),
-                         (reads - readsMark) / (seconds - mark));
+            std::fprintf(stderr, "[gow2-fps] t=%.1f fps=%.1f padreads/s=%.1f caught_up_fields/s=%.1f\n", seconds,
+                         frames / (seconds - mark), (reads - readsMark) / (seconds - mark), addedFields / (seconds - mark));
             mark = seconds;
             frames = 0;
             readsMark = reads;
+            addedFields = 0.0;
         }
         // GOW_MOVIE_NOW=1 (test): a movie that is loaded and waits for its start (movie state 0x2D8190 == 10, start flag
         // 0x33757C, set by 0x190E88 when the level script asks) starts at once, so movie tests skip the in-engine scene
@@ -288,6 +299,21 @@ namespace
         }
         applyPnach(rdram);
         g_vsyncWaitOriginal(rdram, ctx, runtime);
+    }
+
+    // Movie playback in real time (GoW1 gowMovieStreamService, docs/fmv.md "Speed"): the playing loop of the movie
+    // function 0x1910A8 (0x191620..0x191828) never waits on a VBlank, so guest time only advanced by executed cycles and
+    // the movie (pictures and its sound, through the IOP clock) ran at ~0.85x real time with ~17 % audio underruns.
+    // Before the loop's end test 0x191BD0 (called once per iteration, only by the movie) guest cycles of scheduled
+    // events whose host deadline has passed are accounted, at most one field per call. GOW_FCLK_CATCHUP=0 turns it off.
+    PS2Runtime::RecompiledFunction g_movieEndTestOriginal = nullptr;
+
+    void gow2MovieEndTest(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        static const bool catchUp = [] { const char *v = std::getenv("GOW_FCLK_CATCHUP"); return !(v && v[0] == '0'); }();
+        if (catchUp && runtime)
+            runtime->eeScheduler().catchUpToHost(EeScheduler::kEeClockHz / 60u);
+        g_movieEndTestOriginal(rdram, ctx, runtime);
     }
 
     // Diagnostics: 0x14D000 closes the open DMA cnt tag (*0x363FD8) of the display list (pointer *0x3636E8). Logs
@@ -632,6 +658,8 @@ namespace
         }
         if ((g_vsyncWaitOriginal = runtime.lookupFunction(0x00186D38u)) != nullptr)
             runtime.replaceFunction(0x00186D38u, gow2VsyncWait); // vid VSync wait (GoW1 0x17A1D0), frame counter
+        if ((g_movieEndTestOriginal = runtime.lookupFunction(0x00191BD0u)) != nullptr)
+            runtime.replaceFunction(0x00191BD0u, gow2MovieEndTest); // movie loop: guest time kept at real time
     }
 }
 

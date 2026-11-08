@@ -6,10 +6,13 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 secs=$1; name=$2; shift 2
-cd "$ROOT/disc"
+# GOW_RUNDIR=<dir>: private cwd for the run (the runner writes its captures / dumps into the cwd), so parallel agents
+# runs do not mix (default disc/)
+RUNDIR="${GOW_RUNDIR:-$ROOT/disc}"
+mkdir -p "$RUNDIR" && cd "$RUNDIR"
 rm -f gow_pad_test_*.ppm
 R="${GOW_RUNNER:-$ROOT/ext/PS2Recomp/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe}"
-env GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=${GOW_FPS_LOG:-5} "$@" "$R" "$(cygpath -w "$PWD/SCUS_974.81")" > "$ROOT/port/$name.log" 2>&1 &
+env GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=${GOW_FPS_LOG:-5} "$@" "$R" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$ROOT/port/$name.log" 2>&1 &
 pid=$!
 sleep "$secs"
 kill -9 "$pid" 2>/dev/null  # only this runner: never kill by image name (other tests may be running)

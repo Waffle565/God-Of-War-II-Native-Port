@@ -2,8 +2,9 @@
 
 Status (2026-11-08, gow2-play2): **the intro movie plays on PC with its sound.** Pictures are decoded natively
 (libmpeg2 in ext `ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp`, as in GoW1, see GoW1 docs/fmv.md); the sound goes
-through the game's own SPU2-voice path into the native SoundEngine. Speed: ~26 pictures per wall second (0.87x real
-time) while the rest of the game runs at ~4 fps (docs/status.md "Speed").
+through the game's own SPU2-voice path into the native SoundEngine. Speed: 30 pictures per wall second with the
+sound in sync since the movie loop keeps guest time at real time (2026-11-09, [play.md](play.md) "Movie in real time";
+before: ~26 pictures/s, 0.85x, ~17 % audio underruns).
 
 ## How the game plays a movie (USA, SCUS-97481)
 - Movie function 0x1910A8 (state machine, state word 0x2D8190, jump table 0x2EA840 for states 1..11): states 3..9

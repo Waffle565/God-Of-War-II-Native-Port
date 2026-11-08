@@ -3,6 +3,7 @@ Starts = functions already known to the recompiler (port/output file names)
        + JAL targets
        + the ELF entry point
        + port/extra_starts.txt (run-time missing targets no rule finds)
+       + stack-frame prologues on a function boundary
        + J targets and data pointers (minus jump tables) that sit on a function boundary (right after `jr $ra`/`j` + delay slot,
          optionally followed by nop padding). Ends = next start (clamped to .text end).
 usage: find_functions.py ELF OUTPUT_DIR CSV"""
@@ -74,7 +75,7 @@ for lo, hi in DATA_RANGES:
             ptrs.update(run)
         run = []
 
-# Addresses materialized in code (lui rX, hi ; addiu/ori rY, rX, lo within a few instructions), e.g. function
+# Addresses materialized in code (lui rX, hi ; addiu/ori rY, rX, lo within 16 instructions), e.g. function
 # pointers stored into tables at runtime.
 built = set()
 for a in range(TEXT_START, TEXT_END, 4):
@@ -82,9 +83,13 @@ for a in range(TEXT_START, TEXT_END, 4):
     if w >> 26 != 0x0F:  # lui
         continue
     rt, hi = (w >> 16) & 31, (w & 0xFFFF) << 16
-    for b in range(a + 4, min(a + 32, TEXT_END), 4):
+    # up to 16 instructions after the lui (GoW II 0x278364 / 0x27838C: a pointer-table initialiser interleaves ten
+    # lui / addiu pairs, 0x28EFE0 built 10 instructions after its lui); a second lui to the same register ends the search
+    for b in range(a + 4, min(a + 64, TEXT_END), 4):
         x = word(b)
         op, rs = x >> 26, (x >> 21) & 31
+        if op == 0x0F and (x >> 16) & 31 == rt:
+            break
         if rs == rt and op in (0x09, 0x0D):  # addiu / ori
             lo = x & 0xFFFF
             value = (hi + (lo - 0x10000 if op == 0x09 and lo & 0x8000 else lo)) & 0xFFFFFFFF
@@ -111,6 +116,9 @@ for lo, hi in DATA_RANGES:
 # 0x185748, called through a pointer built in code).
 starts |= {t for t in jmp | ptrs | built if on_boundary(t) or prologue(t)}
 starts |= {t for t in all_ptrs if prologue(t) or (word(t) == JR_RA and on_boundary(t))}
+# Every stack-frame prologue right after a return is a function start, referenced or not: some are reached only through
+# pointers computed at run time (GoW II 0x1C0618, 0x2A9000; a mid-function branch target never allocates a frame).
+starts |= {a for a in range(TEXT_START, TEXT_END, 4) if prologue(a) and on_boundary(a)}
 
 # GCC 2.x vtables: 8-byte entries {u16 delta, u16 index; pfn}, i.e. a small word before each text pointer. A run of 3+
 # such pairs is a vtable and every pfn a function (GoW II 0x27F820, a `jr $ra; li $v0,1` method after a function
