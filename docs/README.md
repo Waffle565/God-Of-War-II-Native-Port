@@ -1,0 +1,36 @@
+# God of War II (PS2) → native port
+
+These documents are the single source of truth for this project: every session starts by reading them and ends by
+updating them.
+
+Goal: static recompilation of God of War II (PS2, USA, SCUS-97481) into a native executable with the same pipeline
+as the God of War I port (`C:\Users\lovas\Claude\God Of War`: PS2Recomp-kl, native IOP/sound/pad/memory card,
+native GS renderer, native VU1, then the Nintendo Switch build). The user owns the games. Game data is read from the
+extracted files in `disc/`, never from the ISO at run time.
+
+The GoW1 repo is a **read-only reference** from here: copy from it, never modify it.
+
+## Documents
+| File | Contents |
+|---|---|
+| [status.md](status.md) | What exists now, the next steps. **Read first.** |
+| [plan.md](plan.md) | How the GoW1 PS2Recomp setup is reused: what carries over, what is redone, the order of work. |
+| [disc.md](disc.md) | Disc images found, layout (LSNs, layers), SYSTEM.CNF, IRX modules, extraction. |
+| [elf.md](elf.md) | SCUS_974.81 facts: sections, libraries, comparison with GoW1, function map, survey scripts. |
+| [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
+
+## Project layout
+    God Of War II/
+      docs/            this documentation
+      iso/             the USA ISO (copy of the D: archive, gitignored)
+      disc/            all disc files extracted + .disc_layout/.disc_meta (gitignored)
+      port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)
+      port/recomp.toml recompiler config (recomp-analyzer.toml = raw analyzer output); port/output/ generated C++
+      tools/           iso_extract.py, find_functions.py, sync_runner.sh, iop/ (IOP native generator), all from GoW1;
+                       survey/ (ELF survey scripts)
+      ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md)
+
+## Rules
+- Update the relevant doc in the same step as a discovery or code change; mark unverified facts as such.
+- Commit locally only (identity Waffle565), never push, no remote.
+- Generic fixes go into PS2Recomp, game-specific code only into the GoW II overrides file (once it exists).

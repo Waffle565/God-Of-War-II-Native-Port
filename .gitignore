@@ -1,0 +1,28 @@
+# Disc data (game is owned by the user; never in git)
+iso/
+disc/
+*.iso
+*.bin
+*.img
+*.PAK
+*.pak
+*.IRX
+*.ELF
+SCUS_*
+*.mcd
+*.ps2
+
+# Generated code and builds
+port/output*/
+out/
+build*/
+*.exe
+*.pdb
+*.obj
+*.log
+
+# Scratch
+.stagista/
+__pycache__/
+*.pyc
+ext/
