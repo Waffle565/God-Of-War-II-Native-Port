@@ -280,3 +280,34 @@ Details: [vu1.md](vu1.md). Ext commit a10e070 (branch gow2).
 - **Next**: (1) finish native exactness (underflow lanes in maddc's slow path with FTZ off + a U mark for macVal / status),
   replay rec_a/rec_b to 0 differ, then make native the default; (2) green-layer lead (a); (3) natcheck GoW1's hand-written
   families on GoW II recordings (Switch speed later).
+
+## VU1 exactness (agent gow2-vu1b, 2026-11-08) - handoff
+Details: [vu1.md](vu1.md). Ext commit 74ec166 (branch gow2).
+- **Native VU1 exact, default again**: 0 differences against the exact engine on every recording: rec_a 6000, rec_b 5000
+  and four new gameplay recordings (combat tutorial and fights with Skip Cutscenes: rec_g1 .. rec_g4, 28 769 records)
+  plus 4000 consecutive gameplay runs (rec_live). Fixes in `ps2_vu1_native.h`: (3) MADD/MSUB underflow / cancellation -
+  `maddc`'s test also catches a zero product or sum of non-zero factors and `maddExact` repeats the exact engine per lane
+  (replaces maddWide); (4) ADD/SUB/MUL MAC flags - `fcar` (exact O at +-FLT_MAX, U on FTZ-flushed results); MAC U is
+  tracked through a flags carrier (`raw` / `q<n>`: a denormal = Z + U). Replay harness: the clip chain is reset per
+  record (rec_a's "irreproducible" record 66). New: `GOW_VU1N_RECORD_EXACT=1` (exact-hash recordings from any build),
+  `GOW_VU1N_REPLAY_FAMS=<mask>`, `tools/vu1/run_quiet.sh`.
+- **GoW1's hand-written families**: all six (3d0d1206, 7ab32108, 93febeec, 39f38df4, 6df5c750, misc) match the exact engine
+  in every observable field on the six recordings (39 169 family runs) after two fixes (6df5c750's FastOps pass now
+  tracks the underflow test; misc's `max vf4, vf17, vf17` raw copy only with GOW_VU1_HWMINMAX). Only the end-of-run MAC
+  and ACC differ, both dead at every run start (GOW_VU1N_REPLAY_LIVEIN on rec_live). **On by default on PC** now
+  (`GOW_VU1_NATIVE_RUN=0` turns them off).
+- **Speed** (PC RelWithDebInfo, gameplay with the fight pad script, same exe): default (native blocks + families) 43-54 fps, native blocks only 39-48, compiled programs
+  (`GOW_VU1_NATIVE=0`) 12-13; title 60 (cap). The exactness tests cost ~20 % of the native blocks' VU1 time (replay
+  timing, `VU1N_EXACT_TINY=0` build for comparison); the families win part of it back.
+- **Green layer**: `GOW_VU1_HWMINMAX=1` (hardware MAX/MINI in interpreter, compiled programs and native blocks) changes
+  nothing visible; the layer is gone in both runs, most likely because of gow2-gs's uncommitted `gs_hw_backend.cpp`
+  shuffle change in the tree (the earlier green runs were on the verified-exact compiled path too) (port/hw_nat vs port/base_nat). Switch stays off. Under the switch the engines agree (rec_hw: 0 differ; 14 of 6000 runs
+  change with it).
+- **Next**: (1) VU1 captures in gameplay (port/vu1_micro has title / movie / scenes only; micro memories without generated
+  blocks run on the exact engine) and regenerate; (1b) cheaper underflow test (one per block, exact redo); (2) the native blocks' status register (not maintained; dead in
+  rec_live); (3) the large lighter flat polygon over the sky in gameplay (not MAX/MINI; GS or culling, gow2-gs's area).
+- **Incident**: at ~23:00 I stopped every `ps2EntryRunner` by image name once (PowerShell `Get-Process ... | Stop-Process`);
+  a gow2-gs test run at that moment, if any, was killed. Not repeated.
+- Records / replays: with families on by default they are switched off automatically under `GOW_VU1N_RECORD` /
+  `GOW_VU1N_REPLAY` (else the replay never starts). Use `tools/vu1/run_quiet.sh` and private exe copies
+  (port/bin_vu1/<build>/, git-ignored) for parallel runs.

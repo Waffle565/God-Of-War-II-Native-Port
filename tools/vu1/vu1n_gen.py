@@ -734,6 +734,32 @@ def emit_upper(u, pc, idx, mac_var, clip_var, prev_clip, clean=None):
     return emit_upper_plain(kind, toacc, m, fd, idx, mac_var, a, b, acc)
 
 
+# gow2-vu1b: vu1n::fcar (the exact ADD / SUB / MUL flags carrier) has an out-of-line slow path, so the compiler cannot drop
+# it when the flags it feeds are never read (MSVC has no pure-function attribute; most FMACs' MAC values are dead): a
+# carrier line and its macVal line are removed from a function body when neither name is used anywhere else in it.
+_FCAR_RE = re.compile(r'^\s*const __m128 (q\d+) = vu1n::fcar<\d>\(')
+_MACQ_RE = re.compile(r'^\s*const uint32_t (\w+) = vu1n::macVal<\d+>\((q\d+)\);\s*$')
+_IDENT_RE = re.compile(r'\b[A-Za-z_]\w*\b')
+
+
+def prune_fcar(body):
+    if not any('vu1n::fcar<' in ln for ln in body):
+        return body
+    from collections import Counter
+    uses = Counter(_IDENT_RE.findall('\n'.join(body)))
+    out, i = [], 0
+    while i < len(body):
+        f = _FCAR_RE.match(body[i])
+        if f and i + 1 < len(body):
+            mq = _MACQ_RE.match(body[i + 1])
+            if mq and mq.group(2) == f.group(1) and uses[f.group(1)] == 2 and uses[mq.group(1)] == 1:
+                i += 2
+                continue
+        out.append(body[i])
+        i += 1
+    return out
+
+
 def emit_upper_plain(kind, toacc, m, fd, idx, mac_var, a, b, acc):
     """ADD/SUB/MUL/MADD/MSUB/MAX/MINI without range analysis: operands a, b, raw acc"""
     if kind == 'add':
@@ -758,8 +784,9 @@ def emit_upper_plain(kind, toacc, m, fd, idx, mac_var, a, b, acc):
     else:
         out = [f"__m128 r{idx} = {r};"]
         if kind in ('add', 'sub', 'mul') and mac_var:
-            out.append(f"const uint32_t {mac_var} = vu1n::macVal<{m}>(r{idx});")
-            out.append(f"const __m128 q{idx} = r{idx};  // unclamped: flags computed later if it outlives the block")
+            # gow2-vu1b: q = the flags carrier (vu1n::fcar: the value, or the exact flags where FLT_MAX / FTZ differ)
+            out.append(f"const __m128 q{idx} = vu1n::fcar<{('add', 'sub', 'mul').index(kind)}>(r{idx}, {a}, {b});  // flags computed later if it outlives the block")
+            out.append(f"const uint32_t {mac_var} = vu1n::macVal<{m}>(q{idx});")
         if kind not in ('max', 'min', 'mini'):
             out.append(f"r{idx} = vu1n::clampv(r{idx});")
     if toacc:
@@ -800,9 +827,11 @@ def emit_upper_fast(kind, src, toacc, m, fd, idx, mac_var, a, b, acc, va, vb, va
             # product and sum below 2^127 in every lane: maddc's fast path, which is these two ops
             for k in lm4:
                 BND.require(va[k]); BND.require(vb[k]); BND.require(vacc[k])
-            BND.score += 7   # maddc's test: two BIC, UMAX, UMAXV, FMOV, CMP, branch
-            out = [f"__m128 r{idx} = _mm_{'sub' if sub else 'add'}_ps({acc}, _mm_mul_ps({a}, {b}));",
-                   f"const __m128 q{idx} = r{idx};"]
+            BND.score += 3   # maddc's overflow test: BIC, UMAX, CMHI
+            # gow2-vu1b: the underflow half of maddc's test stays (zero product or sum of non-zero factors: FTZ differs
+            # from the exact engine there, docs/vu1.md); the bounds give no lower limit
+            out = [f"__m128 q{idx};",
+                   f"__m128 r{idx} = vu1n::maddc<{'true' if sub else 'false'}, false>({acc}, {a}, {b}, q{idx});"]
         else:
             res = [(128, frozenset())] * 4   # maddc: below FLT_MAX or clamped
             out = [f"__m128 q{idx};", f"__m128 r{idx} = vu1n::maddc<{'true' if sub else 'false'}>({acc}, {a}, {b}, q{idx});"]
@@ -812,8 +841,8 @@ def emit_upper_fast(kind, src, toacc, m, fd, idx, mac_var, a, b, acc, va, vb, va
         op = {'add': '_mm_add_ps', 'sub': '_mm_sub_ps', 'mul': '_mm_mul_ps'}[kind]
         out = [f"__m128 r{idx} = {op}({a}, {b});"]
         if mac_var:
-            out.append(f"const uint32_t {mac_var} = vu1n::macVal<{m}>(r{idx});")
-            out.append(f"const __m128 q{idx} = r{idx};  // unclamped: flags computed later if it outlives the block")
+            out.append(f"const __m128 q{idx} = vu1n::fcar<{('add', 'sub', 'mul').index(kind)}>(r{idx}, {a}, {b});  // flags computed later if it outlives the block")
+            out.append(f"const uint32_t {mac_var} = vu1n::macVal<{m}>(q{idx});")
         # the views a, b are finite; a Q / I operand only when its bound is known
         fin = all(vb[k] is not None for k in lm)
         if fin:
@@ -2560,17 +2589,17 @@ def main():
             t.append(f"{'' if name in extern_names else 'static '}uint32_t {name}(VU1NativeCtx &n);")
             if key in fast:
                 t += [f"{'' if name + '_x' in extern_names else 'static '}VU1N_NOINLINE uint32_t {name}_x(VU1NativeCtx &n)", "{", "    VU1State &s = *n.s;"]
-                t += ["    " + ln for ln in body]
+                t += ["    " + ln for ln in prune_fcar(body)]
                 t += ["}", ""]
             body = region_of[key]
         elif key in fast:
             t.append(f"{'' if name in extern_names else 'static '}uint32_t {name}(VU1NativeCtx &n);")
             t += [f"{'' if name + '_x' in extern_names else 'static '}VU1N_NOINLINE uint32_t {name}_x(VU1NativeCtx &n)", "{", "    VU1State &s = *n.s;"]
-            t += ["    " + ln for ln in body]
+            t += ["    " + ln for ln in prune_fcar(body)]
             t += ["}", ""]
             body = fast[key][0]
         t += [f"{'' if name in extern_names else 'static '}uint32_t {name}(VU1NativeCtx &n)", "{", "    VU1State &s = *n.s;"]
-        t += ["    " + ln for ln in body]
+        t += ["    " + ln for ln in prune_fcar(body)]
         t += ["}", ""]
         texts[part].append("\n".join(t))
         # bit 16: the block reads flags written before it; only such blocks need exact entry timing (see runNative)
@@ -2592,11 +2621,11 @@ def main():
         if tkey in trace_fast:
             # the exact trace stays as <name>_x (the fast variant's entry check falls back to it)
             t += [f"static VU1N_NOINLINE uint32_t {name}_x(VU1NativeCtx &n)", "{", "    VU1State &s = *n.s;"]
-            t += ["    " + ln for ln in body]
+            t += ["    " + ln for ln in prune_fcar(body)]
             t += ["}", ""]
             body = trace_fast[tkey]
         t += [f"static uint32_t {name}(VU1NativeCtx &n)", "{", "    VU1State &s = *n.s;"]
-        t += ["    " + ln for ln in body]
+        t += ["    " + ln for ln in prune_fcar(body)]
         t += ["}", ""]
         t.append(f"static const uint16_t {name}_pcs[]= {{{', '.join(f'{q}u' for q, _, _ in tparts)}}};")
         t.append(f"static const uint16_t {name}_counts[] = {{{', '.join(f'{c}u' for _, _, c in tparts)}}};")
