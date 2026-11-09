@@ -106,6 +106,11 @@ Install path: the code-only update cannot be used first (it needs an installed G
    hand-written families.
 6. **Save and load** on two accounts (new card per account, "format card" offer on the first save).
 7. **Pad**: Nintendo layout (A = Cross), sticks, rumble.
+
+Fallback if the first run goes badly (stutter, movie out of sync, game speed wrong, hang at a VSync or in a movie):
+`GOW_FCLK_CATCHUP=0` in env.txt turns off the frame-clock catch-up (`gow2_overrides.cpp`: before the VSync wait
+0x186D38 and `catchUpToHost` in the movie loop 0x191BD0). It is on by default and written for a slow CPU, but was only
+tested on the PC; compare one run with and one without it.
 Restore after every run: delete test env.txt lines, keep `sdmc:/switch/gow/` (GoW1) untouched.
 
 ## Risks
