@@ -30,3 +30,6 @@ ext/
 # VU1 captures and recordings (game data)
 port/vu1rec/
 *.rec
+
+# Switch packaging: RomFS hard links to disc/ (game data)
+port/switch/nsp/romfs/

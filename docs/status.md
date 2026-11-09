@@ -368,3 +368,16 @@ Details: [play.md](play.md). Ext commit 7f0beae (register_functions.cpp); overri
   save-point menu; then save + load from the title; (2) ~5 full-scale samples/s in fights (mixer clamp?).
 - Test tooling: `tools/pad_run.sh` takes `GOW_RUNDIR=<private cwd>` (and `GOW_RUNNER`); give `GOW_PNACH` an absolute
   path then. Private runner copy: port/bin_play/ (git-ignored).
+
+## Switch build (agent gow2-switch, 2026-11-09) - handoff
+Details: [switch.md](switch.md). Console not used (unavailable); nothing installed.
+- Ext branches: `gow1-switch` d0e99a9 now mirrors GoW1's WSL tree after kx1 (it had moved since the snapshot);
+  **`gow2-switch`** (worktree `ext/PS2Recomp-switch`) = `gow2` fbb7512 + `gow1-switch` merged (one conflict in MPEG.cpp:
+  both new fields kept) + per-game Switch SD folder / disc ELF (`PS2X_SWITCH_APP_DIR`, `PS2X_SWITCH_DISC_ELF`, empty =
+  GoW1) + regenerated deko3d shaders + build.sh `JOBS`.
+- GoW II has its own title 0100D0D0600C0000, SD folder `sdmc:/switch/gow2/` (saves `users/<uid>/play.mcd`), own WSL
+  tree `/root/src-gow2` and build folder `/root/gow2-switch-build`; GoW1's `/root/src-mlang` untouched (checksums equal).
+- Built: `port/switch/out/God of War II.nsp` (8.2 GB) and `port/switch/out/update/` (code-only exefs); scripts
+  `tools/switch/build_switch.sh`, `port/switch/nsp/{build_nsp,make_update,make_romfs_links}.sh`, `gow2.json`, icon.
+- Next: first console test (switch.md, ask the user first); collect GoW II deko3d draw-variant keys; merge new `gow2`
+  work into `gow2-switch` and rebuild with `SNAP=1`; consider bringing the kx1 fixes into the PC branch `gow2`.
