@@ -348,6 +348,18 @@ Ext `gow2-switch` c74f51b (18a6087 memory card + c74f51b VU1, on top of gow2-sky
   0, `[gsw-split] job_ms`, fps; a save (GOW_DEBUG_SAVE): fps during the write, `[SIO2] card file written behind the IOP`,
   then load it (and a second session's save: `play.mcd.bak` = the card before it).
 
+## Sky-block console runs (2026-11-09, agent gow2-sky): open; update 5 left installed
+Handheld, max clocks, Skip Cutscenes pnach, account "Claude", bot `pad pro`; launch = HOME tile A, account picker
+DRIGHT x4 + A, title A (cross is A), then A every ~9 s to the combat tutorial. Logs / dumps / shots in
+`port/switch/logs/sky1`, `sky4` (not in git). Test packages (not installed now): `port/switch/out/update_sky1..4`
+(ext `gow2-switch` 2b895f6 / 9c49384 / 09a0fbf / 8091863). Every variant still showed the blocks: Zcull invalidation,
+write-after-read wait for uploads (never triggered), full texture barrier, `GOW_GS_HW_UBER=1`, `GOW_VU1_NATIVE=0
+GOW_VU1_HLE=0`, texelFetch in the reinterpreting fetch (worse; reverted). Findings: [gs.md](gs.md) "Console dumps
+between the two passes". The SD dumps of `GOW_GS_HW_RTDUMP*` land in the SD root and take ~1 min per 10 batches to
+write; with `GOW_GS_HW_DUMPAT` set the frame counters shift (the z dump and the batch dumps then come from different
+frames). Console left: home menu, update 5 exefs (md5 505de6bf..., read back), env.txt / pnach / dumps deleted, no
+card for "Claude" (only `user.txt`), GoW1 untouched.
+
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
 and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it

@@ -543,3 +543,19 @@ written". Ext `gow2-switch` 18a6087 (card), c74f51b (VU1). Console not used; upd
 - WSL: harnesses `/root/vu1h/g2fx` (x86) / `g2fa` (arm, run with `qemu-aarch64`: binfmt is not registered any more),
   per-family records `/root/g2fps/fam/*.rec`, ad23 records `/root/g2fps/ad23.rec`; scratch scripts were in the session
   scratchpad (gone): chk = `GOW_VU1N_REPLAY_FAMS=3f GOW_VU1N_REPLAY_NONFAM=1 GOW_VU1_NATIVE_RUN=1 <harness> <rec> 1`.
+
+## Sky blocks on the Switch (agent gow2-sky, 2026-11-09) - handoff, open
+Details: [gs.md](gs.md) "Console dumps between the two passes", [switch.md](switch.md) "Sky-block console runs".
+- **Split done**: the A <- Z[15:8] shuffle is right on the console (smooth); the **T8H fog-alpha pass is wrong per 4 x 8
+  px warp** (PC: exact function of the index; console: ~27 % right, the rest whole warps of other values, mostly 42 =
+  CLUT[0], i.e. a read of A = 0). Likely a wrong owner pixel computed in `reinterpretTexel` on Maxwell (integer div /
+  mod by uniforms, `tab()` R16UI fetches): next, replace `/ B`, `% B` by shifts and test, or write px / py of the T8H
+  draw into a diagnostic colour and dump it.
+- **Second difference**: inside the fog-sheet polygon the PC has Z[15:8] = 0xFF (Ad 0: no fog), the console a smooth
+  0xD0-0xE0 (Ad 5-8): the sky depth there differs too (different views; confirm with the same view on both).
+- Ruled out on the console: Zcull, palette upload race, cache / barrier strength, variants vs uber, native / HLE VU1.
+- Ext commits: `gow2` 7a6c30d, d8a2e3b, 2e3cda0 (diagnostics), eb1263e + 4619fc2 (texelFetch tried and reverted);
+  `gow2-switch` ed704fe, ea329a1, 2b895f6, 8f07667, 9c49384, 09a0fbf, 8091863, 98b8fc3 (diagnostics + deko3d
+  switches, all off by default except the upload write-after-read wait, which never fires; texelFetch reverted, deko3d
+  table as at 09a0fbf). Not built since 98b8fc3; update 5 stays the installed build.
+

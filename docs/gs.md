@@ -130,7 +130,7 @@ the distant cliffs and city is already in the colour before any post pass (the b
 
 Shots (not in git): `port/gs_fix2/` (before / after crops and frames).
 
-## Blue blocks over the sky on the Switch (open; update 4's candidate fix did not help)
+## Blue blocks over the sky on the Switch (open; narrowed to the T8H pass + the sky depth)
 Console screenshots (port/switch/logs/console2 `s41.jpg`, `v01_game_ntx0.jpg`, not in git): in the combat tutorial a
 large light-blue polygon covers part of the sky, cut into dark and light blocks of 4 x 8 PS2 pixels. What it is:
 - The colour is the fog sheet's (#112 in a 1x PC dump of the frame: 34-vertex strip, col 76,102,255, ZTST GREATER,
@@ -175,12 +175,44 @@ Next: the same dump on the PC (1x, same view) for the two batches, and a dump be
 `aOff` (deko3d's provoking vertex) and the ZF32 texelFetch of the depth image are the deko3d-specific inputs of the
 shuffle.
 
+### Console dumps between the two passes (agent gow2-sky, 2026-11-09; still open)
+`GOW_GS_HW_ZSHUF_DUMP=1` with an RT dump window (`GOW_GS_HW_RTDUMPAT`, `RTDUMPFBP=8`) writes the frame alpha right after
+the Z-source shuffle as `gs_hw_rt8_p<n>_b<batch>z_a.pgm` (same frame as the batch dumps; the T8H pass is batch + 1).
+Logs and dumps: port/switch/logs/sky1, sky4 (not in git).
+- **The shuffle is right on the console**: A = Z[15:8] is smooth in the sky (e.g. 206-224 over rows 40-48).
+- **The T8H pass is wrong per 4 x 8 px unit**: on the PC its output is an exact function of the index
+  (`out = 42 * (256 - A) / 256`, the fog CLUT times the vertex alpha 42, 0 pixels off); on the console only ~27 % of
+  the pixels follow it, the rest come in 4 x 8 cells (aligned to the frame, 84 % pure) of 42 / 19 / 35 / 4 that match
+  no shifted read of the index (checked +-4..32 px). 4 x 8 px is a fragment warp on Maxwell.
+- Ruled out on the console: the shared reinterpret palette changed under the draw (a write-after-read barrier for
+  uploads, `GOW_DK_UPLOADWAR`, never fired: `war=0`), Zcull (`GOW_DK_ZCULLINV=1/2`), a full barrier with every cache
+  invalidated for the texture barrier (`GOW_DK_TEXBARRIER=1`), the uber shader instead of the variants
+  (`GOW_GS_HW_UBER=1`), the native / HLE VU1 (`GOW_VU1_NATIVE=0 GOW_VU1_HLE=0`), stale caches (the dump's readback
+  syncs the GPU before the T8H draw).
+- **`texture()` -> `texelFetch` in `reinterpretTexel`** (same texel on the PC) changed the console picture but made it
+  worse: more warps at 42 (= CLUT[0], i.e. a read of A = 0), fewer at the right 5-8; reverted (ext `gow2` 4619fc2,
+  `gow2-switch` 98b8fc3). A texelFetch outside the image returns 0, so the failing warps most likely compute a wrong
+  owner pixel (px, py) in `reinterpretTexel`: next suspects are its integer `/ B`, `% B` (B = 16 / 32: use shifts),
+  `/ fbw`, `% fbw` and the `tab()` fetches (R16UI `uTables`). Test by writing px / py into the colour of a diagnostic
+  draw, or by computing the T8H mapping on the CPU for the frame (T8H of a CT32 target is the identity). Dump again
+  with the RT window on the T8H batch (`RTDUMPRANGE` must include it; do not set `GOW_GS_HW_DUMPAT`, it moves the
+  frame counters).
+- **The polygon itself is a second difference**: on the PC the same fog-sheet area has A = 0xFF after the shuffle
+  (Ad 0, invisible fog: the black trapezoid in a PC T8H dump), on the console a smooth Z[15:8] of ~0xD0-0xE0 (Ad 5-8;
+  42 where the warps fail). So the sky's depth under the fog sheet differs (views were not the same; to confirm, dump
+  the same view on both). Correct Ad alone will not clear the sky.
+
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
   rejected shuffles / skipped draws as `[gs-hw-skip] ... why=<n>` (tryShuffle's reject reason).
 - `GOW_GS_HW_RTDUMPAT=<s> GOW_GS_HW_RTDUMPFBP=8 GOW_GS_HW_RTDUMPRANGE=1-400`: the frame target after each batch
   (`gs_hw_rt8_p<present>_b<batch>.ppm` + alpha `.pgm` in the cwd; rows top-down, 1024x1024 at scale 2 with the
   picture in the top 1024x896; the header `P6 w h 255 ` is on one line: read them with PIL, not tools/ppm2png.py).
+- `GOW_GS_HW_ZSHUF_DUMP=1` (with the RT dump window): the frame alpha after each Z-source shuffle
+  (`..._b<batch>z_a.pgm`) and `[gs-hw-selfread]` lines (which source each textured draw into the dumped target reads).
+- deko3d diagnostics (gs_dk.cpp): `GOW_DK_ZCULLINV=1/2` (Zcull invalidation on depth changes / every draw),
+  `GOW_DK_TEXBARRIER=1` (full barrier for texture barriers), `GOW_DK_UPLOADWAR=0` (no wait before a copy into an image
+  still sampled; `war=` in `[gs-dk-binds]` counts the waits).
 - `GOW_GS_HW_SELFLOG=<n>`: the first n sprite batches that read texels an earlier sprite of the same batch wrote
   (`[gs-hw-self]`, PCSX2's autoFlush case) and the first n sprites with a right / bottom edge at a half pixel
   (`[gs-hw-halfedge]`, PCSX2's alignSprite case).
