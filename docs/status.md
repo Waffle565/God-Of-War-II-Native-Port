@@ -602,3 +602,20 @@ Details: [vu1.md](vu1.md) "Fight levers", [switch.md](switch.md) "Fight-lever co
 - **Next**: only the native bodies (~19 of 25.6 ms per frame) or fewer runs can move fights: kCullClip + colDiv,
   the skin / lit loops, wind, particles.
 - **Installed**: update sky5 (unchanged). Tools: `tools/switch/g2run.sh` (one console fight run), `fightsum.py`.
+
+## Switch button icons (agent gow2-btn, 2026-11-09) - handoff
+Details: [switch.md](switch.md) "Button icons".
+- **Done and installed.** On the Switch every prompt shows the Switch button that performs the action: A = Cross,
+  B = Circle, X = Square, Y = Triangle; L / R / ZL / ZR for the shoulder buttons. This is a data patch of FLP_HUDA /
+  FLP_ShellA (`tools/pad_icons/`), delivered as the disc overlay `en_en_nx`. The four files are in
+  `sdmc:/switch/gow2/lang/`; `make_overlay.py` makes them again into `port/switch/out/lang_nx/`.
+- **Runtime changes** (ext `gow2-switch` 5ce83d2): ioman opens honour the disc overlay (GoW II reads GODOFWAR.TOC
+  through ioman), and `pickLanguage()` falls back to `en_en_nx`. env.txt `GOW_PAD_ICONS=ps` turns the icons off.
+- **Checked on the console.** Title, difficulty, Load, combat-tutorial prompt and Power Up screens; fps as in sky5.
+- **Installed.** update_icons1 (md5 08099a9d...) = gow2-lev's 7372dc0 + the icon changes. Later builds of the
+  gow2-switch HEAD keep the icons.
+- **Open:**
+  - QTE prompt and save-point menu not seen yet;
+  - the Options "Controller Display" picture still shows the PS2 pad;
+  - Start / Select not changed;
+  - the PC `gow2` branch lacks the ioman change (harmless there, since the PC uses no `_nx` overlay).

@@ -416,6 +416,86 @@ Logs and env files in `port/switch/logs/lev1/` (not in git); results and analysi
 Console left: home menu, nothing running; update sky5 exefs reinstalled (md5 7c3820bd..., read back); test env.txt
 and gow2.pnach deleted; "Claude" has no card (only `user.txt`); GoW1 untouched. Handed to agent gow2-btn afterwards.
 
+## Button icons (2026-11-09, agent gow2-btn): Switch letters instead of PlayStation symbols; installed: update_icons1
+On the Switch every prompt shows the button that performs the action (the runtime's `ps2_pad.cpp`: A = Cross,
+B = Circle, X = Square, Y = Triangle, L / R / ZL / ZR = L1 / R1 / L2 / R2, LS / RS = L3 / R3). The PC build keeps the
+PlayStation symbols. `GOW_PAD_ICONS=ps` in env.txt turns the icons off. `GOW_PAD_POSITIONAL=1` swaps A/B and X/Y
+in the pad mapping, and then the icons are wrong: no overlay exists for that layout.
+
+**Where the symbols live** (same design as GoW1, GoW1 docs/settings.md "Button icons"): they are Flash sprites in
+FLP_HUDA (R_PERMA.WAD) and FLP_ShellA (R_SHELLA.WAD). The font has no button glyphs, and the message tags
+`[XButton]` draw those sprites. Each sprite is drawn as follows:
+- XButton / CircleButton / SquareButton / TriangleButton: a dark disc body plus an untextured flat-colour symbol mesh.
+- XBtn / CircleBtn / SquareBtn / TriangleBtn (the QTE prompts): glow quads plus a three-colour symbol mesh.
+- L1 / R1 / L2 / R2 / L3 / R3: a body plus a dynamic label. A frame script sets the label text:
+  `push "/:StaticTextL1"; push "L1"; setVariable`.
+
+Because the symbols have no texture, replacing them by texture hash at GS upload cannot work.
+
+**Data patch** (`tools/pad_icons/gow2_pad_icons.py`; GoW II FLP / mesh / WAD readers in `tools/pad_icons/flp2.py`,
+formats from mogaika/god_of_war_browser; the parser reaches the string table exactly in both FLPs):
+- **Letter textures.** Four 64x64 8-bit letter textures (white letter, dark outline, drawn like GoW1's) and one shared
+  palette are added as GFX_/PAL_/TXR_PAD_A/B/X/Y chunks in front of the MDL group. The settings match FLP_HUDA's own
+  64x64 textures: encoding 2 (linear PSMT8H), LOD -128 / 72.0, flags 0x5d0000.
+- **Texture references.** In GoW II an FLP material names its texture by **index into the go<flp> object's group**
+  (entry 1 + index; gohuda, goshella). Four size-0 references are therefore appended at the end of that group.
+- **Symbol meshes.** Each symbol mesh reference now points at the mesh's centred full-UV +-960 quad, with the letter
+  texture as its material.
+- **Transformations.** Each key frame that draws a symbol gets a transformation: its old one times the fit of the quad
+  onto the button body. Equal transformations are stored once.
+- **Shoulder labels.** The label scripts' value strings are redirected to new strings "L", "R", "ZL", "ZR", "LS",
+  "RS". The old strings are shared with sprite names, so they stay as they are.
+- **Size.** FLP_HUDA grows by 296 bytes (8 symbols, 30 key frames, 14 transformations) and FLP_ShellA by 30 bytes.
+- **Matching symbols to letters.** A symbol colour gets its letter from the sprites named after the button. The QTE
+  symbols have different colours from the menu ones.
+
+**Delivery: disc overlay `en_en_nx`** (`tools/pad_icons/make_overlay.py disc <out>`; output kept in
+`port/switch/out/lang_nx/`, not in git):
+- **Contents.** `R_PERMA_nx.WAD`, `R_SHELLA_nx.WAD`, `GODOFWAR_nx.toc` and `en_en_nx.layout`.
+- **New TOC words.** The patched WADs are larger than their disc slots, so they move past the end of the disc in
+  PART2's range. The TOC word is pak * 10,000,000 + sector, so the new words are 10,000,000 + 2,082,693 and the
+  sectors after it.
+- **Runtime changes** (ext `gow2-switch` 5ce83d2). (1) `iop_ioman.cpp`: a file that the overlay replaces is also
+  replaced for ioman opens, because GoW II's SMPD reads GODOFWAR.TOC with ioman open/read, not by sectors, so
+  disc_source alone never served the patched TOC. The change is generic and does nothing without an overlay; the PC
+  `gow2` branch does not have it yet. (2) `pickLanguage()`: when the console language has no overlay (GoW II is USA
+  only) and env.txt sets no `GOW_TEXT`, it falls back to `lang/en_en_nx.layout`, then `lang/en_en.layout`. GoW1
+  always finds its own language first, so nothing changes there.
+- **On the console.** The four files are in `sdmc:/switch/gow2/lang/` (not in the RomFS, so a code-only update is
+  enough). A build without the ioman change ignores them harmlessly, because the original TOC never points at the
+  moved files.
+
+**Checked on the PC.** The dist runner was run in the background from a private disc folder (hard links plus the
+patched TOC, because the PC build lacks the ioman change); shots are in `port/switch/shots/pad_icons_pc/`. Results:
+- title: "A = Select";
+- Load: "A = Continue";
+- Options: "Y = Back";
+- combat tutorial: "Press X for Light Attack, Y for Heavy Attack, B to Grab";
+- Power Up: L / R labels, "Press A", "A = Continue", "Y = Back", "A = Power Up".
+
+**Console run** (handheld, update_icons1, account "Claude", screenshots and log in `port/switch/logs/icons1/`, not in
+git):
+- The log shows the whole chain: `language: system it, text en, voice en -> sdmc:/switch/gow2/lang/en_en_nx.layout`,
+  `[ioman] overlay: cdrom0:\GODOFWAR.TOC -> ...GODOFWAR_nx.toc`, and both `_nx.WAD` overlay reads.
+- Screens: `title.jpg` ("A = Select"), `difficulty.jpg` ("A = Select, Y = Back"), `load_nocard.jpg`
+  ("A = Continue"), `tutorial.jpg` (X / Y / B) and `powerup.jpg` (L / R, A, Y).
+- fps (`[gs-hw-present]`): title 55-58, scenes 30, combat tutorial 33-38, as update sky5.
+
+**Package.** `port/switch/out/update_icons1/` (ext gow2-switch 5ce83d2 = gow2-lev's 7372dc0 + the two changes above;
+`main` 48 848 833 bytes, md5 08099a9da0ab657cb3c89a50dd7f5e3e) is installed and read back.
+
+**Not seen yet:**
+- a QTE prompt (XBtn and the others; alignment computed like the menu buttons) on either platform;
+- the save-point save menu, which uses the same FLP_ShellA buttons as Load.
+
+**Not done:**
+- the Options "Controller Display" picture (a texture of the PS2 pad);
+- Start / Select, which have no sprite with a symbol in these FLPs;
+- FMV pictures.
+
+Console left: home menu, nothing running, test env.txt / gow2.pnach deleted, "Claude" has only `user.txt`, GoW1
+untouched.
+
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
 and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it
