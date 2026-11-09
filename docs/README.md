@@ -18,7 +18,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [disc.md](disc.md) | Disc images found, layout (LSNs, layers), SYSTEM.CNF, IRX modules, extraction. |
 | [elf.md](elf.md) | SCUS_974.81 facts: sections, libraries, comparison with GoW1, function map, survey scripts. |
 | [fmv.md](fmv.md) | Movies: the game's player and state machine, movie sound path (SPU ADPCM via 989snd), fixes, diagnostics. |
-| [vu1.md](vu1.md) | VU1: captures, compiled programs, native blocks (default, bit-exact on all recordings) and GoW1's hand-written families (on), recording / replay checks and fixes, hardware MAX/MINI switch, speed, clip timing, green-layer result. |
+| [vu1.md](vu1.md) | VU1: captures, compiled programs, native blocks (default, bit-exact on all recordings) and GoW1's hand-written families (on, PC and Switch; A57 costs from the aarch64 harness), recording / replay checks and fixes, hardware MAX/MINI switch, speed, clip timing, green-layer result. |
 | [gs.md](gs.md) | GS renderer: GoW II's gameplay frame (shadow pass, shuffles, fog, bloom chain), the green-layer and sky-polygon fixes, PCSX2's GoW II GS fixes checked (2x fog outlines and bloom fixed, sea band explained), GS diagnostics. |
 | [prior-work.md](prior-work.md) | Existing GoW II projects (ps2-web-recomp, PS3 HD recomp), symbols/prototypes, PCSX2 fixes/patches, format tools, takeaways. |
 | [patches.md](patches.md) | PCSX2 pnach files at run time (`GOW_PNACH`): which GoW II patches apply, why code patches need a recompile. |
@@ -34,7 +34,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
       port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)
       port/recomp.toml recompiler config (recomp-analyzer.toml = raw analyzer output); port/output/ generated C++
       port/overrides/  gow2_overrides.cpp: the GoW II game hooks (copied into the runner by sync_runner)
-      tools/           switch/ (Switch build + deko3d shaders), iso_extract.py, find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
+      tools/           switch/ (Switch build + deko3d shaders), vu1/ (VU1 tools; harness/: replay harness, x86 + aarch64/qemu), iso_extract.py, find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
                        native generator), all from GoW1; survey/ (ELF survey scripts, sigfind.py: GoW1 -> GoW II)
       ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md)
 

@@ -413,3 +413,25 @@ Details: [switch.md](switch.md) "First console run". Logs/shots: port/switch/log
 - Remote close without HOME: botbase pokeMain of the svcSleepThread stub to `svc 0x7` (offsets in switch.md).
 - Console left: home menu, nothing running; GoW1 files untouched (exefs main 29807260 B, env.txt, play.mcd unchanged);
   GoW II env.txt / pnach test files deleted. gow2's audio limiter (ext 199ee9b) not yet merged into gow2-switch.
+
+## Switch update 2 (agent gow2-sw2, 2026-11-09) - handoff
+Details: [switch.md](switch.md), [vu1.md](vu1.md) "Families on the Switch". Ext `gow2-switch` 0d37b83, a93a642, 1fa9e4c.
+Console not used; the update is built, not installed.
+- **Merged** gow2 199ee9b (audio output limiter) into gow2-switch (the only gow2 commit after ae99160).
+- **deko3d**: 12 draw-variant keys added (the 11 from the title-screen log + 200c03 from a PC gameplay run with
+  `GOW_GS_HW_STATS=1`), table regenerated: 91 shaders, 79 draw variants, 0 failures.
+- **VU1 6df5c750**: ran on the native blocks because the Switch family mask was GoW1's 0x23, and cost ~2x GoW1's
+  per run because the exact paths' `long double` is software quad on AArch64. Fixes: `ExactReal = double` in
+  maddExact / fcarExact (= MSVC's long double, bit-identical on PC), `FastOps::maddOne` (MADD by vf0w redid 2/3 of
+  skin28Loop's passes exactly), Switch mask 0x3F (all six families). A57 instruction-count estimate (aarch64 harness
+  under qemu): 6df5c750 -45 % against the old blocks, 93febeec / 39f38df4 now beat the blocks too. Expected title
+  screen: VU1 ~4.0 -> ~3.2 s per 5 s, GSWorker ~95 -> ~78 %. Exact on all eight recordings (aarch64 + x86).
+- **Built** (gow2-switch 1fa9e4c, runner snapshot unchanged): code-only update
+  `port/switch/out/update_sw2/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 821 087 B NSO, md5 74a6457d...,
+  + `main.npdm`); not installed. It needs the installed GoW II NSP; copy the `atmosphere` folder to the SD root.
+- **Next**: install the update when the user allows (console test: title fps, `[vu1nat-run]` per family, gameplay
+  with the bot as P1); port `ExactReal` + maddOne to the PC branch `gow2` (no-op on MSVC for ExactReal); the native
+  blocks' NEON MAC U-flag difference in block 0x2320 (dead state, vu1.md); the GS sprite-sampling fix of agent ntx
+  rides with the next Switch build.
+- Side effect: GoW1's scratch harness folder `/root/vu1h` lost `obj_g2x` / `rt_g2x` (a name clash at the start of this
+  work; the GoW1 binaries `g2x` / `g2a` themselves are intact). GoW II's harnesses there are `gw2sx` / `gw2sa`.

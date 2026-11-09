@@ -120,10 +120,69 @@ register (the families do not maintain it; about half the runs) and, in 271 runs
 printed: all the sign of a zero in ACC.y, -0 / +0). `GOW_VU1N_REPLAY_LIVEIN=1` on rec_live (4000 consecutive gameplay runs): ACC, MAC and status are dead
 at the start of all 4000 runs (overwritten before any read), so neither is observable.
 
-The families are **on by default** in GoW II's PC build (`GOW_VU1_NATIVE_RUN=0`: off, `=m`: measure only,
+The families are **on by default** in GoW II's PC build and, since gow2-sw2, on the Switch (below) (`GOW_VU1_NATIVE_RUN=0`: off, `=m`: measure only,
 `GOW_VU1_NATIVE_FAMS=<mask>`: a subset; liveFamilyName order 3d0d1206, 7ab32108, 93febeec, 39f38df4, 6df5c750, misc).
 Under `GOW_VU1N_RECORD` / `GOW_VU1N_REPLAY` they stay off unless `GOW_VU1_NATIVE_RUN` is given: the runs a family takes
 never reach the native loop's record / replay hook.
+
+## Families on the Switch (agent gow2-sw2, 2026-11-09; ext gow2-switch 1fa9e4c)
+The first console run (switch.md) had GSWorker ~95 % busy on the title screen, 6df5c750 alone ~1.9 s per 5 s
+(`[vu1nat-run] ... 6df5c750 nat 0, rec 32225 x 58.7 us`): it ran on the native blocks, not as a family.
+
+**Why**: not a port or code-key problem (the family code is in gow2-switch and matches every 6df5c750 record) but
+(1) the Switch default mask was GoW1's **0x23** (3d0d1206, 7ab32108, misc: `liveFamilies` in ps2_vu1_nat.inl; GoW1's
+console bench found 6df5c750, 93febeec and 39f38df4 slower than the native blocks on the A57), and (2) an **ARM64
+difference**: the gow2-vu1b exact paths (`maddExact` / `fcarExact` in ps2_vu1_native.h) compute the exact value in
+`long double`, which is double on MSVC but IEEE quad on AArch64, done in software (`__multf3`, `__addtf3`,
+`__extendsftf2`). In GoW II's title / menu runs those paths are hot in the blocks and the family alike, so both were
+~2x GoW1's per-run cost (58.7 us vs GoW1's 28.5).
+
+**Fixes** (ext gow2-switch, not in `gow2`):
+- `vu1n::ExactReal = double` in maddExact / fcarExact: on MSVC this is the same type as before (bit-identical), on the
+  Switch it gives the PC's results at hardware speed. (The exact engine, ps2_vu1_core.cpp, keeps long double: it only
+  runs the rare lanes its own fast tests leave, GoW1 measured ~1 % of the console's VU1 thread for it.)
+- `FastOps::maddOne` (ps2_vu1_nat_lit.inl) for MADD by vf0w (litLoop p6, skinLoop q12, skin28Loop p12): the product is
+  exact, so a zero sum is an exact cancellation (the exact engine's +0, Z) unless acc != -a, the only real underflow.
+  The general `tiny` test flagged every cancellation, and the colour row's w lane (acc.w = -vf29.w) cancels in two thirds
+  of skin28Loop's passes, each then redone with ExactOps (counted with a per-call histogram on rec_a).
+- Switch default mask **0x3F** (every family; `GOW_VU1_NATIVE_FAMS=<hex>` still overrides, `GOW_VU1_NATIVE_RUN=m`
+  measures the blocks).
+
+**Measured** with the aarch64 replay harness (`tools/vu1/harness`, below): A57 instruction-count estimate
+(`a57_cost` = instructions + 128-bit NEON instructions) per warm pass of 100 records taken by one family, harness
+overhead (result hashing, per-record classification) removed (`icnet.py`):
+
+| family | records | native blocks, quad | blocks, double | family (before) | family (now) |
+|---|---|---|---|---|---|
+| 6df5c750 | rec_a (title) | 27.3 M | 21.6 M | 24.5 M | **15.0 M** |
+| 6df5c750 | rec_g2 (gameplay) | | 21.1 M | | **15.3 M** |
+| 93febeec | rec_g2 | | 6.0 M | 5.7 M | **2.8 M** |
+| 39f38df4 | rec_g2 | | 10.1 M | 10.5 M | **6.7 M** |
+| 7ab32108 | rec_a / rec_g2 | | 6.0 / 7.5 M | 2.0 / 2.5 M | 2.0 / 2.5 M |
+| misc | rec_a / rec_g2 | | 5.6 / 6.8 M | 2.9 / 3.3 M | 2.9 / 3.3 M |
+| 3d0d1206 | rec_g2 | | 4.2 M | 1.0 M | 1.0 M |
+
+Expected on the console's title screen: 6df5c750 ~0.55x of the old blocks' cost (1.9 s -> ~1.05 s per 5 s), the
+VU1 thread ~4.0 -> ~3.2 s per 5 s, GSWorker ~95 % -> ~78 % (VIF ~0.7 s unchanged). 7ab32108 (0.8 s) and misc (1.1 s)
+are the next largest and already run as families; their cost did not change (no quad work in them). Not measured on
+the console yet. On the PC (x86, same pad script, `GOW_VU1_NATIVE_RUN=m` vs default) the families were already
+faster: 6df5c750 12.2 vs 17.7 us per run on the title screen.
+
+**Exact**: `GOW_VU1N_REPLAY_FAMS=3f` on all eight recordings (rec_a, rec_b, rec_g1-g4, rec_live, rec_hw; ~46 000
+family runs), aarch64 (qemu) and x86-64: 0 family runs differ from the exact engine (MAC excluded, dead), the aarch64
+exact engine equals the recorded PC hash on every family-taken record, and the native blocks give 0 differences on
+x86. On aarch64 the native blocks differ from the recorded hash in a few records per recording (rec_a 9, rec_b 1,
+rec_g1 9, rec_g2 1, rec_g3 12, rec_g4 22, rec_live 0), identically with quad and double: the bisected ones end in block
+0x2320 with only the end MAC / status different (U flag of one lane missing on the NEON path, `mac e8/8e8`). MAC and
+status are dead at run start (rec_live), and with every family on those runs are the families' anyway; not fixed.
+
+**Harness** (`tools/vu1/harness`, from GoW1's tools/vu1_harness; WSL root, `g++-aarch64-linux-gnu`, `qemu-user`):
+`build.sh arm|x86 <name> <ext worktree> <vu1n_generado>` -> `/root/vu1h/<name>` (use a GoW II-only name: GoW1's
+harnesses live in the same folder; `REBUILD=1` after a header or .inl change: only .cpp times are tracked), run as
+`<name> <records> [reps]` with the replay variables. Per-family recordings: `GOW_VU1N_REPLAY_FAMS=<1 << family>
+GOW_VU1N_REPLAY_FAMONLY=1 GOW_VU1N_REPLAY_FAMOUT=<out.rec>`; the A57 estimate: `icount.sh <records> <arm harness>`
+(qemu log, ~1 GB per 100 records; `TOP=80`, then `icnet.py` on its output), with `GOW_VU1N_REPLAY_FAMS` +
+`GOW_VU1N_REPLAY_FAMONLY=1` for the family's cost instead of the blocks'.
 
 ## Speed (PC, RelWithDebInfo, same build, `GOW_FPS_LOG`)
 Gameplay with Skip Cutscenes and the fight pad script (X every 10 s from 40 s, attacks and stick moves from 120 s;

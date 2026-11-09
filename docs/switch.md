@@ -1,7 +1,8 @@
 # Nintendo Switch build
 
 Status (2026-11-09): **installed on the console and boots to the title menu** (see "First console run"); in-game
-input from the remote bot still blocked. Earlier (agent gow2-switch): the runner builds and is packed as an NSP and as a code-only
+input from the remote bot still blocked. Update 2 (deko3d keys, VU1 families on the A57, audio limiter) is built, not
+installed ("Update 2"). Earlier (agent gow2-switch): the runner builds and is packed as an NSP and as a code-only
 update under `port/switch/out/` (not in git). "First console test" is the plan, "First console run" what happened. The
 installed emulators (Citron, yuzu) cannot run deko3d builds at all, GoW1's included ("Emulator test").
 
@@ -51,10 +52,15 @@ objects differ only in debug line numbers, which the NSO does not carry).
 - GoW1 Switch tree up to kx1 (KIexster fixes: memory card crash safety, SPR chain STR bit, callback stacks above the
   runtime pools, MPEG program end, cdvd, EE scheduler, sound engine). These are not in the PC branch `gow2` yet.
 - **deko3d shaders regenerated** from the GoW II backend: `tools/switch/dk_shaders.py` (copy of GoW1's) over the
-  `gow2-switch` worktree, draw-variant keys = GoW1's 67 (`switch/dk_variant_keys.txt`); 79 programs, 0 failures. The
+  `gow2-switch` worktree, draw-variant keys = GoW1's 67 + 12 GoW II keys (gow2-sw2: the 11 the first console run
+  logged at the title screen and 200c03 from a PC gameplay run with `GOW_GS_HW_STATS=1`; `switch/dk_variant_keys.txt`);
+  91 programs (79 draw variants), 0 failures. The
   table `gs_dk_shaders_gen.cpp` is committed in the branch. uam is not deterministic: two runs over the same sources
   differ in a few scheduling bytes in 5 shaders (GoW1's own table regenerated today differs from its committed one the
   same way), so compare shader tables by the source hashes, not the bytes.
+- **Audio limiter** (gow2 199ee9b, merged in gow2-sw2): `SoundEngine::step` output limiter (`GOW_SND_LIMITER=0` off).
+- **VU1 on the A57** (gow2-sw2, docs/vu1.md "Families on the Switch"): every GoW1 family runs natively (mask 0x3F,
+  GoW1's tree 0x23), the exact paths compute in double instead of AArch64's software long double, FastOps::maddOne.
 - Generated inputs that are not in git come from a working PC build (snapshot in WSL `/root/g2sw/inputs`):
   `ps2xRuntime/src/runner/*` (6585 function starts, `gow2_overrides.cpp`), `ps2xRuntime/include/ps2_recompiled_*.h`
   (sync_runner puts them there; the copies in `src/runner` are stale and are overwritten), `ps2xIOP/src/native/iopn_*.cpp`,
@@ -89,6 +95,13 @@ From ext `gow2-switch` ae99160, runner snapshot of 2026-11-09 00:30
 - `port/switch/out/update/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 49.3 MB NSO + `main.npdm`): the
   same program as a code-only update, for after the NSP is installed.
 - Not installed, not copied anywhere else (builds stay local).
+
+## Update 2 (2026-11-09, agent gow2-sw2, not installed)
+From ext `gow2-switch` 1fa9e4c (limiter merge, 12 deko3d keys, VU1 families on the A57), same runner snapshot:
+`port/switch/out/update_sw2/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 821 087 bytes, md5
+74a6457d7f9bd1160b3faa0b94715c54, `main.npdm`). Install: copy `atmosphere/` to the SD root over the installed NSP (no
+data changes). Check on the console: no `[gs-dk] no deko3d build` lines at the title, `[vu1nat-run] native families
+mask 3f`, 6df5c750 under `nat` (not `rec`), `[gsw-split] job_ms` well below 4700; then gameplay fps.
 
 ## First console test (when the user makes the console available; ask before using it)
 **Handheld mode only**: every console test and every fps measurement is done with the console in handheld mode, not
@@ -139,10 +152,11 @@ Two runs, handheld, max clocks (env.txt `GOW_EMC_MHZ=max`, `GOW_GPU_MHZ=max`; CP
 
 Findings from the title-screen log:
 - **11 deko3d draw-variant keys missing** (uber program used): `002c61 004c61 022c21 022c61 024c21 024c61 201c03
-  202c21 203c61 204c21 205c61`. Add them to `switch/dk_variant_keys.txt` and regenerate the table.
+  202c21 203c61 204c21 205c61`. Added (gow2-sw2, with 200c03 from a PC gameplay run), table regenerated.
 - **VU1 is the limit already on the title screen**: GSWorker (core 2) busy ~95 % (`[gsw-split] job_ms=4741` of 5000);
   the native VU1 covers 3d0d1206 / 7ab32108, but **6df5c750 runs as the compiled program** (~32 000 runs x 59 us =
-  ~1.9 s per 5 s). A native block for 6df5c750 is the first speed item.
+  ~1.9 s per 5 s). Cause and fix (gow2-sw2): the Switch's family mask left 6df5c750 out and AArch64's software long
+  double doubled its cost; see docs/vu1.md "Families on the Switch" (expected GSWorker ~78 % on the title screen).
 - `[gow-perf] guest_flip_hz` reads 0 for GoW II (the counter is GoW1's), so fps comes from `[gs-hw-present]`.
 
 **Input**: in-game, the remote-test bot (usb-botbase's virtual controller) is ignored while HOME from it works. The
@@ -197,8 +211,8 @@ shown), so no screenshots exist. Even a GL build would show a black picture in C
 - **Speed**: GoW II on PC runs ~45-55 fps with native VU1; GoW1 on the console reaches 40-60 with heavy Switch-only
   tuning. GoW II scenes are heavier (more VU1 blocks, the shadow pass with CT16 shuffles every frame), so expect
   well under 30 fps at first; no GoW II Switch profile exists yet.
-- **deko3d variant keys**: GoW1's 67 keys only; GoW II draw variants missing there fall back to the uber program
-  (slower, correct). Collect GoW II keys from a PC run with `GOW_GS_HW_STATS=1` and console logs.
+- **deko3d variant keys**: GoW1's 67 + 12 GoW II keys (title screen + combat tutorial / first fights on the PC);
+  later scenes may still log `[gs-dk] no deko3d build of draw variant key=...` (uber used, slower, correct): add them.
 - **VU1 coverage**: native blocks exist only for the captured micro memories (title, intro movie, early scenes,
   combat tutorial); other scenes run the compiled programs (much slower on the A57).
 - **Memory**: GoW II's runner is larger (6585 functions); the NRO/NSO size and heap headroom on the 4 GB console
