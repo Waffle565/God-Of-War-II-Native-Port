@@ -381,3 +381,20 @@ Details: [switch.md](switch.md). Console not used (unavailable); nothing install
   `tools/switch/build_switch.sh`, `port/switch/nsp/{build_nsp,make_update,make_romfs_links}.sh`, `gow2.json`, icon.
 - Next: first console test (switch.md, ask the user first); collect GoW II deko3d draw-variant keys; merge new `gow2`
   work into `gow2-switch` and rebuild with `SNAP=1`; consider bringing the kx1 fixes into the PC branch `gow2`.
+
+## Saves, audio clipping, jump (agent gow2-save, 2026-11-09) - handoff
+Details: [play.md](play.md) ("Save and load", "Debug hook", "Audio clipping in fights"). Ext `gow2`: sound_engine.cpp/.h.
+- **Save / load works**: debug hook `GOW_DEBUG_SAVE=<s>` opens the save altar's menu (writes mode 1 to 0x2D84C4, which
+  the main loop passes to 0x25AA00); format + save + "Save Complete", quit to title (Select -> Quit Game), Load ->
+  gameplay, all in one run (port/sv9) and from a fresh boot (port/sv7). Card checked with new `tools/mcls.py`
+  (valid superblock, `BASCUS-97481GOWII` directory, 10 changed pages incl. data01.bin + checksum; md5 changes on save,
+  not on load). The real save altar is still not reached by play.
+- Card location: PC `disc/Mcd001.ps2` (or `GOW_MC0`), GoW1 uses other files; separate save directories anyway.
+- **Clipping**: the game's own voice sums pass full scale in fights (both cores, MVOL / AVOL full; PCSX2 clips them
+  too). GoW1's kx1 mixer fixes (exponential release step, 64-bit master mix) ported to `gow2` (halved clipping), plus
+  an output limiter in `SoundEngine::step` (ceiling 32000, 100 ms release, `GOW_SND_LIMITER=0` off): full-scale
+  samples 25.6/s (before) -> 13.3/s (kx1 only) -> 0 (limiter). `GOW_SND_CLIPSTATS=1` for analysis. Right for GoW1
+  too (transparent below the ceiling) but not merged there; `gow2-switch` needs the limiter merged (kx1 is there).
+- **X jump**: Kratos visibly airborne (double jump, port/svj shots 10-13).
+- Test tip: the shared scratchpad was emptied by someone during a run (lost captures and the card); keep run folders
+  in the repo (`port/<name>`), not in the session scratchpad.

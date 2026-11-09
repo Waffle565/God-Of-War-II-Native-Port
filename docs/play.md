@@ -34,8 +34,71 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
   -> combat tutorial at ~190 s -> fights in the arena. No regression. Kratos died at ~480 s under the blind pad
   script ("You Are Dead" / Restart from last checkpoint works as a menu).
 - **Memory card**: the card is found and read: Load on the title with an empty card shows "No God of War II Data
-  found on MEMORY CARD (PS2) in MEMORY CARD Slot 1", X returns to the title (port/mc1). Saving needs a save point
-  (`goSavePoint`, R2 at the altar) - see "Open".
+  found on MEMORY CARD (PS2) in MEMORY CARD Slot 1", X returns to the title (port/mc1).
+- **Save and load (2026-11-09)**: in one process (port/sv9): New Game -> save-game menu (debug hook below) -> Yes ->
+  "Select Save file" (10 slots) -> X -> "Overwrite God of War II file?" (cursor on No: up, X) -> "Save Complete" ->
+  gameplay -> Select (pause menu: Continue / Options / Restart from last checkpoint / Quit Game; the left stick moves
+  the cursor, the d-pad does not) -> Quit Game -> Yes (up, X) -> title -> Load -> slot 1 ("* Not A Save Point *", date,
+  "Spartan (Normal)") -> "Loading Game from MEMORY CARD" -> gameplay at 139 s. From a fresh boot the saved card loads
+  into gameplay too (port/sv7, gameplay at 25 s instead of ~40 s for New Game).
+  On an unformatted card the game first asks "unformatted. Do you want to format and create a save?" (cursor on No:
+  up, X) -> "Formatting Complete." -> back to gameplay; the save itself needs a second visit (port/sv4).
+  Card file checks (`tools/mcls.py <card> [dir]`: superblock, FAT chains, directories): md5 before
+  71dc313f... (formatted, empty save directory) -> after 6d915bc4...; superblock "Sony PS2 Memory Card Format 1.2.0.0",
+  8,650,752 bytes, root holds one directory `BASCUS-97481GOWII` (index file BASCUS-97481GOWII 992 bytes, data00-10.bin
+  40960 bytes each = header + 10 slots, static.ico, icon.sys). The save changes 10 pages: the directory entries'
+  times, the index file (slot 1 used), data01.bin (player state, floats) with its checksum, and the two backup
+  blocks. Loading leaves the card unchanged (same md5).
+- **X jump** (port/svj, after loading the save, X at 40.0 and 40.35 s): 40.71 s Kratos in the air in the tucked
+  double-jump pose with the camera tilted up after him, 41.21 s landing crouch. Kratos leaves the ground.
+
+## Where the card lives (PC and Switch)
+- PC: slot 1 = `GOW_MC0=<file>`, else `Mcd001.ps2` next to the ELF: `God Of War II/disc/Mcd001.ps2` (GoW1's play.cmd
+  uses `God Of War/disc-usa/play.mcd`, its PC release `saves/GodOfWar.sav`). Separate files, so the games never share
+  a card by default. Even one shared card would be safe, as on a PS2: each game keeps its own directory (GoW II
+  `BASCUS-97481GOWII`, GoW1 `BASCUS-97399G...`) inside the same card file system.
+- Switch: GoW II has its own title and SD folder (`sdmc:/switch/gow2/users/<uid>/play.mcd`, docs/switch.md).
+
+## Debug hook: the save-game menu without a save altar (test only)
+`GOW_DEBUG_SAVE=<seconds>[:<mode>]` (port/overrides/gow2_overrides.cpp, VSync hook): once, from `<seconds>` after the
+first VSync wait, when the game state word 0x2D8EC0 is a gameplay state (0xB / 0xF / 0x10), it writes `<mode>`
+(default 1) to 0x2D84C4. The main loop 0x1DD6E0 then calls 0x25AA00(mode) and clears the word; that is the call a save
+altar makes (its script command in 0x1D99D0 sets 0x2D84C0 = altar type, 0x26BB28 maps it to mode 1 or 8). 0x25AA00
+stores the mode in the UI variable `SaveGame_Event` (UI object *0x2D85E4 + 0x380; the names / offsets are registered
+by 0x1E1CD0) and sets the game state to 0x11 (save menu); 0x13 = card dialogs, 0x14 = writing. Game states seen:
+1 / 3 title, 4 New Game start, 5 / 6 load, 9 level load, 0xB gameplay, 0xC pause menu, 0xD Power Up menu. It also logs
+every game state change (`[gow2-save]`). Not for normal play.
+
+## Audio clipping in fights (2026-11-09)
+- `GOW_SND_CLIPSTATS=1` (sound_engine.cpp) prints every 5 s the frames whose final mix left the 16-bit range, the
+  peaks per core, the most sounding voices and the core volumes. In fights both cores' voice sums pass full scale
+  by themselves (core 0 up to ~45000, core 1 up to ~39000, up to 48 voices sounding) while MVOL is 0x3FFF on both
+  cores and core 1's AVOL 0x7FFF, i.e. full: the levels are the game's own, not a volume decoding error (no voice uses
+  sweep-mode volumes). PCSX2's mixer (Mixer.cpp `spu2Mix` / `MixCore`) saturates the same sums (clamp_mix per core,
+  before the master volume), so a faithful SPU2 clips there as well.
+- GoW1's crackle fix (GoW1 docs/sound.md, 2026-10-12) was not a clamp change: the output dropped blocks of samples
+  when its buffer ran over the latency target; GoW II has that fix already (`missing=0`, `dropped=0` in gameplay).
+  What GoW II lacked were GoW1's kx1 mixer fixes (from KIexster): an exponential release / decay step is
+  `(step * envelope) >> 15` (the division stopped near 0x0FFF, so released voices kept sounding and stacked up) and
+  the master mix in 64 bits. Both are now in the `gow2` branch, identical to `gow2-switch`.
+- Fix where the mixer clamps (`SoundEngine::step`): an output limiter. When the stereo frame would pass 32000
+  (-0.2 dB), the gain drops at once to what fits and returns to 1 with a 100 ms time constant; below that it does
+  nothing, so mixes that never clip are unchanged sample for sample. `GOW_SND_LIMITER=0` turns it off. It is right for
+  GoW1 too (same engine; GoW1's measured zones never reach full scale, so nothing changes there) but is only in GoW II's
+  `gow2` branch so far.
+- Measured (same pad script: Skip Cutscenes, 2 min of walking + square / triangle in the balcony arena,
+  `GOW_AUDIO_PCM`, full-scale = |sample| >= 32767):
+
+  | Build | full-scale samples/s (whole run) | worst 20 s window |
+  |---|---|---|
+  | before (port/bin_play runner, port/sv0) | 25.6 | 125.8 |
+  | kx1 mixer fixes, no limiter (port/sv1) | 12.6 | 28.3 |
+  | kx1, `GOW_SND_LIMITER=0` (port/aud_lim0) | 13.3 | 36.5 |
+  | kx1 + limiter, default (port/aud_lim1) | 0 | 0 (peak 32000) |
+
+  The sv0 / sv1 runs ran beside a WSL build (25-35 fps), aud_lim0 / 1 at 40-55 fps; fight intensity differs run to
+  run (pre-limiter over-range frames 3504 vs 1184 in the two A/B runs). Per-window RMS 5.5-7.6k, `missing=0` in
+  gameplay. The limiter's gain went as low as 0.53 (-5.5 dB) for a moment in the heaviest fights.
 
 ## Frame clock: guest time caught up to the wall clock
 Below 60 fps the EE runs behind the VBlank wall grid; the IOP's sample clock is the EE cycles granted to it, so the
@@ -61,8 +124,5 @@ advanced only by executed cycles: 26 pictures/s (0.85x) and ~17 % audio underrun
   6585 starts.
 
 ## Open
-- **Saves in game not verified**: the first save altar was not reached by the blind pad script (after the arena:
-  the barred gate needs R1 held at the prompt, port/pm1 shots 6-10; then the lion-statue hall needs real navigation). Next: a scripted route (or a debug hook that opens the save menu of
-  `goSavePoint`, strings at 0x2EBC50 / 0x2ED610, code 0x1CD00C / 0x1E3734), then save, reload from the title.
-- Audio saturation in fights (~5 / s full-scale samples): check the mixer's clamp against GoW1 (sound.md, where the
-  crackle fix brought it to 0).
+- Saves at a real save altar not reached by play (the debug hook stands in for it); its mode / type may differ from
+  the hook's mode 1 (the menu, slot list and card I/O are the same code).

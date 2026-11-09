@@ -297,6 +297,31 @@ namespace
             FAST_WRITE32(0x33757Cu, 1u);
             std::fprintf(stderr, "[gow2-movie] start forced\n");
         }
+        // GOW_DEBUG_SAVE=<seconds>[:<mode>] (test only): from <seconds> after the first VSync wait on, once the game is
+        // in gameplay (state 0x2D8EC0 = 0xB / 0xF / 0x10, the states 0x25AA00 accepts), ask for the save-game menu as a
+        // save altar's script does: the main loop 0x1DD6E0 calls 0x25AA00(*0x2D84C4) when the word is non-zero and
+        // clears it (mode 1 = the save altar's "Save game?" menu; the save point name is then "* Not A Save Point *").
+        // Once per run.
+        static const char *debugSave = std::getenv("GOW_DEBUG_SAVE");
+        if (debugSave)
+        {
+            static const double at = std::atof(debugSave);
+            static const uint32_t mode = std::strchr(debugSave, ':') ? std::strtoul(std::strchr(debugSave, ':') + 1, nullptr, 0) : 1u;
+            static bool done = false;
+            static uint32_t lastState = ~0u;
+            const uint32_t state = FAST_READ32(0x2D8EC0u);
+            if (state != lastState)
+            {
+                std::fprintf(stderr, "[gow2-save] t=%.1f game state %u -> %u\n", seconds, lastState, state);
+                lastState = state;
+            }
+            if (!done && seconds >= at && (state == 0xBu || state == 0xFu || state == 0x10u) && FAST_READ32(0x2D84C4u) == 0u)
+            {
+                FAST_WRITE32(0x2D84C4u, mode);
+                std::fprintf(stderr, "[gow2-save] t=%.1f save menu requested (mode %u)\n", seconds, mode);
+                done = true;
+            }
+        }
         applyPnach(rdram);
         g_vsyncWaitOriginal(rdram, ctx, runtime);
     }
