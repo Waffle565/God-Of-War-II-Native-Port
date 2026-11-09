@@ -2,7 +2,8 @@
 
 Status (2026-11-09, agent gow2-switch): the GoW II Switch runner **builds** and is packed as an NSP and as a code-only
 update under `port/switch/out/` (not in git). It has **never run on a console** (the console is not available until
-the user says so) and was not installed. Everything below "First console test" is the plan for that day.
+the user says so) and was not installed. Everything below "First console test" is the plan for that day. The
+installed emulators (Citron, yuzu) cannot run deko3d builds at all, GoW1's included ("Emulator test").
 
 The GoW1 Switch pipeline (GoW1 repo: `docs/switch.md`, `docs/switch-deko3d.md`, `docs/performance.md`,
 `docs/saves.md`) is reused unchanged in shape: devkitPro in WSL, deko3d GS renderer, native VU1 on its own core, the
@@ -90,6 +91,10 @@ From ext `gow2-switch` ae99160, runner snapshot of 2026-11-09 00:30
 - Not installed, not copied anywhere else (builds stay local).
 
 ## First console test (when the user makes the console available; ask before using it)
+**Handheld mode only**: every console test and every fps measurement is done with the console in handheld mode, not
+docked. The game is optimized for handheld; docked runs at full power and overstates fps. Emulators that have a
+handheld/docked setting are set to handheld too (Citron: `use_docked_mode=0`, see "Emulator test").
+
 Install path: the code-only update cannot be used first (it needs an installed GoW II NSP): install
 `God of War II.nsp` (DBI / sphaira over the network as GoW1). Then, in this order, one item per run, log
 `sdmc:/switch/gow2/log.txt` (previous run: `log_prev.txt`) pulled after each:
@@ -112,6 +117,38 @@ Fallback if the first run goes badly (stutter, movie out of sync, game speed wro
 0x186D38 and `catchUpToHost` in the movie loop 0x191BD0). It is on by default and written for a slow CPU, but was only
 tested on the PC; compare one run with and one without it.
 Restore after every run: delete test env.txt lines, keep `sdmc:/switch/gow/` (GoW1) untouched.
+
+## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
+Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
+and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it
+creates `%APPDATA%\yuzu` on first start). No other Switch emulator is installed.
+
+How it was run (no focus stealing: `Start-Process -WindowStyle Minimized -PassThru`, stopped by its PID):
+- NSP: `citron-cmd.exe "port\switch\out\God of War II.nsp"` (Citron reads `%APPDATA%\citron\keys\prod.keys`).
+- NRO: `citron-cmd.exe <sdmc>\switch\gow2\<x>.nro`; the NRO has no RomFS, so the disc goes to
+  `<sdmc>\switch\gow2\disc-usa\` (PART1/2.PAK as NTFS hard links to `disc\`, the 16 small files copied; set up in
+  Citron's SD). yuzu reaches the same SD with `sdmc_directory=C:/Users/lovas/AppData/Roaming/citron/sdmc`.
+- Handheld mode in both (`use_docked_mode=0` in `config\sdl2-config.ini`; the game logs `[switch] mode handheld`).
+- `<sdmc>\switch\gow2\gow2.pnach` is PCSX2's `SCUS-97481_2F123FD8.pnach` for `GOW_PNACH` (not reached, see below).
+- Logs: the game's `<sdmc>\switch\gow2\log.txt` (written from a ring every 100 ms: a crash in the first 100 ms
+  leaves it empty), the emulator's `log\citron_log.txt` / `log\yuzu_log.txt`, and Windows' Application event log
+  (the emulator process's own crash).
+
+Results (all crashes are of the emulator process, not of the guest):
+| run | result |
+|---|---|
+| NSP, Citron | starts; RomFS + ExeFS of 0100D0D0600C0000 load; account picked: `sdmc:/switch/gow2/users/<uid>/user.txt` created (GoW II's own folder); citron-cmd aborts (0xc0000409 in ucrtbase) 3.2 s in, at the GPU service init by deko3d |
+| GoW1 deko3d NRO (console-proven), Citron | the same abort right after `[gs-dk] init: queue` (as in GoW1's docs/switch-deko3d.md) |
+| deko3d NRO (`/root/gow2-switch-build/.../ps2EntryRunner.nro`), yuzu | gets further: env.txt read, `sdmc:/switch/gow2` paths, boot ELF from the SD, deko3d device, queue, swapchain, `79 shaders, swapchain 1280x720`, all IOP modules as native code, 989snd, pad, memory card `sdmc:/switch/gow2/users/none/play.mcd` (no account in an NRO launch); then yuzu dies of an unhandled C++ exception (0xe06d7363) before the first frame |
+| GoW1 deko3d NRO, yuzu | the same yuzu exception, after its first presents |
+| GL test variant (`PS2X_SWITCH_DEKO3D=OFF`, built only for this test, not kept), Citron / yuzu | boot as far as the first render target, then the emulator dies: Citron's shader recompiler hits "Invalid insn" on the nouveau shaders and aborts; yuzu throws as above. GoW1's old GL NRO still runs in Citron (with a black picture, as documented in GoW1's switch.md) |
+
+Conclusion: both emulators fail on deko3d itself, and fail identically on GoW1's build that works on the console,
+so this is an emulator limitation, not a GoW II bug. The boot path up to the renderer (paths, env.txt, RomFS, user
+account and save folder, IOP, sound driver init) works on the ARM build. Title screen, intro movie with audio,
+in-engine scenes, gameplay with Skip Cutscenes and the green-layer check **could not be tested** (no frame is ever
+shown), so no screenshots exist. Even a GL build would show a black picture in Citron. These checks need the console
+(see "First console test").
 
 ## Risks
 - **Never run on ARM**: the GoW II runtime changes were built and tested only with MSVC on x86. NEON code paths of
