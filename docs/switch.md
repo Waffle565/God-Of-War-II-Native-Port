@@ -96,8 +96,13 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   higher VERSION (65536, 131072, ...), and any later full NSP must be at least that version too.
   The icon package of 2026-11-09 is `God of War II control v65536.nsp` (580 824 bytes, program placeholder
   04e15fa681201eeb034b1241b1255cd7 = the installed v0 NSP's program, control 7544362621e832829cff1644048dda87,
-  icon checked byte-equal inside it). Not installed yet. The exefs override in `sdmc:/atmosphere/contents/` is not
-  affected by it.
+  icon checked byte-equal inside it). **Installed 2026-11-09** (agent gow2-console3; the console's GoW II is now
+  v65536, so the next icon/name change needs `VERSION=131072` and any later full NSP at least that): copied to
+  `sdmc:/nsp/`, sphaira L -> `nsp` -> the file -> "Install Selected files?" Sì (touch the Sì button: `cmd touchHold
+  830 469 150`), "Installed God of War II control v65536.nsp" in ~1 s; the HOME tile shows the new icon at once and
+  the game still starts (update 5's exefs override runs). The NSP was deleted from the SD card afterwards. sphaira's
+  setting lives in Y (Menu) -> Avanzato -> Install options -> "Skip if already installed" (`skip_if_already_installed`
+  in `sdmc:/config/sphaira/config.ini`; it was already On).
 - First full build: ~36 min at JOBS=10 (WSL peak ~6.5 GB; 24 jobs reached 14 GB and was stopped). An unchanged rerun
   is a no-op ("ninja: no work to do"). ELF `/root/gow2-switch-build/ps2xRuntime/ps2EntryRunner.elf` (1.2 GB with
   symbols, for addr2line on crash offsets), NRO next to it (100 MB; GoW1 ~70 MB).
@@ -269,7 +274,7 @@ Console check (handheld, max clocks, as before; env.txt lines in brackets, remov
    A <- Z shuffle against the PC.
 3. Regression: title, scenes, gameplay fps as in update 3c; save / load.
 
-## Update 5: VU1 speed (2026-11-09, agent gow2-vu1sw): built, not installed
+## Update 5: VU1 speed (2026-11-09, agent gow2-vu1sw): installed (console run below)
 Ext `gow2-switch` 2d3fef9 + e372a07 on top of gow2-sw4's 9d69d94 (so update 5 also has update 4's GS / movie changes);
 runner snapshot `/root/g2sw/inputs` as gow2-sw4 left it. Details: [vu1.md](vu1.md) "Switch VU1 speed".
 - **What**: native blocks for the movie VU1 program's entry (no exact-engine steps left in the recordings); the vertex loops of 39f38df4, 93febeec, 6df5c750, the colDiv entries and 0f4641dd (`loop0f46`, now in the fast
@@ -285,6 +290,48 @@ runner snapshot `/root/g2sw/inputs` as gow2-sw4 left it. Details: [vu1.md](vu1.m
 - Package: `port/switch/out/update_sw5/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 820 921 bytes, md5
   505de6bf3527f0363e89d27204b763c2, + `main.npdm`; ELF built from gow2-switch e372a07 + the refreshed native blocks), copy
   `atmosphere` to the SD root (replaces update 4's exefs: update 5 contains it).
+
+## Update 5 console run (2026-11-09, agent gow2-console3): works; installed: update 5
+Handheld, max clocks (env.txt `GOW_EMC_MHZ=max GOW_GPU_MHZ=max GOW_PERF_DIAG=1`, CPU 1785), bot as Pro Controller
+(`pad pro`), account "Claude". Update 5's `main` (md5 505de6bf...) copied over 3c's exefs and read back (same md5).
+Logs / shots in `port/switch/logs/console3/` (not in git; `runN_log.txt`, frame dump `rtdump3/`). Runs: 1 movie diag
+(`GOW_MOVIE_NOW=1 GOW_MPEG_DIAG=1 GOW_MOVIE_DIAG=1`, no pnach, through to the combat tutorial), 2 Skip Cutscenes +
+`GOW_GS_HW_ZSHUF_DETACH=0` + draw dump, 3 Skip Cutscenes + frame dump, 4 full intro without pnach + `GOW_DEBUG_SAVE=200`,
+5 relaunch + Load. fps = `[gs-hw-present] full` / 5 s, GSWorker = `[gsw-split] job_ms` / 5000, EE / IOP = `[gow-perf]`
+ee_ms / iop_ms per 5 s.
+
+| phase | update 5 | update 3c (console2) |
+|---|---|---|
+| title | 55-59 fps, GSWorker 94 %, VU1 3650 ms, EE 60 % | 54-58, 95 % |
+| intro movie | **29.7 pictures/s** (3750 pictures in 126.4 s), `[gow2-movie]` iter/s 29-30.5, vsync/s 59.4-60.5; sound in sync: `audio_played - audio_produced` constant at 22 491 frames (~0.47 s of queue) from the first picture to the last, PTS 120.2 s at wall 121.3 s; EE 92-94 %, IOP 6-9 % | 16-18 pictures/s (0.55x), sound behind |
+| in-engine scenes | 38-56 fps, GSWorker 85-97 % | 39-49 / 32-35 |
+| combat tutorial / fights | avg 33.7-37.4 per run (windows 25-56; heavy moments 25-28), GSWorker 96-98 %, EE 67-80 %, IOP 10-13 % | avg 33.4-34.7 (28-55) |
+| save (GOW_DEBUG_SAVE) | format card + save, "Save Complete"; during the card write the IOP thread is 95 % busy and the picture runs at 2-7 fps for ~15 s (3c did the same) | same |
+| load | title > Load lists the save, loads into the combat tutorial | same |
+| full intro without pnach | New Game -> scenes -> movie -> scenes -> combat tutorial with no input (~5 min including the save menu stop), no crash | |
+
+**VU1** (`[vu1nat-run]`, every window of all five runs): `interp steps 0 exact runs 0` everywhere (title, movie, scenes,
+gameplay; 237 windows). Per-run cost on the A57 (3c -> update 5): 39f38df4 18.3 -> 15.3-16.6 us (estimate ~14),
+kind21 33.5 -> 19.2-22 us (est. ~24), 93febeec 7.2-9.9 -> 6.0-7.7 us (est. ~7.1), kind11 11.6-14.3 -> 6.9-10.8 us
+(est. ~10), 6df5c750 42.7 -> 39.5-42 us, part (particles) 70-80 us unchanged. But the VU1 thread stays the limit: per 5 s
+in fights native families 3200-3750 ms + "other entries" 500-1000 ms (~68 us per run, non-family programs; 3c had the
+same ~700 ms) + `recompiled` misc 60-90 ms (`declined 7d8 / f28 / 1ed0`), plus VIF 570-850 ms, so GSWorker is still
+96-98 % busy and fights gain only ~1-3 fps (the lower per-run cost is spent on more frames). No `[gs-dk] no deko3d build`
+line in any run.
+
+**Blue blocks over the sky: still there** with update 5 (update 4's depth detach), and unchanged with
+`GOW_GS_HW_ZSHUF_DETACH=0` (run 2): the detach is not the fix. Frame dump of run 3 (`GOW_GS_HW_DUMPAT=140
+GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=400 GOW_GS_HW_RTDUMPFBP=8 GOW_GS_HW_RTDUMPRANGE=25-40`; the dumps land in
+the SD root, `sdmc:/gs_hw_rt8_p*_b*.ppm/.pgm`, 1 MB per batch, deleted afterwards; FTP needs ~1-3 s between
+transfers or sys-ftpd resets the connection) - details in [gs.md](gs.md) "Blue blocks over the sky on the Switch":
+the frame's alpha is uniform (0x80) up to the batch before the T8H pass, and after the Z-source shuffle + T8H-through-
+CLUT pass (`tbp=100 tpsm=27 cbp=2b00 fbmsk=ffffff`) it is 35-42 in 4 x 8 px units over the sky, with smooth
+in-unit gradients in some units, where the PC gives ~0.
+
+Console left: home menu, nothing running; update 5 exefs installed (best working build: everything 3c did, plus the
+movie at full speed); icon package installed (v65536), NSP deleted; test env.txt, gow2.pnach, the frame dumps and the
+test card (`play.mcd` + `play.mcd.bak` of account "Claude") deleted; sphaira's config.ini byte-identical to before;
+GoW1 files untouched. Bot pad type resets at reboot.
 
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)

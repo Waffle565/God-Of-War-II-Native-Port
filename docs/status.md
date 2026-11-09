@@ -505,3 +505,23 @@ only; on top of gow2-sw4's 9d69d94). Console not used; nothing installed.
   (3) kCullClip in the colDiv entries (24 % of kind 11) and the particle program (241 ms); (4) VIF 640 ms on the same
   thread; (5) EE + IOP on core 1 (~3.7 s per 5 s at 38 fps) is the next limit after VU1. Port FastOpsF to the PC branch
   `gow2` (portable, exact on x86 too). Verify on the console first: `[vu1nat-run]` us per family and interp/exact = 0.
+
+## Update 5 console run (agent gow2-console3, 2026-11-09) - handoff
+Details: [switch.md](switch.md) "Update 5 console run", [gs.md](gs.md) "Blue blocks over the sky on the Switch". Logs,
+shots, frame dump: port/switch/logs/console3/ (not in git).
+- **Installed**: update 5 exefs (md5 505de6bf..., read back) over 3c; the icon package v65536 with sphaira ("Skip if
+  already installed" On): HOME shows the new icon, the game starts; NSP deleted. The next icon change needs VERSION=131072.
+- **Movie fixed on the console**: 29.7 pictures/s (was 16-18), 60 VSyncs/s, sound in sync (constant 0.47 s audio queue
+  over the whole movie). Full intro without pnach plays through to the combat tutorial.
+- **VU1**: interp steps / exact runs 0 in every window (title, movie, scenes, gameplay). Per-run costs dropped as
+  estimated (39f38df4 18.3 -> ~15.5 us, kind21 33.5 -> ~19.5, kind11 -> 7-10), but GSWorker stays 96-98 % in fights
+  (families 3200-3750 ms + other entries 500-1000 ms + VIF 570-850 ms per 5 s): fights avg 34-37 fps (3c 33-35), title
+  55-59, scenes 38-56. EE 67-80 % in gameplay, 92-94 % in the movie; IOP 10-13 %.
+- **Save / load**: format + save + load work (account "Claude", test card deleted). The card write takes ~15 s at 2-7 fps
+  (IOP 95 %), as in 3c.
+- **Open**: blue sky blocks unchanged (also with `GOW_GS_HW_ZSHUF_DETACH=0`): frame alpha is right before the A <- Z
+  shuffle + T8H pass and wrong (35-42 per 4 x 8 unit, PC ~0) after it; next: split the two passes with a dump at the end
+  of `flushShuffle`, compare with a PC dump of the same view. VU1 "other entries" (~700 ms per 5 s, non-family) are the
+  next VU1 lever besides the ones listed by gow2-vu1sw.
+- Console left: home menu, nothing running, update 5 installed, test env.txt / pnach / dumps / card deleted, sphaira
+  config unchanged, GoW1 untouched. No build was made (WSL not used).

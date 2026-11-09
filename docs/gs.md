@@ -130,7 +130,7 @@ the distant cliffs and city is already in the colour before any post pass (the b
 
 Shots (not in git): `port/gs_fix2/` (before / after crops and frames).
 
-## Blue blocks over the sky on the Switch (open; candidate fix in update 4)
+## Blue blocks over the sky on the Switch (open; update 4's candidate fix did not help)
 Console screenshots (port/switch/logs/console2 `s41.jpg`, `v01_game_ntx0.jpg`, not in git): in the combat tutorial a
 large light-blue polygon covers part of the sky, cut into dark and light blocks of 4 x 8 PS2 pixels. What it is:
 - The colour is the fog sheet's (#112 in a 1x PC dump of the frame: 34-vertex strip, col 76,102,255, ZTST GREATER,
@@ -158,6 +158,22 @@ Tegra a bound depth target may still sit in the tiled renderer's caches; *unveri
 `GOW_GS_HW_ZSHUF_DETACH=0` turns it off. PC: picture unchanged at 1x and 2x (port/skyd_s1, skyd_s2), fps unchanged.
 Not verified on the console yet: if the blocks stay, a frame dump of the frame alpha around the
 A <- Z shuffle on the console against the PC (`GOW_GS_HW_RTDUMPAT`, below) is the next step.
+
+Console result (update 5, agent gow2-console3, logs port/switch/logs/console3, not in git): the blocks are unchanged
+with the detach (default) and with `GOW_GS_HW_ZSHUF_DETACH=0`, so the depth feedback loop is not the cause. Draw dump
+of the combat tutorial on the console (`GOW_GS_HW_DUMPAT`): the frame (fbp 8, 512x448) has ~40 scene batches, then
+`T8H tbp=0x100 (the frame itself) cbp=0x2B00 fbmsk=0xFFFFFF` (sprites, 96 verts: A <- CLUT[frame alpha]) and the fog
+sheet (34-vertex strip, col 76,102,255, alpha 0x54 = `(Cs - Cd) * Ad + Cd`, fbmsk 0xFF000000); the A <- Z shuffle is
+not in the dump (tryShuffle takes it before the dump code), it runs from `flushShuffle` when the T8H batch arrives.
+Frame dump (`GOW_GS_HW_RTDUMPFBP=8 GOW_GS_HW_RTDUMPRANGE=25-40`, rtdump3/): after every batch up to the one before
+the T8H pass the frame alpha is uniform 0x80 (255 in the dump) in the sky; after shuffle + T8H it is 35-42 there,
+constant 42 in some 4 x 8 px units and 35-39 with smooth vertical gradients inside others (example rows 40-55,
+columns 200-231). On the PC the same region gets Ad ~ 0. So the wrong values come from the shuffle (Z[15:8] into A)
+or the T8H read of the frame alpha through the CLUT, per 4 x 8 unit; each unit is one 8 x 8 CT16 shuffle quad.
+Next: the same dump on the PC (1x, same view) for the two batches, and a dump between the shuffle and the T8H draw
+(e.g. an RT dump at the end of `flushShuffle`) to tell which of the two passes is wrong on deko3d; the quads' flat
+`aOff` (deko3d's provoking vertex) and the ZF32 texelFetch of the depth image are the deko3d-specific inputs of the
+shuffle.
 
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
