@@ -65,7 +65,7 @@ upscaling: at `PS2X_GS_HW_SCALE=1` this renderer follows the GS and needs none o
 |---|---|---|---|
 | halfPixelOffset 5 (align to native + texture offset) | upscaled reads of render targets land half a texel off | needed: the fog outlines and the bloom offset below | fixed |
 | nativeScaling 1 (draw downscale passes at native resolution) | at 2x the bloom blur is half as wide | needed: the bloom chain now filters on GS texels | fixed |
-| alignSprite 1 (extend sprites whose right edge is at x.5) | 1-host-pixel gaps between strip sprites at 2x | `GOW_GS_HW_SELFLOG` finds no sprite with a half-pixel right / bottom edge in the menus, the intro movie, the combat tutorial or the first fights; the water scenes are not reached yet | open (diagnostic in place) |
+| alignSprite 1 (extend sprites whose right edge is at x.5) | 1-host-pixel gaps between strip sprites at 2x | `GOW_GS_HW_SELFLOG` finds no sprite with a half-pixel right / bottom edge in the menus, the intro movie, the combat tutorial or the first fights; the water scenes are not reached yet | handled by `coverNative` (half-pixel sprite edges cover whole native pixels, below); diagnostic kept |
 | autoFlush 1 (sprites only) | a sprite reads pixels an earlier sprite of the same draw wrote | the only such batches in the scenes reached are the two 152 self-blur passes (#80 / #81): each 32 px strip reads one column of its left neighbour through the bilinear tap (half weight, one column; no visible effect). The sun occlusion pass (PCSX2 issue 5427: the sun shows through walls as blocks) is in daytime scenes not reached yet | open (diagnostic in place) |
 
 ### Fog outlines: texel-centre point sampling at 2x (fixed)
@@ -98,6 +98,26 @@ Checked by eye on the lamps (`port/gs_fix2/bloom_before.png`: the glow blob up-l
 `bloom_after.png`: centred on it) and against a `PS2X_GS_HW_SCALE=1` run (glow centred, as now at 2x). A numeric
 A/B of consecutive frames (`GOW_GS_HW_RTNATIVE=2`) was inconclusive: frame and batch numbering of the RT dumps did
 not line up two comparable composites.
+
+### Upscaled sprites read the texel of their GS pixel (2026-11-09)
+From ps2-web-recomp (snuri00, MIT) 98d3626 / 2ac268e, re-written for this renderer ([credits.md](credits.md)).
+At 2x, host pixel k of a PS2 pixel interpolates the texture coordinate k / 2 of a pixel further on: a bilinear
+texel-centre copy (u = x + 0.5) blends half of the next texel into every other host row and column, a point-sampled
+one crosses into the next texel. The GS samples one point per pixel. Now:
+- `uNativeTexel` (draw shader, = the scale, 0 off): every host pixel of a sprite axis that steps >= 1 texel per PS2
+  pixel moves back to the GS sample point of its pixel (`uv -= k * dFdx/dFdy(uv)`, the derivative taken at the top
+  of `main` before any discard). Set by `nativeTexelFor` for sprite batches with TME, integer scale > 1, a texture
+  in GS memory (not a render target: those hold host detail, see centreToHost / uRtNative above), direct-colour or
+  Z formats, or any format when point sampled.
+- `coverNative` (sprite path of `submit`): a sprite edge at a half pixel moves to the covered pixels' bound
+  (`ceil(x0) <= n < ceil(x1)`), the texture coordinates follow the slope. PCSX2's alignSprite case; none was found
+  in the scenes reached so far (`GOW_GS_HW_SELFLOG`), so this is a no-op there.
+- `GOW_GS_HW_NATIVETEXEL`: unset / 1 on, 0 off, 2 on even frames only.
+
+Checked (PC RelWithDebInfo, combat tutorial with Skip Cutscenes, same pad script, `port/ntx_0` off vs `port/ntx_1`
+on, not in git): shuffles (no green layer), the fog against the sea (no outlines) and the bloom look the same; the
+HUD is unchanged. fps t 100-170 s: 46.9 mean off, 46.6 on (run-to-run spread ~5 fps). GoW1's measured effect (the
+intro movie's darker last row): GoW1 docs/fmv.md.
 
 ### The lighter band across the sea (not a bug)
 The far sea is one untextured triangle strip in a flat lavender (20, 19, 27), the first draw of the frame, ending at

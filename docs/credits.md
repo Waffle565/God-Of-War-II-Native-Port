@@ -16,6 +16,10 @@ Taken:
   its operand in between, so the clip flags must become visible 4 cycles after CLIP counting stalls (their
   `scripts/test_vu_codegen.py` test 9); the recompiler delay-slot bug at a 16 KiB unit boundary corrupted the render
   list just before gameplay.
+- **Upscaled sprites read the texel of their GS pixel** (their 98d3626 and 2ac268e, `gs.wgsl` / `gpu.cpp`):
+  re-written for our GL / deko3d renderer as `uNativeTexel`, `nativeTexelFor` and `coverNative` in
+  `gs_hw_backend.cpp` (ext gow2, gow2-switch; GoW1's trees too) ([gs.md](gs.md)). Their JR / JALR fix (18ad888) was
+  already in our runtime (KIexster's patch, inherited from GoW1).
 - **Widescreen lead**: their `--widescreen` sets the OSD config screen type to 16:9 (`GetOsdConfigParam`) and
   presents 16:9; GoW II probably picks its native widescreen mode from that setting (*unverified* here).
 

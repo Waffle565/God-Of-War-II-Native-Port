@@ -435,3 +435,15 @@ Console not used; the update is built, not installed.
   rides with the next Switch build.
 - Side effect: GoW1's scratch harness folder `/root/vu1h` lost `obj_g2x` / `rt_g2x` (a name clash at the start of this
   work; the GoW1 binaries `g2x` / `g2a` themselves are intact). GoW II's harnesses there are `gw2sx` / `gw2sa`.
+
+## ps2-web-recomp fixes (agent ntx, 2026-11-09) - handoff
+Details: [gs.md](gs.md) "Upscaled sprites read the texel of their GS pixel", [credits.md](credits.md).
+- **JR / JALR read the current VI** (their 18ad888): nothing to change. `gow2` / `gow2-switch` (and GoW1's trees) have
+  read the current VI in JR/JALR since KIexster's `ps2recomp-vu-jump.patch`, with tests; GoW1's prior-work-web.md
+  had looked at GoW1's old PAL tree. No VU1 code changed, so no VU1 replay / `GOW_VU1_NATIVE=0` A/B was needed.
+- **Upscaled sprites sample the native texel** (their 98d3626 / 2ac268e): `uNativeTexel` + `nativeTexelFor` +
+  `coverNative` in gs_hw_backend.cpp, `GOW_GS_HW_NATIVETEXEL` (0 off, 2 even frames). Ext `gow2` 3939fd6,
+  `gow2-switch` bfd503c (deko3d table regenerated: 91 shaders, 0 failures; not built, not installed).
+- Checked on PC (combat tutorial, Skip Cutscenes, port/ntx_0 off vs port/ntx_1 on, not in git): shuffles, fog against
+  the sea and bloom unchanged, HUD unchanged; fps t 100-170 s 46.9 off / 46.6 on (noise). On GoW1 it fixes the intro
+  movie's half-bright last row (GoW1 docs/fmv.md).
