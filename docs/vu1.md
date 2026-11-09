@@ -484,3 +484,27 @@ found that would be measurable against the spread of the fight runs.
 **Where the fight's time is** (r1, worker ms per frame 25.6): native bodies ~19 ms (10.3 us x 1851 runs), VIF ~3.8, per-run code ~2.8.
 fps grows only by cutting the bodies (kCullClip + colDiv ~12 %, the skin / lit loops ~17 %, wind ~9 %, particles 4 %)
 or the number of runs per frame.
+
+## Fight bodies: kCullClip path A, colDivLoop chunk checks, in-run A/B (agent gow2-body, 2026-11-09; ext gow2-switch 65e15a3, 3a..)
+**Method**: us per run differs between console runs by more than the changes (same build: kind12 5.26-6.57 us in
+r1 / a1 / c1, because the scene sets the vertices per run). `GOW_BODY_AB=1` (env.txt) flips `vu1hle::g_ab` every
+`[vu1nat-run]` window (a `[body-ab] ab=<value>` line follows each) so one run compares old (0) and new (1) forms in the
+same scenes; `tools/switch/absum.py <log>` sums us per run per family / kind for both. Without the variable `g_ab` stays
+true (the new forms). Unchanged families are the control (within +-0.6 %).
+
+**Changes** (both exact: replay x86 + aarch64, all eight recordings, `FAMS=3f NONFAM=1`, 0 differ; colDivLoop also with
+`-DVU1N_FORCE_REDO`, every chunk undone and redone: 0 differ; console: interp steps 0, exact runs 0 in all 76 windows):
+- kCullClip path A: 0d78's FMAC (acc + r26 * f31z) in the fast form under `pathOk`, as path B already does with the same
+  operands; its MAC flags never reach the ring. Its maddcM test (umaxv -> fmov -> cbnz) held ~13 % of kCullClip's
+  console samples.
+- colDivLoop: passes after the first in chunks of up to 32 in one FastOpsF (`hot` accumulated, one ok() per chunk), the
+  chunk's stores logged (qword, old value); a failed chunk is undone newest first and rerun in the per-pass form. The
+  per-pass ok() held ~26 % of colDivLoop's samples.
+
+**Console** (update_body3, combat tutorial, 300 s fight, `port/switch/logs/body1/ab1/`; 30 ab0 / 29 ab1 windows):
+kind11 (b45e3bab: kCullClip + colDivLoop) 13.74 -> 11.14 us per run (-19 %), kind12 (9ffe612e: colDivLoop) 9.83 -> 7.60
+(-23 %); controls 39f38df4 -0.2 %, 93febeec +0.5, 6df5c750 0, 3d0d1206 +0.6. All native runs 11.57 -> 11.33 us (-2 %).
+(Separate runs a1 / b1 / c1 could not show this: scene noise.)
+
+**Next** (same method): the per-pass ok() deferral in skinLoopT / skin28LoopT / litLoopT / the wind loops (the same
+FastOpsF pattern; the profile shows their checks less concentrated, so measure with `GOW_BODY_AB`), then particles.

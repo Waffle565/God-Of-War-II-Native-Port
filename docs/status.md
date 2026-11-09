@@ -619,3 +619,13 @@ Details: [switch.md](switch.md) "Button icons".
   - the Options "Controller Display" picture still shows the PS2 pad;
   - Start / Select not changed;
   - the PC `gow2` branch lacks the ioman change (harmless there, since the PC uses no `_nx` overlay).
+
+## Fight bodies (agent gow2-body, 2026-11-09) - handoff (halted on request)
+Details: [vu1.md](vu1.md) "Fight bodies", [switch.md](switch.md) "Body A/B console runs". Logs: port/switch/logs/body1/.
+- **Kept, exact, measured**: kCullClip path A's last FMAC fast; colDivLoop checks deferred per chunk (undo log). In-run
+  A/B on the console: kind11 -19 % (13.74 -> 11.14 us/run), kind12 -23 % (9.83 -> 7.60); all native runs -2 %.
+- **Method**: compare with `GOW_BODY_AB=1` + `tools/switch/absum.py` (old / new form in alternating windows of one run);
+  separate runs differ by more than the changes.
+- **Installed**: update_body3 (md5 ef30c692..., includes gow2-btn's icons). Fight fps not yet re-measured without A/B.
+- **Next**: same deferral in skinLoopT / skin28LoopT / litLoopT / wind loops, each behind `g_ab`, harness-checked, then
+  one A/B run; afterwards drop the A/B switch or leave it (costs one flag test).
