@@ -484,3 +484,24 @@ the sky on the Switch". Console not used; update 4 built, not installed.
 - **Built**: `port/switch/out/update_sw4/.../exefs/main` 48 815 526 B, md5 5e609c4da9589ee3ab42baa29878b68f.
 - **Next**: console run of update 4 (checklist in switch.md "Update 4"); if the sky blocks stay, dump the frame alpha
   on the console around the A <- Z shuffle and compare with a PC dump of the same view.
+
+## Switch VU1 speed (agent gow2-vu1sw, 2026-11-09) - handoff
+Details: [vu1.md](vu1.md) "Switch VU1 speed", [switch.md](switch.md) "Update 5". Ext `gow2-switch` 2d3fef9, e372a07 (VU1
+only; on top of gow2-sw4's 9d69d94). Console not used; nothing installed.
+- **Profile** (update 3c, combat tutorial, per 5 s): GSWorker 4850 ms = VU1 4190 + VIF 640; every run a family:
+  39f38df4 1060 ms (18.4 us/run, GoW1 12.0), misc 1910 (0f4641dd `loop0f46` 648 at 34 us/run in the exact per-op form,
+  colDiv kinds 11/12 617, particles 241), 93febeec 511, 3d0d1206 251, 7ab32108 108; non-family ~110 (native blocks).
+- **Done**: FastOpsF (per-FMAC underflow test replaced by a factor bound, exact by argument + replay) in the skin / lit /
+  skin28 / colDiv loops and runLit's set-up groups, `loop0f46` in the fast form, secondMatrix's exact fast path; native
+  blocks for the movie program's entry 0x400 (per-fixed-code heads, vu1n_gen.py); `[vu1nat-run] interp steps / exact
+  runs` counters. A57 estimate: 39f38df4 -23 %, loop0f46 runs -31 %, 93febeec -19 %, kind 11 -15 %.
+- **Exact**: all eight recordings, x86-64 and aarch64 harness: 0 family differences; non-family records: 0 block misses
+  (no exact-engine steps) in every recording.
+- **Built**: `port/switch/out/update_sw5/.../exefs/main` (md5 505de6bf...), contains update 4. Expected: VU1 ~3840 ->
+  ~3190 ms per 5 s, fights ~36-38 fps (from ~33), not 50.
+- **Next levers for 50 fps** (VU1 must reach ~2.4 s per 5 s): (1) runLit's per-tag set-up (~20 % of 39f38df4 / 0f46:
+  register file through memory, `nrm` on every `V()`; `icsrc.py` on a `-g` harness shows the lines); (2) skinLoopT's first
+  pass per call still in the FastOps form (entry f1 x / z stale small values: ~20 % of skin passes, 350 vs 190 instructions);
+  (3) kCullClip in the colDiv entries (24 % of kind 11) and the particle program (241 ms); (4) VIF 640 ms on the same
+  thread; (5) EE + IOP on core 1 (~3.7 s per 5 s at 38 fps) is the next limit after VU1. Port FastOpsF to the PC branch
+  `gow2` (portable, exact on x86 too). Verify on the console first: `[vu1nat-run]` us per family and interp/exact = 0.

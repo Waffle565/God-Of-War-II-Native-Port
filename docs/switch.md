@@ -269,6 +269,23 @@ Console check (handheld, max clocks, as before; env.txt lines in brackets, remov
    A <- Z shuffle against the PC.
 3. Regression: title, scenes, gameplay fps as in update 3c; save / load.
 
+## Update 5: VU1 speed (2026-11-09, agent gow2-vu1sw): built, not installed
+Ext `gow2-switch` 2d3fef9 + e372a07 on top of gow2-sw4's 9d69d94 (so update 5 also has update 4's GS / movie changes);
+runner snapshot `/root/g2sw/inputs` as gow2-sw4 left it. Details: [vu1.md](vu1.md) "Switch VU1 speed".
+- **What**: native blocks for the movie VU1 program's entry (no exact-engine steps left in the recordings); the vertex loops of 39f38df4, 93febeec, 6df5c750, the colDiv entries and 0f4641dd (`loop0f46`, now in the fast
+  form) without gow2-vu1b's per-FMAC underflow test where a factor bound proves it cannot fire (FastOpsF), secondMatrix's
+  exact fast path. Exact on all eight recordings, x86-64 and aarch64 harnesses.
+- **Expected** (A57 estimate on the recordings, applied to update 3c's combat-tutorial mix): VU1 native time per 5 s
+  ~3840 -> ~3190 ms, GSWorker ~97 % -> ~84 % at 33 fps, i.e. fights at ~36-38 fps if the VU1 thread stays the limit (not
+  50: see status.md).
+- **Console checks** (handheld, max clocks, combat tutorial as in "Update 3 console run"): `[vu1nat-run]` per family us per
+  run (39f38df4 18.4 -> ~14, kind21 34 -> ~24, 93febeec 8.8 -> ~7.1, kind11 11.9 -> ~10), the new `interp steps N exact
+  runs M` fields (expected 0 / 0 everywhere: gameplay, title and the intro movie, whose VU1 program now has native blocks from its entry 0x400), `[gsw-split] job_ms`,
+  `[gs-hw-present] full` per 5 s, and the pictures (no geometry changes expected).
+- Package: `port/switch/out/update_sw5/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 820 921 bytes, md5
+  505de6bf3527f0363e89d27204b763c2, + `main.npdm`; ELF built from gow2-switch e372a07 + the refreshed native blocks), copy
+  `atmosphere` to the SD root (replaces update 4's exefs: update 5 contains it).
+
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
 and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it
@@ -311,7 +328,8 @@ shown), so no screenshots exist. Even a GL build would show a black picture in C
 - **deko3d variant keys**: GoW1's 67 + 12 GoW II keys (title screen + combat tutorial / first fights on the PC);
   later scenes may still log `[gs-dk] no deko3d build of draw variant key=...` (uber used, slower, correct): add them.
 - **VU1 coverage**: native blocks exist only for the captured micro memories (title, intro movie, early scenes,
-  combat tutorial); other scenes run the compiled programs (much slower on the A57).
+  combat tutorial); other scenes run the compiled programs (much slower on the A57). Update 5 prints `interp steps` / `exact runs` in `[vu1nat-run]`:
+  any non-zero value in a later scene marks VU1 work outside the native code (capture it, regenerate the blocks).
 - **Memory**: GoW II's runner is larger (6585 functions); the NRO/NSO size and heap headroom on the 4 GB console
   were not checked beyond a successful link.
 - **kx1 divergence**: the Switch branch has GoW1's kx1 fixes, the PC branch `gow2` not yet: a PC/Switch behaviour

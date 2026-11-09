@@ -132,8 +132,28 @@ def extent(code, pc):
     return out
 
 
+# gow2-vu1sw: heads-file lines "<pc> <prefix>" add a head only to images whose fixed code (0x0000-0x2828, FNV-1a 64 as
+# tools/vu1/vu1cmp.py prints it) starts with that hex prefix: e.g. the movie program d501c4d9's MSCAL entry 0x400, which
+# is inside a block of the main program 405870c1 (a global head there splits ~400 of its blocks and traces).
+FIXED_HEADS = {}  # hex prefix -> set of pcs
+_fixed_keys = {}
+
+
+def fixed_key(code):
+    k = _fixed_keys.get(code[:0x2828])
+    if k is None:
+        h = 1469598103934665603
+        for x in code[:0x2828]:
+            h = ((h ^ x) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+        k = _fixed_keys[code[:0x2828]] = '%016x' % h
+    return k
+
+
 def heads_of(code, extra_heads):
     heads = set(extra_heads)
+    for pre, pcs in FIXED_HEADS.items():
+        if fixed_key(code).startswith(pre):
+            heads |= pcs
     pairs = []
     for i in range(CODE_SIZE // 8):
         l, u = struct.unpack_from('<II', code, i * 8)
@@ -2278,7 +2298,9 @@ def main():
     if heads_file and os.path.exists(heads_file):
         for line in open(heads_file):
             line = line.strip()
-            if line:
+            if line and len(line.split()) == 2:
+                FIXED_HEADS.setdefault(line.split()[1].lower(), set()).add(int(line.split()[0], 16) & 0x3FF8)
+            elif line:
                 extra.add(int(line, 16) & 0x3FF8)
     if prof_file is None and heads_file:
         prof_file = os.path.join(os.path.dirname(heads_file), 'vu1n_profile.txt')

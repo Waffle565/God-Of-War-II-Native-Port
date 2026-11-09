@@ -19,7 +19,8 @@ Captures are game data: `port/vu1_micro/*.bin` (16 KB micro memories) and `port/
     cmake -B out/build -DPS2X_VU1_MICROCODE_DIR=<repo>/port/vu1_micro -DPS2X_VU1_GENERATOR_SOURCE=<repo>/tools/vu1/generar_vu1.cpp
 
 CMake then runs the generator and `tools/vu1/vu1n_gen.py --heads port/vu1n_heads.txt --parts 6 --locals` (heads and the
-edge profile `port/vu1n_profile.txt` are GoW1's: the fixed code is shared). The first configure with the microcode dir
+edge profile `port/vu1n_profile.txt` are GoW1's: the fixed code is shared; a heads line `<pc> <fixed-code prefix>`
+adds a head only to the images with that fixed code, e.g. `400 d501c4d9`, the movie program's entry: see "Switch VU1 speed"). The first configure with the microcode dir
 rebuilds every runner unity file (new include dir): ~25 min with `--parallel 3`.
 
 ## Captures (2026-11-08)
@@ -239,3 +240,90 @@ A large lighter-blue flat polygon over the sky (port/base_nat/gow_pad_test_0.png
   (bisect any mismatch, not only ADC words), `GOW_VU1N_REPLAY_BISECT`, `GOW_VU1N_BIS_VF`, `GOW_VU1_SELFTEST`,
   `GOW_VU1N_RECORD_EXACT`, `GOW_VU1N_REPLAY_FAMS` (+ `_SHOW`), `GOW_VU1N_REPLAY_LIVEIN` (consecutive recording),
   `GOW_VU1_HWMINMAX`.
+
+## Switch VU1 speed: profile, factor-bounded fast FMACs (agent gow2-vu1sw, 2026-11-09; ext gow2-switch 2d3fef9, e372a07)
+**Profile** (update 3c console run, `port/switch/logs/console2/run2_log.txt`, combat tutorial with the bot attacking, one
+typical 5 s window; GSWorker `job_ms` 4850 = VU1 4190 + VIF 640, idle ~170, 32-35 fps). Every run is a family run
+(`[vu1nat-run]`); the misc family split by `kind` (nrun kind = 7 + index in `nmisc::kEntries`, the log clamps >= 21):
+
+| family / entry | runs per 5 s | us per run (console) | ms per 5 s | share |
+|---|---|---|---|---|
+| 39f38df4 skin_lit_st (`skinLoopT`, runLit set-up) | 57.6 k | 18.4 (GoW1: 12.0) | 1060 | 28 % |
+| misc kind21 = 0f4641dd (`nwind::loop0f46`, exact per-op form) | 18.9 k | 34.4 (GoW1's kind21: 11.3) | 648 | 17 % |
+| 93febeec lit_st (`litLoopT`) | 58 k | 8.8 (GoW1: 6.8) | 511 | 13 % |
+| misc kind11 = b45e3bab (`colDivLoop`, kCullClip) | 34.5 k | 11.9 | 411 | 11 % |
+| 3d0d1206 | 83 k | 3.0 | 251 | 7 % |
+| misc part (particle program) | 3.6 k | 67 | 241 | 6 % |
+| misc kind12 = 9ffe612e (`colDivLoop`) | 32 k | 6.5 | 206 | 5 % |
+| 7ab32108 | 13.8 k | 7.9 | 108 | 3 % |
+| misc kind8-10, 13-19 | 12 k | 5-46 | ~370 | 10 % |
+| non-family: a34398dc declined at 0x7d8 / 0x1ed0 ("recompiled": native blocks), modules 3ee45362 / ad23e1a7 / 5d7679c3 ("other entries") | 1.5 k | 54-96 | ~110 | 3 % |
+
+**Where the A57 time went** (aarch64 harness, `icount.sh` + new `icsrc.py` / `icrange.py`): the gow2-vu1b tiny test
+(`FastOps::u`, per FMAC: four compares, three ORs / BICs on Q registers) was ~40 % of a skin pass's instructions and the
+register pressure it adds spilled ~40 loads / stores per pass; `loop0f46` still ran in the exact per-operation form
+(operand normalisation + `maddc` with both tests per FMAC; GoW1 never converted it: rare there); secondMatrix's MSUB of
+equal rows (an unchanged matrix: difference +0) failed the tiny test in every skin run and went to `maddExact`.
+
+**FastOpsF** (ps2_vu1_nat_lit.inl, `nlit::x`): FastOps without the per-FMAC underflow test. Exactness argument: with every
+non-zero FMAC factor at least 2^-32 in magnitude (operands normalised, FTZ + DAZ), a product of non-zero factors is at
+least 2^-64, so FTZ never flushes it, and a non-zero exact sum acc + a * b (acc a float, the product a multiple of about
+2^-110) is at least ~2^-110 > FLT_MIN: a sum that ends zero or denormal is an exact zero (x + -x = +0 in both engines).
+The exact engine's underflow / "below FLT_MIN" corrections then never apply, and the FTZ two-step value is its value bit
+for bit (`normalizeFmacExactResult` keeps it); the overflow tracking (`hot`) is unchanged. Only the MAC flags of an
+inexact cancellation can differ (fast Z, exact: sign only), so FastOpsF is used where no MAC flag is produced (the vertex
+loops) or, in a set-up group whose last FMAC's flags `macLast` keeps, with that one FMAC tiny-tested (`maddT` / `msubT`).
+How the bound is established per loop: loop-invariant rows checked once (`bigOrZero`), ITOF results are zero or >= 2^-15,
+pass results that are factors (in the same pass or the next) go through `fac()` where produced, and MAX / MIN / blends
+return one of their operands. The first pass of a call reads entry registers: it takes FastOpsF only when they pass
+`bigOrZero` too (skin runs: f1's x / z lanes hold small stale values, so their first pass keeps FastOps), as does every
+pass after one that was redone or ran in the FastOps form unless its cross-pass factors are bounded (`trackedIn`).
+Used in: `skinLoopT` (39f38df4), `litLoopT` (93febeec), `skin28LoopT` (6df5c750), `colDivLoop` (kind 11 / 12),
+`loop0f46` (now in the fast form: loads and integer work first, the pass, an exact redo, then its three stores; the pass
+lambda forced inline with `VU1N_LAMBDA_INLINE`: GCC left both instantiations out of line), runLit's `lightRows3` /
+`scaleRows4`, and `secondMatrix` (its I is -2^-9: both products exact when the rows' non-zero lanes are >= 2^-90, so the
+group's values and MAC flags are the exact engine's without any tiny test). `unlit11Loop` was tried and reverted: its
+factor is a raw load (a `fac()` per pass) and the loop got slower (+10 %).
+
+**Measured** (A57 estimate `a57_cost` per warm pass of 100 records taken by one family / kind, net = minus the harness's
+own memcmp / classification; per-family recordings from rec_g2 / rec_g3 / rec_g4 with `GOW_VU1N_REPLAY_FAMOUT` and the new
+`GOW_VU1N_REPLAY_FAMKIND`):
+
+| family / kind | before (net M) | after (net M) | change | loop alone |
+|---|---|---|---|---|
+| 39f38df4 | 7.50 | 5.76 | -23 % | skinLoopT 4.69 -> 3.62, maddExact 0.49 -> 0, secondMatrix 0.47 -> 0.32 |
+| kind 28 = 0f4641dd (console kind21) | 11.45 | 7.89 | -31 % | loop0f46 7.16 + maddExact 0.76 -> 4.63 |
+| 93febeec | 2.62 | 2.12 | -19 % | litLoopT 2.08 -> 1.57 |
+| kind 11 = b45e3bab | 4.37 | 3.73 | -15 % | colDivLoop 2.60 -> 1.97 (kCullClip 1.25 unchanged) |
+| 6df5c750 (rec_a / g2 / g4 records) | 16.4 | ~15.3 | ~-7 % | skin28LoopT 5.69 -> 4.91 |
+
+Expected on the console (the run2 window's mix, us per run scaled by these factors): VU1 native time ~3840 -> ~3190 ms
+per 5 s at the same frame rate (39f38df4 1060 -> ~815, kind21 648 -> ~450, 93febeec 511 -> ~415, kind11 + 12 617 ->
+~525); GSWorker job ~4850 -> ~4200 ms, i.e. ~84 % busy at today's 33 fps or saturated at ~38 fps. Not 50: that needs
+VU1 at ~2.4 s per 5 s (see the handoff in status.md for the next levers). Not measured on the console yet.
+
+**Exact**: `GOW_VU1N_REPLAY_FAMS=3f` on all eight recordings (rec_a, rec_b, rec_g1-g4, rec_live, rec_hw; ~46 000 family
+runs) with the x86-64 harness and the aarch64 harness (qemu): 0 family runs differ from the exact engine (MAC excluded,
+as before), the exact engine equals the recorded hash on every family-taken record, the native blocks give 0 differences.
+
+**Zero-emulation check**: `GOW_VU1N_REPLAY_NONFAM=1` (non-family records run on the native blocks as in the game) with
+`GOW_VU1N_DIAG=1` prints the native loop's block misses (pairs the exact engine steps): **0 in rec_g1-g4, rec_b,
+rec_live**: every gameplay VU1 run is either a family or native blocks from start to end. rec_a (title -> movie) had
+117, all in the movie program d501c4d9: its MSCAL entry 0x400 (and 0x408 / 0x410 after it) was no block head, 3 pairs
+stepped per run. A global head at 0x400 would split ~400 blocks / traces of the main program 405870c1 (0x400 lies inside
+one of its blocks), so `tools/vu1/vu1n_gen.py` now takes heads-file lines `<pc> <fixed-code prefix>` that apply only to
+images whose fixed code (FNV-1a of 0x0000-0x2828, as vu1cmp.py prints it) starts with the prefix; `port/vu1n_heads.txt`
+has `400 d501c4d9`. Result: 1641 distinct blocks (+1), traces unchanged, **0 misses in rec_a too**; native blocks alone
+0 differences on x86 (rec_hw: its 14 HWMINMAX runs, as before) and on aarch64 the documented 9 / 1 dead-MAC records of
+rec_a / rec_g2 (block 0x2320), unchanged. The Switch snapshot `/root/g2sw/inputs/vu1pregen/vu1n_generado` was
+regenerated with it (old copy `/root/g2sw/vu1n_generado_before_vu1sw`; regenerating with the old heads reproduces the
+old snapshot exactly, CRLF aside). The Switch build also gets `[vu1nat-run] ... interp steps N exact runs M` (steps of the exact engine inside the
+native loop, runs of the compiled / interpreted fallback `runExact`, per window): both must be 0 in gameplay. The
+compiled programs (`vu1_generado`) are still linked (PS2X_VU1_ORACLE=ON) as the fallback the counters watch.
+
+**Tools added**: `tools/vu1/harness/sync_build.sh <x86 name|-> <arm name|-> [gen dir]` (rsync of the gow2-switch worktree
+to /root/g2vu, rebuild), `icfam.sh <fam mask> <records> <harness> [tag]` (A57 cost of one family, parallel-safe copies),
+`icsrc.py <harness built with EXTRA=-g> <function suffix>` (per source line, inline chain folded, `DEPTH=2` for callers),
+`icrange.py <harness> <hex address>` (one clone of a function), and GoW1's `icann.py`, `icfun.py`, `hottb.py`,
+`dumpdiff.py`. Replay: `[vu1n-replay-kind]` lines (famonly warm time per nrun kind), `GOW_VU1N_REPLAY_FAMKIND=<k>`,
+`GOW_VU1N_REPLAY_NONFAM=1`, the miss summary with `GOW_VU1N_DIAG`.
