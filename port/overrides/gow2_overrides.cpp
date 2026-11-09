@@ -327,18 +327,89 @@ namespace
     }
 
     // Movie playback in real time (GoW1 gowMovieStreamService, docs/fmv.md "Speed"): the playing loop of the movie
-    // function 0x1910A8 (0x191620..0x191828) never waits on a VBlank, so guest time only advanced by executed cycles and
-    // the movie (pictures and its sound, through the IOP clock) ran at ~0.85x real time with ~17 % audio underruns.
-    // Before the loop's end test 0x191BD0 (called once per iteration, only by the movie) guest cycles of scheduled
-    // events whose host deadline has passed are accounted, at most one field per call. GOW_FCLK_CATCHUP=0 turns it off.
+    // function 0x1910A8 (0x191620..0x191828) never waits on a VBlank, so guest time only advances by executed cycles and
+    // by the VSync waits of sceMpegGetPicture's picture pacing. Each iteration gets guest time up to the wall clock
+    // before the loop's end test 0x191BD0 (called once per iteration, only by the movie): EeScheduler::catchUpToWall,
+    // at most 4 fields per call. Before (catchUpToHost, the cycle of the due VBlank only = at most one field per
+    // iteration) a host that needs more than ~1/60 s per iteration fell behind: the Switch spent ~60 ms per picture,
+    // so guest time, the pictures (paced by the VSync tick) and the movie sound (the IOP's clock is the EE cycles
+    // granted to it) all ran at ~0.55x. GOW_FCLK_CATCHUP=0 turns it off.
+    // Test only: GOW_MOVIE_DIAG=1 prints per 5 s the loop iterations, the guest VSync ticks, the fields caught up and the
+    // host time inside the loop's callees; GOW_MOVIE_HOSTLOAD_US=<us> spins that long in every iteration (a slow host).
     PS2Runtime::RecompiledFunction g_movieEndTestOriginal = nullptr;
+    const bool g_movieDiag = std::getenv("GOW_MOVIE_DIAG") != nullptr;
+    struct MovieDiag
+    {
+        std::chrono::steady_clock::time_point mark{};
+        uint64_t tickMark = 0u, iterations = 0u, caughtCycles = 0u;
+        double calleeMs[4] = {};
+        uint64_t calleeCalls[4] = {};
+    } g_movieDiagState;
 
     void gow2MovieEndTest(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
         static const bool catchUp = [] { const char *v = std::getenv("GOW_FCLK_CATCHUP"); return !(v && v[0] == '0'); }();
+        static const long hostLoadUs = [] { const char *v = std::getenv("GOW_MOVIE_HOSTLOAD_US"); return v ? std::atol(v) : 0l; }();
+        if (hostLoadUs > 0)
+        {
+            const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(hostLoadUs);
+            while (std::chrono::steady_clock::now() < until)
+            {
+            }
+        }
+        // GOW_MOVIE_CATCHUP=host (test only): the previous catchUpToHost (at most the due VBlank) for A/B runs
+        static const bool hostOnly = [] { const char *v = std::getenv("GOW_MOVIE_CATCHUP"); return v && std::strcmp(v, "host") == 0; }();
+        uint64_t caught = 0u;
         if (catchUp && runtime)
-            runtime->eeScheduler().catchUpToHost(EeScheduler::kEeClockHz / 60u);
+            caught = hostOnly ? runtime->eeScheduler().catchUpToHost(EeScheduler::kEeClockHz / 60u)
+                              : runtime->eeScheduler().catchUpToWall(4u * (EeScheduler::kEeClockHz / 60u));
+        if (g_movieDiag && runtime)
+        {
+            MovieDiag &d = g_movieDiagState;
+            const auto now = std::chrono::steady_clock::now();
+            const uint64_t tick = runtime->eeScheduler().currentVSyncTick();
+            if (d.mark == std::chrono::steady_clock::time_point{})
+            {
+                d.mark = now;
+                d.tickMark = tick;
+            }
+            ++d.iterations;
+            d.caughtCycles += caught;
+            const double s = std::chrono::duration<double>(now - d.mark).count();
+            if (s >= 5.0)
+            {
+                std::fprintf(stderr,
+                             "[gow2-movie] iter/s=%.1f vsync/s=%.1f caught_fields/s=%.1f ms/s: nodata %.0f (%llu) demux %.0f (%llu) "
+                             "picture %.0f (%llu) drain %.0f (%llu)\n",
+                             d.iterations / s, (tick - d.tickMark) / s, d.caughtCycles / (EeScheduler::kEeClockHz / 60.0) / s,
+                             d.calleeMs[0] / s, static_cast<unsigned long long>(d.calleeCalls[0]), d.calleeMs[1] / s,
+                             static_cast<unsigned long long>(d.calleeCalls[1]), d.calleeMs[2] / s,
+                             static_cast<unsigned long long>(d.calleeCalls[2]), d.calleeMs[3] / s,
+                             static_cast<unsigned long long>(d.calleeCalls[3]));
+                d = MovieDiag{};
+                d.mark = now;
+                d.tickMark = tick;
+            }
+        }
         g_movieEndTestOriginal(rdram, ctx, runtime);
+    }
+
+    // GOW_MOVIE_DIAG: host time inside the movie loop's callees (0 nodata callback 0x192BA8, 1 demux step 0x192D20,
+    // 2 picture 0x191AB0, 3 sound drain 0x191B58) up to its return or its unwinding into the scheduler (a wait / invocation).
+    std::pair<uint32_t, PS2Runtime::RecompiledFunction> g_movieTimed[4] = {};
+    template <int N>
+    void gow2MovieTimed(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        struct Timer // also on the scheduler's EeDispatcherTransfer unwinding (a wait or an invocation)
+        {
+            std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+            ~Timer()
+            {
+                g_movieDiagState.calleeMs[N] += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                ++g_movieDiagState.calleeCalls[N];
+            }
+        } timer;
+        g_movieTimed[N].second(rdram, ctx, runtime);
     }
 
     // Diagnostics: 0x14D000 closes the open DMA cnt tag (*0x363FD8) of the display list (pointer *0x3636E8). Logs
@@ -685,6 +756,18 @@ namespace
             runtime.replaceFunction(0x00186D38u, gow2VsyncWait); // vid VSync wait (GoW1 0x17A1D0), frame counter
         if ((g_movieEndTestOriginal = runtime.lookupFunction(0x00191BD0u)) != nullptr)
             runtime.replaceFunction(0x00191BD0u, gow2MovieEndTest); // movie loop: guest time kept at real time
+        if (g_movieDiag)
+        {
+            const uint32_t timed[] = {0x192BA8u, 0x192D20u, 0x191AB0u, 0x191B58u};
+            const PS2Runtime::RecompiledFunction wrappers[] = {gow2MovieTimed<0>, gow2MovieTimed<1>, gow2MovieTimed<2>,
+                                                               gow2MovieTimed<3>};
+            for (int i = 0; i < 4; ++i)
+                if ((g_movieTimed[i].second = runtime.lookupFunction(timed[i])) != nullptr)
+                {
+                    g_movieTimed[i].first = timed[i];
+                    runtime.replaceFunction(timed[i], wrappers[i]);
+                }
+        }
     }
 }
 

@@ -111,10 +111,36 @@ it off; `[gow2-fps]` prints `caught_up_fields/s`.
 
 ## Movie in real time
 The movie's playing loop (0x191620..0x191828 in the movie function 0x1910A8) never waits on a VBlank, so guest time
-advanced only by executed cycles: 26 pictures/s (0.85x) and ~17 % audio underruns while the intro movie played
-(port/ns1). `gow2MovieEndTest` wraps the loop's end test 0x191BD0 (called once per iteration, only there) and calls
-`EeScheduler::catchUpToHost` (at most one field) first, as GoW1's `gowMovieStreamService` does. Result (port/ns2,
-`GOW_MPEG_DIAG=1`): 30 pictures per wall second, audio produced = played, `missing=0` through the whole movie.
+advanced only by executed cycles and by the VSync waits of the MPEG stub's picture pacing: 26 pictures/s (0.85x) and
+~17 % audio underruns while the intro movie played (port/ns1). `gow2MovieEndTest` wraps the loop's end test 0x191BD0
+(called once per iteration, only there) and brings guest time up to the wall clock first
+(`EeScheduler::catchUpToWall`, at most 4 fields per call; lags below 1/8 field are left alone, a lag above 250 ms is
+dropped as a host stall).
+
+The first version used `catchUpToHost` (at most the cycle of the VBlank that is due, i.e. one field per iteration). That
+was enough on the PC (port/ns2: 30 pictures per wall second, audio produced = played) but not on a host that needs
+more than ~1/60 s per iteration: the game waits for its next picture by polling (the demux step 0x192D20 runs
+~1.4 million times per second on the PC), and what it waits for (audio ring space, the picture's VSync tick) only
+comes as guest time advances, which the polling itself barely moves. On the Switch guest time, the pictures and the
+movie sound all ran at ~0.55x (docs/switch.md "Update 3 console run": EE thread 96 % busy, mostly that polling).
+Reproduced and checked on the PC with a simulated slow host (`GOW_MOVIE_HOSTLOAD_US`, runs port/mov_*, not in git):
+
+| run | catch-up | host load per iteration | iterations (= pictures) / s | guest VSyncs / s | audio produced vs played |
+|---|---|---|---|---|---|
+| mov_host | catchUpToHost (old) | 25 ms | 17-19 | 34-37 | behind (as on the console) |
+| mov_wall | catchUpToWall | 25 ms | 23-24 (25 ms + the host's 60 Hz present) | 60 | equal |
+| mov_wall12 | catchUpToWall | 12 ms | 30.0 | 60 | equal, 3120 pictures in 104 s |
+| mov_wall0 | catchUpToWall | none | 30.0 | 60 | equal, 3120 pictures in 104 s |
+
+With guest time at real time the demux polling only fills the wait for the next picture; the picture rate is then
+limited only by the loop's real work per picture (decode ~3.6 ms on the console). A host slower than 1/30 s per
+picture still plays the sound at real time, the pictures fall behind it (the stub shows late pictures at once and
+does not drop any).
+
+Test switches (overrides): `GOW_MOVIE_DIAG=1` prints `[gow2-movie] iter/s vsync/s caught_fields/s` and the host
+time / calls of the loop's callees (nodata callback 0x192BA8, demux step 0x192D20, picture 0x191AB0, sound drain
+0x191B58) every 5 s; `GOW_MOVIE_HOSTLOAD_US=<us>` spins that long per iteration (a slow host on the PC);
+`GOW_MOVIE_CATCHUP=host` the old catch-up for A/B; `GOW_FCLK_CATCHUP=0` no catch-up at all.
 
 ## Function starts found by play
 - 0x28EFE0 (missing target, JALR from 0x16ADD8 through a pointer table at 0x2FD660 that 0x278xxx fills at run time):

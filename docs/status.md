@@ -465,3 +465,22 @@ Details: [switch.md](switch.md) "Update 3 console run". Logs/shots: port/switch/
   native VU1 families).
 - Console left: home menu, nothing running; update 3c exefs installed (update 3 itself would crash on the first save);
   test env.txt / pnach / pcs files and the test card deleted; GoW1 files untouched. Bot pad type resets at reboot.
+
+## Switch update 4: movie speed + sky blocks (agent gow2-sw4, 2026-11-09) - handoff
+Details: [switch.md](switch.md) "Update 4", [play.md](play.md) "Movie in real time", [gs.md](gs.md) "Blue blocks over
+the sky on the Switch". Console not used; update 4 built, not installed.
+- **Movie at 0.55x: cause found and fixed (PC-verified).** The game waits for its next picture by polling (demux step
+  0x192D20 ~1.4 M calls/s); what it waits for only comes as guest time advances, and the old movie-loop catch-up gave
+  at most one field per loop iteration. Reproduced on the PC with `GOW_MOVIE_HOSTLOAD_US=25000` (17-19 pictures/s,
+  sound behind). Fix (port/overrides/gow2_overrides.cpp `gow2MovieEndTest`): `catchUpToWall` up to 4 fields per
+  iteration; PC: guest 60 VSyncs/s, sound in sync, 30.0 pictures/s with 12 ms or no extra load. Test switches
+  `GOW_MOVIE_DIAG`, `GOW_MOVIE_HOSTLOAD_US`, `GOW_MOVIE_CATCHUP=host`. A native 0x192D20 was not needed.
+- **Blue sky blocks: candidate fix, unverified on the console.** The blocks are the fog sheet (col 76,102,255) where
+  Ad is wrong; 4 x 8 px = one CT16 shuffle unit of the A <- Z[15:8] shuffle. The PC at the Switch's settings (1x, GS
+  worker + async finish, VU1 HLE kernels) is clean; the GS code is identical on both branches and the 2x-only fixes are
+  off at 1x, so the cause is in the deko3d path. Fix candidate: the Z-source shuffle detaches the sampled depth from
+  the destination framebuffer (GL feedback loop) - ext `gow2` 4cd3890, `gow2-switch` 9d69d94; `GOW_GS_HW_ZSHUF_DETACH=0`
+  off. PC picture / fps unchanged (1x, 2x).
+- **Built**: `port/switch/out/update_sw4/.../exefs/main` 48 815 526 B, md5 5e609c4da9589ee3ab42baa29878b68f.
+- **Next**: console run of update 4 (checklist in switch.md "Update 4"); if the sky blocks stay, dump the frame alpha
+  on the console around the A <- Z shuffle and compare with a PC dump of the same view.

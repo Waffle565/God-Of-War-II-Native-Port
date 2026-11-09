@@ -225,7 +225,7 @@ Failures:
   `std::terminate` during unwinding. Fix (ext `gow2-switch` bc9d40f): on `__SWITCH__` the thread object is leaked
   instead of detached. Checked: format + save + load work. The PC branch is unaffected (detach works there); GoW1's
   Switch tree has no such thread.
-- **Intro movie at ~0.55x** (open): 16-17 pictures per wall second instead of 30, sound produced at ~27k of 48k frames/s
+- **Intro movie at ~0.55x** (fix in update 4, not yet on the console): 16-17 pictures per wall second instead of 30, sound produced at ~27k of 48k frames/s
   (`GOW_MPEG_DIAG=1` `[MPEG:sync]`: `audio_produced` falls behind `audio_played`), the EE thread 96 % busy. The decoder
   is not the cost (`get_ms` ~3.6 ms per picture). PC sampling of the EE thread (`GOW_PC_SAMPLE=500`,
   `GOW_PC_SAMPLE_THREADS=GameThread`, `GOW_MOVIE_NOW=1`, run 3, mapped with GoW1 `tools/switch_pcprof.py`): 33 %
@@ -235,7 +235,7 @@ Failures:
   by the cycles this loop executes plus at most one field per movie-loop iteration (`gow2MovieEndTest` ->
   `catchUpToHost`). Next: a native 0x192D20 / larger demux steps per nodata call, or guest time held at the wall clock
   in that path (`catchUpToWall`), then check the A/V lines again.
-- **Blue blocky shape over the sky** in the combat tutorial (open, Switch only: the PC frame `port/gs_fix2/after_frame.png`
+- **Blue blocky shape over the sky** in the combat tutorial (candidate fix in update 4, not yet on the console; Switch only: the PC frame `port/gs_fix2/after_frame.png`
   has a clean sky). Not ntx's native-texel sampling (`GOW_GS_HW_NATIVETEXEL=0`, run 4: unchanged) and not the native VU1
   families (`GOW_VU1_NATIVE_RUN=0`, run 5: unchanged). Next: deko3d draw variant / texture format of that draw
   (`GOW_GS_HW_STATS=1`, GS dump on the console), or `GOW_VU1_NATIVE=0`.
@@ -247,6 +247,27 @@ gow2_overrides.cpp` refreshed from `port/overrides`, the only change since the 0
 `port/switch/out/update_sw3c/.../exefs/main` 48 813 516 bytes, md5 341581b93ef17b82d81ec34723ecce35; installed on the
 console. Incremental build: ~5 min (one unit + link). The remote-close stub offset in "First console run" is for the
 first build only; find it again in a new NSO before using it.
+
+## Update 4 (2026-11-09, agent gow2-sw4; built, not installed)
+Update 3c + two fixes for the open items of "Update 3 console run". Code-only update
+`port/switch/out/update_sw4/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 815 526 bytes, md5
+5e609c4da9589ee3ab42baa29878b68f, + `main.npdm`), from ext `gow2-switch` 9d69d94 and the runner snapshot with
+port/overrides/gow2_overrides.cpp refreshed (`/root/g2sw/inputs/runner/`). Copy `atmosphere` to the SD root over 3c.
+- **Intro movie speed**: the movie loop keeps guest time at the wall clock (`catchUpToWall`, up to 4 fields per loop
+  iteration) instead of at most one field. Cause and PC reproduction with a simulated slow host: [play.md](play.md)
+  "Movie in real time" (old catch-up + 25 ms per iteration: 17-19 pictures/s and the sound behind, as on the
+  console; new: guest time 60 VSyncs/s and sound in sync, 30 pictures/s with up to ~12 ms per iteration).
+- **Blue blocks over the sky**: the Z-source shuffle (A <- Z[15:8]) samples the frame's depth with the depth detached
+  from the destination framebuffer (candidate fix, [gs.md](gs.md) "Blue blocks over the sky on the Switch").
+
+Console check (handheld, max clocks, as before; env.txt lines in brackets, remove them afterwards):
+1. Intro movie (`GOW_MOVIE_NOW=1 GOW_MPEG_DIAG=1 GOW_MOVIE_DIAG=1`): `[MPEG:sync]` frame / wall_ms ~30 per s,
+   `audio_produced` keeps pace with `audio_played`; `[gow2-movie] iter/s` ~30, `vsync/s` ~60. If iter/s stays below 30
+   with vsync/s at 60, the loop's real work per picture is the limit (the `ms/s` columns say where).
+2. Combat tutorial with Skip Cutscenes: the sky over the arena without the blue blocks (`s41.jpg` / `v01` views). If
+   they are still there, the feedback loop was not the cause; next is a frame dump of the frame alpha around the
+   A <- Z shuffle against the PC.
+3. Regression: title, scenes, gameplay fps as in update 3c; save / load.
 
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)

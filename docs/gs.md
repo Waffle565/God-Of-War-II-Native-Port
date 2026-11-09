@@ -130,6 +130,35 @@ the distant cliffs and city is already in the colour before any post pass (the b
 
 Shots (not in git): `port/gs_fix2/` (before / after crops and frames).
 
+## Blue blocks over the sky on the Switch (open; candidate fix in update 4)
+Console screenshots (port/switch/logs/console2 `s41.jpg`, `v01_game_ntx0.jpg`, not in git): in the combat tutorial a
+large light-blue polygon covers part of the sky, cut into dark and light blocks of 4 x 8 PS2 pixels. What it is:
+- The colour is the fog sheet's (#112 in a 1x PC dump of the frame: 34-vertex strip, col 76,102,255, ZTST GREATER,
+  `(Cs - Cd) * Ad + Cd`, alpha masked). On the PC the sky gets Ad ~ 0 there and shows no fog; the light blocks are
+  pixels with a high Ad.
+- Ad comes from #111 (T8H of the frame through the CLUT at 0x2B00) of A = Z[15:8], written by the CT16 shuffle from the
+  Z16 view of the Z buffer just before it (`tryShuffle` with a Z source).
+- 4 x 8 frame pixels is one 8 x 8 CT16 unit of a shuffle (half a CT32 block): the A <- Z shuffle (or something feeding
+  it) is wrong per unit on the console, right on the PC.
+
+Ruled out on the PC with the Switch's settings (PC RelWithDebInfo, combat tutorial, Skip Cutscenes; port/sky_*, not in
+git), all with a clean sky: `PS2X_GS_HW_SCALE=1` (the Switch renders at 1x), + `PS2X_GS_WORKER=1
+GOW_GS_FINISH_ASINCRONO=1` (the Switch's GS worker / stage pipeline), + `GOW_VU1_HLE=1` (the Switch's plain-float VU1
+kernels; the `scat*` kernels do run in GoW II gameplay). On the console run 4 / 5 ruled out ntx's sampling and the
+native VU1 families.
+
+The PC GS fixes on deko3d: the texel-centre shuffles and the Z source by last depth write are CPU-side decisions in
+`gs_hw_backend.cpp`, which is identical on both branches (only the generated deko3d table differs); the RT copies on
+texel centres (`centreToHost`), the bloom on GS texels (`uRtNative`) and ntx's `uNativeTexel` only act at a scale
+above 1, so they are off on the Switch's 1x; their uniforms are in the deko3d table (regenerated in bfd503c). So the
+difference is in the deko3d path itself. The one GL-undefined thing in that pass: the shuffle samples the depth image
+that is still attached as the destination framebuffer's depth (a feedback loop: the PC driver tolerates it; on the
+Tegra a bound depth target may still sit in the tiled renderer's caches; *unverified*). Candidate fix (ext `gow2` 4cd3890, `gow2-switch` 9d69d94):
+`flushShuffle` detaches the depth from the destination for a Z-source pass and attaches it again after it.
+`GOW_GS_HW_ZSHUF_DETACH=0` turns it off. PC: picture unchanged at 1x and 2x (port/skyd_s1, skyd_s2), fps unchanged.
+Not verified on the console yet: if the blocks stay, a frame dump of the frame alpha around the
+A <- Z shuffle on the console against the PC (`GOW_GS_HW_RTDUMPAT`, below) is the next step.
+
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
   rejected shuffles / skipped draws as `[gs-hw-skip] ... why=<n>` (tryShuffle's reject reason).
