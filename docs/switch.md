@@ -550,7 +550,7 @@ shown), so no screenshots exist. Even a GL build would show a black picture in C
 ## Body A/B console runs (2026-11-09, agent gow2-body): installed update_body3
 Handheld, max clocks, as "Fight-lever console runs"; logs `port/switch/logs/body1/` (a1 icons1, b1 body1, c1 body2,
 ab1 body3 with `GOW_BODY_AB=1`, 75 s + 300 s fight). Packages in `port/switch/out/`: update_body1 (ext f6e8b95), body2
-(39dc17d, kCullClip change only), **body3** (ext gow2-switch 65e15a3 + format fix = gow2-icons 5ce83d2 + both body changes
+(39dc17d, kCullClip change only), **body3** (ext gow2-switch 9fd06aa = gow2-icons 5ce83d2 + both body changes
 + the A/B switch; main md5 ef30c692a790f55411efe6ac93376f35, ELF `/root/elf_g2body3.elf`). Results in [vu1.md](vu1.md)
 "Fight bodies". Console left: home menu, update_body3 exefs installed (read back), test env.txt / gow2.pnach deleted,
 the test user has only `user.txt`, `lang/` overlay kept, GoW1 untouched.

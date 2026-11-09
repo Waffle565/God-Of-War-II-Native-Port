@@ -485,7 +485,7 @@ found that would be measurable against the spread of the fight runs.
 fps grows only by cutting the bodies (kCullClip + colDiv ~12 %, the skin / lit loops ~17 %, wind ~9 %, particles 4 %)
 or the number of runs per frame.
 
-## Fight bodies: kCullClip path A, colDivLoop chunk checks, in-run A/B (agent gow2-body, 2026-11-09; ext gow2-switch 65e15a3, 3a..)
+## Fight bodies: kCullClip path A, colDivLoop chunk checks, in-run A/B (agent gow2-body, 2026-11-09; ext gow2-switch f6e8b95, 65e15a3, 9fd06aa)
 **Method**: us per run differs between console runs by more than the changes (same build: kind12 5.26-6.57 us in
 r1 / a1 / c1, because the scene sets the vertices per run). `GOW_BODY_AB=1` (env.txt) flips `vu1hle::g_ab` every
 `[vu1nat-run]` window (a `[body-ab] ab=<value>` line follows each) so one run compares old (0) and new (1) forms in the
