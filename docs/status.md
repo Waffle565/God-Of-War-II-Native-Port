@@ -398,3 +398,18 @@ Details: [play.md](play.md) ("Save and load", "Debug hook", "Audio clipping in f
 - **X jump**: Kratos visibly airborne (double jump, port/svj shots 10-13).
 - Test tip: the shared scratchpad was emptied by someone during a run (lost captures and the card); keep run folders
   in the repo (`port/<name>`), not in the session scratchpad.
+
+## First console run (agent gow2-console, 2026-11-09) - handoff
+Details: [switch.md](switch.md) "First console run". Logs/shots: port/switch/logs/console1/ (not in git).
+- **Installed** on the console (NSP over FTP to sdmc:/nsp, sphaira install from SD; NSP deleted after). GoW II tile with icon.
+- **Works** (handheld, max clocks): boot, user picker, per-account save folder `sdmc:/switch/gow2/users/<uid>/`, RomFS
+  disc, native IOP, deko3d renderer, **title menu at ~45 s, ~50 fps**; no crash in 3 min.
+- **Not tested**: New Game, intro movie, scenes, gameplay/fights fps, play.mcd. The game ignores the remote bot's
+  buttons: the runtime reads P1 + handheld, and a wireless white Joy-Con (R) holds P1, so the bot is P2. A merge-all-pads
+  runtime change was declined by the user. Next run needs the bot as P1 (other wireless controllers off/disconnected,
+  or reassigned in Controller > Cambia impugnatura/ordine), or the user drives the pad.
+- **To do from the log**: 11 missing deko3d variant keys (list in switch.md) -> dk_variant_keys.txt + regenerate;
+  VU1 program 6df5c750 runs compiled (~1.9 s per 5 s on GSWorker, ~95 % busy): native block for it first.
+- Remote close without HOME: botbase pokeMain of the svcSleepThread stub to `svc 0x7` (offsets in switch.md).
+- Console left: home menu, nothing running; GoW1 files untouched (exefs main 29807260 B, env.txt, play.mcd unchanged);
+  GoW II env.txt / pnach test files deleted. gow2's audio limiter (ext 199ee9b) not yet merged into gow2-switch.

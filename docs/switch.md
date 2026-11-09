@@ -1,8 +1,8 @@
 # Nintendo Switch build
 
-Status (2026-11-09, agent gow2-switch): the GoW II Switch runner **builds** and is packed as an NSP and as a code-only
-update under `port/switch/out/` (not in git). It has **never run on a console** (the console is not available until
-the user says so) and was not installed. Everything below "First console test" is the plan for that day. The
+Status (2026-11-09): **installed on the console and boots to the title menu** (see "First console run"); in-game
+input from the remote bot still blocked. Earlier (agent gow2-switch): the runner builds and is packed as an NSP and as a code-only
+update under `port/switch/out/` (not in git). "First console test" is the plan, "First console run" what happened. The
 installed emulators (Citron, yuzu) cannot run deko3d builds at all, GoW1's included ("Emulator test").
 
 The GoW1 Switch pipeline (GoW1 repo: `docs/switch.md`, `docs/switch-deko3d.md`, `docs/performance.md`,
@@ -117,6 +117,46 @@ Fallback if the first run goes badly (stutter, movie out of sync, game speed wro
 0x186D38 and `catchUpToHost` in the movie loop 0x191BD0). It is on by default and written for a slow CPU, but was only
 tested on the PC; compare one run with and one without it.
 Restore after every run: delete test env.txt lines, keep `sdmc:/switch/gow/` (GoW1) untouched.
+
+## First console run (2026-11-09, agent gow2-console): boots to the title menu; in-game input blocked
+Installed: `God of War II.nsp` copied to `sdmc:/nsp/` over FTP (sys-ftpd, **~1.7 MB/s: 80 min** for 8.2 GB), then
+installed from the SD card with sphaira (L file browser, `nsp`, the file, "Install Selected files?" Sì; ~15 min, to
+the SD). HOME shows the GoW II tile with its icon. The NSP was deleted from `sdmc:/nsp/` afterwards; no exefs
+override for 0100D0D0600C0000 exists (the NSP's own program runs). Free space after the install: system memory 17.9 GB,
+microSD 41.8 GB minus ~8.2 GB.
+
+Two runs, handheld, max clocks (env.txt `GOW_EMC_MHZ=max`, `GOW_GPU_MHZ=max`; CPU 1785 by default): log lines
+`mode handheld; clocks ... cpu 1785000000, emc 1600000000, gpu 460800000`. Logs and shots (not in git):
+`port/switch/logs/console1/` (`run1_log.txt`, `run2_log.txt`, `title.jpg`, `controllers.jpg`).
+
+| goal | result |
+|---|---|
+| 1. boot | **works**: user picker, account list, `saves: sdmc:/switch/gow2/users/<uid>/play.mcd (no card yet ...)`, disc from `romfs:/disc-usa`, all IOP modules native, 989snd, deko3d `render-target renderer ready (deko3d (Tegra X1))`, no crash in 3 min |
+| 2. title screen | **works**: title menu (New Game / Load / Options / Treasures) at ~45 s, picture correct (`title.jpg`); ~50 fps there (`[gs-hw-present] full` ~250 per 5 s) |
+| 3-6. New Game, movie, scenes, gameplay + fps | **not tested**: the game ignores the test bot's input (below) |
+| 7. save folder | `sdmc:/switch/gow2/users/<uid>/` created (`user.txt`); `play.mcd` only after the first save, which needs input |
+| language | logged: `system it ... (missing: plain USA disc, English)`, as designed |
+
+Findings from the title-screen log:
+- **11 deko3d draw-variant keys missing** (uber program used): `002c61 004c61 022c21 022c61 024c21 024c61 201c03
+  202c21 203c61 204c21 205c61`. Add them to `switch/dk_variant_keys.txt` and regenerate the table.
+- **VU1 is the limit already on the title screen**: GSWorker (core 2) busy ~95 % (`[gsw-split] job_ms=4741` of 5000);
+  the native VU1 covers 3d0d1206 / 7ab32108, but **6df5c750 runs as the compiled program** (~32 000 runs x 59 us =
+  ~1.9 s per 5 s). A native block for 6df5c750 is the first speed item.
+- `[gow-perf] guest_flip_hz` reads 0 for GoW II (the counter is GoW1's), so fps comes from `[gs-hw-present]`.
+
+**Input**: in-game, the remote-test bot (usb-botbase's virtual controller) is ignored while HOME from it works. The
+runtime reads `padInitializeDefault` = P1 + handheld; the Controllers screen showed a white right Joy-Con (wireless)
+as P1 and the attached yellow Joy-Cons as handheld, so the bot is P2. For remote runs the bot must be P1 (no other
+wireless controller connected, or the bot assigned P1 in "Cambia impugnatura/ordine"). Reading every pad was proposed
+and declined by the user (no runtime change).
+
+Remote closing without HOME (when the bot's HOME is ignored): botbase `pokeMain <svcSleepThread stub> 0xE10000D4`
+(`svc 0x7`, svcExitProcess) ends the foreground program at its next sleep; the system shows "Il software è stato chiuso
+a causa di un errore", OK with A. Stub offsets (`61 01 00 D4 C0 03 5F D6`, found in the decompressed NSO .text):
+GoW II (this build) 0x54C5A44, GoW1 update_dips40s 0x3368E44; check with `peekMain <off> 4` = `610100D4` first. It does
+not touch files, but anything unsaved is lost (and a card write in progress would be cut). A suspended program does
+not run its threads: resume it first. Touch works where buttons do not (`cmd touchHold x y 150`, e.g. sphaira).
 
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
