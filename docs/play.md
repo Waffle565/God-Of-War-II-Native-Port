@@ -59,6 +59,26 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
   `BASCUS-97481GOWII`, GoW1 `BASCUS-97399G...`) inside the same card file system.
 - Switch: GoW II has its own title and SD folder (`sdmc:/switch/gow2/users/<uid>/play.mcd`, docs/switch.md).
 
+### How the card file is written (ps2xIOP memory_card.cpp; gow2-fps, ext gow2-switch)
+The card is an 8 MB image in memory; the IOP's card routines only read and change that image. The file is written
+behind them by one **writer thread per card** (started at the first change, joined at exit / eject / insert):
+- before (update 5 and older) every page write opened, wrote and closed the file on the IOP thread, which runs on the
+  EE's core: a save took ~15 s at 2-7 fps on the Switch (IOP 95 % busy, EE starved), the first save (card format, 8 MB
+  file creation) ~5 s with the picture almost stopped;
+- now a write marks the changed 528-byte pages and returns; the writer takes a batch under a lock (copies of the pages)
+  and writes it with one open: changed pages in place, or the whole image when the file is missing or short
+  (`<path>.tmp`, then renamed over `<path>`; the Switch's rename does not replace, so the old file is removed first).
+- Safety as before (GoW1 docs/saves.md, kx1): the session's first change of an existing complete card first writes a
+  snapshot of the card as it was to `<path>.bak` (tmp + rename) - now always before the card file itself changes,
+  since the writer does that job first. A new card (file created whole by the first write) makes no `.bak` (the old
+  code made one of the half-written save at the second write). Failed opens / writes are logged and the image stays in
+  memory; a failed whole-file creation is retried at the next write.
+- `GOW_MC_SYNC=1`: the old write-through on the IOP thread (A/B). Log: `[SIO2] card file written behind the IOP: <batches> batches, <pages> pages, <ms> ms` (at most every 2 s and at
+  exit). Risk: closing the game (HOME > close) within about a second after "Save Complete" can lose that save's last
+  batch (the previous card / `.bak` stay intact); a first save on a new account needs the ~5 s of the 8 MB file.
+- Check: scratchpad unit test (create, page writes, second session with `.bak` = first session's card; built with
+  `-fsanitize=address,undefined`): all equal.
+
 ## Debug hook: the save-game menu without a save altar (test only)
 `GOW_DEBUG_SAVE=<seconds>[:<mode>]` (port/overrides/gow2_overrides.cpp, VSync hook): once, from `<seconds>` after the
 first VSync wait, when the game state word 0x2D8EC0 is a gameplay state (0xB / 0xF / 0x10), it writes `<mode>`

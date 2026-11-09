@@ -333,6 +333,21 @@ movie at full speed); icon package installed (v65536), NSP deleted; test env.txt
 test card (`play.mcd` + `play.mcd.bak` of account "Claude") deleted; sphaira's config.ini byte-identical to before;
 GoW1 files untouched. Bot pad type resets at reboot.
 
+## Update fps1 (2026-11-09, agent gow2-fps; built, not installed)
+Ext `gow2-switch` c74f51b (18a6087 memory card + c74f51b VU1, on top of gow2-sky's 9c49384), runner snapshot unchanged.
+- **VU1** ([vu1.md](vu1.md) "Switch fights"): ad23e1a7 (the fights' "other entries") as a native family, FMAC tests on
+  their DEST lanes only (maddcM), kCullClip deferred range checks. A57 estimate -14..-23 % on 39f38df4 / 6df5c750 /
+  93febeec / colDiv, -46 % on ad23e1a7. Expected fights ~36-42 fps (update 5: 31-38), VU1 thread still the limit.
+- **Memory card** ([play.md](play.md) "How the card file is written"): written behind the IOP by a writer thread;
+  the save should no longer drop to 2-7 fps. `GOW_MC_SYNC=1` = old write-through (A/B).
+- Package: `port/switch/out/update_fps1/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 833 518 bytes, md5
+  e3895e1f898eb82f29d3dcf773c87688, + `main.npdm`); copy `atmosphere` to the SD root (contains update 5 and gow2-sky's
+  GS commits up to 9c49384).
+- Console checks (handheld, max clocks, combat tutorial as in "Update 5 console run"): `[vu1nat-run]` us per family
+  (39f38df4 ~15.9 -> ~12, 6df5c750 ~40 -> ~32, kind34 = ad23e1a7 new, "other entries" ~12 k -> ~1 k runs), interp / exact
+  0, `[gsw-split] job_ms`, fps; a save (GOW_DEBUG_SAVE): fps during the write, `[SIO2] card file written behind the IOP`,
+  then load it (and a second session's save: `play.mcd.bak` = the card before it).
+
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
 and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it

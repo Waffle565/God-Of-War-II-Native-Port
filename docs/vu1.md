@@ -327,3 +327,62 @@ to /root/g2vu, rebuild), `icfam.sh <fam mask> <records> <harness> [tag]` (A57 co
 `icrange.py <harness> <hex address>` (one clone of a function), and GoW1's `icann.py`, `icfun.py`, `hottb.py`,
 `dumpdiff.py`. Replay: `[vu1n-replay-kind]` lines (famonly warm time per nrun kind), `GOW_VU1N_REPLAY_FAMKIND=<k>`,
 `GOW_VU1N_REPLAY_NONFAM=1`, the miss summary with `GOW_VU1N_DIAG`.
+
+## Switch fights: the ad23e1a7 entry, DEST-masked FMAC tests, kCullClip deferral (agent gow2-fps, 2026-11-09; ext gow2-switch c74f51b)
+**Where a fight's VU1 thread goes** (update 5 console run 3, combat tutorial, windows t 95-140 s, ~28-34 fps; GSWorker
+`job_ms` 4850-4900 per 5 s = 98 %): 6df5c750 700-1090 ms (39.7 us per run), misc 1120-1400 (kind11 450-500 = b45e3bab,
+part 90-230, 0f4641dd 110-220, kind18 65-100), **"other entries" 580-870 ms** (non-family runs on the native blocks,
+~68 us per run), VIF 490-630, 39f38df4 350-580, 93febeec 280-360, 3d0d1206 150-220, 7ab32108 ~100. The "other entries"
+are three entries of one GoW II module (census lines in run3): **ad23e1a7** ~93 % of those runs, 5d7679c3 ~5 %,
+3ee45362 ~2.5 %.
+
+**ad23e1a7** (entry 0x108 of its module slot, 232 bytes, prime count 1; FNV 0xad23e1a767b805c6) is the entry right after
+0f4641dd's in the same module, and its loop (entry + 0x18, 24 pairs, FNV of 208 bytes 0x4557223e9ffb7051) is 0f4641dd's
+loop without the perspective divide: p9's DIV, p16's MULQ and p20's FTOI4 removed, p9's lower `move.xyz vf4, vf3` (XYZ
+stored as floats), `loi 0x437f8000` (255.5); exit jr vi14, delay `iaddiu vi1, vi0, 1019`. `nwind::loopAd23`
+(ps2_vu1_nat_wind.inl) is loop0f46's fast form with those pairs removed (same factors, tracked results, exact redo);
+nmisc entry index 27 (log `kind34`), loop kind 31. 5d7679c3 / 3ee45362 (no-divide / divide variants of another loop with
+vf9 / vf10 / vf30 / vf31) still run on the native blocks (~7 % of the former "other entries").
+
+**maddcM** (ps2_vu1_native.h): `maddc` tested all four lanes for an underflow / overflow and sent the whole FMAC to
+`maddExact` when any lane failed, also lanes the FMAC does not write (stale ACC.w, the integer in vf1.w of the strip
+clip test): `maddcM<Sub, DEST>` tests only the DEST lanes (a lane outside DEST is blended away and has no MAC flags), so it
+is exact by construction. Used in `Op::fma` (every Op-form FMAC of runLit's set-up and the fixed-code loops),
+`strip1728`, the particle program's `madd<M>` / `msub<M>`, nrun's `fmadd<M>` and noDivLoop, and kCullClip's exact
+branches. (sse2neon's `_mm_blend_ps` is a macro: a `maddcM<a, b>(...)` argument needs its own parentheses.)
+
+**kCullClip deferred range checks**: GoW1's sw-dips17 patch (GoW1 port/switch/tools_dips17/kcullclip_defer.patch,
+harness-checked there by sw-kcc, never shipped), applied unchanged (gow2-switch's ps2_vu1_hle.inl was byte-identical to
+the patch's base, md5 ca2b3cd7).
+
+**Measured** (aarch64 harness, `a57_cost` net per warm pass, 100 records): ad23e1a7 records (from rec_g4 / rec_g3,
+`GOW_VU1N_REPLAY_NFOUT`): native blocks 20.3 M -> family 12.5 M (-38 %) -> family + maddcM 10.9 M (-46 %; maddExact
+1.46 M -> 0). Per family, 100 records each (`GOW_VU1N_REPLAY_FAMOUT`, rec_g4; 7ab32108 from rec_a), before = harness
+gw2sa (e372a07), after = g2fa (c74f51b), net M:
+
+| family / kind | before | after | change |
+|---|---|---|---|
+| 39f38df4 | 7.56 | 5.81 | -23 % |
+| 6df5c750 | 14.80 | 12.00 | -19 % |
+| 93febeec | 2.66 | 2.15 | -19 % |
+| kind 12 = 9ffe612e | 2.14 | 1.76 | -18 % |
+| kind 11 = b45e3bab (kCullClip) | 3.57 | 3.07 | -14 % |
+| 7ab32108 | 2.02 | 1.98 | -2 % |
+| 3d0d1206 / particles | 0.90 / 17.10 | 0.91 / 17.25 | 0 |
+| ad23e1a7 (blocks -> family) | 20.3 | 10.9 | -46 % |
+
+Most of it is maddcM (runLit's set-up and strip1728 run in every lit / skin / colDiv run). Applied to update 5's
+combat-tutorial windows (console run 3, us per run scaled): VU1 thread ~4.9 s -> ~4.1-4.4 s per 5 s at the same frame
+count, i.e. fights ~36-42 fps instead of 31-38 if the VU1 thread stays the limit (not 50: see status.md).
+
+**Exact**: x86-64 and aarch64 (qemu) harnesses, all eight recordings: `GOW_VU1N_REPLAY_FAMS=3f GOW_VU1N_REPLAY_NONFAM=1`
+0 differ in every family (MAC excluded, as before) and 0 non-family differences; misc now takes 3025 (was 2664) records
+of rec_g4 and 1595 (1508) of rec_g3. Native blocks alone: x86 0 differences (rec_hw: its 14 HWMINMAX runs), aarch64 the
+documented dead-MAC records (rec_a 9, rec_b 1, rec_g1 9, rec_g2 1, rec_g3 12, rec_g4 22, rec_hw 21), identical to
+the e372a07 harness.
+
+**Replay tools**: `GOW_VU1N_REPLAY_NFOUT=<file>` writes the records no family takes, `GOW_VU1N_REPLAY_NFHASH=<hex>`
+only those of one classifier entry hash (as `[vu1nat-census]` prints it); `[vu1n-replay-nf]` counts them per entry hash /
+start pc / slot. Python note: the runtime's FNV seed is 1469598103934665603 (not the standard 14695981039346656037).
+`[vu1nat-run] ... misc by entry` now lists every nmisc kind (LiveStats::kMiscSub 40; before, kinds >= 21 were summed
+into `kind21`, which on GoW II was 0f4641dd = kind28 plus the rest).

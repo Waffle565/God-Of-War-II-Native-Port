@@ -525,3 +525,21 @@ shots, frame dump: port/switch/logs/console3/ (not in git).
   next VU1 lever besides the ones listed by gow2-vu1sw.
 - Console left: home menu, nothing running, update 5 installed, test env.txt / pnach / dumps / card deleted, sphaira
   config unchanged, GoW1 untouched. No build was made (WSL not used).
+
+## Fight fps + memory card (agent gow2-fps, 2026-11-09) - handoff
+Details: [vu1.md](vu1.md) "Switch fights", [switch.md](switch.md) "Update fps1", [play.md](play.md) "How the card file is
+written". Ext `gow2-switch` 18a6087 (card), c74f51b (VU1). Console not used; update fps1 built, not installed.
+- **Cores today** (update 5, fight window, per 5 s): core 0 deko3d GSThread ~2.6 s + SoundMix / log; core 1 EE 3.2-3.8 s +
+  IOP 0.5 s (guest_wait 1.1-1.5 s = waiting for the VU1 thread); **core 2 GSWorker (VIF + VU1) 4.85-4.9 s = the limit**;
+  core 3 GSStage (gs_ms ~2.0 s) + ChainCopy. Free: ~2.3 s on core 0, ~2.5 s on core 3.
+- **Done**: ad23e1a7 family (was ~93 % of the "other entries", 600-800 ms per 5 s on the blocks), maddcM (DEST-lane FMAC
+  tests; the biggest win: -14..-23 % on 39f38df4 / 6df5c750 / 93febeec / colDiv), kCullClip deferral (GoW1 patch),
+  card writer thread. Exact: all 8 recordings, x86 + aarch64. Expected fights ~36-42 fps, **not 50**.
+- **Next levers** (VU1 thread must still lose ~25-30 %): (1) 6df5c750 (~0.8 s after this; skin28LoopT 4.9 M of 12 M) and the
+  particle program (17 M per 100 runs, unchanged); (2) runLit set-up + strip1728 / loop2250 (~45 % of an ad23 run: Op form
+  through VU1State); (3) 5d7679c3 / 3ee45362 (rest of "other entries", ~50 ms); (4) VIF 0.5-0.6 s on core 2: a VIF
+  pre-decoder on core 3 (GoW1's PS2X_VU1_ASYNC lost on per-MSCAL condvar hand-offs; a spinning, chain-ahead decoder was
+  never tried); (5) at 50 fps core 1 (EE ~20 ms per frame in fights) becomes the next limit.
+- WSL: harnesses `/root/vu1h/g2fx` (x86) / `g2fa` (arm, run with `qemu-aarch64`: binfmt is not registered any more),
+  per-family records `/root/g2fps/fam/*.rec`, ad23 records `/root/g2fps/ad23.rec`; scratch scripts were in the session
+  scratchpad (gone): chk = `GOW_VU1N_REPLAY_FAMS=3f GOW_VU1N_REPLAY_NONFAM=1 GOW_VU1_NATIVE_RUN=1 <harness> <rec> 1`.
