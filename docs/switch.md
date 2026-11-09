@@ -383,6 +383,25 @@ shots in `port/switch/logs/fps1sky/` (not in git). fps = `[gs-hw-present] full` 
 Console left: home menu, nothing running; update sky5 exefs installed (read back); test env.txt, gow2.pnach and the
 test card (`play.mcd` + `.bak` of "Claude") deleted (only `user.txt` left); GoW1 untouched.
 
+## Fight-time investigation (2026-11-09, agent gow2-fine): no fix; installed: update sky5 (unchanged)
+Handheld, max clocks, Skip Cutscenes pnach, account "Claude", bot `pad pro`, combat tutorial with the bot attacking (Y / X).
+Logs, profiles and run notes are in `port/switch/logs/fine1/` (not in git). Findings: [vu1.md](vu1.md) "Where the
+fight's VU1 thread goes".
+| run | build | env | fights (avg fps per 5 s window) |
+|---|---|---|---|
+| 1 | sky5 | `GOW_PC_SAMPLE=1000 GOW_PC_SAMPLE_THREADS=GSWorker,GameThread` | 30.6 (the sampler costs ~10 %) |
+| 2 | sky5 | sampler on GSWorker with `GOW_PC_SAMPLE_LR=5a063c0-5a065ec` (callers of memcpy / memmove) | not used for fps |
+| 3 | update_fine1 (ext 508b738 + f1f029a) | `GOW_GSW_FINE=1` | 34.4 (27-46) |
+| 4 | update_fine2 (+ 438998f) | `GOW_GSW_FINE=1` | 34.0 |
+
+update_fine2 (`port/switch/out/update_fine2/`, main md5 0c016cd383537a0911ca5c177380dc2a) is sky5 plus the off-by-default
+timing. It is not installed because sky5 is the console-verified build. The ELFs for the profiles are in WSL:
+`/root/elf_g2sky5.elf` and `/root/elf_g2fine2.elf`. Profile with GoW1's
+`tools/switch_pcprof.py <pcs> <elf> [first_ms last_ms]` (NM / ADDR2LINE = devkitA64) and `tools/switch/pcprof_inline.py`.
+
+Console left: home menu, nothing running. Update sky5 exefs is reinstalled (md5 7c3820bd..., read back). The test
+env.txt, gow2.pnach and pcs files are deleted. "Claude" has no card (only `user.txt`). GoW1 is untouched.
+
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
 and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it

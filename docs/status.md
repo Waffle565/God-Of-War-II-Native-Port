@@ -573,3 +573,18 @@ reinterpretTexel". Logs: port/switch/logs/fps1sky/ (not in git).
   when convenient (harmless there).
 - **Installed**: update sky5 (fps1 + the sky fix, md5 7c3820bd...). Console on the home menu, test env / pnach / card
   deleted, GoW1 untouched.
+
+## Fight VU1 time (agent gow2-fine, 2026-11-09) - handoff
+Details: [vu1.md](vu1.md) "Where the fight's VU1 thread goes", [switch.md](switch.md) "Fight-time investigation".
+- **Puzzle solved**: with the worker saturated, its time per 5 s is constant by definition. Frames depend on the scene's
+  runs per frame (1550-2500 in fights, more in the fps1 runs than in update 5's). On the console, fps1 sped up only
+  6df5c750 and ad23e1a7. maddcM's harness estimate (-14..-23 %) did not show on the A57, because runLit's Op-form set-up
+  is latency-bound through VU1State. Do not trust `a57_cost` for that code: measure on the console.
+- **Where the time goes**: native bodies ~72 % (runLit set-up 12.5 %, the skin / lit loops ~17 %, kCullClip + colDiv
+  12 %, the wind loops ~9 %, particles 4 %), VIF ~11-13 %, per-run overhead ~10 %, idle 4-6 %. Locks < 1 %, no
+  preemption on core 2 (core idle = worker idle), counters correct.
+- **No fix applied**: no single item is clear and cheap. Next levers, in order: runLit set-up in register form; a VIF
+  pre-decoder on core 3; per-run overhead; kCullClip / colDiv. Check every one with a console PC profile.
+- **Tools**: `GOW_GSW_FINE=1` ([gsw-fine], [vu1nat-fine]; ext gow2-switch 508b738 / f1f029a / 438998f), and
+  `tools/switch/pcprof_inline.py`. update_fine2 is built but not installed. sky5 stays installed.
+- **Fight fps**: sky5 34.3-34.7, fine builds 34.0-34.4 (no change, as expected).

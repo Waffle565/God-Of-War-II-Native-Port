@@ -386,3 +386,49 @@ only those of one classifier entry hash (as `[vu1nat-census]` prints it); `[vu1n
 start pc / slot. Python note: the runtime's FNV seed is 1469598103934665603 (not the standard 14695981039346656037).
 `[vu1nat-run] ... misc by entry` now lists every nmisc kind (LiveStats::kMiscSub 40; before, kinds >= 21 were summed
 into `kind21`, which on GoW II was 0f4641dd = kind28 plus the rest).
+
+## Where the fight's VU1 thread goes (agent gow2-fine, 2026-11-09; ext gow2-switch 508b738..)
+Question: fps1 cut the console's per-run cost of 6df5c750 (40 -> 33 us) and of the "other entries" (~700 -> ~50 ms per
+5 s), yet `[gsw-split]` stayed at vu ~4.1 s + VIF ~0.7 s per 5 s and fights at ~34 fps.
+
+**Why the totals cannot move**: the GS worker is saturated (96-98 % busy), so its time per 5 s is always ~5 s minus idle.
+A saving shows up as more frames, and frames depend on how much the scene draws: fight windows have 1550-2500 VU1 runs
+per frame, depending on how many enemies and particles are on screen (update 5's run 3 had 1800-1950, the fps1 runs had
+2000-2400). Compare ms per frame or us per run in the same scene, not ms per 5 s.
+
+**Where the per-run savings went**: on the console only 6df5c750 (-17 %) and ad23e1a7 (blocks -> family) got faster. 39f38df4
+(15.5 -> 15.2 us), 93febeec (7.06 -> 6.99), 7ab32108 (6.2 -> 6.3) did not change, and kind 11 / 12 got slightly slower (9.5 -> 10.2, 5.7 -> 6.2),
+although the aarch64 harness estimate (`a57_cost`) said -14..-23 % (maddcM). The estimate counts instructions. maddcM
+removed compares and ORs that run in parallel with the critical path. The set-up code it touched (runLit's Op form) is
+bound by latency through VU1State: each op loads a register from memory, computes and stores it back. So **a57_cost
+does not predict console gains for that code: measure levers on the console (PC sampling) before relying on them.**
+
+**Measured on the console** (sky5 + GOW_PC_SAMPLE=1000, combat tutorial; fine1/2 with GOW_GSW_FINE=1, no sampler; logs
+`port/switch/logs/fine1/`, not in git):
+- No hidden sink. Core 2's idle time (svcGetInfo IdleTickCount) is 170-240 ms per 5 s, which is the worker's own
+  idle wait (~140-190 ms) plus ~35 ms. The worker's busy wall time (~4.85 s) plus core idle equals the window, so no
+  other thread preempts it. Mutexes: 0.9 % (`svcArbitrateLock` in gs_stage flushStaged). Stage-full waits: 0. PATH3
+  and the job tail: ~0. Every job is one chain stream (~2 per frame). The counters are right: per-family sums =
+  vu_ms minus ~6 %, which is tryRun's classification plus the code outside tryRun.
+- Per native run (~360 k runs per 5 s, [vu1nat-fine]): pre 0.32 us (classification), state 0.15 (backup + FP mode), **body
+  10.4** (runNative), post 0.29 (packet walk + stage commit). Outside tryRun (VU1Interpreter::run, the MSCAL lambdas):
+  ~0.5 us. Overhead is ~10 % of the worker in total. The body is ~72 %.
+- GSWorker PC profile (fight windows, 211 k samples; `tools/switch/pcprof_inline.py` folds inline chains to the .inl line):
+  runLit set-up 12.5 % (spread thin: the Op form's `Vu::V` / `W` register loads and stores ~2.4 %, FastOps `mag` 1.1 %), skinLoopT 7.0,
+  kCullClip 6.5, colDivLoop 5.9, litLoopT 6.2, idle 6.0, memmove 5.0 (kick 1.4, stage push of PATH3 1.0, runLit 1.2,
+  tryRun's backup 0.5), npart 4.1, processVIF1Data 3.9 + unpackFast / unpackLinear ~7, skin28LoopT 3.7, nrun::kick 2.7,
+  kUnlitSt 2.4, strip1728 2.3, the wind loops (windLoop, loop0f46, loopAd23, loop2250) ~9, tryRun 2.0, maddExact 0.9,
+  classifyRun (census of declined / unknown runs) 0.6.
+- EE (GameThread) profile: 20 % in one guest spin (sub_00186E08) and 15 % waiting in EeScheduler: the EE is not the limit.
+
+**No single fix**: the time is the native bodies themselves. The levers, by size: (1) runLit's set-up in register form
+instead of the Op form through VU1State (12.5 % plus strip1728 / loop2250); (2) a VIF pre-decoder on core 3 (~11 %); (3) per-run
+overhead (~10 %: classification, backup, packet walk, run() wrapper); (4) kCullClip / colDiv (12 %). Measure each on the
+console. The harness estimate is not enough.
+
+**GOW_GSW_FINE=1** (env.txt, off by default; ext gow2-switch 508b738, f1f029a, 438998f): every 5 s
+`[gsw-fine] wall_ms cpu_ms core_idle_ms other_ms | jobs chain_ms (items) vif_ms (items) path3_ms (items) tail_ms loop_ms
+idle_ms` from the worker. While it is on, `[gsw-idle]` reads ~0 because the fine wait takes the idle time first.
+`[vu1nat-fine] runs pre_ms state_ms body_ms post_ms | us/run ...` comes from the VU1 stats. `cpu_ms` (ThreadTickCount)
+reads -1 on the console: the kernel refused both the pseudo handle and `threadGetCurHandle()`. core_idle_ms
+(IdleTickCount of the worker's own core) works. Cost: fights 34.4 / 34.0 fps with it on, against 34.3-34.7 without.
