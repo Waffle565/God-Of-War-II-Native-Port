@@ -333,7 +333,7 @@ movie at full speed); icon package installed (v65536), NSP deleted; test env.txt
 test card (`play.mcd` + `play.mcd.bak` of account "Claude") deleted; sphaira's config.ini byte-identical to before;
 GoW1 files untouched. Bot pad type resets at reboot.
 
-## Update fps1 (2026-11-09, agent gow2-fps; built, not installed)
+## Update fps1 (2026-11-09, agent gow2-fps; console-tested, installed inside update sky5: see below)
 Ext `gow2-switch` c74f51b (18a6087 memory card + c74f51b VU1, on top of gow2-sky's 9c49384), runner snapshot unchanged.
 - **VU1** ([vu1.md](vu1.md) "Switch fights"): ad23e1a7 (the fights' "other entries") as a native family, FMAC tests on
   their DEST lanes only (maddcM), kCullClip deferred range checks. A57 estimate -14..-23 % on 39f38df4 / 6df5c750 /
@@ -348,7 +348,7 @@ Ext `gow2-switch` c74f51b (18a6087 memory card + c74f51b VU1, on top of gow2-sky
   0, `[gsw-split] job_ms`, fps; a save (GOW_DEBUG_SAVE): fps during the write, `[SIO2] card file written behind the IOP`,
   then load it (and a second session's save: `play.mcd.bak` = the card before it).
 
-## Sky-block console runs (2026-11-09, agent gow2-sky): open; update 5 left installed
+## Sky-block console runs (2026-11-09, agent gow2-sky): fixed later by update sky5 (below)
 Handheld, max clocks, Skip Cutscenes pnach, account "Claude", bot `pad pro`; launch = HOME tile A, account picker
 DRIGHT x4 + A, title A (cross is A), then A every ~9 s to the combat tutorial. Logs / dumps / shots in
 `port/switch/logs/sky1`, `sky4` (not in git). Test packages (not installed now): `port/switch/out/update_sky1..4`
@@ -359,6 +359,29 @@ between the two passes". The SD dumps of `GOW_GS_HW_RTDUMP*` land in the SD root
 write; with `GOW_GS_HW_DUMPAT` set the frame counters shift (the z dump and the batch dumps then come from different
 frames). Console left: home menu, update 5 exefs (md5 505de6bf..., read back), env.txt / pnach / dumps deleted, no
 card for "Claude" (only `user.txt`), GoW1 untouched.
+
+## Update fps1 + sky5 console run (2026-11-09, agent gow2-console4): both work; installed: update sky5
+Handheld, max clocks (`GOW_EMC_MHZ=max GOW_GPU_MHZ=max GOW_PERF_DIAG=1`), account "Claude", bot `pad pro`. Logs and
+shots in `port/switch/logs/fps1sky/` (not in git). fps = `[gs-hw-present] full` / 5 s; "fight windows" = GSWorker
+(`[gsw-split] job_ms`) >= 95 %.
+- **fps1** (main md5 e3895e1f..., read back): fights avg **34.3 fps** (28-49, 34 windows; update 5: 33.3-36.6), title
+  56-59, GSWorker still 96-98 % in fights. `[vu1nat-run]`: interp / exact 0 everywhere; "other entries" ~800 runs /
+  ~50 ms per 5 s (update 5: ~10 k / 660-740 ms), 6df5c750 ~33 us (update 5 ~40), 93febeec ~7, 39f38df4 ~15 (unchanged,
+  estimate was ~12). But the VU1 thread's total is the same (`[gsw-split]` fight avg vu_ms 4125 vs 4175, vif_ms 713
+  vs 674 per 5 s): the per-run savings did not turn into frames; VU1 + VIF on core 2 stay the limit.
+- **Save**: format + save at t=241-269 s ran at 50-58 fps (update 5: 2-7 fps for ~15 s), `[SIO2] card file written
+  behind the IOP: 4 batches, 193 pages, 561 ms`. Relaunch -> Load listed and loaded the save; a second save (slot 2)
+  ran at 50-59 fps and left `play.mcd.bak` byte-equal (md5) to the card after the first session; the card's
+  directory holds both `BASCUS-97481GOWII` saves.
+- **Movie** (`GOW_MOVIE_NOW=1`, New Game + difficulty): 29.6-30.1 pictures/s, vsync/s 60, `audio_produced -
+  audio_played` constant (26 333 frames) from picture 0 to 2100: in sync.
+- **Sky5** = ext `gow2-switch` 3f25bc1 (fps1 + gow2-sky's switches, all off + the reinterpretTexel fix, [gs.md](gs.md)
+  "Fix: no integer division in reinterpretTexel"); package `port/switch/out/update_sky5/` (main md5
+  7c3820bdafbbb01d725d44c4e33e53d1). Combat tutorial with Skip Cutscenes: **no blue blocks** (same views as before),
+  fights avg 34.7 fps, no `[gs-dk] no deko3d build` line.
+
+Console left: home menu, nothing running; update sky5 exefs installed (read back); test env.txt, gow2.pnach and the
+test card (`play.mcd` + `.bak` of "Claude") deleted (only `user.txt` left); GoW1 untouched.
 
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)

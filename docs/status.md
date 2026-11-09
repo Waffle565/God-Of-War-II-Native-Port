@@ -559,3 +559,17 @@ Details: [gs.md](gs.md) "Console dumps between the two passes", [switch.md](swit
   switches, all off by default except the upload write-after-read wait, which never fires; texelFetch reverted, deko3d
   table as at 09a0fbf). Not built since ab35b74; update 5 stays the installed build.
 
+## fps1 + sky fix console run (agent gow2-console4, 2026-11-09) - handoff
+Details: [switch.md](switch.md) "Update fps1 + sky5 console run", [gs.md](gs.md) "Fix: no integer division in
+reinterpretTexel". Logs: port/switch/logs/fps1sky/ (not in git).
+- **fps1 works, no regression**: fights avg 34.3 fps (update 5 33-37): no real gain. "Other entries" fell from ~700 to
+  ~50 ms per 5 s and 6df5c750 from ~40 to ~33 us, but the VU1 thread's total per 5 s is unchanged (vu_ms ~4.1 s +
+  vif ~0.7 s, GSWorker 96-98 %): the savings are not reaching the frame rate; find where the VU1 time went (per-family
+  ms sums vs vu_ms) before the next VU1 lever. Interp / exact 0.
+- **Card writer works**: save at 50-58 fps (was 2-7), load OK, second save -> `.bak` = previous card (md5).
+- **Movie**: 30 pictures/s, sound in sync. Title 56-59.
+- **Sky blocks fixed**: integer `/` and `%` by uniforms in `reinterpretTexel` replaced by shifts / masks (ext
+  `gow2-switch` 3f25bc1); the combat-tutorial sky is clean on the console. Port 3f25bc1's shader change to `gow2` (PC)
+  when convenient (harmless there).
+- **Installed**: update sky5 (fps1 + the sky fix, md5 7c3820bd...). Console on the home menu, test env / pnach / card
+  deleted, GoW1 untouched.

@@ -130,7 +130,7 @@ the distant cliffs and city is already in the colour before any post pass (the b
 
 Shots (not in git): `port/gs_fix2/` (before / after crops and frames).
 
-## Blue blocks over the sky on the Switch (open; narrowed to the T8H pass + the sky depth)
+## Blue blocks over the sky on the Switch (fixed: integer division in reinterpretTexel, see below)
 Console screenshots (port/switch/logs/console2 `s41.jpg`, `v01_game_ntx0.jpg`, not in git): in the combat tutorial a
 large light-blue polygon covers part of the sky, cut into dark and light blocks of 4 x 8 PS2 pixels. What it is:
 - The colour is the fog sheet's (#112 in a 1x PC dump of the frame: 34-vertex strip, col 76,102,255, ZTST GREATER,
@@ -175,7 +175,7 @@ Next: the same dump on the PC (1x, same view) for the two batches, and a dump be
 `aOff` (deko3d's provoking vertex) and the ZF32 texelFetch of the depth image are the deko3d-specific inputs of the
 shuffle.
 
-### Console dumps between the two passes (agent gow2-sky, 2026-11-09; still open)
+### Console dumps between the two passes (agent gow2-sky, 2026-11-09)
 `GOW_GS_HW_ZSHUF_DUMP=1` with an RT dump window (`GOW_GS_HW_RTDUMPAT`, `RTDUMPFBP=8`) writes the frame alpha right after
 the Z-source shuffle as `gs_hw_rt8_p<n>_b<batch>z_a.pgm` (same frame as the batch dumps; the T8H pass is batch + 1).
 Logs and dumps: port/switch/logs/sky1, sky4 (not in git).
@@ -201,6 +201,18 @@ Logs and dumps: port/switch/logs/sky1, sky4 (not in git).
   (Ad 0, invisible fog: the black trapezoid in a PC T8H dump), on the console a smooth Z[15:8] of ~0xD0-0xE0 (Ad 5-8;
   42 where the warps fail). So the sky's depth under the fog sheet differs (views were not the same; to confirm, dump
   the same view on both). Correct Ad alone will not clear the sky.
+
+### Fix: no integer division in reinterpretTexel (agent gow2-console4, 2026-11-09): blocks gone on the console
+`reinterpretTexel` (the shared reinterpreting fetch of the draw and CLUT shaders) split the RT bit position with
+`bitpos / B` and `bitpos % B` (B = bits per RT pixel from `uRtFmt.w`) and the RT page with `rpage / fbw`, `rpage % fbw`,
+all integer divisions by uniforms. Maxwell has no integer divider (the compiler emits a float-reciprocal sequence),
+and on the console the result was wrong for whole 4 x 8 warps. Now (ext `gow2-switch` 3f25bc1): B is always
+`1 << unpackedShift`, so the CPU passes log2(B) in `uRtFmt2.w` (both setters: draw and CLUT) and the shader uses
+`>>` / `& (B - 1)`; `fbw` uses `& (fbw - 1)` / `>> findLSB(fbw)` when it is a power of two (512-px frames: fbw 8) and
+one division plus a multiply-subtract otherwise. deko3d table regenerated. Console (update sky5): the combat-tutorial
+sky is clean in the views that showed the blocks. Not separated: whether the B or the fbw division was the faulty one
+(both changed in one build). The PC GL path runs the same GLSL (the result is identical by construction).
+The "second difference" above (sky depth 0xD0-0xE0 in the fog-sheet polygon) did not show as fog in these views.
 
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
