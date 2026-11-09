@@ -22,7 +22,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [gs.md](gs.md) | GS renderer: GoW II's gameplay frame (shadow pass, shuffles, fog, bloom chain), the green-layer and sky-polygon fixes, PCSX2's GoW II GS fixes checked (2x fog outlines and bloom fixed, sea band explained), GS diagnostics. |
 | [prior-work.md](prior-work.md) | Existing GoW II projects (ps2-web-recomp, PS3 HD recomp), symbols/prototypes, PCSX2 fixes/patches, format tools, takeaways. |
 | [patches.md](patches.md) | PCSX2 pnach files at run time (`GOW_PNACH`): which GoW II patches apply, why code patches need a recompile. |
-| [switch.md](switch.md) | Nintendo Switch build: how GoW II joins GoW1's Switch pipeline (own tree, title ID, SD/save folder), build and packaging, first console test plan, risks. |
+| [switch.md](switch.md) | Nintendo Switch build: how GoW II joins GoW1's Switch pipeline (own tree, title ID, SD/save folder), build and packaging, first console test plan (handheld only), emulator test result, risks. |
 | [credits.md](credits.md) | Outside work used (ps2-web-recomp, PCSX2 patches) and what was taken from it. |
 | [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
 
