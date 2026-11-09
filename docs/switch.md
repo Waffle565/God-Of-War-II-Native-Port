@@ -83,6 +83,21 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   GLSL changed, `SNAP=1` build.
 - Keys: the user's `prod.keys` (Citron's copy, `%APPDATA%\citron\keys\prod.keys`) is read by build_nsp.sh and a
   filtered copy is deleted after packing; never commit or copy them.
+- Home-menu icon: `port/switch/nsp/icon.jpg`, made from the user's image `port/switch/icons/gow2_icon_src.png`
+  (512x512 RGBA, given 2026-11-09): composited on black, 256x256 Lanczos, baseline JPEG with 4:2:0 chroma, no EXIF
+  (PIL `subsampling=2`, quality 92). The console draws "?" for 4:4:4 or optimized JPEGs (GoW1 docs/switch.md "Why
+  the home menu showed ?"). `ICON=<jpg>` overrides it in build_nsp.sh.
+- **Control-only package** (new icon or name without moving 8.2 GB): `REUSE_NSP="../out/God of War II.nsp"
+  VERSION=<above the installed one> build_nsp.sh <keys>` -> `port/switch/out/God of War II control v<VERSION>.nsp`
+  (~0.6 MB). As GoW1: its content meta lists the installed NSP's program NCA (read with hactool from the cnmt,
+  `HBP_REUSE_PROGRAM` of the patched hacBrewPack, `pfs0.py`) as a 0-byte placeholder plus the new control NCA, so it
+  must be installed with sphaira, "skip if already installed" ON (with it off the empty file would replace the game).
+  The home menu only refreshes the icon when the content meta version goes up, so each icon/name change needs a
+  higher VERSION (65536, 131072, ...), and any later full NSP must be at least that version too.
+  The icon package of 2026-11-09 is `God of War II control v65536.nsp` (580 824 bytes, program placeholder
+  04e15fa681201eeb034b1241b1255cd7 = the installed v0 NSP's program, control 7544362621e832829cff1644048dda87,
+  icon checked byte-equal inside it). Not installed yet. The exefs override in `sdmc:/atmosphere/contents/` is not
+  affected by it.
 - First full build: ~36 min at JOBS=10 (WSL peak ~6.5 GB; 24 jobs reached 14 GB and was stopped). An unchanged rerun
   is a no-op ("ninja: no work to do"). ELF `/root/gow2-switch-build/ps2xRuntime/ps2EntryRunner.elf` (1.2 GB with
   symbols, for addr2line on crash offsets), NRO next to it (100 MB; GoW1 ~70 MB).
