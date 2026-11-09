@@ -111,7 +111,7 @@ From ext `gow2-switch` ae99160, runner snapshot of 2026-11-09 00:30
   same program as a code-only update, for after the NSP is installed.
 - Not installed, not copied anywhere else (builds stay local).
 
-## Update 3 (2026-11-09, agent gow2-sw2, not installed)
+## Update 3 (2026-11-09, agent gow2-sw2; tested on the console, superseded by update 3c)
 From ext `gow2-switch` 74cfa1f (limiter merge, 12 deko3d keys, VU1 families on the A57, ntx's upscaled-sprite
 sampling bfd503c, P1-any-style pad + `[pad-sw]` log), same runner snapshot:
 `port/switch/out/update_sw3/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 816 577 bytes, md5
@@ -193,6 +193,60 @@ a causa di un errore", OK with A. Stub offsets (`61 01 00 D4 C0 03 5F D6`, found
 GoW II (this build) 0x54C5A44, GoW1 update_dips40s 0x3368E44; check with `peekMain <off> 4` = `610100D4` first. It does
 not touch files, but anything unsaved is lost (and a card write in progress would be cut). A suspended program does
 not run its threads: resume it first. Touch works where buttons do not (`cmd touchHold x y 150`, e.g. sphaira).
+
+## Update 3 console run (2026-11-09, agent gow2-console2): playable end to end; installed: update 3c
+Six runs, handheld, max clocks (env.txt `GOW_EMC_MHZ=max`, `GOW_GPU_MHZ=max`, CPU 1785 by default), logs and
+screenshots in `port/switch/logs/console2/` (not in git; `runN_log.txt`, `s*/t*/u*/v*/w*/x*.jpg`). fps = `[gs-hw-present]
+full` / 5 s; VU1 = `[vu1nat-run]` per 5 s window; GSWorker = `[gsw-split] job_ms` / 5000.
+
+**Controller**: `tools/switch_bot.py pad pro` (GoW1 repo) turns the bot's virtual pad into a Pro Controller as P1 (the
+Controller screen shows it; before: a white right Joy-Con). The other types were not needed. The game reads it:
+`[pad-sw] p1_style=0x20000001 p1_active=1 handheld=1 buttons=...` on every press, menus and combat respond. The type is
+a sysmodule global: `pad pro` again after every console reboot.
+
+| phase | result | fps | GSWorker | VU1 per 5 s (ms) |
+|---|---|---|---|---|
+| boot -> title | title menu ~10 s after the account picker, picture correct | 54-58 (was ~50) | 95 % | 3700: 6df5c750 1610 (34.6k x 44 us, native; was compiled 32k x 59 us = 1.9 s), 7ab32108 910, misc 1170 |
+| New Game -> Spartan | works (`s10.jpg`) | | | |
+| in-engine scenes before the movie | correct | 39-49 | 93-96 % | 3300-3950 |
+| intro movie (Semo01) | **pictures correct, plays at ~0.55x** (below) | 16-18 | 1 % | 0 |
+| scenes after the movie (Colossus) | correct | 52 -> 32-35 | 97 % | 3600-3850 |
+| combat tutorial, bot attacking (Skip Cutscenes pnach) | Kratos visible, HUD, no green layer; **blue blocky shape over the sky** (below) | 28-35 (mostly 30-33) | 97 % | 3300-3900: misc 1300-1950, 39f38df4 500-1100, 6df5c750 0-900, 93febeec 450-700, 7ab32108 130-300 |
+| save (GOW_DEBUG_SAVE) | **update 3 crashed** at the first save (below); update 3c: format card, "Save Complete" | 57-58 in the menu | 5 % | |
+| load (title > Load) | save listed (Spartan, "Not A Save Point"), "Load Complete", back in the combat tutorial | | | |
+
+VU1: the estimate of ~78 % GSWorker on the title screen was not reached: it stays at 95 % (VU1 3.7 s per 5 s), but the
+title runs ~8 fps faster. In gameplay GSWorker is 97 % busy: VU1 is still the limit (~30 fps in fights).
+
+Failures:
+- **First save ended the program** (update 3): `[SIO2] memory card creada ...` then `[terminate] unhandled exception`.
+  Cause: `MemoryCard::backupOnce` (kx1) starts the `.bak` writer with `std::thread(...).detach()`; libnx has no
+  `__syscall_thread_detach`, so `pthread_detach` fails, `detach()` throws, and the joinable temporary calls
+  `std::terminate` during unwinding. Fix (ext `gow2-switch` bc9d40f): on `__SWITCH__` the thread object is leaked
+  instead of detached. Checked: format + save + load work. The PC branch is unaffected (detach works there); GoW1's
+  Switch tree has no such thread.
+- **Intro movie at ~0.55x** (open): 16-17 pictures per wall second instead of 30, sound produced at ~27k of 48k frames/s
+  (`GOW_MPEG_DIAG=1` `[MPEG:sync]`: `audio_produced` falls behind `audio_played`), the EE thread 96 % busy. The decoder
+  is not the cost (`get_ms` ~3.6 ms per picture). PC sampling of the EE thread (`GOW_PC_SAMPLE=500`,
+  `GOW_PC_SAMPLE_THREADS=GameThread`, `GOW_MOVIE_NOW=1`, run 3, mapped with GoW1 `tools/switch_pcprof.py`): 33 %
+  `dispatchGuestBranch`, 11 % the demux callback 0x192D20, 7 % 0x2A7990, 5 % `sceMpegDemuxPssRing`, 5 %
+  `sceMpegGetPicture`, 4 % libmpeg2 `emit`, ~8 % mutexes / map lookups; idct etc. < 3 %. So the guest's
+  nodata -> demux -> get-picture polling round trip is the cost, and guest time (which paces the pictures) only advances
+  by the cycles this loop executes plus at most one field per movie-loop iteration (`gow2MovieEndTest` ->
+  `catchUpToHost`). Next: a native 0x192D20 / larger demux steps per nodata call, or guest time held at the wall clock
+  in that path (`catchUpToWall`), then check the A/V lines again.
+- **Blue blocky shape over the sky** in the combat tutorial (open, Switch only: the PC frame `port/gs_fix2/after_frame.png`
+  has a clean sky). Not ntx's native-texel sampling (`GOW_GS_HW_NATIVETEXEL=0`, run 4: unchanged) and not the native VU1
+  families (`GOW_VU1_NATIVE_RUN=0`, run 5: unchanged). Next: deko3d draw variant / texture format of that draw
+  (`GOW_GS_HW_STATS=1`, GS dump on the console), or `GOW_VU1_NATIVE=0`.
+- The bot's launches showed the system's account picker only once; later launches used the preselected account
+  (Waffle565). The test card made there was deleted afterwards with its folder.
+
+Update 3c = update 3 + the memory-card fix (bc9d40f) + `GOW_DEBUG_SAVE` (runner snapshot `/root/g2sw/inputs/runner/
+gow2_overrides.cpp` refreshed from `port/overrides`, the only change since the 00:30 snapshot):
+`port/switch/out/update_sw3c/.../exefs/main` 48 813 516 bytes, md5 341581b93ef17b82d81ec34723ecce35; installed on the
+console. Incremental build: ~5 min (one unit + link). The remote-close stub offset in "First console run" is for the
+first build only; find it again in a new NSO before using it.
 
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)

@@ -451,3 +451,17 @@ Details: [gs.md](gs.md) "Upscaled sprites read the texel of their GS pixel", [cr
 - Checked on PC (combat tutorial, Skip Cutscenes, port/ntx_0 off vs port/ntx_1 on, not in git): shuffles, fog against
   the sea and bloom unchanged, HUD unchanged; fps t 100-170 s 46.9 off / 46.6 on (noise). On GoW1 it fixes the intro
   movie's half-bright last row (GoW1 docs/fmv.md).
+
+## Update 3 console run (agent gow2-console2, 2026-11-09) - handoff
+Details: [switch.md](switch.md) "Update 3 console run". Logs/shots: port/switch/logs/console2/ (not in git).
+- **Input works**: `switch_bot.py pad pro` makes the bot a Pro Controller P1; `[pad-sw]` shows every press.
+- **Works on the console** (handheld, max clocks): title (54-58 fps, was ~50), New Game, intro movie pictures, in-engine
+  scenes (39-49 / 32-35 fps), combat tutorial with Skip Cutscenes (Kratos visible, no green layer, 28-35 fps, mostly
+  30-33), save (format + save) and load. GSWorker 95 % on the title (estimate was 78 %), 97 % in gameplay: VU1 is the limit.
+- **Fixed**: the first save ended the program (`std::thread::detach` throws on libnx -> std::terminate), ext
+  `gow2-switch` bc9d40f. Built and installed as update 3c (also has `GOW_DEBUG_SAVE`).
+- **Open**: intro movie plays at ~0.55x with sound underruns (EE thread busy in the nodata/demux polling round trip, PC
+  samples in switch.md); blue blocky shape over the sky in the combat tutorial (Switch only; not ntx's sampling, not the
+  native VU1 families).
+- Console left: home menu, nothing running; update 3c exefs installed (update 3 itself would crash on the first save);
+  test env.txt / pnach / pcs files and the test card deleted; GoW1 files untouched. Bot pad type resets at reboot.
