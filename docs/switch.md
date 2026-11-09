@@ -1,7 +1,7 @@
 # Nintendo Switch build
 
 Status (2026-11-09): **installed on the console and boots to the title menu** (see "First console run"); in-game
-input from the remote bot still blocked. Update 2 (deko3d keys, VU1 families on the A57, audio limiter) is built, not
+input from the remote bot still blocked. Update 3 (deko3d keys, VU1 families on the A57, audio limiter, sprite sampling, pad) is built, not
 installed ("Update 2"). Earlier (agent gow2-switch): the runner builds and is packed as an NSP and as a code-only
 update under `port/switch/out/` (not in git). "First console test" is the plan, "First console run" what happened. The
 installed emulators (Citron, yuzu) cannot run deko3d builds at all, GoW1's included ("Emulator test").
@@ -96,10 +96,11 @@ From ext `gow2-switch` ae99160, runner snapshot of 2026-11-09 00:30
   same program as a code-only update, for after the NSP is installed.
 - Not installed, not copied anywhere else (builds stay local).
 
-## Update 2 (2026-11-09, agent gow2-sw2, not installed)
-From ext `gow2-switch` 1fa9e4c (limiter merge, 12 deko3d keys, VU1 families on the A57), same runner snapshot:
-`port/switch/out/update_sw2/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 821 087 bytes, md5
-74a6457d7f9bd1160b3faa0b94715c54, `main.npdm`). Install: copy `atmosphere/` to the SD root over the installed NSP (no
+## Update 3 (2026-11-09, agent gow2-sw2, not installed)
+From ext `gow2-switch` 74cfa1f (limiter merge, 12 deko3d keys, VU1 families on the A57, ntx's upscaled-sprite
+sampling bfd503c, P1-any-style pad + `[pad-sw]` log), same runner snapshot:
+`port/switch/out/update_sw3/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 816 577 bytes, md5
+33dc04215b74d589d580136176c930b1, `main.npdm`); it replaces update 2 (deleted). Install: copy `atmosphere/` to the SD root over the installed NSP (no
 data changes). Check on the console: no `[gs-dk] no deko3d build` lines at the title, `[vu1nat-run] native families
 mask 3f`, 6df5c750 under `nat` (not `rec`), `[gsw-split] job_ms` well below 4700; then gameplay fps.
 
@@ -160,10 +161,16 @@ Findings from the title-screen log:
 - `[gow-perf] guest_flip_hz` reads 0 for GoW II (the counter is GoW1's), so fps comes from `[gs-hw-present]`.
 
 **Input**: in-game, the remote-test bot (usb-botbase's virtual controller) is ignored while HOME from it works. The
-runtime reads `padInitializeDefault` = P1 + handheld; the Controllers screen showed a white right Joy-Con (wireless)
-as P1 and the attached yellow Joy-Cons as handheld, so the bot is P2. For remote runs the bot must be P1 (no other
-wireless controller connected, or the bot assigned P1 in "Cambia impugnatura/ordine"). Reading every pad was proposed
-and declined by the user (no runtime change).
+Controller screen (`controllers.jpg`) shows the bot itself as P1, drawn as a white right Joy-Con (the user owns no such
+Joy-Con; white body / black buttons are botbase's colours), and the attached yellow Joy-Cons as handheld. The runtime
+reads only P1 + handheld (`padInitializeDefault`; reading every pad was declined by the user). Prepared, untested:
+- Bot as a Pro Controller: GoW1 `tools/switch_bot.py pad pro` (usb-botbase `configure controllerType 3` + re-attach;
+  other candidates `fullkey6`, `fullkey15`, `system`), see GoW1 docs/switch.md "Remote testing". botbase's default is
+  already 3, so the Joy-Con look may be the firmware's reading of the virtual device; the Controller screen after
+  `pad <type>` tells which type gives a Pro Controller.
+- Runtime (update 3, ext gow2-switch 74cfa1f): P1 accepts any style (NpadStandard = Pro, pair, single Joy-Con, plus
+  the System / SystemExt styles hid:dbg devices can take) + handheld, still no other pads; `[pad-sw] p1_style=
+  p1_active= handheld= buttons=` is logged on every change, so the next console log shows whether P1's presses arrive.
 
 Remote closing without HOME (when the bot's HOME is ignored): botbase `pokeMain <svcSleepThread stub> 0xE10000D4`
 (`svc 0x7`, svcExitProcess) ends the foreground program at its next sleep; the system shows "Il software è stato chiuso

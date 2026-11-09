@@ -415,7 +415,7 @@ Details: [switch.md](switch.md) "First console run". Logs/shots: port/switch/log
   GoW II env.txt / pnach test files deleted. gow2's audio limiter (ext 199ee9b) not yet merged into gow2-switch.
 
 ## Switch update 2 (agent gow2-sw2, 2026-11-09) - handoff
-Details: [switch.md](switch.md), [vu1.md](vu1.md) "Families on the Switch". Ext `gow2-switch` 0d37b83, a93a642, 1fa9e4c.
+Details: [switch.md](switch.md), [vu1.md](vu1.md) "Families on the Switch". Ext `gow2-switch` 0d37b83, a93a642, 1fa9e4c, 74cfa1f.
 Console not used; the update is built, not installed.
 - **Merged** gow2 199ee9b (audio output limiter) into gow2-switch (the only gow2 commit after ae99160).
 - **deko3d**: 12 draw-variant keys added (the 11 from the title-screen log + 200c03 from a PC gameplay run with
@@ -426,13 +426,17 @@ Console not used; the update is built, not installed.
   skin28Loop's passes exactly), Switch mask 0x3F (all six families). A57 instruction-count estimate (aarch64 harness
   under qemu): 6df5c750 -45 % against the old blocks, 93febeec / 39f38df4 now beat the blocks too. Expected title
   screen: VU1 ~4.0 -> ~3.2 s per 5 s, GSWorker ~95 -> ~78 %. Exact on all eight recordings (aarch64 + x86).
-- **Built** (gow2-switch 1fa9e4c, runner snapshot unchanged): code-only update
-  `port/switch/out/update_sw2/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 821 087 B NSO, md5 74a6457d...,
-  + `main.npdm`); not installed. It needs the installed GoW II NSP; copy the `atmosphere` folder to the SD root.
+- **Input** (bot ignored): the Controller screen shows the bot itself as P1, drawn as a white right Joy-Con.
+  Prepared, untested: GoW1 `tools/switch_bot.py pad pro|fullkey6|fullkey15|system|<n>` (usb-botbase
+  `configure controllerType`, GoW1 7c2b464; botbase's default is already 3 = Pro, so the type to use is found on the
+  Controller screen); runtime P1 of any style + handheld and a `[pad-sw]` log line (ext gow2-switch 74cfa1f).
+- **Built** (gow2-switch 74cfa1f, includes ntx's bfd503c; runner snapshot unchanged): code-only update
+  `port/switch/out/update_sw3/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 48 816 577 B NSO, md5 33dc0421...,
+  + `main.npdm`); update_sw2 deleted. Not installed. It needs the installed GoW II NSP; copy `atmosphere` to the SD root.
 - **Next**: install the update when the user allows (console test: title fps, `[vu1nat-run]` per family, gameplay
-  with the bot as P1); port `ExactReal` + maddOne to the PC branch `gow2` (no-op on MSVC for ExactReal); the native
+  with the bot: `switch_bot.py pad pro`, Controller screen shot, `[pad-sw]` lines); port `ExactReal` + maddOne to the PC branch `gow2` (no-op on MSVC for ExactReal); the native
   blocks' NEON MAC U-flag difference in block 0x2320 (dead state, vu1.md); the GS sprite-sampling fix of agent ntx
-  rides with the next Switch build.
+  is in update 3.
 - Side effect: GoW1's scratch harness folder `/root/vu1h` lost `obj_g2x` / `rt_g2x` (a name clash at the start of this
   work; the GoW1 binaries `g2x` / `g2a` themselves are intact). GoW II's harnesses there are `gw2sx` / `gw2sa`.
 
