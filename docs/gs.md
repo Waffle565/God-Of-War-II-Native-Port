@@ -191,7 +191,7 @@ Logs and dumps: port/switch/logs/sky1, sky4 (not in git).
   syncs the GPU before the T8H draw).
 - **`texture()` -> `texelFetch` in `reinterpretTexel`** (same texel on the PC) changed the console picture but made it
   worse: more warps at 42 (= CLUT[0], i.e. a read of A = 0), fewer at the right 5-8; reverted (ext `gow2` 4619fc2,
-  `gow2-switch` 98b8fc3). A texelFetch outside the image returns 0, so the failing warps most likely compute a wrong
+  `gow2-switch` ab35b74). A texelFetch outside the image returns 0, so the failing warps most likely compute a wrong
   owner pixel (px, py) in `reinterpretTexel`: next suspects are its integer `/ B`, `% B` (B = 16 / 32: use shifts),
   `/ fbw`, `% fbw` and the `tab()` fetches (R16UI `uTables`). Test by writing px / py into the colour of a diagnostic
   draw, or by computing the T8H mapping on the CPU for the frame (T8H of a CT32 target is the identity). Dump again

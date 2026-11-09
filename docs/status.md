@@ -555,7 +555,7 @@ Details: [gs.md](gs.md) "Console dumps between the two passes", [switch.md](swit
   0xD0-0xE0 (Ad 5-8): the sky depth there differs too (different views; confirm with the same view on both).
 - Ruled out on the console: Zcull, palette upload race, cache / barrier strength, variants vs uber, native / HLE VU1.
 - Ext commits: `gow2` 7a6c30d, d8a2e3b, 2e3cda0 (diagnostics), eb1263e + 4619fc2 (texelFetch tried and reverted);
-  `gow2-switch` ed704fe, ea329a1, 2b895f6, 8f07667, 9c49384, 09a0fbf, 8091863, 98b8fc3 (diagnostics + deko3d
+  `gow2-switch` ed704fe, ea329a1, 2b895f6, 8f07667, 9c49384, 09a0fbf, 8091863, ab35b74 (diagnostics + deko3d
   switches, all off by default except the upload write-after-read wait, which never fires; texelFetch reverted, deko3d
-  table as at 09a0fbf). Not built since 98b8fc3; update 5 stays the installed build.
+  table as at 09a0fbf). Not built since ab35b74; update 5 stays the installed build.
 
