@@ -588,3 +588,17 @@ Details: [vu1.md](vu1.md) "Where the fight's VU1 thread goes", [switch.md](switc
 - **Tools**: `GOW_GSW_FINE=1` ([gsw-fine], [vu1nat-fine]; ext gow2-switch 508b738 / f1f029a / 438998f), and
   `tools/switch/pcprof_inline.py`. update_fine2 is built but not installed. sky5 stays installed.
 - **Fight fps**: sky5 34.3-34.7, fine builds 34.0-34.4 (no change, as expected).
+
+## Fight levers (agent gow2-lev, 2026-11-09) - handoff
+Details: [vu1.md](vu1.md) "Fight levers", [switch.md](switch.md) "Fight-lever console runs". Logs: port/switch/logs/lev1/.
+- **No lever kept; fights unchanged (~34 fps, 31.5-37.7 per run depending on the scene).** Compare levers by worker ms
+  per frame and us per run (`tools/switch/fightsum.py`), not by fight fps: the runs per frame vary 1775-2100.
+- **Lever 1 (runLit register form)**: not attempted. runLit's 12 % is spread thin (no line > 1.2 %), its FMAC groups
+  are already NEON-local; what is left is spill / latency glue in one 36 KB function: <= 3 % for a large rewrite.
+- **Lever 2 (VIF1 pre-decoder, core 3)**: built (ext e9a77dd), exact on the console (15.4 M DATA records, 0
+  differences), but VIF 2.0 -> 5.6 us per run: the decoded qwords (~6 MB per frame) written on core 3 cost more to
+  read on core 2 than the original unpack of the compressed bytes. Reverted (7372dc0).
+- **Lever 3 (per-run overhead)**: ~4.5 % in pieces of <= 2 %, already trimmed by GoW1's sw-dips; not changed.
+- **Next**: only the native bodies (~19 of 25.6 ms per frame) or fewer runs can move fights: kCullClip + colDiv,
+  the skin / lit loops, wind, particles.
+- **Installed**: update sky5 (unchanged). Tools: `tools/switch/g2run.sh` (one console fight run), `fightsum.py`.

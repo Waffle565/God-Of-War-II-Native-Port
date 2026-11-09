@@ -432,3 +432,55 @@ idle_ms` from the worker. While it is on, `[gsw-idle]` reads ~0 because the fine
 `[vu1nat-fine] runs pre_ms state_ms body_ms post_ms | us/run ...` comes from the VU1 stats. `cpu_ms` (ThreadTickCount)
 reads -1 on the console: the kernel refused both the pseudo handle and `threadGetCurHandle()`. core_idle_ms
 (IdleTickCount of the worker's own core) works. Cost: fights 34.4 / 34.0 fps with it on, against 34.3-34.7 without.
+
+## Fight levers: runLit set-up, VIF1 pre-decoder, per-run overhead (agent gow2-lev, 2026-11-09): none kept
+Console runs (handheld, max clocks, `GOW_GSW_FINE=1`, combat tutorial with the bot attacking; [switch.md](switch.md)
+"Fight-lever console runs"). Fight fps depends on the scene (1775-2100 VU1 runs per frame in these runs, 34-38 fps
+for the same build), so the runs are compared by worker ms per frame and us per run (`tools/switch/fightsum.py`).
+
+| run | build, env | fights fps | runs / frame | worker ms / frame (VU1 + VIF) | VIF us / run |
+|---|---|---|---|---|---|
+| r1 | update_fine2 | 37.7 | 1851 | 25.6 (21.8 + 3.8) | 2.06 |
+| r2 | fine2, `GOW_VIF_PREFETCH=2048` | 34.3 | 1932 | 28.2 (24.2 + 4.0) | 2.09 |
+| r3 | fine2, `GOW_VIF_PREFETCH=0` | 33.0 | 2096 | 29.4 (24.6 + 4.8) | 2.29 |
+| r5 | update_pd1, `GOW_VIF_PREDEC=1` | 31.5 | 1775 | 30.9 (20.9 + **9.95**) | **5.61** |
+| r6 | update_pd1, pre-decoder off | 32.1 | 2074 | 30.3 (26.1 + 4.2) | 2.00 |
+
+**Lever 1, runLit's set-up in register form: not changed.** Line and instruction profile of the console samples (sky5
+run 1, `port/switch/logs/fine1/run1_pcs_GSWorker.txt`, ELF `/root/elf_g2sky5.elf`): runLit is 12 % of the worker,
+spread over 36 KB of code, no source line above 1.2 % (`Vu::W` 1.2, FastOps `mag` 1.1, `Vu::V` 0.9). The FMAC groups
+(secondMatrix, lightRows3, scaleRows4, strip1728) are already NEON-local forms (nat-vu1s, sw-dips12). By runLit's own
+source line: cases 0x0760-0x1030 (those groups' FMAC chains) ~4 % of the worker, the sphere-test set-up ~2 %, the pc
+switch ~0.5 %. By instruction: q loads from VU1State / VU memory 16 % of runLit's samples, q spills and fills on the
+stack ~14 % (register pressure in one 36 KB function), the rest ALU latency (ERLENG's fsqrt + fdiv, vector-to-GPR
+flag tests). A register form of the remaining Op-form glue means rewriting runLit and every hook that takes `Op&`
+(nmisc, nclip, nwind) for an estimated <= 3 % of the worker, below the run-to-run spread of fight fps: not attempted.
+
+**Lever 2, VIF1 pre-decoder on core 3: built, exact, slower; reverted.** Ext `gow2-switch` e9a77dd (reverted by
+7372dc0; the code is there for reference). `GOW_VIF_PREDEC=1`: a "VifDec" thread (core 3, priority as the chain
+copier) parsed each streamed chain as the EE published it, kept the registers that sizes and destinations depend on
+(CYCLE, MODE, ROW, BASE, OFST, TOPS, DBF) and wrote an 8 MB record ring: DATA = a fast-path UNPACK expanded with the
+same `unpackLinear` code plus its destination (CL / WL pattern, V3 as X Y Z only), RAW = every other command as bytes
+(the worker ran `processVIF1Data` on them: MSCAL, MPG, DIRECT, masked unpacks), END. A RAW unpack that changes ROW
+from VU memory would have been a sync point (0 in the fights). Exactness: `GOW_VIF_PREDEC_CHECK=1` ran every DATA
+record through the original code on the worker too and compared all 16 KB of VU memory and the VIF registers:
+**15.4 M records, 0 differences** (r4). Speed (r5): the worker's VIF time went from 2.0 to 5.6 us per run. Why: the
+decoded data is large, 1.6-1.7 M UNPACKs and 61 M qwords per 5 s (~3.5 KB per VU1 run, ~6 MB per frame), and it is
+written on core 3 and read on core 2; the original reads about a third of those bytes (the 8 / 16-bit formats
+expand 2-4x) and expands them in registers. The decoder itself was busy only ~0.95 s per 5 s and the worker never
+waited for it (wait 5-9 ms per 5 s). Same lesson as GoW1's `PS2X_VU1_ASYNC` (GoW1 docs/performance.md, sw-dips4): what
+the worker reads must not be produced on another core in a larger form. A variant that ships the compressed payload
+would leave the worker the same cross-core reads and the same unpacking and save only the command parse
+(`processVIF1Data` itself is 3.8 % of the worker, its own source misses included): not built.
+VIF prefetch distance (`GOW_VIF_PREFETCH`): the default 512 is right (0: +11 % VIF time; 2048: no change). The hot
+unpack in fights is `unpackLoop` (CL > WL), 4.4 % of the worker, its samples on the store after the source load.
+
+**Lever 3, per-run overhead: not changed.** The per-run code in the profile: `VU1NatAccess::tryRun` 1.9 %,
+`VU1Interpreter::run` 1.05, the MSCAL lambdas 0.9, codeChanged 0.27, runNativeBody 0.26, execute 0.18 (~4.5 % in
+pieces of <= 2 %; sw-dips4 / dips6 already cut the backup copy, FPCR writes, timer and TLS lookups).
+`[vu1nat-fine]` per run, every run of this session: pre 0.31-0.33 us, state 0.14-0.16, post 0.27-0.30. No change
+found that would be measurable against the spread of the fight runs.
+
+**Where the fight's time is** (r1, worker ms per frame 25.6): native bodies ~19 ms (10.3 us x 1851 runs), VIF ~3.8, per-run code ~2.8.
+fps grows only by cutting the bodies (kCullClip + colDiv ~12 %, the skin / lit loops ~17 %, wind ~9 %, particles 4 %)
+or the number of runs per frame.

@@ -402,6 +402,20 @@ timing. It is not installed because sky5 is the console-verified build. The ELFs
 Console left: home menu, nothing running. Update sky5 exefs is reinstalled (md5 7c3820bd..., read back). The test
 env.txt, gow2.pnach and pcs files are deleted. "Claude" has no card (only `user.txt`). GoW1 is untouched.
 
+## Fight-lever console runs (2026-11-09, agent gow2-lev): no gain; installed: update sky5 (unchanged)
+Handheld, max clocks, Skip Cutscenes pnach, account "Claude", bot `pad pro`, combat tutorial with the bot attacking.
+Each run: `tools/switch/g2run.sh <out dir> <dir>/env.txt [A s] [fight s]` from the GoW1 repo root (GoW1's
+`tools/switch_lib.sh`: env.txt over FTP, launch with the test user, A every 9 s for 75 s, then Y / X / A for 150 s,
+close, pull `log.txt`); summary: `python -I tools/switch/fightsum.py <log>...` (fight windows = GSWorker >= 95 %).
+Logs and env files in `port/switch/logs/lev1/` (not in git); results and analysis in [vu1.md](vu1.md) "Fight levers".
+- r1-r3: update_fine2 (base, `GOW_VIF_PREFETCH=2048`, `GOW_VIF_PREFETCH=0`): prefetch 512 stays.
+- r4-r6: update_pd1 (`port/switch/out/update_pd1/`, ext e9a77dd, main md5 3bace3b7a46cab22979972565d443331, ELF
+  `/root/elf_g2pd1.elf`): the VIF1 pre-decoder in check mode (exact), on (VIF 2.0 -> 5.6 us per run, fights 31.5 fps),
+  off (as fine2). Reverted in the branch (7372dc0); update_pd1 is not installed.
+
+Console left: home menu, nothing running; update sky5 exefs reinstalled (md5 7c3820bd..., read back); test env.txt
+and gow2.pnach deleted; "Claude" has no card (only `user.txt`); GoW1 untouched. Handed to agent gow2-btn afterwards.
+
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)
 and mainline **yuzu** (2024-01-01, `C:\Users\lovas\Claude\Far Lone Sails\yuzu\yuzu-windows-msvc\yuzu-cmd.exe`; it
