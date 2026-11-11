@@ -743,3 +743,25 @@ core 3 in fights" and "GPU positions for 39f38df4". **Nothing new is default; th
   card in ext gow2-switch (ps2xIOP, iop_*, mc files); console sessions take `port/switch/console.lock`.
 - Console left: home menu, **update_ee2** installed (md5 dedd201e..., read back after every session), test env.txt /
   gow2.pnach deleted, no saves made, `lang/` kept, GoW1 untouched; lock removed.
+
+## Native IOP / memory card / hardware inventory (agent gow2-iopn, 2026-11-11) - handoff
+Details: [iop-native.md](iop-native.md). Ext branch gow2-iop (worktree `ext/PS2Recomp-iop`), **merged into gow2-switch
+68ad9d4** (on gow2-nat's cb358fe; no file overlap).
+- **Measured (PC oracle, title / movie / gameplay / fights / format + save / load)**: the IOP runs **0 interpreted
+  instructions** (all 8 IRX are compiled code at their bases); the IOP touches **no hardware register**; EE: 83
+  hardware sites, all served by the native register services (timers: T0 / T1 clock-only modes 0x82 / 0x83, no T2 /
+  T3, no event-mode timer; **IPU registers never accessed**; movie display / DMA layer, scratchpad DMA polling and the
+  FINISH CSR store go through the generic register path). Tools: `GOW_IO_HIST` / `GOW_IOP_IO_HIST` now whole-run,
+  `PS2X_IOP_NATIVE_STATS` lists interpreted code, `tools/iop/invsum.py`.
+- **Native now**: SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D and LIBSD are no longer loaded: GoW1's native DBCMAN + MC2_D
+  service (pad / card RPCs) and LIBSD import library, ported (the five pad / card IRX are byte-identical to GoW1's).
+  `GOW_NATIVE_PADMC=0` / `GOW_NATIVE_LIBSD=0` = IRX oracles. Card format unchanged (play.mcd), saves interchangeable
+  with the IRX build both ways (PC and console).
+- **Console** (update_iopn1, handheld, test card copy only): save into a new slot, load it from a fresh boot, sound
+  missing = 0, fights 33-40 fps, iop_ms ~3.7 ms per frame. Console left on **update_ee2** (read back), test files
+  deleted, `lang/` kept. update_iopn1 is not installed; the next default build from gow2-switch includes it.
+- PC build note for gow2-switch: MSVC has no `__builtin_ctz` (ps2_vu1_native.inl:2707, replay counter); the gow2-iop
+  worktree builds with a local, uncommitted `std::countr_zero` there (gow2-gpu4's file, not committed by gow2-iopn).
+- **Next** (iop-native.md "Remaining"): 989NOMID + SMPD as native RPC services (GoW1 nat-iop3..9 started it), then the
+  IOP kernel HLE / run loop / IOP clock removed, a libmc2-level host save store with a lossless play.mcd migration, and
+  the movie / SPR / CSR generic register accesses as direct native calls.
