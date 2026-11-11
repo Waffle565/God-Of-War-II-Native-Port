@@ -508,3 +508,39 @@ kind11 (b45e3bab: kCullClip + colDivLoop) 13.74 -> 11.14 us per run (-19 %), kin
 
 **Next** (same method): the per-pass ok() deferral in skinLoopT / skin28LoopT / litLoopT / the wind loops (the same
 FastOpsF pattern; the profile shows their checks less concentrated, so measure with `GOW_BODY_AB`), then particles.
+
+## Fight bodies 2: chunk checks in the lit / skin / wind loops (agents gow2-perf5 / perf6, 2026-11-11; ext gow2-switch 574f16e, 8318f0e, 5a982d6)
+**Change**: colDivLoop's deferred check (gow2-body) in `skinLoopT` (39f38df4), `litLoopT` (93febeec), `windLoop`,
+`nwind::loop0f46` (kind28) and `nwind::loopAd23`: passes after the first run in chunks of up to 32 in one FastOpsF,
+the chunk's stores logged in an `UndoLog` (qword, old value), one ok() per chunk; a failed chunk is undone newest
+first and rerun in the per-pass form. Each behind `vu1hle::g_ab` (the old per-pass form when false; `GOW_BODY_AB=1`).
+**Inlining matters**: in 574f16e GCC moved the `pass` lambdas of the three lit / skin loops and the `step` lambdas of
+loop0f46 / loopAd23 out of line (now instantiated twice), a call per pass in both forms: the first A/B (`perf5/ab1`)
+had the old form ~30 % slower than in body3 (39f38df4 20.45 us vs 15.5) and overstated the gain (-25 % / -39 %).
+8318f0e marks them `VU1N_LAMBDA_INLINE`; the ELF then has the same out-of-line lambdas as body3 (check:
+`nm -C <elf> | grep 'vu1nat::.*lambda'`).
+**Exact**: replay x86-64 and aarch64 (qemu), all eight recordings, `GOW_VU1N_REPLAY_FAMS=3f GOW_VU1N_REPLAY_NONFAM=1`,
+also built with `-DVU1N_FORCE_REDO` (every chunk undone and redone): 0 differ in all 32 runs. Console: interp steps 0,
+exact runs 0 in every window.
+**Console A/B** (update_perf6, `port/switch/logs/perf5/ab2/`, 31 ab0 / 29 ab1 fight windows; controls 3d0d1206
++1.0 %, 7ab32108 +0.5 %):
+
+| family / kind | old us/run | new us/run | |
+|---|---|---|---|
+| 39f38df4 (skinLoopT) | 15.88 | 14.42 | -9.2 % (kept) |
+| 93febeec (litLoopT) | 7.67 | 6.09 | -20.6 % (kept) |
+| kind28 (loop0f46) | 20.21 | 18.54 | -8.3 % (kept) |
+| other misc kinds 8 / 9 / 13 / 14 / 18 | | | -6 to -14 % (kept) |
+| 6df5c750 (skin28LoopT) | 33.79 | 34.50 | +2.1 %: reverted (5a982d6) |
+| all native runs | 11.48 | 10.90 | -5.1 % |
+
+loopAd23 (kind34) did not run in the fight windows. kind11 / kind12 (body3's kCullClip / colDivLoop) as before
+(-20 %, -22 %).
+**Fight fps** (update_perf7 = 5a982d6, no A/B, `perf5/fps7/`, 300 s combat tutorial, 60 fight windows): 32.4 fps avg
+(27.4-39.8 per window); VU 11.43 us/run (body3 runs 12.1-12.5), but runs per frame vary with the scene (2040-2229), so
+the frame rate barely moves: the GSWorker is still saturated (job 4.86 s per 5 s).
+**What 50 fps needs** (ms per frame in the fight windows of fps7): GSWorker 30.2 (VU 25.5 + VIF 4.5), EE thread 23.6,
+GS deko3d thread 20.3. 50 fps = 20 ms each: the worker -34 % (with ~2200 runs per frame: VU + VIF from 13.5 to
+~9.0 us per run, while the native body is already 10.0 of the 11.4 us), the EE -15 %, GS ~0. Further per-loop trims
+give a few % each; the worker gap needs VU1 runs on a second core (split one frame's MSCAL runs over two workers;
+core 3 is free in fights) or fewer runs per frame, plus EE time cut by ~4 ms per frame.

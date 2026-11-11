@@ -629,3 +629,12 @@ Details: [vu1.md](vu1.md) "Fight bodies", [switch.md](switch.md) "Body A/B conso
 - **Installed**: update_body3 (md5 ef30c692..., includes gow2-btn's icons). Fight fps not yet re-measured without A/B.
 - **Next**: same deferral in skinLoopT / skin28LoopT / litLoopT / wind loops, each behind `g_ab`, harness-checked, then
   one A/B run; afterwards drop the A/B switch or leave it (costs one flag test).
+
+## Fight bodies 2 (agents gow2-perf5 / perf6, 2026-11-11) - handoff
+Details: [vu1.md](vu1.md) "Fight bodies 2", [switch.md](switch.md) "Fight bodies 2 console runs".
+- **Kept, exact, measured** (in-run A/B, update_perf6): skinLoopT 15.88 -> 14.42 us/run (-9 %), litLoopT 7.67 -> 6.09
+  (-21 %), loop0f46 20.21 -> 18.54 (-8 %), other misc kinds -6 to -14 %; all native runs -5 %. skin28LoopT +2 %:
+  reverted. Replay x86 + aarch64 + forced redo: 0 differ. The lambdas must stay `VU1N_LAMBDA_INLINE`.
+- **Installed**: update_perf7 (ext 5a982d6, md5 76129d82...). Fights 32.4 fps avg (27.4-39.8), not yet 50.
+- **Next for 50 fps** (ms per frame now: worker 30.2, EE 23.6, GS dk 20.3; all need <= 20): VU1 runs on a second
+  worker core (the worker needs -34 %; body trims give a few % each), then EE -4 ms per frame.

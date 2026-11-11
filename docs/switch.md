@@ -572,3 +572,11 @@ ab1 body3 with `GOW_BODY_AB=1`, 75 s + 300 s fight). Packages in `port/switch/ou
 + the A/B switch; main md5 ef30c692a790f55411efe6ac93376f35, ELF `/root/elf_g2body3.elf`). Results in [vu1.md](vu1.md)
 "Fight bodies". Console left: home menu, update_body3 exefs installed (read back), test env.txt / gow2.pnach deleted,
 the test user has only `user.txt`, `lang/` overlay kept, GoW1 untouched.
+## Fight bodies 2 console runs (2026-11-11, agents gow2-perf5 / perf6): installed update_perf7
+Handheld, max clocks, as "Body A/B console runs" (`tools/switch/g2run.sh <out> <env> 75 300`, Skip Cutscenes pnach,
+test user, bot `pad pro`); logs `port/switch/logs/perf5/` (not in git): ab1 = update_perf5 (574f16e, lambdas out of line,
+A/B not fair), ab2 = update_perf6 (8318f0e, `GOW_BODY_AB=1`), fps7 = update_perf7 (no A/B). Results in [vu1.md](vu1.md)
+"Fight bodies 2". **Installed: update_perf7** (`port/switch/out/update_perf7/`, ext gow2-switch 5a982d6, main md5
+76129d827900bb37a0fe9829c8929920, read back; ELF `/root/elf_g2perf7.elf`): body3 + the lit / skin / wind chunk checks,
+fights 32.4 fps avg (27.4-39.8). Console left: home menu, test env.txt / gow2.pnach deleted, test user only `user.txt`,
+`lang/` overlay kept, GoW1 untouched.
