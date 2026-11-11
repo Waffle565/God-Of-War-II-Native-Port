@@ -661,3 +661,18 @@ Details: [switch.md](switch.md) "EE time in fights". Logs: port/switch/logs/ee1/
 - **Installed: update_ee2** (main md5 dedd201e..., ELF /root/elf_g2ee2.elf). Tool: `tools/switch/eesum.py`.
 - Next EE levers (once the EE limits; with gow2-vu1par's verdict the worker stays the limit): IOP thread on core 3,
   chain copy, dispatch, malloc callers (LR run).
+
+## VU1 vertex work on the GPU (agent gow2-gpu, 2026-11-11) - handoff
+Details: [gpu-vu1.md](gpu-vu1.md). Phase 1 (feasibility) done; **no prototype, no game change**.
+- Feasible: no read-back (XGKICK -> GS only); ADC comes from the input for the lit / skin / colDiv families, from clip
+  codes (kind11: replaceable by GPU clipping) or winding (wind loops: back-face test in the shader).
+- Replay `GOW_VU1N_REPLAY_PAR_KICKPOISON=1` (ext `ps2_vu1_native.inl` + `g_vuVerifyKicks` in ps2_vu1_core.cpp, replay
+  only): only **12 of 6000** fight runs read vertex data an earlier run kicked (the "Two VU1 workers" dependency is set-up
+  data, not vertex output).
+- Console GPU busy in fights (update_ee2 + `GOW_DK_GPU_TIME=1`, `port/switch/logs/gpu1/t1/`): **~10.5 ms per frame**
+  at 460.8 MHz (35.0 fps run): room for ~1 ms of vertex shading.
+- Expected: ~9.4 ms per frame (~31 %) off the worker (30.5 -> ~21 ms, ~47 fps) if skin / lit / skin28 / kind11 / wind /
+  unlit loops all move; one family alone 1-2.6 ms.
+- Next (gpu-vu1.md "Decision"): (1) worker-gain check with the loops replaced by an input copy (test build, no GPU),
+  (2) the 12 dependent runs, (3) by-reference path for 93febeec + 39f38df4, then kind11, wind, 6df5c750.
+- Console: home menu, update_ee2 installed (unchanged), test env.txt / gow2.pnach deleted, no test saves made, `lang/` kept.

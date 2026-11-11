@@ -643,3 +643,9 @@ memory-bound memmove; the per-tag overhead is only ~0.1 ms per frame); dispatchG
 function-table load miss, ~27 % the crash-diagnostic ring / history stores); malloc / free callers (needs a
 `GOW_PC_SAMPLE_LR` run). Game code is flat: no function is worth a native rewrite (top 100 functions = 22 % of the
 thread, the largest 2.6 %).
+
+## GPU time in fights (2026-11-11, agent gow2-gpu): installed update_ee2 (unchanged)
+One run, handheld, max clocks, `tools/switch/g2run.sh <out> <env> 75 300` with env.txt `GOW_PERF_DIAG=1
+GOW_DK_GPU_TIME=1` + Skip Cutscenes pnach (`port/switch/logs/gpu1/t1/`, not in git): fights 35.0 fps (29.6-40.8),
+worker 27.6 ms per frame, **GPU busy 1832 ms per 5 s (~10.5 ms per frame: draws 7.9, shuffles 1.8)**. The GPU is not
+the limit in fights; see [gpu-vu1.md](gpu-vu1.md) for what that allows.
