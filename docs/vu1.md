@@ -785,3 +785,78 @@ Tools (tools/vu1/pkt): `reccheck.cpp` / `reccheck.sh <kinds>` (the packet path o
 program; PKT_SHOWDECL, PKT_DUMPCODE=<from>,<to> code around the entry), `checkall.sh` (pktcheck on the three streams;
 `ARCH=arm` for the aarch64 binaries through qemu-aarch64), pktcheck PKT_SHOWPRE, `GOW_VU1PKT_DECLSHOW=<reason>` (the
 UNPACKs of declined runs). `sync.sh` now stops when the harness does not compile (it used to link the old objects).
+
+## Native packet path 3: every run, the game's VU1 path (agent gow2-pkt3, 2026-11-11; ext gow2-switch b8dadce, 4fe6c6e)
+The packet path now takes **every run** of the recordings and is the game's VU1 path (default on; `GOW_VU1PKT=0` gives
+back the old path: the VIF interpreter's unpack into VU memory + VU1Interpreter::execute -> tryRun).
+
+**Carried state = one array indexed by VU data address** (`MainState::vm`, 1024 qw; in the game a view of PS2Memory's
+VU1 data block, so the EE side and the recorder see the same memory). Written only by (a) the parser's UNPACKs and (b) the
+runs' own stores. The header buffers / input regions / shared words of the earlier steps are views into it (`hdr(b)`,
+`io()`, `shared()`); the particle / movie programs and the clipper use other addresses, so the whole address space is
+state. The pre-run check (every qword of the snapshot memory before every run, 930..943 excluded) now covers all 1024 qw.
+
+**UNPACK (`unpackInto`)**: every form with the VIF1 interpreter's results (its general loop; the fast loops give the
+same): V1 broadcast, V2 XYXY, V3 keeps the W already there and adds ROW to it in the offset modes, V4-5 never adds ROW,
+STMOD 1 / 2 / 3, the write mask per cycle position and field (data / ROW / COL / protect), CL < WL fill writes (ROW where
+no data is read), V1-V3 with VL 3 (raw bytes when unmasked in modes 0 / 3). Applied as the parser reads the command (the
+run before has ended), so ROW carries from command to command; nothing is "unsupported" any more. **MPG**: the parser
+records every MPG and the session applies it to its own micro program before the run (`Session::code`); the classifier,
+the typed decoders' callback decoding and the families run on it. On the three streams the session's micro program equals
+the snapshot's before every run (pktcheck "micro program differs ... 0").
+
+**Runs the typed decoders do not take** (kinds other than 2 / 3 / 11 / 12, and their clip path) run their family's
+hand-written code (`vu1nat::runNative`, the code the VU-memory path ran) **on the carried state with a run-local register
+file** (`runFamily`: VF0 = (0, 0, 0, 1), TOP / ITOP / start pc from the parser, everything else zero; MAC / clip flags are
+the run's own). Classification as vu1natRunFamily (movie kick 254, particle program 255, nrun kind), on the session's
+micro program. Measured register live-ins, by running every run on fresh registers against the oracle on the snapshot's:
+- main program (every kind, incl. the clip path / clipper / strip clip test / output pass of kinds 3 / 8 / 9 / 10 / 11 /
+  17 / lit entries): **nothing**; one dead store: clipPath saves vi9 at 929.y (the previous run's leftover) and restores
+  it into vi9, which 0x03a0 rewrites before reading. Compared without 929.y (like 84.x / y / w).
+- movie program (254): nothing.
+- **particle program (255): its 0x18 runs continue on the registers the run before left** (groups: entry 0x00, then
+  three 0x18). The session keeps the particle program's register file after its last run (`Session::partRegs`,
+  `Game::partRegs`) as explicit carried state; the 0x00 run reads none (the first group of a stream is exact from zero).
+  Without it 1-63 particle records per recording differed (qw counters, positions).
+
+**Result** (x86 and aarch64 through qemu; GIF packets, the whole carried state after every run, the micro program):
+
+| check | runs | typed / family | differ |
+|---|---|---|---|
+| vif_f1 (fight) | 5999 | 2409 / 3590 | 0 |
+| vif_g1 (first gameplay) | 5999 | 1518 / 4481 | 0 |
+| vif_g2 (gameplay) | 5999 | 2674 / 3325 | 0 |
+| the same, `GOW_VU1PKT_NOTYPED=1` (every run through runFamily) | 3 x 5999 | 0 / 17997 | 0 |
+| nine replay recordings, every record (`reccheck.sh all`, `GOW_VU1PKT_FAMILY=1`; typed + family, and NOTYPED) | all | | 0 |
+
+Kinds in the streams: 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 24, 28, 29, 31, 32, 33, 34, 35,
+254, 255. "Typed" = the decoders of the earlier steps (2 / 3 / 11 / 12 outside the clip path); everything else runs the
+family code on the explicit state. What is left of the emulated machine in the shipped path: a run-local VU1State as the
+families' register file (not carried, except the particle program's), the 16 KB VU data block as the carried state,
+written only by unpackInto and the runs. No VU1Interpreter call, no VIF interpreter unpack.
+
+**Game hook** (ps2_vif1_interpreter.cpp, ps2_runtime.cpp): the VIF1 command walker (DMA streaming, DIRECT, MSKPATH3,
+FLUSH, MARK, STAT bits: unchanged) hands every UNPACK to `vu1pktGameUnpack` and its MPGs go to the micro memory as before;
+runVu1Native (MSCAL on the EE thread, GS worker or VU1 thread) calls `vu1pktGameRun`: classification with the code
+generation (canonicalGen, so the families' hashes stay cached), runFamily on the VU1 data block (the typed decoders only
+with `GOW_VU1PKT_TYPED=1`: exact, but the first console build with them on was 22 fps in the fight against 36 without),
+the packets straight into the GS stage's direct buffer when there is one (as tryRun), else one PATH1 submit. unpackInto's
+unmasked CL >= WL forms run one loop per (VN, VL, USN, MODE) (`unpackFastT`). A declined run (kind -1, a family decline,
+MSCNT) is skipped and logged (`[vu1pkt] run declined`); `GOW_VU1PKT_FALLBACK=1` sends it to the old path;
+`GOW_VU1PKT_STATS=1` prints runs / typed / family / declined every 5 s.
+
+**Console** (handheld, max clocks; `port/vu1pkt/console_pkt.sh`, a copy of iopnat's console_snd2.sh: fight + debug save
+on a card copy, intro movie, load from a fresh boot; update_def5 reinstalled and read back after each session):
+- update_pkt3a (b8dadce, typed decoders on, plain submit, generic unpack): everything renders and works (title, movie
+  3750 pictures / 125.6 s with sound, `missing_audible` 0, Save Complete, Load -> gameplay), `[vu1pkt]` 9.8 M runs in
+  the fight session, **0 declined**; fight 21.9 fps avg (vu 16.9 us / run, vif 4.3 us).
+- **update_pkt3b** (4fe6c6e: the defaults above): fight **36.4 fps avg (30.2-39.8, 36 windows)** against update_def5's
+  33.1 (vu 10.7 us / run against 12.0, vif 3.0 against 2.0 us, worker 26.5 ms / frame against 29.3), 15.2 M runs, 0
+  declined; intro movie 3750 pictures in 125.7 s with sound (`missing_audible` 0), Save Complete on the card copy,
+  Load from a fresh boot into gameplay, 0 declined anywhere. **Installed as the console default** (main md5
+  9de847bda56a0c8239659cf68d7ce4d9, npdm f5ea5ffb..., read back), replacing update_def5.
+
+Tools: pktcheck reports the micro-program check, the classifier check, typed / family counts, per-kind packet and
+carried-state differences, `PKT_SHOWPREQ=<n>` (values of the first n qwords that differ before a run), `PKT_SNAPCODE=1`
+(run on the snapshot's code); reccheck `all` kinds; `GOW_VU1PKT_NOTYPED=1` (every run through runFamily),
+`GOW_VU1PKT_FAMILY=1` (reccheck: declined runs through runFamily; the particle program on the record's registers).

@@ -905,3 +905,35 @@ run (the game does not use the packet path yet; the shipped-path code change is 
   (VIF1 DMA data to the session, interpreter + VU state behind a flag), console check, new default.
 - Commits: ext gow2-switch 98a44d1, c944900, 4a1f72a; repo 3f5c870, 39e3a87 + the docs commit. Builds: `tools/vu1/pkt/sync.sh pktcheck
   reccheck` (x86), `ARCH=arm HN=pka` (aarch64); x86 and arm share /root/g2pk: run them one after the other.
+
+## Native packet path 3: every run on the packet path, the game's VU1 path, new default update_pkt3b (agent gow2-pkt3, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 3". **Console default now update_pkt3b** (`port/switch/out/update_pkt3b/`,
+**main md5 9de847bda56a0c8239659cf68d7ce4d9**, npdm f5ea5ffb..., read back) = ext **gow2-switch 4fe6c6e** (update_def5's
+content + the earlier packet-path commits + this step). `GOW_VU1PKT=0` in env.txt gives back the old VU1 path.
+- **Every run of the recordings is on the packet path, bit-exact** (x86 + aarch64 via qemu): vif_f1 / vif_g1 / vif_g2
+  every run 0 differ in GIF packets, the whole carried state (all 1024 qw, 930..943 and the dead words excluded) and the
+  micro program; the same with every run through the family path (`GOW_VU1PKT_NOTYPED=1`); every record of the nine
+  replay recordings (`reccheck.sh all`, `GOW_VU1PKT_FAMILY=1`) 0 differ. Kinds in the streams: 2-19, 24, 28, 29, 31-35,
+  movie 254, particle 255 (incl. the clip path of 3 / 11 / 8 / 9 / 10 / 17).
+- How: carried state = one array per VU data address (the game's VU1 data block), written only by the native UNPACK
+  (`unpackInto`: every form, the VIF interpreter's results) and the runs; MPG tracked into the session's micro program;
+  runs not taken by the typed decoders run their family's code on that state with a run-local register file. Register
+  live-ins measured: none for the main program and the movie program; **the particle program's 0x18 runs read the
+  registers its previous run left** (kept as explicit state, `partRegs`). Dead store found: 929.y (clipPath's save of
+  the previous run's vi9).
+- Game: the VIF1 walker's UNPACK -> `vu1pktGameUnpack`; runVu1Native -> `vu1pktGameRun` (no VU1Interpreter, no VU1State
+  carried, no interpreter unpack). Families for every kind by default; the typed decoders (2 / 3 / 11 / 12) only with
+  `GOW_VU1PKT_TYPED=1` (exact, but update_pkt3a with them on ran the fight at 21.9 fps). Declined runs: skipped + logged
+  (`GOW_VU1PKT_FALLBACK=1`: old path); `GOW_VU1PKT_STATS=1`: counts every 5 s.
+- Console (handheld, max clocks, card copy; `port/vu1pkt/console_pkt.sh <update> <out> "1 M 2"`, lock name gow2-pkt3):
+  update_pkt3b fight **36.4 fps avg (30.2-39.8)** vs update_def5 33.1, vu 10.7 us / run (12.0), vif 3.0 us (2.0);
+  movie 3750 pictures / 125.7 s with sound (`missing_audible` 0), Save Complete, Load into gameplay; **0 declined runs**
+  in every session (15.2 M runs in the fight session). Logs `port/vu1pkt/con_a` (pkt3a), `con_b` (pkt3b).
+- Still emulated-shaped (next): the families' code works on a run-local VU1State as register file and on the VU data
+  layout (typed batches exist only for 2 / 3 / 11 / 12, slower than the families on the console); MSCNT is declined (none
+  seen). Next steps if wanted: make the typed decoders as fast as the families (then default), typed batches for the
+  remaining kinds, unpackInto's speed (vif 3.0 vs 2.0 us / run), the particle program's register live-ins narrowed to the
+  registers it reads.
+- Commits: ext gow2-switch b8dadce, 4fe6c6e; repo 1034ed4 (tools) + the docs commit. Builds: Switch `JOBS=2
+  tools/switch/build_switch.sh` (default SRC / BUILD_DIR, branch gow2-switch), ELFs /root/elf_g2pkt3a.elf / pkt3b.elf;
+  tools `tools/vu1/pkt/sync.sh pktcheck reccheck` (x86), `ARCH=arm HN=pka` (aarch64).
