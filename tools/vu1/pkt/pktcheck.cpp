@@ -92,6 +92,8 @@ int main(int argc, char **argv)
                 ++carriedPre, ++preQw[q], preBad = true;
         }
         carriedPreRuns += preBad;
+        if (preBad && std::getenv("PKT_SHOWPRE"))
+            std::printf("run %ld pc %x top %u itop %u: carried state differs before the run\n", run, st.pc, st.top, st.itop);
         // oracle
         std::memcpy(mem.get(), data, 16384);
         VU1State so = st;
