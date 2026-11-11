@@ -649,3 +649,15 @@ Details: [vu1.md](vu1.md) "Two VU1 workers". Result: **not viable, nothing built
   wrong with alternating single runs, 40 of 47 group starts wrong with groups of 128.
 - Next for fights: the worker only gets faster by cheaper bodies or fewer runs per frame; core 3 can take the IOP
   (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3`) once the EE limits.
+
+## EE time in fights (agent gow2-ee, 2026-11-11) - handoff
+Details: [switch.md](switch.md) "EE time in fights". Logs: port/switch/logs/ee1/ (not in git).
+- **ee_ms per frame 23.4 -> 15.3-15.9** in fights (same-build A/B 23.1 -> 15.9). ~29 % of the old ee_ms was the host
+  spinning in vid::WaitForDMAComplete (0x186E08), i.e. waiting for the GS worker; it and the VSync wait (0x186D38) now
+  skip their countdowns with `advanceQuietRepeated` (GoW1's gowCountdownSkip; exact by construction;
+  `GOW_DMAWAIT_SKIP=0` = off). IOP import dispatch caches the library id and resolve target (ext d7086cb).
+- Real EE-thread compute: ee + iop ~19-20 ms per frame (game code ~10, IOP ~3.6, chain copy ~1.9, dispatch ~1.5).
+  Fight fps unchanged within noise (32.7-35.2: it follows the GSWorker, 27.5-30 ms per frame).
+- **Installed: update_ee2** (main md5 dedd201e..., ELF /root/elf_g2ee2.elf). Tool: `tools/switch/eesum.py`.
+- Next EE levers (once the EE limits; with gow2-vu1par's verdict the worker stays the limit): IOP thread on core 3,
+  chain copy, dispatch, malloc callers (LR run).

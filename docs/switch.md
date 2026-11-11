@@ -585,3 +585,61 @@ Splitting a frame's VU1 runs between core 2 and the free core 3 was checked on a
 runs first ([vu1.md](vu1.md) "Two VU1 workers"): runs read VU memory that earlier runs wrote (90 % of runs; at
 distances 1, 2, 3 and beyond), so no split keeps the runs independent without per-run cross-core state traffic.
 The console was not used; the installed update is unchanged by this agent.
+
+## EE time in fights (2026-11-11, agent gow2-ee): installed update_ee2
+**What the EE thread (GameThread, core 1: EE + inline IOP) does in a fight.** Console PC profiles (`GOW_PC_SAMPLE=1000`,
+`GOW_PC_SAMPLE_THREADS=GameThread`, combat tutorial; sky5 `fine1/run1_pcs_GameThread.txt` and ee1 `ee1/pcs1/`),
+share of the thread in the fight windows:
+| | sky5 (before) | update_ee1 |
+|---|---|---|
+| recompiled game code (flat: top function sub_00170DB8 2.6 %, the next < 1.2 %) | 34 % | 35 % |
+| **spin in vid::WaitForDMAComplete 0x186E08** (waits for the GS FINISH flag, i.e. the GS worker) | **21 %** | 0 |
+| spin in the vid VSync wait 0x186D38 | ~0 | 1.5 % (fixed in ee2) |
+| waits (`svcWaitProcessWideKeyAtomic` in processDueDeadlines = guest_wait) | 15 % | 24-39 % |
+| inline IOP (native IRX chunks, SoundEngine::step, import dispatch) | 11.5 % | 12.5 % |
+| VIF1 chain copy (memmove 4.3, appendGuestBytes 1.7, sendDmaChain 1.0) | 7 % | 6.8 % |
+| dispatchGuestBranch + scheduler | 5.3 % | 5.4 % |
+| malloc / free / Rb_tree / mutexes | 3 % | 3 % |
+So **`ee_ms` (the `[gow-perf]` EE time) was ~29 % spin**: the game busy-polls the FINISH flag 0x2D8104 (set to 2 by the
+FINISH handler 0x18A278) every 20000 iterations of a countdown loop, one checkpoint per iteration. That is waiting for
+the GSWorker, not compute.
+
+**Changes** (`port/overrides/gow2_overrides.cpp`, ext gow2-switch d7086cb):
+- `gow2VidWaitDmaComplete` (0x186E08) and `gow2VidWaitVSyncBody` (0x186D38, called by `gow2VsyncWait`): the generated
+  code with GoW1's `gowCountdownSkip` at the countdown back edges (`gow2CountdownSkip`): the iterations the checkpoint
+  fast path would pass anyway are taken at once (`EeScheduler::advanceQuietRepeated`), so the next full checkpoint or
+  the loop exit comes at the same guest cycle with the same registers, timers and IOP state (exact by construction,
+  as in GoW1); the EE then sleeps at the next scheduler deadline instead of spinning to it. Registered for the entry
+  and every resume PC. `GOW_DMAWAIT_SKIP=0` (env.txt) restores the generated code (both waits). If the recompiler
+  output changes, regenerate both copies.
+- IOP import dispatch (ps2xIOP `iop_emulator.cpp`, `iop_imports.{h,cpp}`): the library of a decoded import call is
+  looked up once (`IopImportCall::libraryId`) instead of a case-insensitive compare against up to 19 names per call, and
+  `IopImportRegistry::resolve` is cached per call with a registry generation (bumped on every export-table change).
+  Same dispatch order and targets; removed `iequals` / `tolower` / `findLibrary` (~0.6 % of the thread) from the profile.
+
+**Console runs** (handheld, max clocks, `tools/switch/g2run.sh <out> <env> 75 300`, Skip Cutscenes pnach, test user,
+bot `pad pro`; logs `port/switch/logs/ee1/`, not in git; `python -I tools/switch/eesum.py <log>` = EE / IOP / guest_wait
+ms per frame in the fight windows, `fightsum.py` for the worker):
+| run | build / env | fight fps | ee ms/frame | iop | ee+iop | guest_wait | worker ms/frame |
+|---|---|---|---|---|---|---|---|
+| perf5/fps7 | update_perf7 (before) | 32.4 | 23.4 | 3.65 | 27.0 | 3.9 | 30.0 |
+| fps1 | update_ee1 (DMA wait skip + IOP) | 35.2 | 15.3 | 3.56 | 18.8 | 9.5 | 27.5 |
+| pcs1 | update_ee1 + sampler | 35.7 | 15.9 | 3.68 | 19.6 | 8.5 | - |
+| fps2 | update_ee2 (+ VSync wait skip) | 34.1 | 15.9 | 3.85 | 19.8 | 9.8 | 28.4 |
+| off2 | update_ee2, `GOW_DMAWAIT_SKIP=0` | 32.7 | 23.1 | 3.53 | 26.7 | 4.3 | 29.7 |
+- Same-build A/B (fps2 / off2): **ee_ms per frame 23.1 -> 15.9 (-31 %)**; the time moved to guest_wait (sleep).
+- Fight fps follows the GSWorker (fps ~ 1000 / worker ms per frame in every run; runs per frame vary 1988-2229 with the
+  scene), so these changes do not move fight fps by themselves: the worker is still the limit.
+- **Real EE-thread compute** is now what ee_ms + iop_ms show: ~19-20 ms per frame at 33-35 fps (game code ~10 ms, IOP
+  ~3.6, chain copy ~1.9, dispatch ~1.5, the rest runtime). At 50 fps that fits 20 ms only just (the IOP's share is
+  per second, so per frame it falls to ~2.4 ms). Core 1 now idles ~9-10 ms per frame in fights.
+- Installed: **update_ee2** (`port/switch/out/update_ee2/`, main md5 dedd201e22b672f4460626d1877005b3, read back; ELF
+  `/root/elf_g2ee2.elf`; update_ee1 = b4996fa6..., `/root/elf_g2ee1.elf`). Console left: home menu, test env.txt and
+  gow2.pnach deleted, test user only `user.txt`, `lang/` overlay kept, GoW1 untouched.
+
+**Not done / next EE levers** (only worth it once the EE limits): the IOP to core 3 (`GOW_IOP_THREAD=1
+GOW_CORE_IopRun=3`, ~3.5 ms per frame off core 1; GoW1 docs/iop-thread.md); the VIF1 chain copy (~600 MB per 5 s,
+memory-bound memmove; the per-tag overhead is only ~0.1 ms per frame); dispatchGuestBranch (30 % of it is the
+function-table load miss, ~27 % the crash-diagnostic ring / history stores); malloc / free callers (needs a
+`GOW_PC_SAMPLE_LR` run). Game code is flat: no function is worth a native rewrite (top 100 functions = 22 % of the
+thread, the largest 2.6 %).
