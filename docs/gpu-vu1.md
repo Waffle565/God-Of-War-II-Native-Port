@@ -141,7 +141,8 @@ per-vertex loop code a GPU path can take. Not clear enough for a prototype now b
 - the estimate is +-30 % (profile shares from before the chunk-check trims) and lands at ~47 fps, not 50;
 - open: the 12 dependent runs, and the seams / equal-depth multi-pass risk if a mesh's runs are split between paths.
 
-**Plan for the next agent (in order, each measured on the console with `GOW_BODY_AB`-style in-run A/B):**
+**Plan for the next agent (in order, each measured on the console with `GOW_BODY_AB`-style in-run A/B).** Steps 1 and
+2 are done; see "Step 1" and "Step 2" below. Step 1 measured -8.8 ms per frame; the 12 runs are particle runs.
 1. **Worker-gain check without the GPU** (cheap, one Switch build): env switch where skinLoopT, litLoopT and
    colDivLoop / kCullClip only copy their input qwords + constants into a ring and emit nothing (characters vanish:
    test only). Gives the real worker ms per frame saved before any GPU work; if < ~5 ms, stop here.
@@ -150,7 +151,79 @@ per-vertex loop code a GPU path can take. Not clear enough for a prototype now b
    round-toward-zero emulation if seams show; screenshots against the CPU path (`GOW_GPU_VU1=0/1`).
 4. kind11 (GPU clipping instead of kCullClip), the wind loops (winding in the shader), then 6df5c750.
 
+## Step 1: worker gain measured without the GPU (agent gow2-gpu2, 2026-11-11): ~8.8 ms per frame, passes
+Test-only cost model in the runtime (ext gow2-switch 3a88cdc, `vu1hle::g_vskip` / `vu1hle::vskip` in
+`ps2_vu1_hle.inl`): while it is set, the loops litLoopT, skinLoopT, skin28LoopT, unlit11Loop, colDivLoop, kCullClip,
+windLoop and loop0f46 compute nothing. Per pass they copy the pass's `vi4` input qwords into a 4 MB ring, as the
+by-reference path would. Once per call they also copy vf12..vf31 plus I and Q. They store zeros into the pass's output
+slots, so every triangle is degenerate and nothing is drawn. windLoop instead writes an ADC "skip" word. They advance
+vi1 / vi2 / vi3 / vi5 as the loop does. kCullClip only walks the vertices, so no triangle is marked for the VU clipper.
+The output is garbage by design: characters and most of the scene vanish. The control flow, the set-up, the GIF tags,
+VIF and XGKICK all stay.
+env.txt `GOW_VSKIP=1` turns it on for good; `GOW_VSKIP=a` alternates it per `[vu1nat-run]` window and logs
+`[vskip-ab] ab=<1 if that window skipped>`. Summary: `python -I tools/switch/absum.py --tag=vskip-ab <log>`.
+
+Console run (handheld, max clocks, update_vskip1 = ext 3a88cdc, main md5 19c0d4b1..., ELF `/root/elf_g2vskip1.elf`;
+`g2run.sh ... 75 300`, Skip Cutscenes pnach; log `port/switch/logs/gpu2/ab1/`, not in git): 36 normal and 34 skip
+fight windows.
+- **All VU1 time per native run** (native + recompiled + other entries + decline): **10.57 -> 6.67 us (-3.90 us)**. At
+  the fight's 2246 runs per frame that is **~8.8 ms per frame** off the worker (27.5 ms per frame in this run, so
+  -32 %). This matches the feasibility estimate (9.4).
+- Per family, us per run normal -> skip, and ms per frame saved: 39f38df4 14.76 -> 10.13 (**1.44**), 93febeec 6.17 ->
+  4.04 (**0.93**), 6df5c750 34.3 -> 17.0 (0.90), 7ab32108 6.25 -> 3.63 (0.41), misc 15.17 -> 7.99 (5.28 in all:
+  kind11 11.10 -> 3.83 = 1.66, kind12 0.68, kind13 / kind14 (windLoop) 0.54 / 0.55, kind28 0.43). Families that were
+  not touched did not move (3d0d1206 +0.7 %, particles +5 %), so the A/B is fair.
+- What remains in a lit / skin run is set-up: runLit's matrices, the sphere tests and the GIF tags, about 4 / 10 us per
+  run. A GPU path keeps all of it.
+- In the skip windows the frame rate rose (470 k runs per 5 s against 300-380 k). Fight fps with a real GPU path also
+  depends on the GS thread and the GPU drawing the geometry, which these windows did not draw.
+
+**Verdict: above the 5 ms stop rule; the GPU path is worth building.** The order by gain is kind11 (1.7), 39f38df4 (1.4),
+93febeec (0.9), 6df5c750 (0.9), then the wind kinds (1.1 together).
+
+## Step 2: the 12 dependent runs (agent gow2-gpu2): all are particle runs
+The replay now bisects every run whose packets change (`[vu1n-kpq]`, ext gow2-switch 70aee2a). For each run it poisons
+one qword at a time and prints which qwords matter, the run that kicked them (distance, pc, nrun kind) and the reader's
+own kind. Recording `port/vu1rec/par_f1`, same 6000 runs:
+- All 12 readers are **the particle program** (nrun kind 255, `npart`). They come as 3 identical groups of 4 runs, one
+  group per frame (runs 301 / 302 / 306 / 382, 2355.., 4409..).
+- The same 8 qwords are involved every time: **q565..q571 and q795..q801** (stride 2: two 4-vertex quads, in the
+  second and third triple-buffer slots).
+- 9 of the 12 read what the **previous particle run** kicked. The particle program re-sends or patches its own quads.
+  The GPU path does not touch that.
+- **One run per frame** (301 / 2355 / 4409, the frame's first particle run) reads 4 XYZ qwords (q567 / q571 / q797 /
+  q801) that a **93febeec (lit, kind 4)** run kicked 2-3 runs earlier. It patches them and kicks them again.
+
+**Consequence for the GPU path:** only 93febeec is affected, for one quad per frame. Either the GPU-path lit runs still
+store their XYZ2 output into VU memory, or only the stores to those slots are kept. Otherwise the frame's first particle
+quad gets stale positions. The other families never feed a later run.
+
+## Step 3 (GPU path): not started (handoff)
+The GS side, read only for scoping (ext gow2-switch):
+- the backend's vertex is `HwVertex` (x y z, RGBA8, s t q, u v, clamp box) in `gpu/gs_hw_backend.cpp`;
+- the vertex shader is `kVsSource` (attributes aPos, aZ, aCol, aSTQ, aUV, aUVClamp);
+- draws go through `Impl::draw(state, verts)`: `streamVertices`, then `DrawArrays(kTriangles)`, behind the GSGL layer
+  that `gpu/gs_dk.cpp` maps to deko3d;
+- the frontend (`gs_frontend.cpp`) decodes the PACKED XYZ2 / RGBAQ / ST writes into `GSVertex`.
+(These locations came from a quick read by the bulk-reading tool; check them before use.)
+
+What is needed for 93febeec, in order:
+1. litLoopT's GPU form stores, per run, the input block + vf12..31 / I / Q into a ring that the GS thread can see
+   (the copy that Step 1 measured). It leaves a marker in the GIF packet: a reserved register or an A+D write to an
+   unused address, carrying the ring offset and the vertex count.
+2. The GS stage passes the marker through. The frontend turns it into a "by-reference" vertex batch with the current
+   PRIM / state, without decoding vertices.
+3. In the backend, a new vertex-stage variant reads the ring as a storage buffer by gl_VertexID and rebuilds aPos / aZ
+   / aCol / aSTQ exactly as litLoopT does (ITOF, matrix, light, MIN 255, 1/w, ftoi4 truncation). The draw stays a
+   triangle list: it needs the expanded strip order (3 (n-2) invocations) and ADC from the input w.
+4. The fragment variants stay as they are. Regenerate the deko3d table (`tools/switch/dk_shaders.py`).
+5. The extent (`rt.usedW/H`) comes from the batch's sphere test or the scissor.
+Put all of it behind `GOW_GPU_VU1=1`, then compare screenshots against the CPU path in the combat tutorial and in a
+cutscene. Measured gain to expect: 0.93 ms per frame for lit, 1.44 for skin.
+
 ## Tools
+- `GOW_VSKIP=1|a` (env.txt, test only): the Step 1 cost model; `absum.py --tag=vskip-ab`.
+- `[vu1n-kpq]` lines of the KICKPOISON replay: the qwords that matter per differing run.
 - `GOW_VU1N_REPLAY_PAR_KICKPOISON=1` (ext gow2-switch 0ed3ab2) with `GOW_VU1N_REPLAY_PAR=1 GOW_VU1N_REPLAY_PAR_MASK=<prefix>.mask` (replay
   harness, `tools/vu1/harness/build.sh x86 <name> ...`; `rm obj_<name>/ps2_vu1_core.o` after an .inl change):
   `[vu1n-kp]` lines, per entry pc and the first failing runs (with how many kicked qwords they did not write).

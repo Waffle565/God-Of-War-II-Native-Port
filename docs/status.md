@@ -676,3 +676,20 @@ Details: [gpu-vu1.md](gpu-vu1.md). Phase 1 (feasibility) done; **no prototype, n
 - Next (gpu-vu1.md "Decision"): (1) worker-gain check with the loops replaced by an input copy (test build, no GPU),
   (2) the 12 dependent runs, (3) by-reference path for 93febeec + 39f38df4, then kind11, wind, 6df5c750.
 - Console: home menu, update_ee2 installed (unchanged), test env.txt / gow2.pnach deleted, no test saves made, `lang/` kept.
+
+## VU1 on the GPU, steps 1-2 (agent gow2-gpu2, 2026-11-11) - handoff
+Details: [gpu-vu1.md](gpu-vu1.md) "Step 1", "Step 2", "Step 3".
+- **Step 1, measured on the console** (test-only `GOW_VSKIP=a`, ext gow2-switch 3a88cdc, update_vskip1, log
+  `port/switch/logs/gpu2/ab1/`): with the lit / skin / skin28 / unlit11 / colDiv / kCullClip / wind / 0f46 loops
+  replaced by an input copy, all VU1 time per native run goes from 10.57 to 6.67 us, i.e. **~8.8 ms per frame** of the
+  worker's 27.5 (-32 %). Above the 5 ms stop rule.
+  Per family, ms per frame: kind11 1.66, 39f38df4 1.44, 93febeec 0.93, 6df5c750 0.90, wind kinds 13 / 14 1.1,
+  kind12 0.68, kind28 0.43, 7ab32108 0.41.
+- **Step 2** (replay `[vu1n-kpq]`, ext 70aee2a): all 12 dependent runs are particle runs (`npart`), 4 per frame, on
+  the qwords q565..571 and q795..801. One run per frame reads 4 XYZ that a 93febeec run kicked, so GPU-path lit runs
+  must keep storing those XYZ (or all of their XYZ2). Nothing else depends on vertex output.
+- **Step 3 (the deko3d by-reference path) not started**: it spans the VU1 family, a ring, a GIF marker, the frontend,
+  a new backend vertex stage and the shader table. The steps are listed in gpu-vu1.md "Step 3". Next: 93febeec behind
+  `GOW_GPU_VU1=1`, then 39f38df4, kind11, the wind kinds and 6df5c750.
+- Console: home menu, **update_ee2** reinstalled (md5 dedd201e..., read back), test env.txt / gow2.pnach deleted, no
+  saves made (both users only `user.txt`), `lang/` kept, GoW1 untouched.
