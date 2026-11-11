@@ -200,7 +200,8 @@ quad gets stale positions. The other families never feed a later run.
 
 ## Step 3: the by-reference path (agent gow2-gpu3, 2026-11-11)
 Built for 93febeec (lit) and 39f38df4 (skin) behind `GOW_GPU_VU1` (default off); ext gow2-switch 66553b5 .. a0f3b88.
-Result: bit-exact, but **slower** on the worker (verdict below), so it stays off. **Design change from
+Result: bit-exact, but **slower** on the worker (verdict below), so it stays off: gow2-switch reverts it (1655058,
+same tree as 70aee2a); the code lives on ext branch **gow2-gpu3** (a0f3b88) for Step 4. **Design change from
 the handoff**: positions and STQ stay on the CPU, only the per-vertex lighting moves to the GPU.
 - Why: the lit runs must keep storing their XYZ anyway (Step 2: the frame's first particle run reads four of them), and
   the backend's per-draw logic reads vertex positions (first-triangle `submit()`, extents, z inversion, shadow-volume

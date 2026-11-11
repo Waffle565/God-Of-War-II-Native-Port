@@ -710,6 +710,7 @@ Details: [gpu-vu1.md](gpu-vu1.md) "Step 3", "Verdict", "Step 4". Result: **built
   and the per-pass form add cost. Step 1's gain needs positions on the GPU too (gpu-vu1.md "Step 4": GPU positions,
   backend draws without CPU positions, CPU XYZ only for the particle slots, ring copy done by the GS frontend).
 - Not done: kind11, wind kinds 13 / 14, 6df5c750 (all need Step 4's GPU positions first).
+- Code: ext branch **gow2-gpu3** (a0f3b88); gow2-switch reverts it (1655058, same tree as 70aee2a: no default-off cost).
 - Tools: `tools/switch/gpuabsum.py`; `dk_shaders.py` compiles `kVsRefSource` when present.
 - Console left: home menu, **update_ee2** reinstalled (md5 dedd201e..., read back), test env.txt / gow2.pnach deleted,
   no saves made (both users only `user.txt`), `lang/` kept, GoW1 untouched. Test packages update_gpu3a..d in
