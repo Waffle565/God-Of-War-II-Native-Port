@@ -789,3 +789,34 @@ Details: [vu1.md](vu1.md) "Native VU1 (gow2-nat)", [switch.md](switch.md) "Nativ
   vif_f1.vifr comparing GIF packets. After VU1: the GS 4 MB swizzled memory image -> native texture store.
 - Tools: `tools/vu1/harness/natcheck.sh` (all families + blocks on all recordings), `natkind.sh` (records per nrun
   kind), `tools/vu1/synth_entry.py` (synthetic records with a module's other variant).
+
+## Native VU1 2 + new default (agent gow2-nat2, 2026-11-11) - handoff
+Details: [vu1.md](vu1.md) "Native VU1 2", [switch.md](switch.md) "Default update_def3" / "Default update_nat2".
+- **Console default: update_nat2** (ext gow2-switch b87dfda, main md5 4be51d587319280c1157ca49402176de), installed and
+  read back. First update_def3 (01c1071 = gow2-iopn's native pad / card / LIBSD + gow2-nat's 3ee45362 / 5d7679c3, md5
+  9b70562d...) was checked and installed; then update_nat2 passed the same check and replaced it. Check (handheld, max
+  clocks, test card copy only): title, intro movie with sound (3750 pictures / 125.5 s), New Game, debug save Save
+  Complete, fight 33.1 fps avg, Load from a fresh boot into gameplay. The users' save folders held no `play.mcd`
+  (backup of what was there: `port/switch/saves_backup_g2/2026-11-11_def3/`).
+- **Native now**: a34398dc (GoW II's particle program) = GoW1's npart with six different LOI constants in one builder:
+  npart's ext gate accepts GoW II's hash, the constants by `Gates::g2`. d501c4d9 (the movie program, entry 0x400 only
+  kicks qw 128) as `nmovie`. On the console every VU1 run now goes through a hand-written family (recompiled 0, other
+  entries 0, not offered 0); in the replay every record of the nine recordings is taken by a family, 0 differ x86,
+  the new paths also 0 differ aarch64 (71 particle + 70 synthetic 0x1ed0 + 39 movie records).
+- **Not started: task 2** (packet path without the emulated VU state / VIF unpack). Measured once more
+  (`GOW_VU1N_REPLAY_PAR_VIFIMG=1` on par_f1): every entry's runs need run-written VU memory (a few % to ~30 % of the
+  runs per entry are right from the VIF writes alone), so the carried state has to be found per family first.
+  Plan for the next agent, 3d0d1206 first (1467 of 6000 fight runs, ~208 qw unpacked per run):
+  1. A replay mode on par_f1 (consecutive runs + VIF masks) that, for the family's runs, records which qwords the run
+     reads (instrument the family's `lq` / `ilw` / the kick walk in a replay-only build) and splits them into: written
+     by this run's UNPACKs, written by an earlier run (which, per slot), constant since the first run.
+  2. From that, the family's input as a struct: header / matrices (V4-32 blocks), the vertex streams (CL=3 / CL=4
+     interleaved V2-16 / V4-16 / V4-8 ...), and per-slot carried qwords (GIF tag / register qwords kept from earlier
+     runs, qw 912-943) as explicit state owned by the packet path.
+  3. A parser reading the VIF command stream of the run (vif_f1.vifr; vifr2rec.py has the unpack rules with the
+     interpreter's quirks) into that struct, the family's loop fed from it, GIF packet written directly; replay check:
+     GIF packets bit-exact against the serial path for all of the family's runs (then 93febeec, then the rest).
+  Only after all fight families: drop the VU data memory / VIF1 decoder from the shipped path.
+- Commits: ext 9efb300, b87dfda; repo 08dbf61 + this. Tools `tools/vu1/a343/` (recinfo, parthash, prof, armcheck,
+  synth1ed0). Console scripts `port/switch/logs/def3/console.sh` (movie / save + fight / load runs, test card copy,
+  restores the default) and `install.sh` (not in git: logs folder).

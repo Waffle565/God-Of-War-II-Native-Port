@@ -727,3 +727,17 @@ not in git). The users' `switch/gow2/users/*/` folders held only `user.txt` (no 
 - **Load** (run 2): fresh boot, title, Load -> slot 2 -> gameplay (states 3 -> 5 -> 6 -> 9 -> 11).
 - **Installed** as the default (`port/switch/logs/def3/install.sh update_def3`; main and npdm read back, md5 equal).
   Test env.txt / gow2.pnach / test card deleted, `lang/` kept, GoW1 untouched, lock removed.
+
+## Default update_nat2 (2026-11-11, agent gow2-nat2): installed (replaces update_def3 the same day)
+update_nat2 (`port/switch/out/update_nat2/`, **main md5 4be51d587319280c1157ca49402176de**, npdm f5ea5ffb..., ELF
+`/root/elf_g2nat2.elf`) = ext gow2-switch **b87dfda** = update_def3 + the particle program a34398dc on npart (9efb300)
++ the movie program d501c4d9 as nmovie (b87dfda) (vu1.md "Native VU1 2"). Same console check as update_def3
+(`console.sh update_nat2 .../c2`, restore to update_def3 first):
+- Movie: 3750 pictures in 125.5 s, sound, missing = 0 during the movie (gaps only at boot and at the movie -> game cut).
+- Save into slot 2 of the card copy: Save Complete (17 -> 19 -> 20 -> 11), 154 bytes changed; load from a fresh boot
+  into gameplay (3 -> 5 -> 6 -> 9 -> 11).
+- Fight: **33.1 fps avg (27.4-38.4)** (update_def3 33.9, 30.0-38.6: the same range).
+- **VU1 entirely on hand-written families**: `recompiled 0 runs + other entries 0 runs` and `not offered 0` in every
+  5 s window of all three runs (update_def3: 650-780 recompiled particle runs per 5 s in fights; the movie entry was
+  "not offered"), no `[vu1nat-unknown]` line. Particle runs ("part") ~62 us each on the console.
+- Installed (`install.sh update_nat2`, main + npdm read back equal). Test files deleted, `lang/` kept, lock removed.
