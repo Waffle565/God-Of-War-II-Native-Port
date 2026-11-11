@@ -25,6 +25,12 @@ struct Rec
     uint8_t data[16384];
 };
 
+// the packet path's carried state (ps2_vu1_pkt.inl MainState): the slots, the header buffers, 928 / 929 (930..943: dead)
+static bool isCarried(uint32_t q)
+{
+    return q < 930u; // input regions [0, 246) [341, 587) [682, 928), header buffers [246, 341) [587, 682), 928 / 929
+}
+
 // header qword 84's x / y / w (0x0798 sq vf6, 84: without the sphere test they are a register the previous run left) are
 // dead: the only read (0x1030, scaleRows4) uses 84.z. Compared without them.
 static bool qwDiffers(const uint8_t *a, const uint8_t *b, uint32_t q)
@@ -68,6 +74,24 @@ int main(int argc, char **argv)
             continue;
         K &e = by[kind];
         ++e.runs;
+        if (const char *dc = std::getenv("PKT_DUMPCODE")) // PKT_DUMPCODE=<from>,<to> (bytes from the entry): the first record's code
+        {
+            static bool once = false;
+            if (!once)
+            {
+                once = true;
+                uint32_t e69;
+                std::memcpy(&e69, rec->data + (((rec->state.itop + 69u) & 0x3FFu) * 16u) + 4u, 4);
+                const uint32_t entry = (e69 & 0x7FFu) * 8u;
+                const int from = std::atoi(dc), to = std::strchr(dc, ',') ? std::atoi(std::strchr(dc, ',') + 1) : from + 64;
+                for (int o = from; o < to; o += 8)
+                {
+                    uint32_t lo, up;
+                    std::memcpy(&lo, rec->code + ((entry + o) & 0x3FFFu), 4), std::memcpy(&up, rec->code + ((entry + o + 4) & 0x3FFFu), 4);
+                    std::printf("code %04x (entry %+d): lower %08x upper %08x\n", (entry + o) & 0x3FFFu, o, lo, up);
+                }
+            }
+        }
         if (!ok)
             continue;
         ++e.famOk;
@@ -98,7 +122,7 @@ int main(int argc, char **argv)
         bool postBad = false;
         for (uint32_t q = 0; q < 1024u; ++q)
         {
-            const bool carried = (q >= 246u && q < 341u) || (q >= 587u && q < 682u) || (q >= 928u && q < 930u);
+            const bool carried = isCarried(q);
             if (carried && qwDiffers(memN.get(), memF.get(), q))
                 postBad = true;
         }
@@ -123,7 +147,7 @@ int main(int argc, char **argv)
                 std::printf("\n");
             }
             for (uint32_t q = 0; postBad && q < 1024u; ++q)
-                if (((q >= 246u && q < 341u) || (q >= 587u && q < 682u) || (q >= 928u && q < 930u)) &&
+                if ((isCarried(q)) &&
                     qwDiffers(memN.get(), memF.get(), q))
                 {
                     uint32_t a[4], b[4], o[4];

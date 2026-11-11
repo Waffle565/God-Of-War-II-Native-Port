@@ -75,6 +75,12 @@ int main(int argc, char **argv)
         if (!sess)
         {
             sess = vu1pktCreate(vr, data);
+            // the first run is not in the stream: its outputs into the carried state from the family (as a declined run)
+            std::memcpy(mem.get(), data, 16384);
+            VU1State s0 = st;
+            int k0;
+            if (vu1natRunFamily(s0, mem.get(), code, pkO, k0))
+                vu1pktSyncCarried(sess, mem.get());
             ++run;
             continue;
         }
@@ -139,7 +145,10 @@ int main(int argc, char **argv)
                 // vif_f1: no run's packets or memory change); not modelled
                 if (q >= 930u && q < 944u)
                     continue;
-                if (vu1pktCarried(sess, q, c) && std::memcmp(c, mem.get() + q * 16u, 16))
+                // 84.x / y / w of a header buffer: dead (reccheck.cpp qwDiffers)
+                const bool h84 = q == 246u + 84u || q == 587u + 84u;
+                if (vu1pktCarried(sess, q, c) &&
+                    (h84 ? std::memcmp(c + 8, mem.get() + q * 16u + 8, 4) : std::memcmp(c, mem.get() + q * 16u, 16)))
                     ++postQw[q], postBad = true;
             }
             natPostDiff += postBad;

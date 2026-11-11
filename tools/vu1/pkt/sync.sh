@@ -9,5 +9,7 @@ ARCH=${ARCH:-x86}; HN=${HN:-pkx}
 mkdir -p /root/g2pk
 rsync -rlc --delete --exclude .git --exclude dk_work "$WT/" /root/g2pk/
 touch /root/g2pk/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp # the .inl files are not tracked as dependencies
-JOBS=2 bash "$HERE/../harness/build.sh" $ARCH $HN /root/g2pk /root/g2sw/inputs/vu1pregen/vu1n_generado 2>&1 | grep -E "error|^-rwx" | head -20
+JOBS=2 bash "$HERE/../harness/build.sh" $ARCH $HN /root/g2pk /root/g2sw/inputs/vu1pregen/vu1n_generado > /root/vu1h/sync_$HN.log 2>&1
+if grep -q "error" /root/vu1h/sync_$HN.log; then grep -E "error" /root/vu1h/sync_$HN.log | head -20; echo "HARNESS BUILD FAILED (log /root/vu1h/sync_$HN.log)"; exit 1; fi
+grep -E "^-rwx" /root/vu1h/sync_$HN.log
 for p in "$@"; do bash "$HERE/build.sh" $ARCH $HN $p 2>&1 | grep -E "error|^-rwx" | head -20; done
