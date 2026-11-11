@@ -65,3 +65,19 @@ libsd_irx 2024 sceSdBlockTransStatus
 libsd_irx 0c2c sceSdSetEffectAttr
 libsd_irx 416c sceSdSetTransIntrHandler
 libsd_irx 097c sceSdSetEffectWorkArea
+# GoW II 989NOMID (gow2-snd: GoW1's natiop2 pieces, offsets remapped by instruction alignment, docs/iop-native.md)
+hash 989nomid_irx 5b8eac5fc23fa203
+989nomid_irx 113c snd_cmd5b_stream_voice_nax
+989nomid_irx 118c snd_cmd41_status_word
+989nomid_irx 11b4 snd_cmd42_voices_in_use
+989nomid_irx 1370 snd_cmd4a_sound_ram_used
+989nomid_irx 1398 snd_cmd4b_largest_allocation
+989nomid_irx 13c0 snd_cmd4c_plugin_call
+989nomid_irx 1410 snd_cmd68_plugin_call_args
+989nomid_irx f684 snd_tick_ramp_records
+989nomid_irx 4738 snd_tick_block_sound
+989nomid_irx 1a8d0 snd_tick_key_on_flush
+989nomid_irx 1a9e8 snd_tick_key_off_flush
+989nomid_irx 2928 snd_tick_group_fades
+989nomid_irx e2c8 snd_tick_effect_changes
+989nomid_irx 1c93c snd_tick_ducking

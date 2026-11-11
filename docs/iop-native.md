@@ -11,7 +11,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 |---|---|---|
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
-| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | unchanged (next, see "Remaining") |
+| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces): see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image (format unchanged: no migration needed) |
 | EE timers / IPU / DMA / GS privileged | native register services | unchanged; inventory below |
@@ -95,7 +95,83 @@ test card copy (`GOW_MC0=sdmc:/switch/gow2/iopn_test.mcd`, the PC-made card with
 - Console left: update_ee2 back (md5 dedd201e... read back), test env.txt / gow2.pnach / iopn_test.mcd (+ its .bak)
   deleted, `lang/` kept, lock removed.
 
+## 989snd / SMPD native pieces (agent gow2-snd, 2026-11-11)
+Step 1 of the user's order (989snd + SMPD as native services, IRX not needed) is a long transcription (GoW1 took seven
+agents for part of it). This agent brought over everything GoW1 had done and added GoW II pieces; the IRX stays
+loaded and runs whatever is not transcribed yet (each native piece declines a call it cannot serve; the IRX code then
+runs that call, compiled, never interpreted).
+
+**How GoW1's code was ported** (ext gow2-iop, ps2xIOP/src/native/iop_native_snd989.cpp, iop_native_snd989_set.cpp,
+iop_native_smpd.cpp + the shadow / dispatcher glue of GoW1 agent/natiop2 569d093..4848b52):
+- GoW II's 989NOMID is the same 989snd build with a few edits: aligning the two images instruction by instruction
+  with relocations masked (`.rel.text` of disc/989NOMID.IRX), 31 741 of 31 841 words are equal; the differences are
+  0x1f2c (4 words), 0x4808-0x495c (inside the block-sound step 0x4738), 0xe648-0xe750, 0x144f4-0x14848 and
+  0x1554c-0x15738. Code offsets map through the alignment (e.g. GoW1 0x4748 -> 0x4738, 0x1a878 -> 0x1a8d0), data /
+  bss offsets through the lui/lo pairs of aligned instructions (+0x20 / +0x24, e.g. 0x1f184 -> 0x1f1a8). Every
+  module-offset constant in the two 989snd files (code and comments) was rewritten this way; struct offsets are
+  unchanged. Scripts: `tools/iop/g1map/` (irximg.py, strict.py, remap.py; see its README line in remap.py).
+- SMPD differs much more (GoW II SMPD.IRX vs GoW1's loaded SMPD_IOP: 5030 of 8128 words equal; other object layout:
+  handle at +0, vtable at +4; 0x5c0-byte status block with 0x38-byte stream entries). GoW1's SMPD code was redone for
+  GoW II where needed (below); the plugin table (.data 0x8bcc, 0x23 functions) maps GoW1's fn 00-1c one to one
+  except fn 02 (0x3534, new) and fn 14.
+- Stubs in the compiled 989NOMID code: tools/iop/native_overrides.txt, group `hash 989nomid_irx 5b8eac5fc23fa203`.
+
+**Native now (GoW II offsets)** - `GOW_NATIVE_SND989=0` / `GOW_NATIVE_SMPD=0` run the IRX (the oracles); with
+`GOW_SND989_SHADOW=1` / `GOW_SMPD_SHADOW=1` every call is predicted natively at the entry and checked at the return
+(v0, reply word, stores, LIBSD calls, IOP cycles):
+- 989snd commands 0x41 (0x118c), 0x42 (0x11b4), 0x4a (0x1370), 0x4b (0x1398), 0x4c (0x13c0, plugin call to a native
+  SMPD function), 0x68 (0x1410, plugin call with arguments: SMPD fn 0b), and new for GoW II **0x5b** (0x113c ->
+  0xb50c: sceSdGetAddr(NAX) of voice [0x1e630] minus [0x1e618], ~360 calls per second in gameplay).
+- 989snd's tick pieces: ramp records 0xf684, block-sound step 0x4738 (grains 0/1/2/3/20/21/22/25/27/38 ...; grain 5
+  and a few others decline), key-on / key-off flush 0x1a8d0 / 0x1a9e8, LFOs 0x2928, effect changes 0xe2c8 (idle),
+  ducking 0x1c93c; the setters #117 / #41 / #32 / #122 and the voice allocator behind them.
+- SMPD fn 1a (0x3518, echo), fn 0b (0x33ec: sound handles through 989snd #25 + the setters; SMPD objects only for the
+  base-class method 0x4fbc, the other methods 0x2694 / 0x771c / stream class 0x117c decline), fn 02 (0x3534: the
+  0x5c0-byte status block 0x2a10 + SIF DMA, when 0x5200's queue is empty and its semaphore free).
+- A declined call no longer interprets the stub instruction: the dispatcher sets `IopCpuState::overrideBypass`, and
+  the compiled code at an override stub (tools/iop/iopn_gen.py) then runs the function's own code.
+- `PS2X_IOP_NATIVE_STATS=1` now also prints per 5 s window `| compiled <module>=<instructions>` (compiled IRX code)
+  and `| handwritten <module>=<IOP cycles>` (cycles served by C++ overrides, kernel imports listed by library:ordinal).
+
+**Verification (PC, ext gow2-iop b0bc546, `port/iopnat/sndgp.sh` 190 s: Skip Cutscenes, New Game, gameplay with
+fights; runs `port/iopnat/s3_* .. s7_*`, not in git)**:
+- Shadow run (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`, s6): **0 mismatches** in
+  every native path: 0x41 7201, 0x42 14402, 0x4a / 0x4b 7201, 0x4c 21454 (982 declined: SMPD loaders), 0x68 39584
+  (15353 declined: SMPD object methods), ramp 718, block-sound step 315466 (53 declined: grain 5 L100005, L100024),
+  key-on / key-off 46594, LFOs 46594, effects 46592, ducking 76399; SMPD fn 02 6663, fn 1a 13337, fn 0b 36000 checked
+  (soundSet path 35101 with exact cycles; declined methods: stream class 0x117c 11299, 0x771c 1681, 0x2694 29).
+  "interrupted" counts (ducking ~65k: another thread ran inside the checked IRX call) are not mismatches.
+- Native run: `interpreted=0` in every window (declines run compiled code), no crash, PCM RMS per 10 s vs the
+  oracle run within +-3 % (one fight window -5.9 %: gameplay differs run to run, as between two oracle runs).
+- IOP profile (`PS2X_IOP_NATIVE_STATS`, s7, 5 s windows): hand-written 989snd cycles 2.3-11.8 M vs compiled 989NOMID
+  3.5-15 M instructions per window (scene-dependent: ~15 % in fights, ~75 % in quieter scenes); SMPD compiled
+  0.2-0.6 M. Hottest compiled entries: 989NOMID 0x10aa8 (the tick loop around the native pieces), 0x1331c
+  (streaming), 0xf5fc (sound list step), 0x10758 / 0x105e0 / 0x106e8 / 0x1086c / 0x10810 (locks / list helpers),
+  0x19ba0 / 0x191d0 (voices), SMPD 0x24ac (stream class), 0x182c (RPC server), 0xcdb4 (#25).
+- Sound-trace comparison (tools/iop/sndtrace_cmp.py on the 70 MB traces) did not finish (> 10 min; a run with
+  `--limit 300000` was stopped by host memory pressure): the shadow check above is the exact per-call comparison;
+  rerun the trace compare on shorter runs.
+- Console: not run yet (the Switch build of gow2-iop b0bc546 in `/root/src-gow2-iop` / `/root/gow2-iop-build`,
+  inputs `/root/g2sw/inputs-snd` = /root/g2sw/inputs with this branch's regenerated iopn_*.cpp, was stopped by host
+  memory pressure at step 40/50). Script ready: `port/iopnat/console_snd.sh update_snd1 <out>` (copy of console.sh,
+  lock name gow2-snd; set `DEFAULT_UPDATE=update_nat2`, the current default).
+
+**Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
+console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
+load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
+10.7) as with native modules (gp_n 10787, s6_nat 6279). Cause: the IOP, and with it the sound engine's sample clock,
+advances only with EE guest cycles (EeScheduler -> `advanceIopEeCycles`); when the EE thread stalls in host work
+(here: VU1 programs the native VU1 path does not know at that scene load - `[vu1nat-run] recompiled 349 runs 158 ms,
+interp steps 1.79 M` in that window), no samples are produced for that time and the device underruns, although the
+window's cycle total catches up later. Fix: step 2 (the sound tick / stream refills / mixing driven by the audio
+output in wall time instead of the EE-granted IOP clock); a stop-gap would be letting the IOP run on wall time while
+the EE stalls (the real IOP runs independently of the EE).
+
 ## Remaining (the order for the next agent)
+0. (gow2-snd) First: Switch build + console check of b0bc546 (above), then merge gow2-iop into gow2-switch. Next
+   transcription targets by the profile: SMPD fn 0b's object methods (stream class 0x117c, 0x771c, 0x2694; GoW1's
+   streamParams is the template but the GoW II layout differs), 989snd's tick loop 0x10aa8 and sound list step 0xf5fc,
+   grain 5, the 989snd RPC server 0x182c / batch, SMPD streaming 0x1331c (989) / SMPD loaders, then 0x5a, 0x09.
 1. 989NOMID (989snd) and SMPD as native services at their RPC API level (0x123456 main, 0x123457 loader, SMPD's SIDs):
    GoW1's nat-iop3..9 started this routine by routine (GoW1 docs/sound.md, ext agent/natiop2: status commands
    0x41/0x42/0x4a/0x4b, SMPD fn 02/1a/0b, part of the tick) and did not finish it (weeks of work). GoW II's 989NOMID

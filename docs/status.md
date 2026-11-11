@@ -820,3 +820,16 @@ Details: [vu1.md](vu1.md) "Native VU1 2", [switch.md](switch.md) "Default update
 - Commits: ext 9efb300, b87dfda; repo 08dbf61 + this. Tools `tools/vu1/a343/` (recinfo, parthash, prof, armcheck,
   synth1ed0). Console scripts `port/switch/logs/def3/console.sh` (movie / save + fight / load runs, test card copy,
   restores the default) and `install.sh` (not in git: logs folder).
+
+## 989snd / SMPD native pieces (agent gow2-snd, 2026-11-11) - handoff
+Details: [iop-native.md](iop-native.md) "989snd / SMPD native pieces". Ext branch gow2-iop **b0bc546** (not merged
+into gow2-switch yet).
+- GoW1's natiop2 989snd work (status commands, plugin calls, tick pieces, setters, shadows) ported to GoW II: 989NOMID
+  offsets remapped by instruction alignment (tools/iop/g1map/); GoW II pieces: cmd 0x5b, SMPD fn 02 / 0b / 1a (GoW II
+  SMPD layout), setters #36 / #38. Declined calls run compiled code (no interpreter: `overrideBypass`).
+- PC shadow over 190 s gameplay: 0 mismatches in every native path (fn 0b 36000, fn 02 6663, block step 315k ...);
+  native run interpreted=0, sound RMS within run-to-run noise. IRX still loaded (step 1 not finished).
+- Audio gaps reported by gow2-nat2: same gap on the PC with all IRX loaded: EE host stalls stop the EE-cycle-driven IOP
+  clock (fix belongs to step 2), not the native modules.
+- Not done: Switch build / console check (the WSL build and a trace compare were stopped by host memory pressure).
+  Console untouched by this agent (no lock taken); default stays update_nat2.
