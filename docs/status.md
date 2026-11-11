@@ -716,3 +716,30 @@ Details: [gpu-vu1.md](gpu-vu1.md) "Step 3", "Verdict", "Step 4". Result: **built
   no saves made (both users only `user.txt`), `lang/` kept, GoW1 untouched. Test packages update_gpu3a..d in
   `port/switch/out/` (local only).
 
+## VU1 on the GPU, step 4 + IOP on core 3 (agent gow2-gpu4, 2026-11-11) - handoff
+Details: [gpu-vu1.md](gpu-vu1.md) "Step 4" (design, exactness, console, verdict), [switch.md](switch.md) "IOP thread on
+core 3 in fights" and "GPU positions for 39f38df4". **Nothing new is default; the console keeps update_ee2.**
+- **IOP on core 3** (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3`, 4 alternating fight runs on update_ee2): the EE thread does
+  ~2.4 ms per frame less IOP work, fight fps unchanged (31.9-34.8 either way, the worker limits), but the IopRun thread
+  falls behind on core 3 (GSStage / ChainCopy there): the EE waits 1.0-1.4 s per 5 s for the IOP lead, and the worker's
+  per-run packet hand-over grows ~0.15 us (+0.3 ms per frame). Sound played normally; save not tested (not kept).
+  Stays off.
+- **39f38df4 positions + STQ + colour on the GPU** (ext gow2-gpu4 a641ccb .. ae7a0f0, `GOW_GPU_VU1=4`): the loop leaves
+  the raw inputs in the packet and marks each vertex in its NOP qword's w lane; the GS frontend packs the raw lanes, the
+  vertex stage computes what the loop stores (exact float model `gs_vu1pos_model.h`, Z conversion exact). Exact: PC
+  replay self-test and packet check on all recordings 0 differences; console check 0 of 12.0 M (after fixing stale
+  markers: the marker is put back in VU memory after each run). Worker: 39f38df4 14.9 -> 12.6 us per run, **~0.6 ms
+  per frame** (in-run A/B), GPU busy unchanged: **below the 1 ms stop rule, stopped there** (per-call costs remain: one
+  store-less + one whole pass, a constant block per call, the marker). Other families have smaller ceilings or need
+  inexact GPU clipping (kind11). gow2-switch unchanged; code on ext branch gow2-gpu4.
+- Tools: `tools/vu1/harness/gpos_build.sh` / `gpos_run.sh` (x86 replay self-test / packet check);
+  `port/switch/logs/gpu4/bench.sh` (console runs with lock, install, restore; not in git).
+- **Next** (the worker, 27.5-30 ms per frame in fights, stays the limit; 50 fps needs ~20): not more per-vertex work
+  on the GPU. Candidates: the per-run and per-call costs (runLit set-up ~12 % of the worker, VIF unpack ~4.4 ms per
+  frame, per-run code ~2.8 ms), i.e. the user's next item below.
+- **User's next items (coordinator, 2026-11-11)**: (1) the remaining VU1 pieces native: VU memory / VIF staging ->
+  vertices fed directly to the renderer, and 5d7679c3 / 3ee45362 off the generated blocks; (2) later, the GS 4 MB
+  swizzled memory image replaced by a native texture store. A second agent (gow2-iopn) works on the native IOP / memory
+  card in ext gow2-switch (ps2xIOP, iop_*, mc files); console sessions take `port/switch/console.lock`.
+- Console left: home menu, **update_ee2** installed (md5 dedd201e..., read back after every session), test env.txt /
+  gow2.pnach deleted, no saves made, `lang/` kept, GoW1 untouched; lock removed.

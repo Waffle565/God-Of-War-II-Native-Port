@@ -657,3 +657,37 @@ GOW_VSKIP=a` + Skip Cutscenes pnach, build update_vskip1 (ext gow2-switch 3a88cd
 ~8.8 ms per frame less worker time (see [gpu-vu1.md](gpu-vu1.md) "Step 1"). Afterwards update_ee2 was reinstalled (read
 back), the test env.txt and gow2.pnach were deleted, no saves were made, `lang/` was kept, and the console was left on the
 home menu.
+
+## IOP thread on core 3 in fights (2026-11-11, agent gow2-gpu4): not a win, stays off
+Same build (installed update_ee2), handheld, max clocks, `g2run.sh <out> <env> 75 300`, Skip Cutscenes pnach, four runs
+alternating A (default: IOP inline on the EE thread) / B (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3 GOW_IOP_THREAD_STATS=1`);
+logs `port/switch/logs/iop1/` (not in git), `eesum.py` / `fightsum.py`:
+| run | fight fps | ee ms/frame | iop on the EE | ee+iop | worker ms/frame | worker post us/run |
+|---|---|---|---|---|---|---|
+| A1 | 32.3 | 16.51 | 3.97 | 20.48 | 30.02 | 0.288 |
+| B1 | 32.0 | 16.60 | 1.53 | 18.14 | 30.09 | 0.429 |
+| A2 | 32.9 | 16.22 | 3.90 | 20.12 | 29.44 | 0.273 |
+| B2 | 34.8 | 15.80 | 1.58 | 17.38 | 27.54 | 0.460 |
+- The EE thread does ~2.4 ms per frame less IOP work, but fight fps does not move (the VU1 worker is the limit; B2's
+  lower worker ms is its scene: 1980 runs per frame against ~2170).
+- The IopRun thread falls behind on core 3 (it shares the core with GSStage and ChainCopy, both above it): in the fight
+  windows the EE waits **1.0-1.4 s per 5 s** for the IOP's lead (`[IOP:thread] lead_waits`), i.e. 6-8 ms per frame of
+  EE stall that today hides in guest_wait but would cost fps once the EE is the limit. The worker's per-run "post"
+  (packets into the GS stage, on core 3) grows by ~0.15 us per run (~+0.3 ms per frame on the limiting thread).
+- Sound kept playing (`GOW_SND_CLIPSTATS`: the same voice counts and peaks in A and B windows). Save not tested (the
+  lever is not kept).
+- Verdict: no gain now, a cost on the worker and on the EE's slack: **`GOW_IOP_THREAD` stays 0 on the Switch**. Worth a
+  retry only with a free core (e.g. if the GS stage moves) or a cheaper lead handshake.
+
+## GPU positions for 39f38df4 (2026-11-11, agent gow2-gpu4): test packages only, update_ee2 stays installed
+[gpu-vu1.md](gpu-vu1.md) "Step 4". Built from ext branch gow2-gpu4 with separate WSL folders (`SRC=/root/src-gow2-gpu4
+BUILD_DIR=/root/gow2-gpu4-build BRANCH=gow2-gpu4 tools/switch/build_switch.sh`; ELFs `/root/elf_g2gpu4a/b/c.elf`),
+deko3d table regenerated in the branch. Packages `port/switch/out/update_gpu4a` (md5 85577519...), `update_gpu4b`
+(dfa01fe7...), `update_gpu4c` (3d11c657...), local only, none installed. Console runs: `port/switch/logs/gpu4/bench.sh
+<update> <run>:<env dir> ...` (from the GoW1 repo root; takes `port/switch/console.lock`, installs the test update and
+the Skip Cutscenes pnach, runs `g2run.sh` per env, and on exit / interrupt reinstalls update_ee2, reads it back by md5,
+deletes the test env.txt and gow2.pnach and removes the lock). `TRANSFER=ftp` when the FTP check right after an
+earlier session's read-back answers late (it then falls back to MTP and the run aborts before installing anything).
+Result: exact (0 of 12 M checked vertex invocations) but only ~0.6 ms per frame off the worker: not kept. After the
+runs: update_ee2 reinstalled (read back: dedd201e...), test env.txt / gow2.pnach deleted, `lang/` kept, no saves made,
+GoW1 untouched, console on the home menu.

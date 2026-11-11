@@ -289,8 +289,83 @@ backend per-draw logic). Nothing is enabled by default; the code stays in the br
 kind11 / the wind kinds are position work (clip codes, winding) and 6df5c750's colours go through the 0x2320 output
 loop (ftoi0): all three need items 1-2 first.
 
+## Step 4: 39f38df4 with positions on the GPU (agent gow2-gpu4, 2026-11-11)
+Ext branch **gow2-gpu4** (from gow2-gpu3), `GOW_GPU_VU1` bit 4 (`gs_vu1ref::kSkinPos`), test only until measured.
+**Design**: nothing per vertex goes through a ring; the packet itself carries the raw input.
+- **VU1 side** (`ps2_vu1_nat_lit.inl` skinLoopT, Pair form, same entry conditions as Step 3): the loop's output is in
+  place, and the pass that outputs vertex k loaded vertex k's inputs one pass earlier from the same slots (out + 1 ST,
+  + 2 normal (a NOP qword in the GIF tag), + 3 RGBA, + 4 XYZ with the weight / ADC word in w). For vertices 0 .. n-3
+  of the main call the loop computes and stores nothing: their raw qwords stay in the packet, and one 32-bit store puts
+  the marker into the NOP qword's w lane (the raw normal's w, never read): `0x7FB << 20 | ring position of the call's
+  constant block` (bit 19: check record instead). Pass n-3 runs without stores (from stale registers, FastOps + exact
+  redo), passes n-2 / n-1 run whole: those two vertices are ordinary CPU vertices and every register at exit equals
+  the CPU path's (update_gpu4b on: pass n-2 without stores, only pass n-1 whole; same exit state, self-test). Per call
+  one constant block (header {4} + 20 qwords: n11 n16 n17 n18 n24 n25 n26 n27 n28 n29 a31 n12 n13 n14 a15 n20 n21 n22
+  a23, f9 with its z lane only), reused while equal and younger than half the ring (in fights ~80 % of the calls still
+  write a new one: the matrices change per tag). Calls with fewer than 3 vertices stay on the CPU.
+- **The marker must not stay in VU memory**: the VIF unpack of the normals does not rewrite the NOP qword's w lane, so a
+  marker left there marked a later CPU-path vertex in the same slot (the CPU outputs then read as raw input: ~6 % of
+  the vertices drew as spikes in the first console check run). `posMark` keeps the old w and `posRestore` (end of
+  `runNative`, success or decline) puts it back after the run's XGKICKs copied the packets: the markers live in the
+  packets only, VU memory ends as the CPU path leaves it.
+- **GS frontend** (`gs_frontend.cpp`): a NOP with the marker (`gs_vu1ref::isPosMarker`) makes the next RGBAQ start a
+  GPU-position vertex (`GSVertex::ref = 2`); at its XYZ2 `posFill` keeps the raw lanes: x / y = raw X / Y bits, z (8
+  bytes) = raw Z | (weight word & 0xFFFF | nz << 16) << 32, q = the marker index, s / t = raw ST bits, r g b a = raw
+  RGBA bytes, u / v = nx / ny. ADC / kick come from the raw w as for any vertex (the CPU path keeps the input w too).
+- **Backend** (`gs_hw_backend.cpp`): `addPosVertex` puts the raw lanes into HwVertex (aPos = raw X / Y, aSTQ = raw S
+  / T / Z, aUV = aux / normal, aUVClamp.xy = half - XYOFFSET, aZ = 0.125 * Z format class, ref = -2 - index) and
+  notes the ring range (block, check record) for the mirror upload. Draws with such vertices take the scissor as their
+  extent and skip the CPU checks that read positions or colours (z inversion detection, flat soft blend; counted).
+- **Vertex stage** (`kVsRefSource`, aRef <= -2): the family's arithmetic as `gs_vu1pos_model.h` (round-to-nearest
+  ops stepped toward zero by their fma / TwoSum error; ITOF rounded toward zero beyond 2^24; 1 / w toward zero from
+  fma residuals; FTOI4 truncating and saturating), then the backend's own conversion: X / Y = low 16 bits / 16 +
+  aUVClamp (exact either way), Z = addVertexC's masked Z / zmax in double, done exactly in float (Z24: next float up of
+  z * 2^-24; Z16: the repeating 16-bit pattern rounded; Z32: z * 2^-32; checked against the double formula for every
+  Z24 / Z16 value and a 2^32 sweep), 1 - Z under the inverted depth. One `gl_Position` expression for every vertex.
+- **Exactness, PC** (x86 replay harness, `-DVU1N_GPOS_SELFTEST`, `port/switch/logs/gpu4/hbuild.sh` + `hrun.sh`): each
+  GPU-path call is followed by the CPU path from the same start; registers at exit and the two whole passes' memory
+  compared, every marked slot's raw qwords run through the scalar model against the CPU stores. All nine recordings
+  (rec_a, rec_b, rec_g1-g4, rec_live, rec_hw, par_f1; 13 096 calls, 207 k vertices): **0 differences** (positions, STQ,
+  colours, exit state); no raw normal lane outside int16, no RGBA lane above 255. Built without the self-test
+  (`EXTRA=-DVU1N_NOSELF`), the replay's `[gpos-pk]` check decodes the family's packets as the GS frontend does (NOP
+  marker, RGBAQ, XYZ2, the ST before) and runs the model against the exact engine's packet at the same offsets: 0 of
+  36 862 (rec_g4) and 58 188 (rec_g2) vertices differ. Scripts: `tools/vu1/harness/gpos_build.sh`, `gpos_run.sh`.
+- Check mode on the console (`GOW_GPU_VU1_CHECK=1`): the CPU pass runs, its outputs go into a 2-record check record,
+  the raw qwords are put back and the marker names the record; the vertex stage compares XYZ ints, STQ bits and colour
+  bytes (`[gpuvu1-check] mismatching N of M (positions / STQ, colours)`), magenta on a mismatch.
+
+### Console (handheld, max clocks, combat tutorial fight; logs `port/switch/logs/gpu4/`, not in git)
+Ext gow2-gpu4; packages `port/switch/out/update_gpu4a` (a641ccb + d0d7178), `update_gpu4b` (3b7803d), `update_gpu4c`
+(ae7a0f0), all test only (`GOW_GPU_VU1=4`; default off).
+- **Exactness**: chk1 / chk2 (gpu4a / b, `GOW_GPU_VU1_CHECK=1`): ~6 % of the vertex invocations mismatching, positions
+  and colours together, drawn as spikes: the stale markers above (`[gpuvu1-cpu]`, the model on the backend's own
+  vertices, showed CPU outputs read as raw input). chk3 (gpu4c, marker put back after the run): **0 mismatching of
+  12.0 M** GPU vertex invocations (positions / STQ and colours), the backend's CPU model 0 of 75.5 M, ring uploads
+  never skipped; the fight draws normally.
+- **Speed** (`GOW_GPU_VU1=4 GOW_GPU_VU1_AB=1 GOW_DK_GPU_TIME=1`, 75 s + 300 s; `absum.py --tag=gpuvu1-ab`,
+  `gpuabsum.py`):
+| run | 39f38df4 us/run CPU -> GPU | skin runs/frame | worker saved ms/frame | other families | GPU busy ms/frame CPU / GPU windows | fps CPU / GPU windows |
+|---|---|---|---|---|---|---|
+| ab1 (gpu4a: 2 whole passes) | 14.97 -> 13.09 (-1.88, -12.5 %) | ~250 | **0.47** | misc +2.3 %, rest +-3 % | 13.44 / 13.12 | 30.2 / 31.5 |
+| ab2 (gpu4b: 1 whole pass, shared f9) | 14.89 -> 12.57 (-2.32, -15.6 %) | ~271 | **0.63** | misc +1.7 %, 93febeec +1 % | 13.02 / 12.83 | 29.9 / 31.3 |
+  (the worker ms per frame by window side, 32.4 / 30.9 in ab2, and the fps differ by the scene mix, as in Step 3: the
+  per-run time is the clean measure). GPU time does not grow: the stage's extra arithmetic (~5 k GPU-path vertices per frame)
+  is lost in the draws.
+
+### Verdict: below the 1 ms stop rule; not kept, not continued
+Exact, but the first family saves **~0.6 ms per frame** of the worker (2.3 us of 14.9 per skin run), under the 1 ms rule
+for going on. Why so little of Step 1's 4.6 us (vskip): per call (~16 vertices, ~3 calls per run) the path still runs
+one store-less pass and one whole pass (exit registers), writes a 352-byte constant block for ~80 % of the calls (the
+matrices change per tag), the marker and its undo per vertex; and Step 1's skip also removed the stores of every pass.
+What Step 1 measured for 39f38df4 (1.44 ms per frame) was the ceiling with no per-call cost at all; the other families
+have the same per-call structure and smaller ceilings (93febeec 0.93 with the particle XYZ to keep, 6df5c750 0.90), and
+kind11 (1.66) needs GPU clipping, which cannot be bit-exact. All families together would not bring the worker from
+~28-30 ms to the 20 ms that 50 fps needs. `GOW_GPU_VU1` stays off; gow2-switch does not get this code (it stays on ext
+branch **gow2-gpu4**, reusable: the frontend's raw-lane packing, the exact float model, the stale-marker lesson).
+
 ## Tools
-- `GOW_GPU_VU1=<mask>`, `GOW_GPU_VU1_AB=1`, `GOW_GPU_VU1_CHECK=1` (Step 3); `tools/switch/gpuabsum.py <log>` (fps / GPU
+- `GOW_GPU_VU1=<mask>`, `GOW_GPU_VU1_AB=1`, `GOW_GPU_VU1_CHECK=1` (Step 3; bit 4 = Step 4's 39f38df4 positions, ext
+  gow2-gpu4, with `[gpuvu1-cpu]` / `[gpuvu1-gs] position draws` lines); `tools/switch/gpuabsum.py <log>` (fps / GPU
   busy by A/B side), `absum.py --tag=gpuvu1-ab` (us per run per family).
 - `GOW_VSKIP=1|a` (env.txt, test only): the Step 1 cost model; `absum.py --tag=vskip-ab`.
 - `[vu1n-kpq]` lines of the KICKPOISON replay: the qwords that matter per differing run.
