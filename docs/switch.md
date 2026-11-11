@@ -83,10 +83,22 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   GLSL changed, `SNAP=1` build.
 - Keys: the user's `prod.keys` (Citron's copy, `%APPDATA%\citron\keys\prod.keys`) is read by build_nsp.sh and a
   filtered copy is deleted after packing; never commit or copy them.
-- Home-menu icon: `port/switch/nsp/icon.jpg`, made from the user's image `port/switch/icons/gow2_icon_src.png`
-  (512x512 RGBA, given 2026-11-09): composited on black, 256x256 Lanczos, baseline JPEG with 4:2:0 chroma, no EXIF
-  (PIL `subsampling=2`, quality 92). The console draws "?" for 4:4:4 or optimized JPEGs (GoW1 docs/switch.md "Why
-  the home menu showed ?"). `ICON=<jpg>` overrides it in build_nsp.sh.
+- Home-menu icon: `port/switch/nsp/icon.jpg`, made from `port/switch/icons/gow2_icon_v2_storm.png` (since
+  2026-11-11): 256x256 Lanczos, baseline JPEG with 4:2:0 chroma, no EXIF (PIL `subsampling=2`, quality 92,
+  `progressive=False`). The console draws "?" for 4:4:4 or optimized JPEGs (GoW1 docs/switch.md "Why the home menu
+  showed ?"). `ICON=<jpg>` overrides it in build_nsp.sh.
+  - Why v2: the user's image `gow2_icon_src.png` (512x512 RGBA, given 2026-11-09) is a cut-out: 70 649 pixels fully
+    transparent and 44 569 partly (soft edges, the sky fading out above the temple and around the lightning).
+    Composited on black (the first icon) it became a temple-shaped sticker on a flat black square, with dark halos
+    where the soft edges faded into black.
+  - The v2 backgrounds come from Nano Banana (Gemini image model) through the Antigravity CLI: `agy -p` with
+    `--dangerously-skip-permissions`, in a scratch folder holding the source, asking for its `image-generator`
+    subagent (no API key needed; `agy` is signed in). Gemini redraws the whole picture (mean abs difference over the
+    source's opaque pixels 8-18 levels), so its output is used only as the background: the original RGBA is
+    alpha-composited over it at 512x512, which keeps every opaque pixel of Kratos, temple and logo byte-identical
+    (checked) and lets the soft edges blend into the new sky. Variants in `port/switch/icons/`:
+    `gow2_icon_v2_storm.png` (dark blue storm clouds, chosen), `gow2_icon_v2_olympus.png` (red-orange storm sky,
+    mountains and a cliff city: the close second), `gow2_icon_v2_dark.png` (charcoal-bronze gradient).
 - **Control-only package** (new icon or name without moving 8.2 GB): `REUSE_NSP="../out/God of War II.nsp"
   VERSION=<above the installed one> build_nsp.sh <keys>` -> `port/switch/out/God of War II control v<VERSION>.nsp`
   (~0.6 MB). As GoW1: its content meta lists the installed NSP's program NCA (read with hactool from the cnmt,
@@ -103,6 +115,12 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   the game still starts (update 5's exefs override runs). The NSP was deleted from the SD card afterwards. sphaira's
   setting lives in Y (Menu) -> Avanzato -> Install options -> "Skip if already installed" (`skip_if_already_installed`
   in `sdmc:/config/sphaira/config.ini`; it was already On).
+  **v2 icon (2026-11-11)**: `God of War II control v131072.nsp` (629 976 bytes; program placeholder
+  04e15fa681201eeb034b1241b1255cd7 as before, control a993a80e8667862584b04302cea670aa, cnmt version 131072, all 16
+  icon_*.dat byte-equal to icon.jpg). Installed the same way; the config.ini no longer has the key (sphaira's default)
+  but the Install options screen showed "Skip if already installed" On before installing. The HOME tile showed the
+  storm icon at once, the game started to the title menu, the NSP was deleted from `sdmc:/nsp/`. The console's GoW II
+  is now v131072: the next icon/name change needs `VERSION=196608`, any later full NSP at least 131072.
 - First full build: ~36 min at JOBS=10 (WSL peak ~6.5 GB; 24 jobs reached 14 GB and was stopped). An unchanged rerun
   is a no-op ("ninja: no work to do"). ELF `/root/gow2-switch-build/ps2xRuntime/ps2EntryRunner.elf` (1.2 GB with
   symbols, for addr2line on crash offsets), NRO next to it (100 MB; GoW1 ~70 MB).

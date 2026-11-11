@@ -40,7 +40,7 @@ for i in range(1, 16):
     data[i * 0x300:(i + 1) * 0x300] = data[0:0x300]
 open(path, "wb").write(data)
 EOF
-# icon: the user's GoW II icon (port/switch/icons/gow2_icon_src.png on black -> 256x256 Lanczos, baseline 4:2:0 JPEG)
+# icon: port/switch/icons/gow2_icon_v2_storm.png (the user's icon over a Nano Banana sky) -> 256x256, baseline 4:2:0 JPEG
 for lang in AmericanEnglish BritishEnglish Japanese French German LatinAmericanSpanish Spanish Italian Dutch CanadianFrench Portuguese Russian Korean TraditionalChinese SimplifiedChinese BrazilianPortuguese; do
     cp "${ICON:-$HERE/icon.jpg}" "$WORK/control/icon_$lang.dat"
 done
