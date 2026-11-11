@@ -638,3 +638,14 @@ Details: [vu1.md](vu1.md) "Fight bodies 2", [switch.md](switch.md) "Fight bodies
 - **Installed**: update_perf7 (ext 5a982d6, md5 76129d82...). Fights 32.4 fps avg (27.4-39.8), not yet 50.
 - **Next for 50 fps** (ms per frame now: worker 30.2, EE 23.6, GS dk 20.3; all need <= 20): VU1 runs on a second
   worker core (the worker needs -34 %; body trims give a few % each), then EE -4 ms per frame.
+
+## Two VU1 workers (agent gow2-vu1par, 2026-11-11) - handoff
+Details: [vu1.md](vu1.md) "Two VU1 workers". Result: **not viable, nothing built for the console**.
+- PC recording of 6000 consecutive fight runs with the VIF1 stream (`port/vu1rec/vif_f1.vifr`, converted by
+  `tools/vu1/vifr2rec.py` to `par_f1.rec/.mask/.info`, git-ignored); replay mode `GOW_VU1N_REPLAY_PAR` (ext
+  `ps2_vu1_native.inl`, replay only) with `tools/vu1/harness/parsim.sh`.
+- Registers carry nothing across runs; VU memory does: 90 % of runs read bytes an earlier run wrote, at distances
+  1..8 (d3 = same input buffer the most). Two workers that see every VIF write but only their own runs: 14.5 % of runs
+  wrong with alternating single runs, 40 of 47 group starts wrong with groups of 128.
+- Next for fights: the worker only gets faster by cheaper bodies or fewer runs per frame; core 3 can take the IOP
+  (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3`) once the EE limits.

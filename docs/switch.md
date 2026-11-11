@@ -580,3 +580,8 @@ A/B not fair), ab2 = update_perf6 (8318f0e, `GOW_BODY_AB=1`), fps7 = update_perf
 76129d827900bb37a0fe9829c8929920, read back; ELF `/root/elf_g2perf7.elf`): body3 + the lit / skin / wind chunk checks,
 fights 32.4 fps avg (27.4-39.8). Console left: home menu, test env.txt / gow2.pnach deleted, test user only `user.txt`,
 `lang/` overlay kept, GoW1 untouched.
+## Two VU1 workers (agent gow2-vu1par, 2026-11-11): not built, no console run
+Splitting a frame's VU1 runs between core 2 and the free core 3 was checked on a PC recording of 6000 consecutive fight
+runs first ([vu1.md](vu1.md) "Two VU1 workers"): runs read VU memory that earlier runs wrote (90 % of runs; at
+distances 1, 2, 3 and beyond), so no split keeps the runs independent without per-run cross-core state traffic.
+The console was not used; the installed update is unchanged by this agent.

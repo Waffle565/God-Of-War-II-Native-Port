@@ -544,3 +544,47 @@ GS deko3d thread 20.3. 50 fps = 20 ms each: the worker -34 % (with ~2200 runs pe
 ~9.0 us per run, while the native body is already 10.0 of the 11.4 us), the EE -15 %, GS ~0. Further per-loop trims
 give a few % each; the worker gap needs VU1 runs on a second core (split one frame's MSCAL runs over two workers;
 core 3 is free in fights) or fewer runs per frame, plus EE time cut by ~4 ms per frame.
+
+## Two VU1 workers: splitting a frame's runs over two cores (agent gow2-vu1par, 2026-11-11): not viable, not built
+Idea: both workers decode the whole VIF1 stream into their own VU memory (only reads of the packed chain cross cores),
+each executes only its own MSCAL runs (groups of n consecutive runs alternating between core 2 and core 3), GIF output
+merged in the original order. Exact only if a run never reads registers or VU memory that a run of the other worker
+wrote. Measured with the replay harness before writing any runtime code: **runs depend on earlier runs' VU memory
+writes at every distance, so no partition keeps them independent.**
+
+**Recording**: PC build (`port/bin_vu1/sw2`), Skip Cutscenes + the fight pad script, `GOW_VIF1_REC=port/vu1rec/vif_f1.vifr
+GOW_VIF1_REC_AT=150 GOW_VIF1_REC_N=6000`: 6000 consecutive runs of the combat tutorial with the VIF1 stream between
+them. `tools/vu1/vifr2rec.py` turns it into a replay recording plus, per run, the bitmap of the data bytes the VIF
+wrote since the previous run (parsed from the stream with the interpreter's quirks: V1 broadcasts, V2 writes XYXY, V3
+keeps W, fill cycles write ROW). Check: TOPS / DBF of the parse = the recorded registers at every run, and 0 changed
+bytes outside the bitmaps. All runs are GoW1's triple-buffered main program (entries 0x00 / 0x18 / 0x30: 2569 / 1903
+/ 1528 runs), ~220 qwords unpacked per run, every run but one gets new input.
+
+**Simulation** (`GOW_VU1N_REPLAY_PAR=<n,...>` in the replay, `tools/vu1/harness/parsim.sh`; two simulated workers, every
+VIF write applied to both, a failed run resynced to the serial result so failures do not cascade). A run "fails" when
+its GIF packets differ from the serial run's:
+
+| what the worker's run starts from | n = 1 | n = 8 | n = 128 |
+|---|---|---|---|
+| its own registers, serial memory (`_MIX=2`) | 2 / 6000 | 4 | 0 |
+| serial registers, its own memory (`_MIX=1`) | 870 / 6000 | 451 | 40 of 47 group starts |
+
+- **Registers carry nothing** across runs (the 2 failures are back-to-back runs of entry 0x18).
+- **Memory carries a lot**: with only the VIF's writes (every byte = its last VIF write, `_VIFIMG=1`) 585 of 6000 runs
+  are right, so 90 % of runs read bytes that some earlier run wrote. By distance (`_DIST=1`: serial memory with only
+  run k-d's own changes undone), runs that need run k-d: d1 288, d2 292, **d3 914** (the same input buffer), d4 195,
+  d5 150, d6 471, d7 138, d8 147; 2377 of 6000 need at least one of the last 8 runs.
+- Where: per triple-buffer slot (qw 0 / 341 / 683) the areas around +244..+271 and +320..+340, and qw 912-943
+  (928 / 929 are the program's VI save words); with those ~150 qwords taken serial 4835 of 6000 runs are right
+  (`_PERSIST=240-272,320-341,576-592,656-682,912-944`), the other 1165 read run-written bytes elsewhere in the buffers
+  (the ~120 qwords per slot that the run's UNPACKs leave alone).
+
+**Why no design is kept**: a dependency on k-1, k-2 and k-3 alike means no grouping (alternating groups of any size,
+one buffer slot per worker) avoids reads of the other worker's writes. An exact version would have to either move
+each run's written VU memory to the other core before the next run that may read it (per-run cross-core traffic of
+kilobytes, which is what made the VIF1 pre-decoder and GoW1's `PS2X_VU1_ASYNC` slower: "Fight levers"), or track
+every VU memory read in every native family and generated block to validate a speculative run (a rewrite of all
+families with per-access cost on the A57, for a speculation that fails at 7-15 % of the runs). Not built, no console run.
+The replay mode stays in `ps2_vu1_native.inl` (replay only; nothing changes in a normal run).
+Other uses of core 3 in fights: the IOP thread (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3`, ~3.5 ms per frame off core 1:
+gow2-ee); the VU1 worker itself can only get faster by cutting the bodies or the number of runs per frame.
