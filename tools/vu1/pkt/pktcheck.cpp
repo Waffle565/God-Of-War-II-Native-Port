@@ -24,6 +24,7 @@ uint32_t vu1pktEntry(void *sp);
 void vu1pktSyncCarried(void *sp, const uint8_t *memAfter);
 bool vu1pktCarried(void *sp, uint32_t qw, uint8_t *out16);
 void vu1pktPrintStats();
+void vu1pktSetCode(void *sp, const uint8_t *code);
 
 int main(int argc, char **argv)
 {
@@ -94,7 +95,9 @@ int main(int argc, char **argv)
         for (uint32_t q = 0; q < 1024u; ++q)
         {
             uint8_t c[16];
-            if (!(q >= 930u && q < 944u) && vu1pktCarried(sess, q, c) && std::memcmp(c, data + q * 16u, 16))
+            const bool h84 = q == 246u + 84u || q == 587u + 84u; // 84.x / y / w: dead (reccheck.cpp qwDiffers)
+            if (!(q >= 930u && q < 944u) && vu1pktCarried(sess, q, c) &&
+                (h84 ? std::memcmp(c + 8, data + q * 16u + 8, 4) : std::memcmp(c, data + q * 16u, 16)))
                 ++carriedPre, ++preQw[q], preBad = true;
         }
         carriedPreRuns += preBad;
@@ -128,6 +131,7 @@ int main(int argc, char **argv)
         }
         const uint32_t entryN = vu1pktEntry(sess);
         uint32_t reason, ptop, pitop, ppc;
+        vu1pktSetCode(sess, code);
         const int r = vu1pktRun(sess, okO ? kind : -1, pkN, reason, ptop, pitop, ppc);
         if (ptop != (st.top & 0x3FFu) || pitop != (st.itop & 0x3FFu) || ppc != st.pc)
             ++regDesync;

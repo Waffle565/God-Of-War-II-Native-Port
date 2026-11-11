@@ -725,3 +725,63 @@ Tools: `deps.cpp` / `deps.sh` / `deps_all.sh` / `depsum.py` (carried-state map),
 per kind; uses the trace hook `vu1natSetPcTrace`), `vifdump.py` (a run's VIF commands), `pktcheck.cpp` (above). Exported
 for tools: `vu1natRunFamily` (one run through its family on an explicit state + memory), `vu1pkt*` (session API).
 Builds: `sync.sh <programs>` (x86 harness pkx; `ARCH=arm HN=pka` for aarch64), at most 2 compiles at once (`JOBS`).
+
+## Native packet path 2: multi-tag, carried input regions, 7ab32108 and b45e3bab (agent gow2-pkt2, 2026-11-11; ext gow2-switch 98a44d1, c944900, 4a1f72a)
+Still tools-only (nothing in the game calls the packet path; console default unchanged).
+
+**Carried state, corrected.** The table above says the header-only kinds read nothing from their input slot that their
+own UNPACKs did not write. True on par_f1's record method, not on the VIF streams: some runs read slot qwords an
+earlier run at the same address left there: the W lane of V3 UNPACKs (7ab32108's stride-4 vertices: ST, a V3-8 qword
+for a NOP register, RGBA, XYZ), a bounding sphere (+244) the game does not resend, and the in-place outputs of the
+previous run. Batches also do not sit in three fixed slots: TOP is 0 / 341 / 683 and the slot offset 0 / 341 / 683, so a
+batch starts at qw 0, 341, 342, 682 or 683. `MainState` therefore keeps, besides the two ITOP buffers and 928..943, the
+**input regions per address** ([0, 246), [341, 587), [682, 928)): the parser's UNPACKs write into them (V3 keeps W, skip
+cycles keep the skipped qwords), a native run writes its in-place outputs back (the kicked tag and vertices, 0x1278's
+summed NLOOP at the first tag, the culled batch's EOP tag). With that, **every qword below 930 of the snapshot memory
+is reproduced before every run** of the three streams (pktcheck "carried state before the run: 0 qw differ"), which also
+checks the parser's UNPACK decoding over the whole input memory. The header qword 84's x / y / w are a register the
+previous run left when the run has no sphere test (0x0798 sq vf6) and are dead (the only reader, 0x1030's scaleRows4,
+uses 84.z); the checks compare 84.z only.
+
+**3d0d1206 multi-tag batches** (0x1278 -> 0x0e30 -> 0x0f20 -> 0x0fd8 -> 0x1030 per tag, path A only): the tags are
+consecutive from +0 (0x03a0's scan stops at the one with EOP), every tag's vertices follow the last tag back to back. A
+later tag's matrix is ITOP + 16 + tag.w (the 16-bit sum wraps at 1024 qw: tag.w carries flags in its high bits, e.g.
+0x9024 -> rows at +52), scaled by scaleRows4 with the first tag's 83..85; the kick sends the first tag with the summed
+NLOOP (16-bit isw) from the last tag's qword. Path B (0x1120) and the culled batch take one tag.
+
+**7ab32108 (kind 3)**: the same set-up / tag walk / kicks as 3d0d1206 (runLit's kUnlit7ab), the loop nrun::noDivLoop
+(per vertex: ST itof12.xy with z = vf8.z, RGBA itof0.xyzw, position M * itof4(XYZ) with the VU-clamped FMACs, no
+divide; stride 3 or 4, the qword between ST and RGBA passed through). Header bit 13 with the sphere inside the second
+plane pair (0x02a8, nmisc::secondPair): bit 13 cleared and the module callbacks switch vi15 to the 3d0d1206 entry's
+kUnlitSt loop. **b45e3bab (kind 11)**: an nmisc entry (lit prologue, no 0x1120 path); its loop is reached only through the
+same callbacks, which land on 9ffe612e's colDivLoop (per vertex in its exact form: Q = 1 / w, XYZ ftoi4, STQ, RGBA =
+min(vf30 * itof0(RGBA) + vf31, 2^23 + 255)). The callbacks are decoded from the micro program (`secondPairLoop`: `jr vi14`
+with `i(add|sub)iu vi15` in its delay slot, then the other entry's `jalr vi15, vi14; iaddiu vi8, vi0, prime`), checked by
+the loop's code hash (kUnlitSt 160 bytes 0x2e8bdf18116c01cd, colDivLoop nmisc::kColDiv) and the prime count (3 / 2).
+**9ffe612e (kind 12)**: colDivLoop at entry + 0x18 directly (its second-pair callbacks are not decoded: declined). The
+packet path needs the micro program for that (`vu1pktSetCode`; in the game: the MPG uploads, not yet parsed).
+
+**Result** (x86 and aarch64 through qemu, GIF packets and the whole carried state after the run, 0 differ everywhere):
+
+| kind | replay records native / all (`reccheck.sh`, nine recordings) | streams native / runs (vif_f1, vif_g1, vif_g2) | declined |
+|---|---|---|---|
+| 2 3d0d1206 | 8374 / 8374 | 1467 / 1467, 10 / 10, 1567 / 1567 | none |
+| 3 7ab32108 | 6815 / 11359 | 114 / 270, 1460 / 2520, 166 / 320 | the clip path |
+| 11 b45e3bab | 3318 / 5574 | 696 / 1089, 48 / 136, 325 / 649 | the clip path |
+| 12 9ffe612e | 1763 / 1763 | 132 / 132, -, 616 / 616 | none (second pair: declined, not seen) |
+
+Not covered (decline reason 6, `kClipPath`): header bit 13 with the sphere not inside the second pair (or no sphere
+test): 0x0358 -> 0x0858 nmisc::clipPath (tag scan, the cull_clip loop vu1hle::kCullClip marking the vertices outside
+with VU clip flags, the clipper 0x0940 for partly-outside triangles, the callbacks again) and 0x12b0's strip clip test
+0x16a8 with the output pass 0x2320. Shared by kinds 3 / 11 and the lit entries: the next piece to port.
+
+New recordings (PC build `port/bin_vu1/sw2`, Skip Cutscenes + the fight pad script, GOW_VIF1_REC_N=6000):
+`port/vu1rec/vif_g1.vifr` (GOW_VIF1_REC_AT=55: first gameplay; mostly 7ab32108 / 6df5c750 / kind 7) and `vif_g2.vifr`
+(AT=100: gameplay before the fights, 3d0d1206 / 93febeec / 39f38df4 / kind 12 / 28). The streams' multi-tag batches are
+kind 12's (36 in vif_f1, 42 in vif_g2); 3d0d1206's (about 2 % of its runs in rec_g1 / g2 / hw) are checked on the records.
+
+Tools (tools/vu1/pkt): `reccheck.cpp` / `reccheck.sh <kinds>` (the packet path on every replay record of the given kinds:
+`vu1pktRunRec` loads the whole carried state from the record's memory, so it is exact for every kind of the main
+program; PKT_SHOWDECL, PKT_DUMPCODE=<from>,<to> code around the entry), `checkall.sh` (pktcheck on the three streams;
+`ARCH=arm` for the aarch64 binaries through qemu-aarch64), pktcheck PKT_SHOWPRE, `GOW_VU1PKT_DECLSHOW=<reason>` (the
+UNPACKs of declined runs). `sync.sh` now stops when the harness does not compile (it used to link the old objects).

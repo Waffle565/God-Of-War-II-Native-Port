@@ -876,3 +876,29 @@ Details: [iop-native.md](iop-native.md) "989snd / SMPD native pieces" (console +
   PC builds of the steps in `bin8`..`bin14`. Switch builds: JOBS=2 (two parallel default-JOBS builds were OOM-killed).
 - Commits: ext gow2-iop bd2358b, 8729116; gow2-switch merges fa50046, 1ea2d19, 01359a7; branches gow2-def4 (thread-only
   audio clock, superseded) / gow2-def5; repo: this + docs.
+
+## Native packet path, step 2 (agent gow2-pkt2, 2026-11-11) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 2". Console default unchanged: **update_nat2** (md5 4be51d58...); no console
+run (the game does not use the packet path yet; the shipped-path code change is the packet path's own file only).
+- **On the packet path now, bit-exact** (GIF packets and the whole carried state after every native run, x86 + aarch64 via
+  qemu; replay records `tools/vu1/pkt/reccheck.sh` on the nine recordings, streams `checkall.sh` on vif_f1 / vif_g1 / vif_g2):
+  3d0d1206 (kind 2) all runs incl. multi-tag batches; 9ffe612e (kind 12) all runs; 7ab32108 (kind 3) and b45e3bab
+  (kind 11) except the clip path (60 % / 60 % of their records native).
+- **Carried state** is now explicit per address for the input regions ([0, 246), [341, 587), [682, 928): batches start at
+  0 / 341 / 342 / 682 / 683), besides the ITOP buffers and 928..943: streams read W lanes of V3 UNPACKs, unsent spheres and
+  in-place outputs of earlier runs there. The parser + this state reproduce every qword below 930 of the snapshot before
+  every run of the three streams (0 differ). Header 84.x / y / w: dead register leftovers, compared as 84.z only.
+- Kinds 3 / 11 reach their loop through the second-pair module callbacks: decoded from the micro program
+  (`secondPairLoop`, loop hash + prime count checked), so the packet path needs the code (`vu1pktSetCode`; in the game the
+  MPG uploads would have to be tracked by the parser: not done).
+- New PC recordings `port/vu1rec/vif_g1.vifr` / `vif_g2.vifr` (gameplay, GOW_VIF1_REC_AT=55 / 100, 6000 runs each).
+- Particle program (kind 255) carried-state map: see vu1.md (deps.sh 255 on par_f1).
+- Next, in order: (1) **the clip path** (decline 6: header bit 13 not inside the second pair: nmisc::clipPath 0x0858 with
+  vu1hle::kCullClip's clip flags, the clipper 0x0940 / nclip::copy0940, the strip clip test 0x16a8 + output 0x2320): the
+  rest of kinds 3 / 11 and the kinds 8 / 9 / 10 / 17 (clip-path entries e4f3b5c3 / ea6b4a01 / c79fec55 / 5e1e18b3);
+  (2) the direct-loop nmisc kinds 13 / 14 (windLoop), 16 (posAbLoop), 31 (loopFb1e) like kind 12 (a per-vertex function per
+  loop, checked by reccheck); (3) slot-carry kinds 93febeec, 39f38df4, 6df5c750, ad23e1a7, 18, 19, 29, 35 (the input-region
+  state already carries what they read), particle + movie programs; (4) MPG tracking in the parser, then the game hook
+  (VIF1 DMA data to the session, interpreter + VU state behind a flag), console check, new default.
+- Commits: ext gow2-switch 98a44d1, c944900, 4a1f72a; repo 3f5c870, 39e3a87 + the docs commit. Builds: `tools/vu1/pkt/sync.sh pktcheck
+  reccheck` (x86), `ARCH=arm HN=pka` (aarch64); x86 and arm share /root/g2pk: run them one after the other.

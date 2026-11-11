@@ -14,7 +14,8 @@
 #include <vector>
 
 bool vu1natRunFamily(VU1State &s, uint8_t *mem, const uint8_t *code, std::vector<uint8_t> &packets, int &kind);
-int vu1pktRunRec(int kind, const VU1State &st, const uint8_t *mem, uint8_t *memOut, std::vector<uint8_t> &packets, uint32_t &reason);
+int vu1pktRunRec(int kind, const VU1State &st, const uint8_t *code, const uint8_t *mem, uint8_t *memOut, std::vector<uint8_t> &packets,
+                 uint32_t &reason);
 
 struct Rec
 {
@@ -97,7 +98,7 @@ int main(int argc, char **argv)
         ++e.famOk;
         std::memcpy(memN.get(), rec->data, 16384);
         uint32_t reason = 0;
-        if (vu1pktRunRec(kind, rec->state, rec->data, memN.get(), pkN, reason) != 1)
+        if (vu1pktRunRec(kind, rec->state, rec->code, rec->data, memN.get(), pkN, reason) != 1)
         {
             ++e.decl[reason];
             if (std::getenv("PKT_SHOWDECL") && e.decl[reason] <= 3u)
