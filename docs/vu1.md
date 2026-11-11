@@ -593,3 +593,53 @@ gow2-ee); the VU1 worker itself can only get faster by cutting the bodies or the
 See [gpu-vu1.md](gpu-vu1.md): per-family data flow, `GOW_VU1N_REPLAY_PAR_KICKPOISON` (12 of 6000 fight runs read
 earlier kicked vertex data), console GPU time, expected worker savings (~9.4 ms per frame if all lit / skin / clip /
 wind loops move), and the staged plan.
+
+## Native VU1 (agent gow2-nat, 2026-11-11; ext gow2-switch cb358fe)
+User order: everything except the EE game code native, no emulation in the shipped path (interpreters and models only
+as oracles behind flags). For VU1 that leaves three things: (1) programs still on the generated native blocks
+(vu1n, a static recompilation of the microcode), (2) the emulated VU state the families work on (VU1State registers,
+16 KB VU data memory, MAC / clip flags), (3) the word-by-word VIF1 decoder that stages every packet into that memory
+(`processVIF1Data`, ps2_vif1_interpreter.cpp).
+
+**(1) done for fights: 3ee45362 / 5d7679c3 as families.** The two entries of one GoW II module (slot 4 of the fight
+images; 27 captured images hold it, at 0x3568 / 0x3688 in vu1_056ebf22b2b96f16.bin) were the last fight entries on the
+blocks ("other entries" besides ad23e1a7). nmisc entries 27 / 28 (nrun kinds 34 / 35, prime count 1), loop kinds 32 /
+33 by the loop hashes 0x60ce74536da81683 (248 bytes) / 0xa9e642bc9e7fb616 (232), `nwind::loop3ee4<Div>`
+(ps2_vu1_nat_wind.inl). The loop: two position matrices blended by w (vf20-23 and vf12-15, the second matrix's product
+carried into the next pass's first pair), the normal through vf24-26 and vf16-18 with `max vf11`, colour = min(vf31 +
+vf10 * light, I), light = vf29 + n.z + vf9 * n.w + vf27 * n.x + vf28 * n.y, vf10 = itof0 of the previous pass's
+RGBA, light.w = vf30.w. Div (3ee45362): XYZW rows, DIV / MULQ / FTOI4.xyz, I = 255 + 2^23; no Div (5d7679c3): the
+position rows in XYZ only (ACC.w and vf2.w carry over), XYZ stored as floats, I = 255.5, exit delay vi1 = 1019. Form:
+FastOps pass with an ExactOps redo, loads before / stores after the pass (no chunking: not tuned).
+Exact (`tools/vu1/harness/natcheck.sh`, x86, all nine recordings incl. par_f1): every family 0 differ; the new kinds
+taken by records: kind 34 (3ee45362) 33 records (rec_g2 / g3 / g4 / live / hw), kind 35 (5d7679c3) 40 records (par_f1,
+rec_g3, rec_g4) (`natkind.sh <harness> <kind>`), x86 and aarch64 (qemu) 0 differ on those 73.
+(`tools/vu1/synth_entry.py` makes synthetic records with a module's other variant copied over an entry; not needed in
+the end, both variants occur in the recordings.)
+
+**What still runs on the generated blocks** (replay `GOW_VU1N_REPLAY_NFOUT`, all recordings, after this change):
+- fixed code **a34398dc** (a second VU1 program, 102 of the 989 captured images; classifier slot none): 12 of the 6000
+  fight runs (par_f1: groups of 4 runs, entry 0x00 then three 0x18, about once per frame), 3-17 per gameplay
+  recording. Block path (GOW_VU1N_BLOCKPROF): 0x00 / 0x18 -> 0x1db0 -> 0x400 -> 0x428 -> 0x398 -> 0x3c0 -> 0x310
+  (-> 0x5a0), ~880 VU cycles per block: camera-facing quads (CLIPW of two corners, FCAND, four corners from vf17 /
+  vf18 offsets, ST / RGBA / XYZ per corner). Next to write as a family (not started).
+- fixed code **d501c4d9** (the movie program, start pc 0x400): rec_a's 39 movie runs. Not in fights.
+- runs a family declines (`[vu1nat-run] declined`): none in the recordings.
+
+**(2) and (3): what the native packet path has to carry** (vif_f1.vifr, 6000 fight runs, `vifstat2.py`-style parse):
+every fight run is the triple-buffered main program (buffers at qw 0 / 341 / 683, entries 0x00 / 0x18 / 0x30), ~220
+qw unpacked per run, ~1.3 KB of packed source. 85 % of the unpacked qwords are interleaved vertex streams, one stream
+per qword of a vertex: STCYCL CL=3 / WL=1 with V2-16, V4-16, V4-8 (unsigned) x 81 vertices, or CL=4 / WL=1 with V2-16,
+V3-8, V4-16, V4-8 x 60 vertices; the rest are V4-32 CL=1 header / matrix blocks of 1-13 qw (first batch of an object:
+3 + 6 + 4 + 1 qw, the later batches of the same object 2 x 1 qw) and a few V4-16 offset-mode (ROW) streams. Per family
+(runs of 6000 / qw per run): unlit 3d0d1206 1467 / 208, lit 93febeec 1233 / 223, kind 11 b45e3bab 1089 / 226, skin
+6df5c750 552 / 237, skin 39f38df4 375 / 233, ad23e1a7 270 / 240, 7ab32108 273 / 184, b12c8560 254 / 237, kind 12
+132 / 196, the rest < 100 runs each. Carried state (gow2-vu1par's measurements, "Two VU1 workers"): registers carry
+nothing across runs; VU memory does: per buffer slot qw +244..+271 and +320..+340, the shared qw 912-943 (928 / 929
+the program's VI save words), and ~120 qw per slot that the UNPACKs leave alone but the run's GIF packet reuses
+(tags, constant register qwords written by an earlier run in the same slot). A native parser per family therefore
+needs, per family: the header / constant layout it reads, the vertex stream formats, the output packet layout with
+the qwords it does not rewrite (kept per slot as explicit state), and the scratch qwords other runs read (qw 912-943,
+the particle run's XYZ from 93febeec, gpu-vu1.md "Step 2"). Oracle for each step: the replay harness on the
+recordings plus a stream replay of vif_f1.vifr (`GOW_VU1N_REPLAY_PAR` already re-applies the parsed VIF stream run by
+run; a packet-path decoder can be checked there against the VU-memory path, GIF packets compared).
