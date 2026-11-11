@@ -892,7 +892,10 @@ run (the game does not use the packet path yet; the shipped-path code change is 
   (`secondPairLoop`, loop hash + prime count checked), so the packet path needs the code (`vu1pktSetCode`; in the game the
   MPG uploads would have to be tracked by the parser: not done).
 - New PC recordings `port/vu1rec/vif_g1.vifr` / `vif_g2.vifr` (gameplay, GOW_VIF1_REC_AT=55 / 100, 6000 runs each).
-- Particle program (kind 255) carried-state map: see vu1.md (deps.sh 255 on par_f1).
+- Particle program (kind 255) carried-state map: **still open**. deps.sh 255 on par_f1 (42 runs) ran 22 CPU-minutes without
+  finishing and was stopped (it poisons every word the run's UNPACKs leave alone, two patterns, one family run each; the
+  particle runs are long). Needs a narrower poison set (the words the particle program actually loads: instrument its lq /
+  ilw in a replay-only build) before it is usable.
 - Next, in order: (1) **the clip path** (decline 6: header bit 13 not inside the second pair: nmisc::clipPath 0x0858 with
   vu1hle::kCullClip's clip flags, the clipper 0x0940 / nclip::copy0940, the strip clip test 0x16a8 + output 0x2320): the
   rest of kinds 3 / 11 and the kinds 8 / 9 / 10 / 17 (clip-path entries e4f3b5c3 / ea6b4a01 / c79fec55 / 5e1e18b3);
