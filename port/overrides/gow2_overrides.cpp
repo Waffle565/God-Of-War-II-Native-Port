@@ -566,6 +566,200 @@ namespace
         ctx->pc = 0x186F00u;
     }
 
+    // The recompiler's output for the vid VSync wait 0x186D38 (GoW1 0x17A1D0: wait until the VBlank count 0x2D8108 passes
+    // its target, polling it every 2000 countdown iterations) with gow2CountdownSkip at both countdown back edges. Once
+    // the DMA wait above stopped spinning, the host spun here instead (1.5 % of the EE thread in fights). gow2VsyncWait
+    // calls it at the entry; registered for the resume PCs.
+    void gow2VidWaitVSyncBody(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        switch (ctx->pc) {
+            case 0x186d68u: goto label_186d68;
+            case 0x186d6cu: goto label_186d6c;
+            case 0x186dc0u: goto label_186dc0;
+            case 0x186dc4u: goto label_186dc4;
+            default: break;
+        }
+
+        ctx->pc = 0x186d38u;
+
+        // 0x186d38: 0x2402ffff  addiu       $v0, $zero, -0x1
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 0), 4294967295));
+        // 0x186d3c: 0x14820005  bne         $a0, $v0, . + 4 + (0x5 << 2)
+        {
+            const bool branch_taken_0x186d3c = (GPR_U64(ctx, 4) != GPR_U64(ctx, 2));
+            // 0x186d40: 0x3c05002e  lui         $a1, 0x2E (Delay Slot)
+            SET_GPR_S32(ctx, 5, (int32_t)((uint32_t)46 << 16));
+            if (branch_taken_0x186d3c) {
+                goto label_186d54;
+            }
+        }
+        // 0x186d44: 0x3c02002e  lui         $v0, 0x2E
+        SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)46 << 16));
+        // 0x186d48: 0x8c428108  lw          $v0, -0x7EF8($v0)
+        SET_GPR_S32(ctx, 2, (int32_t)FAST_READ32(0x2D8108u));
+        // 0x186d4c: 0x24440001  addiu       $a0, $v0, 0x1
+        SET_GPR_S32(ctx, 4, (int32_t)ADD32(GPR_U32(ctx, 2), 1));
+        // 0x186d50: 0x3c05002e  lui         $a1, 0x2E
+        SET_GPR_S32(ctx, 5, (int32_t)((uint32_t)46 << 16));
+    label_186d54:
+        // 0x186d54: 0x8ca28108  lw          $v0, -0x7EF8($a1)
+        { constexpr uint32_t ps2_gen_pc = 0x186d54u; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 5), 4294934792))); }
+        // 0x186d58: 0x44102a  slt         $v0, $v0, $a0
+        SET_GPR_U64(ctx, 2, ((int64_t)GPR_S64(ctx, 2) < (int64_t)GPR_S64(ctx, 4)) ? 1 : 0);
+        // 0x186d5c: 0x10400011  beqz        $v0, . + 4 + (0x11 << 2)
+        {
+            const bool branch_taken_0x186d5c = (GPR_U64(ctx, 2) == GPR_U64(ctx, 0));
+            // 0x186d60: 0x3c02002e  lui         $v0, 0x2E (Delay Slot)
+            SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)46 << 16));
+            if (branch_taken_0x186d5c) {
+                goto label_186da4;
+            }
+        }
+        // 0x186d64: 0x240207d0  addiu       $v0, $zero, 0x7D0
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 0), 2000));
+    label_186d68:
+        // 0x186d68: 0x401021  addu        $v0, $v0, $zero
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 2), GPR_U32(ctx, 0)));
+    label_186d6c:
+        // 0x186d6c: 0x2442ffff  addiu       $v0, $v0, -0x1
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 2), 4294967295));
+        // 0x186d70: 0x0  nop
+        // NOP
+        // 0x186d74: 0x0  nop
+        // NOP
+        // 0x186d78: 0x0  nop
+        // NOP
+        // 0x186d7c: 0x0  nop
+        // NOP
+        // 0x186d80: 0x1440fffa  bnez        $v0, . + 4 + (-0x6 << 2)
+        {
+            const bool branch_taken_0x186d80 = (GPR_U64(ctx, 2) != GPR_U64(ctx, 0));
+            if (branch_taken_0x186d80) {
+                ctx->pc = 0x186D6Cu;
+                gow2CountdownSkip(runtime, ctx); // GOW-Port
+                if (runtime->eeCheckpointDue(7u)) {
+                    return;
+                }
+                goto label_186d6c;
+            }
+        }
+        // 0x186d88: 0x0  nop
+        // NOP
+        // 0x186d8c: 0x8ca28108  lw          $v0, -0x7EF8($a1)
+        { constexpr uint32_t ps2_gen_pc = 0x186d8cu; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 5), 4294934792))); }
+        // 0x186d90: 0x44102a  slt         $v0, $v0, $a0
+        SET_GPR_U64(ctx, 2, ((int64_t)GPR_S64(ctx, 2) < (int64_t)GPR_S64(ctx, 4)) ? 1 : 0);
+        // 0x186d94: 0x1440fff4  bnez        $v0, . + 4 + (-0xC << 2)
+        {
+            const bool branch_taken_0x186d94 = (GPR_U64(ctx, 2) != GPR_U64(ctx, 0));
+            // 0x186d98: 0x240207d0  addiu       $v0, $zero, 0x7D0 (Delay Slot)
+            SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 0), 2000));
+            if (branch_taken_0x186d94) {
+                ctx->pc = 0x186D68u;
+                if (runtime->eeCheckpointDue(13u)) {
+                    return;
+                }
+                goto label_186d68;
+            }
+        }
+        // 0x186d9c: 0x10000016  b           . + 4 + (0x16 << 2)
+        {
+            const bool branch_taken_0x186d9c = (GPR_U64(ctx, 0) == GPR_U64(ctx, 0));
+            // 0x186da0: 0x3c02002e  lui         $v0, 0x2E (Delay Slot)
+            SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)46 << 16));
+            if (branch_taken_0x186d9c) {
+                goto label_186df8;
+            }
+        }
+    label_186da4:
+        // 0x186da4: 0x8c4280e0  lw          $v0, -0x7F20($v0)
+        { constexpr uint32_t ps2_gen_pc = 0x186da4u; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 2), 4294934752))); }
+        // 0x186da8: 0x30420004  andi        $v0, $v0, 0x4
+        SET_GPR_U64(ctx, 2, GPR_U64(ctx, 2) & (uint64_t)(uint16_t)4);
+        // 0x186dac: 0x14400012  bnez        $v0, . + 4 + (0x12 << 2)
+        {
+            const bool branch_taken_0x186dac = (GPR_U64(ctx, 2) != GPR_U64(ctx, 0));
+            // 0x186db0: 0x3c02002e  lui         $v0, 0x2E (Delay Slot)
+            SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)46 << 16));
+            if (branch_taken_0x186dac) {
+                goto label_186df8;
+            }
+        }
+        // 0x186db4: 0x8ca28108  lw          $v0, -0x7EF8($a1)
+        { constexpr uint32_t ps2_gen_pc = 0x186db4u; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 5), 4294934792))); }
+        // 0x186db8: 0x24430001  addiu       $v1, $v0, 0x1
+        SET_GPR_S32(ctx, 3, (int32_t)ADD32(GPR_U32(ctx, 2), 1));
+        // 0x186dbc: 0x240207d0  addiu       $v0, $zero, 0x7D0
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 0), 2000));
+    label_186dc0:
+        // 0x186dc0: 0x401021  addu        $v0, $v0, $zero
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 2), GPR_U32(ctx, 0)));
+    label_186dc4:
+        // 0x186dc4: 0x2442ffff  addiu       $v0, $v0, -0x1
+        SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 2), 4294967295));
+        // 0x186dc8: 0x0  nop
+        // NOP
+        // 0x186dcc: 0x0  nop
+        // NOP
+        // 0x186dd0: 0x0  nop
+        // NOP
+        // 0x186dd4: 0x0  nop
+        // NOP
+        // 0x186dd8: 0x1440fffa  bnez        $v0, . + 4 + (-0x6 << 2)
+        {
+            const bool branch_taken_0x186dd8 = (GPR_U64(ctx, 2) != GPR_U64(ctx, 0));
+            if (branch_taken_0x186dd8) {
+                ctx->pc = 0x186DC4u;
+                gow2CountdownSkip(runtime, ctx); // GOW-Port
+                if (runtime->eeCheckpointDue(7u)) {
+                    return;
+                }
+                goto label_186dc4;
+            }
+        }
+        // 0x186de0: 0x0  nop
+        // NOP
+        // 0x186de4: 0x8ca28108  lw          $v0, -0x7EF8($a1)
+        { constexpr uint32_t ps2_gen_pc = 0x186de4u; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 5), 4294934792))); }
+        // 0x186de8: 0x43102a  slt         $v0, $v0, $v1
+        SET_GPR_U64(ctx, 2, ((int64_t)GPR_S64(ctx, 2) < (int64_t)GPR_S64(ctx, 3)) ? 1 : 0);
+        // 0x186dec: 0x1440fff4  bnez        $v0, . + 4 + (-0xC << 2)
+        {
+            const bool branch_taken_0x186dec = (GPR_U64(ctx, 2) != GPR_U64(ctx, 0));
+            // 0x186df0: 0x240207d0  addiu       $v0, $zero, 0x7D0 (Delay Slot)
+            SET_GPR_S32(ctx, 2, (int32_t)ADD32(GPR_U32(ctx, 0), 2000));
+            if (branch_taken_0x186dec) {
+                ctx->pc = 0x186DC0u;
+                if (runtime->eeCheckpointDue(13u)) {
+                    return;
+                }
+                goto label_186dc0;
+            }
+        }
+        // 0x186df4: 0x3c02002e  lui         $v0, 0x2E
+        SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)46 << 16));
+    label_186df8:
+        // 0x186df8: 0xac408108  sw          $zero, -0x7EF8($v0)
+        { constexpr uint32_t ps2_gen_pc = 0x186df8u; WRITE32(ADD32(GPR_U32(ctx, 2), 4294934792), GPR_U32(ctx, 0)); }
+        // 0x186dfc: 0x3e00008  jr          $ra
+        ctx->pc = 0x186DFCu;
+        {
+            const uint32_t jumpTarget = GPR_U32(ctx, 31);
+            ctx->pc = jumpTarget;
+            #if defined(PS2X_STRICT_RETURN_DIAGNOSTICS) && PS2X_STRICT_RETURN_DIAGNOSTICS
+            (void)runtime->dispatchGuestBranch(rdram, ctx, jumpTarget, 0x186DFCu, 0u, PS2Runtime::GuestBranchKind::Return, "JR $ra");
+            return;
+            #else
+            ctx->pc = jumpTarget;
+            return;
+            #endif
+        }
+        ctx->pc = 0x186E04u;
+        // 0x186e04: 0x0  nop
+        // NOP
+        ctx->pc = 0x186e08u;
+    }
+
     // Movie playback in real time (GoW1 gowMovieStreamService, docs/fmv.md "Speed"): the playing loop of the movie
     // function 0x1910A8 (0x191620..0x191828) never waits on a VBlank, so guest time only advances by executed cycles and
     // by the VSync waits of sceMpegGetPicture's picture pacing. Each iteration gets guest time up to the wall clock
@@ -998,7 +1192,15 @@ namespace
                 }
         }
         if ((g_vsyncWaitOriginal = runtime.lookupFunction(0x00186D38u)) != nullptr)
+        {
+            if (!(std::getenv("GOW_DMAWAIT_SKIP") && std::getenv("GOW_DMAWAIT_SKIP")[0] == '0'))
+            {
+                g_vsyncWaitOriginal = gow2VidWaitVSyncBody; // its countdown without the host spinning
+                for (const uint32_t address : {0x00186D68u, 0x00186D6Cu, 0x00186DC0u, 0x00186DC4u})
+                    runtime.replaceFunction(address, gow2VidWaitVSyncBody);
+            }
             runtime.replaceFunction(0x00186D38u, gow2VsyncWait); // vid VSync wait (GoW1 0x17A1D0), frame counter
+        }
         if ((g_movieEndTestOriginal = runtime.lookupFunction(0x00191BD0u)) != nullptr)
             runtime.replaceFunction(0x00191BD0u, gow2MovieEndTest); // movie loop: guest time kept at real time
         if (g_movieDiag)
