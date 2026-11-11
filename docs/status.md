@@ -833,3 +833,22 @@ into gow2-switch yet).
   clock (fix belongs to step 2), not the native modules.
 - Not done: Switch build / console check (the WSL build and a trace compare were stopped by host memory pressure).
   Console untouched by this agent (no lock taken); default stays update_nat2.
+
+## Native packet path, step 1 (agent gow2-pkt, 2026-11-11) - handoff
+Details: [vu1.md](vu1.md) "Native packet path". Console default unchanged: **update_nat2** (md5 4be51d58...); no console
+run (nothing in the game uses the new path yet; the only shipped-code change is a null-pointer test per runLit pc step).
+- **Carried state mapped for every fight kind** (tools/vu1/pkt/deps.cpp on par_f1): header-only kinds (3d0d1206,
+  7ab32108, b45e3bab = kind 11, kinds 8-10, 12-14, 17, 31) read only the ITOP buffer (+0, +16.., +64..69, +73 / +76..78)
+  besides their own UNPACKs; 93febeec, 39f38df4, 6df5c750, ad23e1a7 (33), kinds 18 / 19 / 29 / 35 also read slot qwords
+  from the previous use of the same slot (streams not resent, in-place outputs). 928..943 and the registers carry nothing.
+- **3d0d1206 runs from the VIF stream** (ext ps2_vu1_pkt.inl: VIF parser with explicit registers, explicit ITOP buffers,
+  the family's input decoded from the UNPACK sources, GIF packet written directly): all 1467 fight runs of vif_f1, packets
+  0 differ x86 + aarch64, carried state 0 differ (`tools/vu1/pkt/pktcheck.cpp`).
+- Next, in order: (1) 3d0d1206 multi-tag batches (0x0e30 -> 0x0f20 / 0x0fd8 / 0x1030 per tag; gameplay only) and a
+  gameplay VIF stream recording (`GOW_VIF1_REC`, GOW_VIF1_REC_SKIP / _N) to check it; (2) the other header-only kinds the
+  same way (7ab32108 = 3d0d's noDivLoop variant, then 11, 12, ...); (3) the slot-carry kinds with per-slot vertex buffers
+  as explicit state (93febeec first: lit loop, multi-tag in ~30 % of its runs); (4) when every kind runs natively: feed
+  the VIF1 DMA data to the session in the game (instead of processVIF1Data), interpreter + VU state behind a flag as the
+  oracle, console check (title, movie, gameplay, fight, handheld), then a new default.
+- Commits: ext gow2-switch 6a15051 (ps2_vu1_pkt.inl, vu1natRunFamily / trace hook), repo (tools/vu1/pkt, harness build.sh JOBS,
+  docs). Builds: `tools/vu1/pkt/sync.sh pktcheck` (2 compiles at once: the other agent's build was OOM-killed once).

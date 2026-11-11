@@ -7,7 +7,7 @@
 #   arch: arm (aarch64 Linux, Switch compiler flags; runs under qemu-aarch64 through binfmt) or x86 (x86-64 Linux, SSE4.2)
 #   output: /root/vu1h/<name>; run it as  /root/vu1h/<name> <records> [reps]  (GOW_VU1N_REPLAY_DUMP=<file> dumps results)
 #   REBUILD=1 recompiles everything (the VU1 .inl files are not tracked as dependencies). EXTRA=<flags> adds compiler
-#   flags (e.g. -DVU1N_FAST_STATS: fast-variant entry checks passed / failed, printed at exit). OPT=<level> replaces -O2
+#   flags (JOBS=<n>: at most n compiles at once) (e.g. -DVU1N_FAST_STATS: fast-variant entry checks passed / failed, printed at exit). OPT=<level> replaces -O2
 #   (e.g. OPT=-O3); CORE_EXTRA=<flags> applies only to the runtime's ps2_vu1_*.cpp (e.g. CORE_EXTRA=-fPIC: the Switch
 #   build compiled them as part of the PIC ps2_runtime library until ext "Switch: ps2_runtime/ps2_iop without -fPIC").
 # Then: icount.sh (dynamic aarch64 instruction profile), dumpdiff.py (compare two dumps record by record).
@@ -37,6 +37,7 @@ for f in $R/src/lib/vu/ps2_vu1_core.cpp $R/src/lib/vu/ps2_vu1_lower.cpp $R/src/l
     o=$O/$(basename "$f" .cpp).o
     if [ ! -f $o ] || [ "$f" -nt $o ]; then
         case "$f" in */src/lib/vu/ps2_vu1_*) X="$CORE_EXTRA" ;; *) X= ;; esac
+        [ -n "$JOBS" ] && while [ $(jobs -rp | wc -l) -ge $JOBS ]; do wait -n; done
         $CXX $X -c "$f" -o $o &
     fi
     objs+=($o)

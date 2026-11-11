@@ -673,3 +673,55 @@ blocks are no longer reached by any recorded run.
   through qemu-aarch64: binfmt is not registered after a WSL restart). Records of the GOW_VU1N_REPLAY_PAR recording
   par_f1 carry hash 0 (vifr2rec), so a plain replay reports them as "differ"; families are checked against the exact
   engine (`GOW_VU1N_REPLAY_FAMS`) instead.
+
+## Native packet path: carried state + 3d0d1206 from the VIF stream (agent gow2-pkt, 2026-11-11; ext gow2-switch 6a15051, ps2_vu1_pkt.inl)
+Goal (user order): no emulated VU state and no word-by-word VIF1 staging in the shipped path. The families above still
+work on VU1State + the 16 KB VU memory that `processVIF1Data` fills. This step builds the replacement next to it and
+checks it against it; nothing in the game uses it yet (shipped path unchanged, no new default).
+
+**Carried state, per family** (`tools/vu1/pkt/deps.cpp`, par_f1 = 6000 consecutive fight runs + the VIF write masks of
+vifr2rec.py): for every run of a kind, each 32-bit word the run's own UNPACKs do not write is poisoned (two patterns);
+a word counts when the GIF packets or the memory left behind change. Writers: the last UNPACK / run store (how many runs
+back, which kind). Check of the method: memory at every MSCAL = previous run's output + this run's VIF writes, 0 words
+off in 6000 runs. Summary (`depsum.py`, words read by >= 5 % of the kind's runs; ITOP = 246 / 587, alternating):
+
+| kinds | carried state read |
+|---|---|
+| 2 (3d0d1206), 3 (7ab32108), 8, 9, 10, 11 (b45e3bab), 12, 13, 14, 17, 31 | ITOP buffer only: +0 (header GIF tag, its .x stored by the previous run of that buffer), +16..19 (+ more matrices for 3 / 12 / 17 / 31), +64..69 (scale, sphere planes, flags 69), +73 / +76..78 (colours) for some. **Nothing in the input slot**: every slot qword a run reads comes from its own UNPACKs. |
+| 4 (93febeec), 5 (39f38df4), 6 (6df5c750), 18, 19, 29, 33 (ad23e1a7), 35 | the ITOP buffer (matrices / lights +16..+66, +69..78) **and slot qwords from the previous use of the same slot** (TOP + 0 / 341 / 683, i.e. 3 runs back): per vertex the streams the game does not resend (e.g. 93febeec slot +2 + 4 j from that slot's earlier UNPACK) and the run's own in-place output (+3 + 4 j, "st-3"). These need per-slot vertex buffers as explicit state. |
+
+The shared words 928..943 hold nothing across runs (`pktcheck PKT_POISON=928-943`: no run's packets or memory change;
+only end registers, which are dead): 928.y / .z are written before they are read in the same run, 931..939 are the
+prime pass's pipeline outputs. Registers carry nothing (gow2-vu1par / `GOW_VU1N_REPLAY_LIVEIN`).
+
+**The native path** (ext `ps2xRuntime/src/lib/vu/ps2_vu1_pkt.inl`, included by ps2_vu1_nat.inl):
+- *Parser*: the VIF1 commands between two MSCALs -> typed UNPACK descriptors (format, address with TOPS, the source bytes
+  in the DMA data, CL / WL, STMOD, ROW at the command). CYCLE, MODE, MASK, ROW, COL, BASE / OFFSET / TOPS / ITOPS / DBF are
+  explicit parser state; MSCAL gives TOP / ITOP / start pc. Decoding (`forEachVector`) has the interpreter's results (V1
+  broadcast, V2 XYXY, V3 keeps W, offset / difference mode add ROW, V4-5 no ROW); masked UNPACKs, CL < WL, mode 3 are
+  flagged unsupported (none in fights).
+- *Carried state* (`MainState`): the two ITOP buffers ([246, 341), [587, 682)) and 928..943 as arrays, written by the
+  UNPACKs that address them and by the native runs' stores (header tag .x = 0x8000 after the kick, 69.x low nibble
+  cleared, 82..85, 928.y / .z).
+- *3d0d1206* (`run3d0d`): the slot's UNPACKs decoded into the family's input (`Batch3d0d`: GIF tag, per vertex ST /
+  RGBA / XYZ as the VIF writes them, the bounding sphere at +244); the set-up (prologue, sphere test, path A
+  0x03a0-0x0760 with erleng / scaleRows4, path B 0x1120 matrix scale) on a run-local register file with the same float
+  helpers as the families (nrun::fmul / fmadd ..., nlit::Op), the vertex loop as kUnlitSt's per-vertex operations
+  without the software pipeline, the GIF packet (header packet of the ITOP buffer, tag, STQ / RGBA / XYZ per vertex)
+  written directly. Culled batches: header packet + empty batch tag. Declines (reason codes in `Decline`) for what is
+  not covered: multi-tag batches (0x0e30), the clip path, the second matrix, texGen, 0x0500 / 0x11d0 / 0x13f8 / 0x15d0.
+- *Check* (`tools/vu1/pkt/pktcheck.cpp`, `build.sh`, `sync.sh`): vif_f1.vifr streamed through a session; at every MSCAL
+  the recorded snapshot is the oracle (parser TOP / ITOP / pc, carried state before the run vs the snapshot memory,
+  native packets vs the VU-memory family's, the native stores vs the family's memory after the run); runs not taken
+  natively run on the family and their stores into the carried state are copied over (transitional).
+
+**Result (vif_f1, 6000 fight runs)**: parser TOP / ITOP / pc 0 desync; **all 1467 3d0d1206 runs native** (1269 drawn:
+path A 1044 + path B 225; 198 culled), **GIF packets 0 differ on x86 and aarch64** (qemu), carried state after the
+native runs 0 differ (930..943 excluded: dead), before the run 1 qword in one run (928, dead). Gameplay recordings
+(rec_g1 / g2 / hw) also have 3d0d1206 multi-tag batches (0x0e30 path, ~2 %): not covered; there is no VIF stream
+recording of gameplay yet (`GOW_VIF1_REC` on a gameplay window would give one).
+
+Tools: `deps.cpp` / `deps.sh` / `deps_all.sh` / `depsum.py` (carried-state map), `paths.cpp` / `paths.sh` (runLit pc paths
+per kind; uses the trace hook `vu1natSetPcTrace`), `vifdump.py` (a run's VIF commands), `pktcheck.cpp` (above). Exported
+for tools: `vu1natRunFamily` (one run through its family on an explicit state + memory), `vu1pkt*` (session API).
+Builds: `sync.sh <programs>` (x86 harness pkx; `ARCH=arm HN=pka` for aarch64), at most 2 compiles at once (`JOBS`).

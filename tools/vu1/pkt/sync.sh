@@ -1,0 +1,13 @@
+#!/bin/bash
+# gow2-pkt: copy the gow2-switch worktree to /root/g2pk and rebuild the x86 harness pkx (2 compiles at once) + a pkt program.
+# usage (WSL root): sync.sh [program ...]   (ARCH=arm HN=pka for the aarch64 build)
+set -e
+WT='/mnt/c/Users/lovas/Claude/God Of War II/ext/PS2Recomp-switch'
+[ -d "$WT/ps2xRuntime" ] || { echo "no worktree"; exit 1; }
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ARCH=${ARCH:-x86}; HN=${HN:-pkx}
+mkdir -p /root/g2pk
+rsync -rlc --delete --exclude .git --exclude dk_work "$WT/" /root/g2pk/
+touch /root/g2pk/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp # the .inl files are not tracked as dependencies
+JOBS=2 bash "$HERE/../harness/build.sh" $ARCH $HN /root/g2pk /root/g2sw/inputs/vu1pregen/vu1n_generado 2>&1 | grep -E "error|^-rwx" | head -20
+for p in "$@"; do bash "$HERE/build.sh" $ARCH $HN $p 2>&1 | grep -E "error|^-rwx" | head -20; done
