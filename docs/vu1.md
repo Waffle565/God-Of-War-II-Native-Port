@@ -545,7 +545,7 @@ GS deko3d thread 20.3. 50 fps = 20 ms each: the worker -34 % (with ~2200 runs pe
 give a few % each; the worker gap needs VU1 runs on a second core (split one frame's MSCAL runs over two workers;
 core 3 is free in fights) or fewer runs per frame, plus EE time cut by ~4 ms per frame.
 
-## Two VU1 workers: splitting a frame's runs over two cores (agent gow2-vu1par, 2026-11-11): not viable, not built
+## Two VU1 workers: splitting a frame's runs over two cores (agent gow2-vu1par, 2026-11-11; ext gow2-switch f8f2e76): not viable, not built
 Idea: both workers decode the whole VIF1 stream into their own VU memory (only reads of the packed chain cross cores),
 each executes only its own MSCAL runs (groups of n consecutive runs alternating between core 2 and core 3), GIF output
 merged in the original order. Exact only if a run never reads registers or VU memory that a run of the other worker

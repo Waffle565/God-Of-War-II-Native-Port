@@ -643,7 +643,7 @@ Details: [vu1.md](vu1.md) "Fight bodies 2", [switch.md](switch.md) "Fight bodies
 Details: [vu1.md](vu1.md) "Two VU1 workers". Result: **not viable, nothing built for the console**.
 - PC recording of 6000 consecutive fight runs with the VIF1 stream (`port/vu1rec/vif_f1.vifr`, converted by
   `tools/vu1/vifr2rec.py` to `par_f1.rec/.mask/.info`, git-ignored); replay mode `GOW_VU1N_REPLAY_PAR` (ext
-  `ps2_vu1_native.inl`, replay only) with `tools/vu1/harness/parsim.sh`.
+  `ps2_vu1_native.inl`, gow2-switch f8f2e76, replay only) with `tools/vu1/harness/parsim.sh`.
 - Registers carry nothing across runs; VU memory does: 90 % of runs read bytes an earlier run wrote, at distances
   1..8 (d3 = same input buffer the most). Two workers that see every VIF write but only their own runs: 14.5 % of runs
   wrong with alternating single runs, 40 of 47 group starts wrong with groups of 128.
