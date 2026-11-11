@@ -198,30 +198,99 @@ own kind. Recording `port/vu1rec/par_f1`, same 6000 runs:
 store their XYZ2 output into VU memory, or only the stores to those slots are kept. Otherwise the frame's first particle
 quad gets stale positions. The other families never feed a later run.
 
-## Step 3 (GPU path): not started (handoff)
-The GS side, read only for scoping (ext gow2-switch):
-- the backend's vertex is `HwVertex` (x y z, RGBA8, s t q, u v, clamp box) in `gpu/gs_hw_backend.cpp`;
-- the vertex shader is `kVsSource` (attributes aPos, aZ, aCol, aSTQ, aUV, aUVClamp);
-- draws go through `Impl::draw(state, verts)`: `streamVertices`, then `DrawArrays(kTriangles)`, behind the GSGL layer
-  that `gpu/gs_dk.cpp` maps to deko3d;
-- the frontend (`gs_frontend.cpp`) decodes the PACKED XYZ2 / RGBAQ / ST writes into `GSVertex`.
-(These locations came from a quick read by the bulk-reading tool; check them before use.)
+## Step 3: the by-reference path (agent gow2-gpu3, 2026-11-11)
+Built for 93febeec (lit) and 39f38df4 (skin) behind `GOW_GPU_VU1` (default off); ext gow2-switch 66553b5 .. a0f3b88.
+Result: bit-exact, but **slower** on the worker (verdict below), so it stays off. **Design change from
+the handoff**: positions and STQ stay on the CPU, only the per-vertex lighting moves to the GPU.
+- Why: the lit runs must keep storing their XYZ anyway (Step 2: the frame's first particle run reads four of them), and
+  the backend's per-draw logic reads vertex positions (first-triangle `submit()`, extents, z inversion, shadow-volume
+  boxes). With CPU-exact XYZ every one of those keeps working unchanged, and a mesh can never get a seam or an
+  equal-depth miss between paths: only colours can differ, and they are checked bit for bit (below).
+- **VU1 side** (`ps2_vu1_nat_lit.inl` litLoopT, Pair form): the prime pass runs exactly as before (it writes the scratch
+  qwords at 930+, which later runs read). In the main call every pass keeps the XYZ / ST chain (exact FastOps with the
+  exact redo) and drops the lighting. The output is in place (the pass that outputs vertex k stores into vertex k's
+  own input slots; checked: one prime pass and `vi3b == vi2`), so before the store the raw normal (XYZ - 2) and RGBA
+  (XYZ - 1) qwords are copied into the ring and the RGBAQ slot gets the marker. The last pass runs whole, so the
+  registers the loop exits with are the CPU path's. Calls that do not fit (no prime pass, other layout) take the CPU
+  path.
+- **Ring** (`include/runtime/gs/gs_vu1ref.h`): 2^19 records of 32 bytes (16 MB, allocated only when `GOW_GPU_VU1` is
+  set). Per call a constant block (n11 n16 n17 n18 n27 n28 n29 a31, 4 records), then one record per vertex (raw normal
+  with w = the block's index, raw RGBA). Record 0 is never handed out (check counters).
+- **Marker**: RGBAQ = {index, ~index, 0x7FC0FFEE, 0x7FBADC0D} (a NaN alpha no VU1 colour or EE packet carries). The GS
+  frontend (`setPackedRgbaq`) sets `GSVertex::ref = 1` (padding byte) with the index in r, g, b, a. Nothing else in
+  the frontend or the GS stage changes: the vertex is decoded as before.
+- **Backend** (`gs_hw_backend.cpp`): `HwVertex::ref` (new float attribute 6, -1 = none) holds the ring position; a
+  batch with such vertices notes the record range, and before its draw `uploadRefs()` copies those records into a GPU
+  mirror of the ring (SSBO binding 3, same positions; on deko3d a plain write into the buffer's memory). The draw takes
+  the variant with key bit 22: the same fragment variant with `kVsRefSource` as vertex stage, which rebuilds the colour
+  for vertices with aRef >= 0 and passes aCol through for the others, so batches stay merged (no extra draws).
+  `gs_dk.cpp` binds SSBO 3 to the vertex stage. The shader table gets one new vertex shader (`dk_shaders.py` adds
+  kVsRefSource to the draw family; same uniforms).
+- **Rounding**: the shader's mul / add round toward zero like the VU (round-to-nearest result stepped one ulp toward
+  zero when the exact error, from `fma` or TwoSum under `precise`, points away from zero). MAX / MIN and the ITOF of
+  16-bit normals / byte colours are exact.
+- **Switches**: `GOW_GPU_VU1=<mask>` (bit 1: 93febeec, bit 2: 39f38df4), `GOW_GPU_VU1_AB=1` (alternate per `[vu1nat-run]` window,
+  `[gpuvu1-ab] ab=`; `absum.py --tag=gpuvu1-ab`), `GOW_GPU_VU1_CHECK=1` (test: the CPU lighting runs too, its colour
+  goes into the record and the vertex stage compares; a mismatch is drawn magenta and counted,
+  `[gpuvu1-check] mismatching N of M vertex invocations` every 5 s). Logs: `[gpuvu1] lit calls N` per window,
+  `[gpuvu1-gs] draws / verts / ring KB` every 5 s.
+- Needs the specialised draw variants (default; with `GOW_GS_HW_UBER` the ref draws would take the plain stage).
+- **Families**: bit 1 = 93febeec (litLoopT), bit 2 = 39f38df4 (skinLoopT: kept are both matrices, the weight blend and
+  the divide; the vertex record's aux is the raw weight word, the shader adds the second normal transform times the
+  weight). Runs with the strip clip pass (header bit 13) stay on the CPU (their colours go through the 0x2320 output
+  loop's ftoi0). Constant blocks are reused while equal (consecutive calls / runs share them); the backend copies only
+  the records above the highest one already in the mirror.
+- Ring volume in fights (lit + skin): before the block reuse ~25 MB/s were copied (2500 small calls per frame, each
+  with a 160-192 byte block).
 
-What is needed for 93febeec, in order:
-1. litLoopT's GPU form stores, per run, the input block + vf12..31 / I / Q into a ring that the GS thread can see
-   (the copy that Step 1 measured). It leaves a marker in the GIF packet: a reserved register or an A+D write to an
-   unused address, carrying the ring offset and the vertex count.
-2. The GS stage passes the marker through. The frontend turns it into a "by-reference" vertex batch with the current
-   PRIM / state, without decoding vertices.
-3. In the backend, a new vertex-stage variant reads the ring as a storage buffer by gl_VertexID and rebuilds aPos / aZ
-   / aCol / aSTQ exactly as litLoopT does (ITOF, matrix, light, MIN 255, 1/w, ftoi4 truncation). The draw stays a
-   triangle list: it needs the expanded strip order (3 (n-2) invocations) and ADC from the input w.
-4. The fragment variants stay as they are. Regenerate the deko3d table (`tools/switch/dk_shaders.py`).
-5. The extent (`rt.usedW/H`) comes from the batch's sphere test or the scissor.
-Put all of it behind `GOW_GPU_VU1=1`, then compare screenshots against the CPU path in the combat tutorial and in a
-cutscene. Measured gain to expect: 0.93 ms per frame for lit, 1.44 for skin.
+### Exactness on the console (check mode)
+Handheld, max clocks, combat tutorial fight with the bot (`g2run.sh`-style, logs `port/switch/logs/gpu3/`, not in git):
+- chk1 (update_gpu3a = ext 66553b5, lit only): **0 mismatching of 26.4 M** checked vertex invocations (40 reports).
+- chk2 (update_gpu3b = ext 9bb4bbb, lit + skin): **0 mismatching of 16.1 M**.
+The GPU colour bytes equal the CPU path's bit for bit; the screenshots show the fight normally (no magenta).
+
+### Speed on the console (A/B in one run)
+`GOW_GPU_VU1=3 GOW_GPU_VU1_AB=1`, 75 s + 300 s fight, summaries `absum.py --tag=gpuvu1-ab` (us per run per family) and
+`tools/switch/gpuabsum.py` (fps, GPU busy per frame by window side).
+- ab1 (update_gpu3c = ext bc3886b, per-pass FastOps in the reduced passes, no ZVA): **slower per run**: 93febeec
+  5.98 -> 7.26 us (+21 %), 39f38df4 14.67 -> 17.02 us (+16 %); untouched families within +-3 %. Fight fps 32.5 (CPU
+  windows) vs 34.6 (GPU windows) and GPU busy 10.85 vs 10.80 ms per frame: scene spread, not the path. Cause: the
+  reduced passes ran FastOps (per-FMAC tiny tests, one check per pass) instead of the CPU path's chunked FastOpsF, and the
+  ring stores (~1 MB per frame, ~45 records per run) into lines that are not cached (each line read before written).
+
+- ab2 (update_gpu3d = ext a0f3b88: FastOpsF in the reduced passes, DC ZVA on the ring lines): still slower:
+  93febeec 6.38 -> 7.26 us (+14 %), 39f38df4 14.71 -> 16.86 us (+15 %); others +-3 %. fps 31.2 / 32.9, GPU busy
+  10.88 / 10.71 ms per frame (again scene spread: per-run time is the clean measure).
+- Ring traffic: ~170 MB per 5 s window copied to the mirror on the GS thread (~1 MB per frame).
+
+### Verdict: lighting-only by reference is not faster; GOW_GPU_VU1 stays off (default)
+Visually identical (bit-exact colours, 0 of 42 M checked), but the worker gets slower by ~0.9 us per lit run and ~2.2
+us per skin run (~0.3 + 0.6 ms per frame at 362 / 292 runs per frame). The loops are bound by the position chain
+(three dependent FMACs, the FDIV, MUL, FTOI per vertex); the lighting FMACs run in its shadow on the A57, so dropping
+them saves little, while each vertex now also costs two ring stores, the marker and a per-pass check outside the CPU
+path's 32-pass chunks. Step 1's 2.1 / 4.6 us per run came from dropping the whole chain, the divide included.
+So the GPU path only pays when **positions** move too, which the hybrid avoided on purpose (particle dependency,
+backend per-draw logic). Nothing is enabled by default; the code stays in the branch behind `GOW_GPU_VU1` (test only).
+
+## Step 4 (handoff): what a faster GPU path needs
+1. Positions on the GPU: the vertex stage computes clip-space positions from the raw XYZ (and the matrices in the
+   constant block) with the VU rounding (same TwoSum / fma emulation; the divide as a correctly rounded-toward-zero
+   reciprocal: q = 1 / w, then one Newton step and the residual test with fma), and ftoi4 truncation; the CPU loop then
+   keeps only the integer work (vi registers, ADC from the input) and the stores the packet needs.
+2. The backend must then draw a batch without CPU positions: the extent (`rt.usedW/H`) from the sphere test or the
+   scissor, no `submit()`-time decisions from the first triangle (or the first triangle computed on the CPU only),
+   z inversion / shadow-volume / texture-barrier boxes skipped for these draws (character draws do not need them).
+3. The frame's first particle run reads four lit XYZ (q567 / q571 / q797 / q801, Step 2): compute XYZ on the CPU only for
+   vertices whose output slot falls in q560..q575 / q790..q805 (and their 230-qword siblings), not for all.
+4. The ring cost: keep the copy out of the worker. The raw qwords are already in the kicked packet (normal in the NOP
+   slot, RGBA in place); the GS frontend can copy them into the mirror itself, the worker then writes only the marker.
+5. Measure each step with `GOW_GPU_VU1_AB=1` + `absum.py --tag=gpuvu1-ab` (us per run) before anything else.
+kind11 / the wind kinds are position work (clip codes, winding) and 6df5c750's colours go through the 0x2320 output
+loop (ftoi0): all three need items 1-2 first.
 
 ## Tools
+- `GOW_GPU_VU1=<mask>`, `GOW_GPU_VU1_AB=1`, `GOW_GPU_VU1_CHECK=1` (Step 3); `tools/switch/gpuabsum.py <log>` (fps / GPU
+  busy by A/B side), `absum.py --tag=gpuvu1-ab` (us per run per family).
 - `GOW_VSKIP=1|a` (env.txt, test only): the Step 1 cost model; `absum.py --tag=vskip-ab`.
 - `[vu1n-kpq]` lines of the KICKPOISON replay: the qwords that matter per differing run.
 - `GOW_VU1N_REPLAY_PAR_KICKPOISON=1` (ext gow2-switch 0ed3ab2) with `GOW_VU1N_REPLAY_PAR=1 GOW_VU1N_REPLAY_PAR_MASK=<prefix>.mask` (replay

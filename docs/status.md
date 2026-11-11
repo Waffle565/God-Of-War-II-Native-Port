@@ -693,3 +693,25 @@ Details: [gpu-vu1.md](gpu-vu1.md) "Step 1", "Step 2", "Step 3".
   `GOW_GPU_VU1=1`, then 39f38df4, kind11, the wind kinds and 6df5c750.
 - Console: home menu, **update_ee2** reinstalled (md5 dedd201e..., read back), test env.txt / gow2.pnach deleted, no
   saves made (both users only `user.txt`), `lang/` kept, GoW1 untouched.
+
+## VU1 on the GPU, step 3 (agent gow2-gpu3, 2026-11-11) - handoff
+Details: [gpu-vu1.md](gpu-vu1.md) "Step 3", "Verdict", "Step 4". Result: **built and bit-exact, but slower: not kept,
+`GOW_GPU_VU1` stays off (default)**.
+- Built (ext gow2-switch 66553b5 .. a0f3b88): the lit (93febeec) and skin (39f38df4) loops' main calls keep the CPU-exact
+  XYZ / STQ chain (the particle dependency and the backend's per-draw logic read positions) and leave the lighting to a
+  new deko3d vertex stage (`kVsRefSource`, variant key bit 22, SSBO 3): raw normal / RGBA qwords and per-call constants
+  in the `gs_vu1ref` ring, a marker in the RGBAQ slot, `GSVertex::ref` in the frontend, a GPU mirror of the ring in the
+  backend; batches stay merged. VU rounding emulated in the shader (round toward zero via fma / TwoSum).
+- Console (handheld, max clocks, fight; logs `port/switch/logs/gpu3/`, not in git): check mode `GOW_GPU_VU1_CHECK=1`
+  **0 mismatching colours of 42.5 M** vertex invocations (lit; lit + skin); A/B `GOW_GPU_VU1_AB=1`: **per run slower**,
+  lit +0.9 us (+14 %), skin +2.2 us (+15 %), ~+1 ms per frame on the worker; GPU busy unchanged (10.7-10.9 ms per
+  frame); fight fps 31-35 either way (scene spread).
+- Why: the loops are bound by the position chain (FMACs + FDIV); the lighting runs in its shadow, while the ring stores
+  and the per-pass form add cost. Step 1's gain needs positions on the GPU too (gpu-vu1.md "Step 4": GPU positions,
+  backend draws without CPU positions, CPU XYZ only for the particle slots, ring copy done by the GS frontend).
+- Not done: kind11, wind kinds 13 / 14, 6df5c750 (all need Step 4's GPU positions first).
+- Tools: `tools/switch/gpuabsum.py`; `dk_shaders.py` compiles `kVsRefSource` when present.
+- Console left: home menu, **update_ee2** reinstalled (md5 dedd201e..., read back), test env.txt / gow2.pnach deleted,
+  no saves made (both users only `user.txt`), `lang/` kept, GoW1 untouched. Test packages update_gpu3a..d in
+  `port/switch/out/` (local only).
+

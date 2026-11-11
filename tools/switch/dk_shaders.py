@@ -205,7 +205,9 @@ def programs(ext, keys):
     draw_fs = [k['kFsSource'] + k['kReinterpretSource'] + k['kFsTail']]
     draw_fs += [draw_variant_head(k['kFsSource'], key) + k['kReinterpretSource'] + k['kFsTail'] for key in sorted(keys)]
     return [
-        ('draw', [('vert', k['kVsSource'])] + [('frag', s) for s in draw_fs]),
+        # gow2-gpu3: kVsRefSource, the by-reference vertex stage of GPU-path VU1 vertices (GOW_GPU_VU1), same uniforms
+        ('draw', [('vert', k['kVsSource'])] + ([('vert', k['kVsRefSource'])] if 'kVsRefSource' in k else []) +
+         [('frag', s) for s in draw_fs]),
         ('shuffle', [('vert', k['kShuffleVs']), ('frag', k['kShuffleFs'])]),
         ('present', [('vert', k['kPresentVs']), ('frag', k['kPresentFs'])]),
         ('clut', [('vert', k['kPresentVs']), ('frag', k['kClutFsHead'] + k['kReinterpretSource'] + k['kClutFsMain'])]),
