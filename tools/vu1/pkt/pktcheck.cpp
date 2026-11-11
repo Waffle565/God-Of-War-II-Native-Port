@@ -17,14 +17,27 @@
 #include <vector>
 
 bool vu1natRunFamily(VU1State &s, uint8_t *mem, const uint8_t *code, std::vector<uint8_t> &packets, int &kind);
-void *vu1pktCreate(const uint32_t *vifRegs23, const uint8_t *mem16k);
+void *vu1pktCreate(const uint32_t *vifRegs23, const uint8_t *mem16k, const uint8_t *code16k);
 bool vu1pktFeed(void *sp, const uint8_t *p, size_t n);
-int vu1pktRun(void *sp, int kind, std::vector<uint8_t> &packets, uint32_t &reason, uint32_t &top, uint32_t &itop, uint32_t &pc);
+int vu1pktRun(void *sp, std::vector<uint8_t> &packets, uint32_t &reason, uint32_t &top, uint32_t &itop, uint32_t &pc, int &kind,
+              int &path);
+const uint8_t *vu1pktCode(void *sp);
 uint32_t vu1pktEntry(void *sp);
 void vu1pktSyncCarried(void *sp, const uint8_t *memAfter);
 bool vu1pktCarried(void *sp, uint32_t qw, uint8_t *out16);
 void vu1pktPrintStats();
 void vu1pktSetCode(void *sp, const uint8_t *code);
+
+// dead words (compared without them): header qword 84's x / y / w (a register the previous run left, reccheck.cpp) and
+// 929.y (gow2-pkt3: clipPath's save of vi9, the previous run's leftover, restored into vi9, which 0x03a0 rewrites first)
+static bool qwDiff(const uint8_t *a, const uint8_t *b, uint32_t q)
+{
+    if (q == 246u + 84u || q == 587u + 84u)
+        return std::memcmp(a + 8, b + 8, 4) != 0;
+    if (q == 929u)
+        return std::memcmp(a, b, 4) != 0 || std::memcmp(a + 8, b + 8, 8) != 0;
+    return std::memcmp(a, b, 16) != 0;
+}
 
 int main(int argc, char **argv)
 {
@@ -44,9 +57,11 @@ int main(int argc, char **argv)
     std::vector<uint8_t> payload;
     void *sess = nullptr;
     long run = 0;
-    unsigned long long regDesync = 0, carriedPre = 0, carriedPreRuns = 0, natRuns = 0, natDiffer = 0, natPostDiff = 0;
+    unsigned long long codeDiff = 0, kindDiff = 0, famDecl = 0, byPath[3] = {}, regDesync = 0, carriedPre = 0, carriedPreRuns = 0, natRuns = 0, natDiffer = 0, natPostDiff = 0;
     std::map<int, std::pair<unsigned long long, unsigned long long>> byKind; // kind -> runs, native
     std::map<uint32_t, unsigned> preQw, postQw;
+    std::map<int, std::map<uint32_t, unsigned>> postKindQw; // gow2-pkt3: kind -> qw -> runs
+    std::map<int, unsigned> pkDiffKind;
     std::map<int, unsigned> poisonHit, poisonRegs;
     std::vector<uint8_t> pkO, pkN;
     auto mem = std::make_unique<uint8_t[]>(16384);
@@ -75,7 +90,7 @@ int main(int argc, char **argv)
         const uint8_t *code = payload.data() + 16 + S + R, *data = code + 16384;
         if (!sess)
         {
-            sess = vu1pktCreate(vr, data);
+            sess = vu1pktCreate(vr, data, code);
             // the first run is not in the stream: its outputs into the carried state from the family (as a declined run)
             std::memcpy(mem.get(), data, 16384);
             VU1State s0 = st;
@@ -95,10 +110,19 @@ int main(int argc, char **argv)
         for (uint32_t q = 0; q < 1024u; ++q)
         {
             uint8_t c[16];
-            const bool h84 = q == 246u + 84u || q == 587u + 84u; // 84.x / y / w: dead (reccheck.cpp qwDiffers)
-            if (!(q >= 930u && q < 944u) && vu1pktCarried(sess, q, c) &&
-                (h84 ? std::memcmp(c + 8, data + q * 16u + 8, 4) : std::memcmp(c, data + q * 16u, 16)))
+            if (!(q >= 930u && q < 944u) && vu1pktCarried(sess, q, c) && qwDiff(c, data + q * 16u, q))
+            {
                 ++carriedPre, ++preQw[q], preBad = true;
+                static int showQ = std::getenv("PKT_SHOWPREQ") ? std::atoi(std::getenv("PKT_SHOWPREQ")) : 0;
+                if (showQ > 0)
+                {
+                    --showQ;
+                    uint32_t a[4], b[4];
+                    std::memcpy(a, c, 16), std::memcpy(b, data + q * 16u, 16);
+                    std::printf("run %ld pc %x: carried qw %u before: session %08x %08x %08x %08x | snapshot %08x %08x %08x %08x\n", run, st.pc,
+                                q, a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3]);
+                }
+            }
         }
         carriedPreRuns += preBad;
         if (preBad && std::getenv("PKT_SHOWPRE"))
@@ -131,8 +155,18 @@ int main(int argc, char **argv)
         }
         const uint32_t entryN = vu1pktEntry(sess);
         uint32_t reason, ptop, pitop, ppc;
-        vu1pktSetCode(sess, code);
-        const int r = vu1pktRun(sess, okO ? kind : -1, pkN, reason, ptop, pitop, ppc);
+        // gow2-pkt3: the session's own micro program (the stream's MPG uploads) against the snapshot's
+        if (std::memcmp(vu1pktCode(sess), code, 16384))
+            ++codeDiff;
+        if (std::getenv("PKT_SNAPCODE"))
+            vu1pktSetCode(sess, code);
+        int kindN = -1, path = 0;
+        const int r = vu1pktRun(sess, pkN, reason, ptop, pitop, ppc, kindN, path);
+        if (kindN != kind)
+            ++kindDiff;
+        if (!okO)
+            ++famDecl;
+        byPath[r == 1 ? path : 0]++;
         if (ptop != (st.top & 0x3FFu) || pitop != (st.itop & 0x3FFu) || ppc != st.pc)
             ++regDesync;
         (void)entryN;
@@ -141,6 +175,8 @@ int main(int argc, char **argv)
             ++natRuns, ++byKind[kind].second;
             const bool pkBad = pkN != pkO;
             natDiffer += pkBad;
+            if (pkBad)
+                ++pkDiffKind[kind];
             bool postBad = false;
             for (uint32_t q = 0; q < 1024u; ++q)
             {
@@ -150,10 +186,8 @@ int main(int argc, char **argv)
                 if (q >= 930u && q < 944u)
                     continue;
                 // 84.x / y / w of a header buffer: dead (reccheck.cpp qwDiffers)
-                const bool h84 = q == 246u + 84u || q == 587u + 84u;
-                if (vu1pktCarried(sess, q, c) &&
-                    (h84 ? std::memcmp(c + 8, mem.get() + q * 16u + 8, 4) : std::memcmp(c, mem.get() + q * 16u, 16)))
-                    ++postQw[q], postBad = true;
+                if (vu1pktCarried(sess, q, c) && qwDiff(c, mem.get() + q * 16u, q))
+                    ++postQw[q], ++postKindQw[kind][q], postBad = true;
             }
             natPostDiff += postBad;
             if ((pkBad || postBad) && shown < show)
@@ -189,6 +223,8 @@ int main(int argc, char **argv)
     std::printf("runs %ld: parser TOP/ITOP/pc desync %llu; carried state before the run: %llu qw differ in %llu runs; "
                 "native %llu runs, packets differ %llu, carried state after differs %llu\n",
                 run, regDesync, carriedPre, carriedPreRuns, natRuns, natDiffer, natPostDiff);
+    std::printf("micro program differs from the snapshot's in %llu runs; kind differs %llu; family declined on the snapshot %llu; "
+                "path declined %llu typed %llu family %llu\n", codeDiff, kindDiff, famDecl, byPath[0], byPath[1], byPath[2]);
     std::printf("by kind (runs/native):");
     for (auto &k : byKind)
         std::printf(" %d:%llu/%llu", k.first, k.second.first, k.second.second);
@@ -203,6 +239,16 @@ int main(int argc, char **argv)
     };
     top10("carried qw differing before (qw:runs)", preQw);
     top10("carried qw differing after native runs (qw:runs)", postQw);
+    std::printf("packets differ by kind:");
+    for (auto &k : pkDiffKind)
+        std::printf(" %d:%u", k.first, k.second);
+    std::printf("\n");
+    for (auto &k : postKindQw)
+    {
+        char t[64];
+        std::snprintf(t, sizeof t, "  kind %d after (qw:runs)", k.first);
+        top10(t, k.second);
+    }
     if (std::getenv("PKT_POISON"))
     {
         std::printf("PKT_POISON %s: runs whose result changes (kind:runs):", std::getenv("PKT_POISON"));

@@ -38,6 +38,8 @@ static bool qwDiffers(const uint8_t *a, const uint8_t *b, uint32_t q)
 {
     if (q == 246u + 84u || q == 587u + 84u)
         return std::memcmp(a + q * 16u + 8u, b + q * 16u + 8u, 4u) != 0;
+    if (q == 929u) // gow2-pkt3: 929.y dead (clipPath's save of the previous run's vi9; pktcheck.cpp qwDiff)
+        return std::memcmp(a + q * 16u, b + q * 16u, 4u) != 0 || std::memcmp(a + q * 16u + 8u, b + q * 16u + 8u, 8u) != 0;
     return std::memcmp(a + q * 16u, b + q * 16u, 16u) != 0;
 }
 
@@ -57,6 +59,7 @@ int main(int argc, char **argv)
         if (*p)
             ++p;
     }
+    const bool allKinds = argc > 2 && !std::strcmp(argv[2], "all"); // gow2-pkt3: every kind (with GOW_VU1PKT_FAMILY)
     const long maxRuns = argc > 3 ? std::atol(argv[3]) : 1L << 40;
     const int show = std::getenv("PKT_SHOW") ? std::atoi(std::getenv("PKT_SHOW")) : 3;
     auto rec = std::make_unique<Rec>();
@@ -71,7 +74,7 @@ int main(int argc, char **argv)
         VU1State s = rec->state;
         int kind = -1;
         const bool ok = vu1natRunFamily(s, memF.get(), rec->code, pkF, kind);
-        if (!kinds.count(kind))
+        if (!allKinds && !kinds.count(kind))
             continue;
         K &e = by[kind];
         ++e.runs;
