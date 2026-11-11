@@ -691,3 +691,18 @@ earlier session's read-back answers late (it then falls back to MTP and the run 
 Result: exact (0 of 12 M checked vertex invocations) but only ~0.6 ms per frame off the worker: not kept. After the
 runs: update_ee2 reinstalled (read back: dedd201e...), test env.txt / gow2.pnach deleted, `lang/` kept, no saves made,
 GoW1 untouched, console on the home menu.
+
+## Native VU1 console run (2026-11-11, agent gow2-nat): update_nat1 built, not installed
+update_nat1 (`port/switch/out/update_nat1/`, main md5 6037a24a..., ELF `/root/elf_g2nat1.elf`) = ext gow2-switch
+cb358fe: 3ee45362 / 5d7679c3 as families (vu1.md "Native VU1 (gow2-nat)"); without gow2-iopn's merge 68ad9d4. One
+fight run (handheld, max clocks, `GOW_PERF_DIAG=1 GOW_GSW_FINE=1`, Skip Cutscenes; `port/switch/logs/nat1/bench.sh
+update_nat1 r1:envnat`, log `port/switch/logs/nat1/r1/`, not in git):
+- "other entries" (runs on the generated blocks that are not a34398dc) **0 in every window** (update_ee2 fights:
+  700-1000 runs, 43-70 ms per 5 s); the new kinds on the console: kind34 (3ee45362) 33 445 runs x 14.9 us, kind35
+  (5d7679c3) 15 675 runs x 33.9 us (the blocks: ~55 us per run).
+- Still on the blocks ("recompiled"): a34398dc, 880-1000 runs, 64-99 ms per 5 s in fight windows.
+- Fights 35.4 fps avg (28.2-47.0), 1963 VU1 runs per frame, worker 27.24 ms per frame (VU1 23.05 + VIF 4.19), per run
+  pre 0.32 / state 0.15 / body 10.52 / post 0.27 us: inside update_ee2's fight range (32.7-35.2 fps, 27.5-30 ms).
+- No crash; the fight renders as before (screenshot `r1/fight_start.jpg`); the bot ran into "You are dead" at the end.
+- Console left: update_ee2 (read back dedd201e...), test env.txt / gow2.pnach deleted, `lang/` kept, no saves made,
+  GoW1 untouched, lock removed.

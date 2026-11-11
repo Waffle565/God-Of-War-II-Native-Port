@@ -614,6 +614,9 @@ FastOps pass with an ExactOps redo, loads before / stores after the pass (no chu
 Exact (`tools/vu1/harness/natcheck.sh`, x86, all nine recordings incl. par_f1): every family 0 differ; the new kinds
 taken by records: kind 34 (3ee45362) 33 records (rec_g2 / g3 / g4 / live / hw), kind 35 (5d7679c3) 40 records (par_f1,
 rec_g3, rec_g4) (`natkind.sh <harness> <kind>`), x86 and aarch64 (qemu) 0 differ on those 73.
+Console (switch.md "Native VU1 console run"): "other entries" 0 in every fight window, 3ee45362 14.9 us and
+5d7679c3 33.9 us per run (the blocks ~55 us), no crash, the fight renders as before; on x86 (replay, the 73 records)
+3.9 us per run against the blocks' 7.2.
 (`tools/vu1/synth_entry.py` makes synthetic records with a module's other variant copied over an entry; not needed in
 the end, both variants occur in the recordings.)
 

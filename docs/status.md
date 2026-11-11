@@ -765,3 +765,27 @@ Details: [iop-native.md](iop-native.md). Ext branch gow2-iop (worktree `ext/PS2R
 - **Next** (iop-native.md "Remaining"): 989NOMID + SMPD as native RPC services (GoW1 nat-iop3..9 started it), then the
   IOP kernel HLE / run loop / IOP clock removed, a libmc2-level host save store with a lossless play.mcd migration, and
   the movie / SPR / CSR generic register accesses as direct native calls.
+
+## Native VU1, step 1 (agent gow2-nat, 2026-11-11) - handoff
+Details: [vu1.md](vu1.md) "Native VU1 (gow2-nat)", [switch.md](switch.md) "Native VU1 console run". User order
+(coordinator, 2026-11-11): everything native first, optimise later; a perf regression is acceptable for now.
+- **Done: 3ee45362 / 5d7679c3 hand-written** (`nwind::loop3ee4<Div>`, ext gow2-switch cb358fe): the last GoW II fight
+  entries on the generated native blocks. Replay exact: x86 all nine recordings 0 differ; the 73 records of the two
+  kinds x86 + aarch64 0 differ.
+- **Console** (update_nat1, cb358fe, one fight run): no crash, renders as before, "other entries" 0 in every fight
+  window (update_ee2: 700-1000 runs per 5 s on the blocks), 3ee45362 14.9 / 5d7679c3 33.9 us per run (blocks ~55);
+  fights 35.4 fps avg, worker 27.24 ms per frame (update_ee2's range). **Not installed** (the console keeps update_ee2):
+  the next default build of gow2-switch (now with gow2-iopn's merge 68ad9d4) carries it; MSVC fix 01c1071.
+- **Still on the generated blocks**: fixed code a34398dc (a second VU1 program: a data-driven particle / effect
+  interpreter, header qw 20-31 of the buffer, handler addresses taken from the data, EEXP, MAC flags via FMAND, CLIPW /
+  FCAND, quads from 0x1db0; ~800 runs per 5 s in fights at ~100 us, ~0.5 ms per frame; 71 records in
+  /root/g2nat/nf_*.rec) and d501c4d9 (the movie program, pc 0x400, rec_a). Next: a34398dc as a family (handler table by
+  code hash), then d501c4d9.
+- **Not started: (2) VU state and (3) VIF staging.** vu1.md lists what a per-family packet parser must carry: the fight
+  packet formats (interleaved CL=3 / CL=4 vertex streams = 85 % of the unpacked qwords, V4-32 header / matrix blocks),
+  per-slot carried qwords (+244..+271, +320..+340, the ~120 qw the UNPACKs leave alone), shared qw 912-943, the
+  particle run's XYZ from 93febeec. Plan: one family at a time (input from the packet streams, GIF output written
+  directly, the reused packet qwords as explicit per-slot state), oracle = replay harness + a stream replay of
+  vif_f1.vifr comparing GIF packets. After VU1: the GS 4 MB swizzled memory image -> native texture store.
+- Tools: `tools/vu1/harness/natcheck.sh` (all families + blocks on all recordings), `natkind.sh` (records per nrun
+  kind), `tools/vu1/synth_entry.py` (synthetic records with a module's other variant).
