@@ -620,7 +620,8 @@ Console (switch.md "Native VU1 console run"): "other entries" 0 in every fight w
 (`tools/vu1/synth_entry.py` makes synthetic records with a module's other variant copied over an entry; not needed in
 the end, both variants occur in the recordings.)
 
-**What still runs on the generated blocks** (replay `GOW_VU1N_REPLAY_NFOUT`, all recordings, after this change):
+**What still ran on the generated blocks after this step** (replay `GOW_VU1N_REPLAY_NFOUT`, all recordings; both
+programs are hand-written since gow2-nat2, next section):
 - fixed code **a34398dc** (a second VU1 program, 102 of the 989 captured images; classifier slot none): 12 of the 6000
   fight runs (par_f1: groups of 4 runs, entry 0x00 then three 0x18, about once per frame), 3-17 per gameplay
   recording. Block path (GOW_VU1N_BLOCKPROF): 0x00 / 0x18 -> 0x1db0 -> 0x400 -> 0x428 -> 0x398 -> 0x3c0 -> 0x310
@@ -646,3 +647,29 @@ the qwords it does not rewrite (kept per slot as explicit state), and the scratc
 the particle run's XYZ from 93febeec, gpu-vu1.md "Step 2"). Oracle for each step: the replay harness on the
 recordings plus a stream replay of vif_f1.vifr (`GOW_VU1N_REPLAY_PAR` already re-applies the parsed VIF stream run by
 run; a packet-path decoder can be checked there against the VU-memory path, GIF packets compared).
+
+## Native VU1 2: the particle and movie programs (agent gow2-nat2, 2026-11-11; ext gow2-switch 9efb300, b87dfda)
+After this, **every run of the nine recordings is taken by a hand-written family** (`natcheck.sh`: "no family 0"
+everywhere, every family 0 differ x86; the a34398dc / d501c4d9 records also 0 differ on aarch64). The generated native
+blocks are no longer reached by any recorded run.
+- **a34398dc is GoW1's particle program** (`npart`, ps2_vu1_nat_part.inl): byte-identical in 0x0000-0x2828 except six
+  LOI constants of the builder 0x1ed0 -> 0x1f78 (0x2068 0x3f004000 -> 0x3e804000, 0x2070 0x3ed08000 -> 0x3e608000,
+  0x2078 / 0x2138 / 0x2178 65536 -> 32768, 0x2080 1/128 -> 0x3a7ffff7). npart took GoW II's runs that use no "ext"
+  code, but its ext gate (one hash over the snippet 0x07d8 and the builders 0x0f28 / 0x1ed0) failed on those six
+  pairs, so every run using the snippet 0x07d8 (most GoW II particle runs: a fight's 4240 of 4255 element passes) or the
+  builder 0x0f28 declined to the blocks (the "recompiled" ~800 runs / 50-100 ms per 5 s in console fights). Now the
+  gate accepts GoW II's ext hash 0xcbf697d92eabf622 too and `Gates::g2` selects the GoW II constants in case 0x1f78.
+  Paths in the 71 test records (`tools/vu1/a343/prof.sh`, block / JR profile): set-up 0x1d08 (209 runs) or 0x0f28 (3),
+  per element the snippets 0x0530 / 0x05a0 / 0x06e8 and 0x07d8 (or 0x0698), builder element 0x1db0 (or 0x0f88).
+  The builder 0x1ed0 is in no recording: checked on synthetic records (`tools/vu1/a343/synth1ed0.py`: set-up word
+  22.y of the 70 strip records changed to 0x1ed0/8): 0 differ x86 + aarch64, and with GoW1's constant 70 of 71 differ
+  (the test sees the constants).
+- **d501c4d9 is the movie program**; the EE starts it only at pc 0x0400, where it kicks the GIF packet at qw 128 and
+  ends (`iaddiu vi6, vi0, 128; xgkick vi6; nop E`). `nmovie` (end of ps2_vu1_nat_part.inl) matches those four pairs
+  byte for byte, sets vi6 = 128, kicks, pc = 0x0420; tryRun / replayRun offer start pc 0x0400 only when they match
+  (family misc, replay kind 254). rec_a's 39 movie runs: 0 differ x86 + aarch64.
+- Tools (`tools/vu1/a343/`): `recinfo.py` (record list: entry pc, VI, fixed-code hash; `--dump`), `parthash.py` (npart's
+  gate hashes of an image), `prof.sh` (the 71 records in one file, exactness, profile), `armcheck.sh` (aarch64 harness
+  through qemu-aarch64: binfmt is not registered after a WSL restart). Records of the GOW_VU1N_REPLAY_PAR recording
+  par_f1 carry hash 0 (vifr2rec), so a plain replay reports them as "differ"; families are checked against the exact
+  engine (`GOW_VU1N_REPLAY_FAMS`) instead.

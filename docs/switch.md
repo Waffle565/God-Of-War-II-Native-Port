@@ -706,3 +706,24 @@ update_nat1 r1:envnat`, log `port/switch/logs/nat1/r1/`, not in git):
 - No crash; the fight renders as before (screenshot `r1/fight_start.jpg`); the bot ran into "You are dead" at the end.
 - Console left: update_ee2 (read back dedd201e...), test env.txt / gow2.pnach deleted, `lang/` kept, no saves made,
   GoW1 untouched, lock removed.
+
+## Default update_def3 (2026-11-11, agent gow2-nat2): installed
+update_def3 (`port/switch/out/update_def3/`, **main md5 9b70562d18a175adcafe6cb379518497**, npdm f5ea5ffb..., ELF
+`/root/elf_g2def3.elf`) = ext gow2-switch **01c1071**: gow2-iopn's native pad / card / LIBSD (merge 68ad9d4) + gow2-nat's
+3ee45362 / 5d7679c3 families (cb358fe) + the MSVC fix. Built with `tools/switch/build_switch.sh` (runner snapshot as
+before, no SNAP). Console check (handheld, max clocks, test user, test card copy `GOW_MC0=sdmc:/switch/gow2/iopn_test.mcd`
+= gow2-iopn's PC card with one save in slot 1; script `port/switch/logs/def3/console.sh`, logs `port/switch/logs/def3/c1/`,
+not in git). The users' `switch/gow2/users/*/` folders held only `user.txt` (no `play.mcd` yet); copied to
+`port/switch/saves_backup_g2/2026-11-11_def3/` first anyway.
+- **Title / intro movie** (run M: `GOW_MOVIE_NOW=1`, no pnach): title menu, New Game, the movie plays 3750 pictures in
+  125.6 s (29.9 / s; update 5: 3750 in 126.4 s), `[gow2-movie]` iter/s 29.6-30.2, sound level 3400-6900 and
+  `[audio-stats]` missing = 0 in every movie window. Two windows with ~0.45 s missing: boot (as always) and the
+  movie -> game cut (the movie's ~0.47 s audio queue drains; screen black).
+- **Gameplay + save** (run 1, Skip Cutscenes): New Game -> debug save menu -> slot 2 -> **Save Complete** (states
+  17 -> 19 -> 20 -> 11); the card read back: 152 bytes changed. One ~0.45 s audio gap at the New Game load
+  (states 3 -> 4 -> 9 -> 11), as in update_iopn1's runs.
+- **Fight** (run 1, 150 s of bot attacks): **33.9 fps avg (30.0-38.6)**, iop_ms 660-830 per 5 s, no crash; VU1
+  `recompiled` 650-780 runs / 51-60 ms per 5 s (a34398dc, declined at 0x07d8 / 0x0f28: fixed in update_nat2, below).
+- **Load** (run 2): fresh boot, title, Load -> slot 2 -> gameplay (states 3 -> 5 -> 6 -> 9 -> 11).
+- **Installed** as the default (`port/switch/logs/def3/install.sh update_def3`; main and npdm read back, md5 equal).
+  Test env.txt / gow2.pnach / test card deleted, `lang/` kept, GoW1 untouched, lock removed.
