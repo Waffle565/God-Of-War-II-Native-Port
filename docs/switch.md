@@ -741,3 +741,20 @@ update_nat2 (`port/switch/out/update_nat2/`, **main md5 4be51d587319280c1157ca49
   5 s window of all three runs (update_def3: 650-780 recompiled particle runs per 5 s in fights; the movie entry was
   "not offered"), no `[vu1nat-unknown]` line. Particle runs ("part") ~62 us each on the console.
 - Installed (`install.sh update_nat2`, main + npdm read back equal). Test files deleted, `lang/` kept, lock removed.
+
+## Default update_def5 (2026-11-11, agent gow2-iopn3): installed (replaces update_nat2)
+update_def5 (`port/switch/out/update_def5/`, **main md5 b5be6f6bf6d2600e38e0bd687b5b53f1**, npdm f5ea5ffb...) = ext
+**gow2-def5 1c5ced0** = update_nat2's tree (gow2-switch fa50046's first parent b87dfda) + gow2-iop 8729116: 989snd /
+SMPD per-frame paths in C++ and the IOP audio clock with the inline watchdog (iop-native.md "989snd / SMPD native
+pieces", "Audio clock"). gow2-def5 leaves out gow2-switch's later packet-path commits (6a15051, c944900: another
+agent's, not console-checked as a default); gow2-switch itself carries the same IOP merges (fa50046, 1ea2d19, 01359a7).
+Build: `BRANCH=gow2-def5 SRC=/root/src-gow2-iop BUILD_DIR=/root/gow2-iop-build INPUTS=/root/g2sw/inputs-snd JOBS=2`.
+Check (`port/iopnat/console_snd2.sh update_def5 port/iopnat/con_def5`, restore to update_nat2 first, then
+`port/iopnat/install.sh update_def5`, main + npdm read back equal):
+- Movie: 3750 pictures in 125.8 s with sound; **no audible gap at the movie -> game cut or the New Game load**
+  (`missing_audible` 0 in every window; update_nat2: ~0.37 s and ~0.3 s). The boot window's underrun is before the
+  first sound (inaudible).
+- Save into slot 2 of the card copy: Save Complete (17 -> 19 -> 20 -> 11); load from a fresh boot into gameplay.
+- Fight 32.5 fps avg (29.6-40.4; update_nat2 33.1), iop_ms 733 per 5 s (+~15 %: the watchdog mode runs every IOP
+  batch, no idle deferral). `interpreted=0` everywhere.
+- Test files deleted, `lang/` kept, lock removed.

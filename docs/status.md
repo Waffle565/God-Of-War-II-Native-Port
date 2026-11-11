@@ -852,3 +852,27 @@ run (nothing in the game uses the new path yet; the only shipped-code change is 
   oracle, console check (title, movie, gameplay, fight, handheld), then a new default.
 - Commits: ext gow2-switch 6a15051 (ps2_vu1_pkt.inl, vu1natRunFamily / trace hook), repo (tools/vu1/pkt, harness build.sh JOBS,
   docs). Builds: `tools/vu1/pkt/sync.sh pktcheck` (2 compiles at once: the other agent's build was OOM-killed once).
+
+## IOP: 989snd / SMPD on the console + audio clock (agent gow2-iopn3, 2026-11-11) - handoff
+Details: [iop-native.md](iop-native.md) "989snd / SMPD native pieces" (console + trace compare) and "Audio clock",
+[switch.md](switch.md) "Default update_def5".
+- **Console default: update_def5** (ext gow2-def5 1c5ced0, main md5 b5be6f6b...), installed and read back. It is
+  update_nat2's tree + gow2-iop 8729116 (not gow2-switch's head: that also has another agent's packet-path commits).
+- gow2-iop b0bc546 (989snd / SMPD pieces) console-checked as update_snd1 (movie, save, fight 35.9 fps, load OK) and
+  merged into gow2-switch (fa50046); /root/g2sw/inputs/iopn updated to the regenerated iopn_*.cpp (old ones in
+  `inputs/iopn.pre-gow2-iop-merge`). Trace compare native vs oracle within the oracle's run-to-run noise.
+- **Audio gaps fixed**: the IOP audio clock (ext bd2358b + 8729116, merged into gow2-switch 1ea2d19 / 01359a7): IOP time
+  has a floor set by the audio device's demand (from the first audible sample); EE grants are enlarged to it, a
+  watchdog thread runs it while the EE thread is blocked (inline IOP on the Switch), credit taken from the EE's later
+  catch-up. Console: `missing_audible` 0 at the movie -> game cut and the New Game load (were ~0.37 s / ~0.3 s); the
+  boot window underrun is before the first sound. Cost: iop_ms +~15 % in fights. `GOW_IOP_AUDIO_LEAD=0` = old clock.
+- Not done (tasks 3 / 4 of the order, untouched): the remaining 989snd / SMPD transcription (SMPD stream class 0x117c,
+  0x771c, 0x2694; 989snd tick loop 0x10aa8, sound list 0xf5fc, RPC server / batch, streaming, 0x5a / 0x09), so both
+  IRX stay loaded; then the IOP kernel HLE / run loop / clock removal (the audio clock's floor becomes the only clock),
+  the libmc2-level save store with play.mcd migration, the movie / SPR / CSR direct calls. Order and pointers:
+  iop-native.md "Remaining".
+- Scripts (not in git, port/iopnat/): `console_snd2.sh <update> <out> [phases]` (movie M, save + fight 1, load 2; lock
+  name gow2-iopn3; `DEFAULT_UPDATE=update_def5` now), `install.sh <update>`, `sndgp.sh` (PC 190 s gameplay + PCM),
+  PC builds of the steps in `bin8`..`bin14`. Switch builds: JOBS=2 (two parallel default-JOBS builds were OOM-killed).
+- Commits: ext gow2-iop bd2358b, 8729116; gow2-switch merges fa50046, 1ea2d19, 01359a7; branches gow2-def4 (thread-only
+  audio clock, superseded) / gow2-def5; repo: this + docs.

@@ -2,7 +2,8 @@
 
 User order (2026-11-11): everything still emulated becomes native, except the EE game code (stays recompiled).
 Agent gow2-iopn. Ext branch **gow2-iop** (worktree `ext/PS2Recomp-iop`, on gow2-switch 1655058), merged into
-**gow2-switch 68ad9d4**. GoW1's method and
+**gow2-switch 68ad9d4**, again at **fa50046** (b0bc546: 989snd / SMPD pieces) and **1ea2d19** (bd2358b: audio clock).
+GoW1's method and
 history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, GoW1 `docs/sound.md`.
 
 ## Where things stand (2026-11-11)
@@ -13,6 +14,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
 | 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces): see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
+| IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image (format unchanged: no migration needed) |
 | EE timers / IPU / DMA / GS privileged | native register services | unchanged; inventory below |
 
@@ -148,13 +150,21 @@ fights; runs `port/iopnat/s3_* .. s7_*`, not in git)**:
   0.2-0.6 M. Hottest compiled entries: 989NOMID 0x10aa8 (the tick loop around the native pieces), 0x1331c
   (streaming), 0xf5fc (sound list step), 0x10758 / 0x105e0 / 0x106e8 / 0x1086c / 0x10810 (locks / list helpers),
   0x19ba0 / 0x191d0 (voices), SMPD 0x24ac (stream class), 0x182c (RPC server), 0xcdb4 (#25).
-- Sound-trace comparison (tools/iop/sndtrace_cmp.py on the 70 MB traces) did not finish (> 10 min; a run with
-  `--limit 300000` was stopped by host memory pressure): the shadow check above is the exact per-call comparison;
-  rerun the trace compare on shorter runs.
-- Console: not run yet (the Switch build of gow2-iop b0bc546 in `/root/src-gow2-iop` / `/root/gow2-iop-build`,
-  inputs `/root/g2sw/inputs-snd` = /root/g2sw/inputs with this branch's regenerated iopn_*.cpp, was stopped by host
-  memory pressure at step 40/50). Script ready: `port/iopnat/console_snd.sh update_snd1 <out>` (copy of console.sh,
-  lock name gow2-snd; set `DEFAULT_UPDATE=update_nat2`, the current default).
+- Sound-trace comparison (tools/iop/sndtrace_cmp.py, first 400 000 lines of each trace, ~25 min per pair): native
+  (s6_nat) vs oracle (s6_shadow): RPC segments with equal LIBSD calls **98.85 %**, differing LIBSD calls 2.46 %; two
+  oracle runs (s5_shadow vs s6_shadow), the run-to-run noise: **98.12 %**, 2.20 %. Native is within the noise. The
+  one systematic difference: LIBSD #13 (Note2Pitch) 10 838 in the oracle, 83 native (the native code computes the
+  pitch itself, no LIBSD call to trace). Reports `port/iopnat/s6_cmp400k.txt`, `s56_oracle_cmp400k.txt` (not in git).
+- Console (gow2-iopn3, update_snd1 = gow2-iop b0bc546, md5 0efae810..., handheld, max clocks, test card copy;
+  `port/iopnat/console_snd2.sh` = gow2-nat2's def3 script with its own lock name): title, intro movie with sound
+  (GOW_MOVIE_NOW: 3750 pictures / 125.9 s), New Game, debug save **Save Complete**, fight **35.9 fps avg** (29.4-40.6,
+  26 windows; update_nat2 33.1), Load from a fresh boot into gameplay; `interpreted=0` in every window, no crash. The
+  audio gaps were still there (boot 22 157 frames, New Game load 14 078, movie -> game 17 983): fixed by the audio
+  clock below. Console restored to update_nat2 (read back by md5).
+- Switch build of gow2-iop: `BRANCH=gow2-iop SRC=/root/src-gow2-iop BUILD_DIR=/root/gow2-iop-build
+  INPUTS=/root/g2sw/inputs-snd JOBS=2` (inputs-snd = /root/g2sw/inputs with this branch's regenerated iopn_*.cpp;
+  /root/g2sw/inputs/iopn now holds the same files, the old ones in `inputs/iopn.pre-gow2-iop-merge`, since
+  gow2-switch carries the merge). JOBS=2: two parallel builds at the default 10 jobs were killed for low memory.
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
@@ -163,12 +173,58 @@ load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing
 advances only with EE guest cycles (EeScheduler -> `advanceIopEeCycles`); when the EE thread stalls in host work
 (here: VU1 programs the native VU1 path does not know at that scene load - `[vu1nat-run] recompiled 349 runs 158 ms,
 interp steps 1.79 M` in that window), no samples are produced for that time and the device underruns, although the
-window's cycle total catches up later. Fix: step 2 (the sound tick / stream refills / mixing driven by the audio
-output in wall time instead of the EE-granted IOP clock); a stop-gap would be letting the IOP run on wall time while
-the EE stalls (the real IOP runs independently of the EE).
+window's cycle total catches up later. Fixed by the audio clock (next section).
+
+## Audio clock (agent gow2-iopn3, 2026-11-11)
+The real IOP runs on its own clock, independent of the EE. Here IOP time came only from EE grants (1/8 of the EE's
+guest cycles), so whenever the EE's guest clock fell behind the wall clock (a host stall at a scene load, or simply
+inside a frame before the frame clock catches up) the sound tick, the stream refills and the mixer fell behind the
+audio device: underruns = the gaps. Now the **audio output sets a floor under IOP time** (ext ps2_iop_thread.cpp /
+.h, SoundEngine::requestedFrames):
+- From the first audible sample on (the first non-zero mixed frame; before it the device only gets silence, and boot -
+  module loads, RPC servers registering - keeps the EE-granted clock alone), the IOP cycles handed out are kept >=
+  768 x (frames the device has asked for since then + `GOW_IOP_AUDIO_LEAD`, default 1536 = 32 ms).
+- An EE grant below the floor is enlarged to it; while no batch is queued (the EE thread stalls in host work) the IOP
+  thread itself runs up to the floor (it looks every 2 ms instead of sleeping until the next grant).
+- Cycles beyond the EE's own grants are a credit: the EE's later grants (its frame clock replays a stall afterwards,
+  up to GOW_FCLK_MAXLAG) are taken from it first, so IOP time = max(EE time / 8, audio time), no IOP time runs twice
+  and the sound buffer does not overfill after a stall. The credit is capped at `GOW_IOP_AUDIO_CREDIT` ms (default
+  250, the EE's replay bound): lag the EE never replays is forgiven, so the IOP is never held back longer than that.
+- Inline IOP (`GOW_IOP_THREAD=0`, **the Switch default**): an "audio watchdog". The EE thread runs the IOP batches
+  itself as before, but under the IOP lock the Exclusive scopes take (`PS2IopThread::runInline`, enlarged to the
+  floor), and the IopRun thread only wakes every 2 ms to run the floor while the EE thread is blocked in host work
+  (on the console the New Game load gap is the EE blocked in a GS flush, not VU1 work). No idle-batch deferral in this
+  mode: a deferred batch can be flushed from any IOP entry, outside the accounting, and a first version that kept it
+  pushed the IOP ~7 % ahead of the device (buffer overfull, playback at +5 %, 0.3 s blocks dropped).
+- `GOW_IOP_AUDIO_LEAD=0` = the EE-only clock (the oracle), in both modes.
+- `[IOP:thread]` (PS2X_IOP_NATIVE_STATS) prints `audio clock: thread <runs> <cycles>, grants <n> +<cycles>, absorbed,
+  forgiven, credit`; `[audio-stats]` prints `missing_audible` (underrun frames after the first audible sample).
+- Why the floor counts from the first audible sample: a first version counted from the device's first request (the
+  device opens before the game loads 989snd); boot then ran on the audio clock with a large credit, the EE's later
+  grants were absorbed, the EE called 989snd's RPC before 989snd's server had registered (the call went to the silent
+  stub service) and the game stopped at `989 ERROR 86`. A level-based version (top up when the buffer is low) had the
+  same problem and overshot (the level reacts late: queued batches and the async mixer).
+- This is the IOP clock of step 2 below in its first form: with IRX code still running it is a floor under the EE
+  grants; once no IRX code is left the floor becomes the only clock (the tick and stream refills called from the mixer
+  thread, no grants).
+
+**Verification (PC, sndgp 150 s, the same binary, `GOW_IOP_AUDIO_LEAD=0` as the A/B)**: New Game load window
+`missing_audible` **0** (oracle clock 6257); every other window 0 in both; fps the same within run-to-run noise (load
+11.9 / 12.1, gameplay 32-47 / 35-46); `interpreted=0`. In gameplay the floor supplies ~25-35 % of IOP time per window
+(the EE falls behind inside a frame, the frame clock's catch-up is absorbed), credit 0 at the window ends.
+Inline / watchdog (`GOW_IOP_THREAD=0`, A/B with `GOW_IOP_AUDIO_LEAD=0`): New Game load `missing_audible` **0** (plain
+inline 5368), buffer level and playback rate as before (4500-6000 frames, rate <= 1.006), IOP ms per 5 s ~+10 %
+(gameplay 162-212 vs 146-191: no idle deferral), fps unchanged (gameplay 37-47 vs 35-46).
+**Console (update_def5, handheld, max clocks, test card copy, `console_snd2.sh` M / 1 / 2)**: `missing_audible` **0
+in every window** of all three runs (movie -> game cut: update_nat2-era builds 17 919-17 983 frames, New Game load
+14 078-16 377). The "boot gap" (22 000-23 000 frames in the first window) is the device running before the game's
+first sound: `missing_audible` 0 there, nothing audible is lost. update_def4 (the audio clock on the IOP thread only)
+still had both gaps: the Switch runs the IOP inline, hence the watchdog. Buffer level 5000-6000 frames, rate <= 1.004,
+dropped 0. Cost: iop_ms per 5 s in the fight 733 (update_def4 596, update_snd1 651; no idle deferral + the lock);
+fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 
 ## Remaining (the order for the next agent)
-0. (gow2-snd) First: Switch build + console check of b0bc546 (above), then merge gow2-iop into gow2-switch. Next
+0. Done (gow2-iopn3): console check of b0bc546, merged into gow2-switch; the audio clock (above). Next
    transcription targets by the profile: SMPD fn 0b's object methods (stream class 0x117c, 0x771c, 0x2694; GoW1's
    streamParams is the template but the GoW II layout differs), 989snd's tick loop 0x10aa8 and sound list step 0xf5fc,
    grain 5, the 989snd RPC server 0x182c / batch, SMPD streaming 0x1331c (989) / SMPD loaders, then 0x5a, 0x09.
@@ -177,7 +233,8 @@ the EE stalls (the real IOP runs independently of the EE).
    0x41/0x42/0x4a/0x4b, SMPD fn 02/1a/0b, part of the tick) and did not finish it (weeks of work). GoW II's 989NOMID
    differs from GoW1's by 100 bytes, SMPD more (GoW II reads the TOC through ioman).
 2. With no IRX code left: the IOP kernel HLE, run loop and IOP clock go (GoW1 docs/native-port.md "Plan: the IOP OS HLE
-   and the guest IOP clock"); the tick and stream refills are driven by the audio output.
+   and the guest IOP clock"); the tick and stream refills are driven by the audio output (the audio clock's floor,
+   "Audio clock" above, becomes the only clock: no EE grants, no IopRun batches, no watchdog).
 3. Memory card at the libmc2 level (sceMc2* on the EE to a host save store): today the EE's libmc2 (Sony library code,
    recompiled with the game) builds the PS2 card file system over the native MC2_D page service. A host store needs a
    lossless play.mcd -> host-files migration (tools/mcls.py already walks the card).
