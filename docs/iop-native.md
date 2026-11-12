@@ -609,7 +609,7 @@ fn 07 / transfer thread 0; the 989snd shadow's 20 known tick replay lines as bef
 `missing_audible=0` in all 38 windows, no `989 ERROR`, 0x1764 in the threads 2-4 per run native (0 IRX), callbacks 6 / 6
 native (0 IRX), compiled SMPD per 5 s window 0.0166 M (r3, gow2-iopn10) -> 0.0164 M (a1). Trace compare (first 150 000
 lines without the getters): a1 shadow vs native 99.64 % / 3.83 %; a2 (the callback as one piece, the loader after it)
-98.17 % / 8.15 % (just outside the noise: the reason for the two pieces); a4 A4CMP (noise 98.58 % / 7.27 %).
+98.17 % / 8.15 % (just outside the noise: the reason for the two pieces); a4 (two pieces) 99.25 % / 6.86 % (noise 98.58 % / 7.27 %).
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps

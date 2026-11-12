@@ -1377,7 +1377,7 @@ Details: [iop-native.md](iop-native.md) "The IRX code SMPD's native threads call
   callback pieces with LIBSD and 989snd data checked; 6 store differences in interrupted callback pieces where the IRX's
   loader thread ran inside the piece, counted as "interleaved"); native `interpreted=0`, `missing_audible=0`, no `989
   ERROR`, callbacks 6 / 6 native; trace compare a1 99.64 % / 3.83 % (noise 98.58 % / 7.27 %); a2 (callback as one
-  piece) 98.17 % / 8.15 % (why it is two pieces now); a4: see iop-native.md.
+  piece) 98.17 % / 8.15 % (why it is two pieces now); a4 (two pieces) 99.25 % / 6.86 %.
 - **Built, not run on the console: update_iopn11** (`port/switch/out/update_iopn11/`, main md5
   fba6c7770455a0ae8cc2bac919b96262, gow2-switch 22cd1da; contains 40c1b90). The console was unreachable at 13:00 (bot and
   FTP time out: off / asleep). It also contains gow2-nat10's typed VU1 loops (on by default since gow2-switch 2041679,
