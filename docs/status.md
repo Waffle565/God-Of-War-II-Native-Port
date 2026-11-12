@@ -1417,13 +1417,18 @@ as recorded above (update_iopn10b unless a later section says otherwise).
   programs; step 3b (each decoder's set-up into Setup structs from named values; start with runUnlit<K>'s prologue for the
   kinds whose loops are all typed), step 4 (typed per-slot carried state instead of the 16 KB block).
 
-## IOP: SMPD fn 00 native, new default update_iopn12 (agent gow2-iopn12, 2026-11-12) - handoff
+## IOP: SMPD fn 00 native, new default update_iopn12b (agent gow2-iopn12, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
-- **THE console default now: update_iopn12** (`port/switch/out/update_iopn12/`, **main md5
-  47587aab41f3fd129d5523bcbe1c31e5**, npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch 2041679** (contains
-  update_iopn10b's 40c1b90 and gow2-iopn11's 22cd1da; gow2-nat10's typed VU1 loops incl. the windTag fix 2041679, which
-  update_iopn11 / 22cd1da lacked). Every agent restores **update_iopn12** after a test. Before: update_iopn10b.
-  gow2-switch has moved on to c837c68 (gow2-nat11's kCullClip): not in this default, not console-checked here.
+- **THE console default now: update_iopn12b** (`port/switch/out/update_iopn12b/`, **main md5
+  cb1e001398a7cdb554b940f348ee3de7**, npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch f1e56ce** (this agent's fn 00
+  work merged on top of gow2-nat11's c837c68 kCullClip; contains 2041679). Every agent restores **update_iopn12b** after a
+  test. Before: update_iopn12 (main 47587aab41f3fd129d5523bcbe1c31e5, gow2-switch 2041679; installed ~14:10 by
+  gow2-nat11's restore, read back 14:46), before that update_iopn10b.
+- update_iopn12b console check (`port/iopn12/con_12b/`, paired with update_iopn12 phase 1 just before it,
+  `port/iopn12/con_12_base/`): movie 3758 pictures served and ended, Save Complete (17 -> 19 -> 20 -> 11), Load into
+  gameplay, `interpreted=0` / `missing_audible=0` everywhere, no `989 ERROR` / OUT OF DATA; fight **39.4 fps** (35.8-43.6)
+  vs update_iopn12 **35.8** (29.4-42.2); batches in the fight 95.7 % whole (update_iopn12 run: 94 %); fight / load
+  screenshots normal (Kratos' cloth, clipped geometry).
 - Console check (handheld, max clocks, test card copy, `port/iopn12/console_snd12.sh`, logs `port/iopn12/con_12/`,
   baseline `port/iopn12/con_10b_a/`): movie 3758 pictures served and ended, Save Complete (17 -> 19 -> 20 -> 11), Load
   into gameplay (3 -> 5 -> 6 -> 9 -> 11), `interpreted=0` / `missing_audible=0` in every window, no `989 ERROR` and no
