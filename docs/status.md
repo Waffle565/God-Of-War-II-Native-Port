@@ -1462,32 +1462,20 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
   Engine-side marks; the gap localises a miscounted block.
 
 ## Native save store + direct hardware calls (agent gow2-hw1, 2026-11-12) - in progress
-Details: [saves.md](saves.md). Ext branch **gow2-hw** (worktree `ext/PS2Recomp-gstex`, its build dir reused; the old
-gow2-gstex branch is merged and untouched), off gow2-switch f1e56ce. Not merged into gow2-switch yet; no console run yet.
-- **Native now (PC-verified)**: the game's libmc2 calls (sceMc2Init, socket, GetInfo / Format / Read / Write / Create /
-  Delete / GetDir / Mkdir, the completion check) answered by C++ on a host save store `<card>.saves/` (plain files +
-  `entries.txt`), per account on the Switch (`users/<uid>/play.saves/`). An existing card image is migrated once at
-  start (read back + compared, image never changed). `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle),
-  `GOW_MC2_TRACE=1` traces both paths. Ext a17d73a + 20ce050; master: gow2_overrides.cpp binding (guarded by
-  `__has_include("ps2_native_mc2.h")`, so other branches still build), tools/mc2store.py.
-- PC result: format + first save, load of the oracle's card through the migration, a second save on it: same calls and
-  results as the oracle (trace), the store's files byte-equal to the card's after the same save; loads into gameplay.
-- Test tooling (master gow2_overrides.cpp): `GOW_DEBUG_SAVE=<s1>,<s2>,...` (several save-menu requests) and pad-script
-  items `r<k>+<s>:button` (s seconds after the k-th request): menu input independent of the level's load time (65-160 s
-  on a loaded PC). Scripts (not in git): port/hw/ (pcbuild.sh, run.sh B|S|C, sumtrace.py).
-- Coded, not yet built / tested: direct native calls for the movie DMA helpers (0x2AAE50 / 0x2AAEC8 -> dmaDirectNormal
-  / dmaDirectChain), the scratchpad copy 0x1901E8 (scratchpadDirect, interleave + normal) and the GS FINISH handler
-  0x18A278 (the recompiler's output with its CSR load / store as gsFinishPending / gsFinishAck): ext b3a6996 (new
-  PS2Memory functions, `PS2X_DIRECT_HW`), master a3d0e23 (overrides, `GOW_DIRECT_HW=0` = register path, `GOW_SPR_DIAG=1`
-  hashes every scratchpad copy on either path). The ps2_memory.h change rebuilds every runner unit (PC ~1 h at -m:2).
-- Paused 2026-11-12 ~16:20 on the coordinator's order (C: full; ~16:15 the WSL root fs had gone emergency read-only,
-  `wsl --shutdown` brought it back rw). Builds stopped: PC (ext/PS2Recomp-gstex/out, unity batches half rebuilt) and the
-  Switch build `/root/hw-switch-build` (src `/root/src-hw`, inputs `/root/g2sw/inputs-hw` = inputs-iopn6 + this repo's
-  overrides; script port/hw/build_sw.sh). Console script ready, not run: port/hw/console_hw.sh (U = back up users/ saves
-  read only, P = default fight baseline, M movie, 1 save slot 2 on a migrated card copy + fight, 2 load it, 3 load slot 1
-  of a migrated console-written card copy), port/hw/ftp_tree.py (tree get / delete below switch/gow2/).
-- Next: PC build + M runs (GOW_DIRECT_HW=0 vs default: SPR hashes, movie to the end with sound, GOW_IO_HIST sites);
-  merge gow2-hw into gow2-switch; Switch build; console check; new default if it holds.
+Details: [saves.md](saves.md), [iop-native.md](iop-native.md) "Direct hardware calls". Ext branch **gow2-hw** (worktree
+`ext/PS2Recomp-gstex`, its build dir reused), **merged into gow2-switch d3c4488**. No console run yet, no new default.
+- **Native save store (PC-verified)**: the game's libmc2 calls answered by C++ on `<card>.saves/` (plain files +
+  `entries.txt`), per account on the Switch (`users/<uid>/play.saves/`); an existing card image migrated once at start
+  (read back + compared, image never changed). `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image, `GOW_MC2_TRACE=1`.
+  Format + save, load of a migrated card, second save: same calls / results as the oracle, files byte-equal.
+- **Direct hardware calls (PC-verified)**: movie DMA helpers, movie display stores, scratchpad copy 0x1901E8, GS FINISH
+  handler + its install as direct native calls (`GOW_DIRECT_HW=0` = register path). Movie to the end on both paths, all
+  26 870 scratchpad copies byte-identical, register-path IO 732k -> 200k / 180 s, save / gameplay unchanged.
+- Test tooling (master gow2_overrides.cpp): `GOW_DEBUG_SAVE=<s1>,<s2>,...`, pad items `r<k>+<s>:button` (seconds after
+  the k-th save request). Scripts (not in git): port/hw/ (pcbuild.sh, run.sh B|S|C|M, build_sw.sh with prune_elf,
+  console_hw.sh, ftp_tree.py, diskcheck.sh: stop below 10 GB free on C:).
+- Next: Switch build of gow2-switch HEAD (inputs: /root/g2sw/inputs-hw, check the iopn files against ext/PS2Recomp-iop
+  first: port/hw/cmp_inputs.sh), console check (console_hw.sh U P M 1 2 3), new default only if it holds.
 
 ## Native packet path 10: the polygon clipper on the typed decoders (agent gow2-nat12, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 10". The console default stays as recorded above (update_iopn12b unless a
