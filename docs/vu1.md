@@ -1059,6 +1059,12 @@ re-runs it. vif_f1 832 forced (kind 6 552, 33 270, 35 10), vif_g1 1200 (kind 6),
 state equal afterwards, x86 and aarch64. The stats line counts `strip N (snapshot M)`: vif_f1 832 / 0, vif_g1 1200 / 0.
 pktcheck on the three streams and `reccheck.sh all`: 0 differ, x86 + aarch64.
 
+The clip path's generic loops (ext 7ebed7f) log the same way: `litPatternKind` covers every nmisc kernel whose stores
+stay in b + 1 .. b + vi4 per pass (texDiv, litLoop, colDiv, windLoop A / B, unlitAb, posAb: kinds 1-9; loopAd23,
+loop3ee4: 31-33), the clip path's per-run snapshot of the generic kinds is gone (vif_g1 744 runs, kind 7, -> 0; vif_f1
+12 / vif_g2 8 runs of kind 31 still snapshot: a kernel outside the list). Forced declines cover these runs too (the
+decline before the final commits): vif_g1 1944 forced (kind 7 744), vif_f1 844, vif_g2 8, 0 not restored, x86 + aarch64.
+
 Step 3 starting point (not started; named typed state per decoder): the family kernels the typed decoders still call
 read and write the run-local VU1State (registers named by the micro code), so every decoder keeps the register file
 until its kernels take typed inputs. Registers each kernel reads or writes (static scan of `ldv(s, n)` / `s.vf[n]` /
