@@ -822,3 +822,16 @@ Check (`port/iopnat/console_snd4.sh update_iopn5 port/iopnat/con_iopn5 "M 1 2"`,
 then `port/iopnat/install5.sh update_iopn5`, main + npdm read back equal): movie 3758 pictures with sound, Save
 Complete, fight 38.1 fps avg (31.0-42.2, 34 windows), Load into gameplay, `interpreted=0` and `missing_audible=0` in
 every window. Test files deleted, `lang/` kept, lock removed. Scripts that restore a default restore **update_iopn5**.
+
+## Default update_iopn6c (2026-11-12, agent gow2-iopn6): installed (replaces update_iopn5)
+update_iopn6c (`port/switch/out/update_iopn6c/`, **main md5 7194066c3fcef2523680b99096e5c981**, npdm f5ea5ffb...) =
+**gow2-switch 765992f** (gow2-clip's 7ebed7f + gow2-iop 6095c38: 989snd's tick with all its fallbacks native, the
+batch 0x4d as one native call, cmds 0x09 / 0x0a, SMPD fn 0a / 13: [iop-native.md](iop-native.md)); update_iopn5's
+source 753ac8d is an ancestor. Build: `port/iopnat/build_sw6.sh` with BRANCH=gow2-switch
+INPUTS=/root/g2sw/inputs-iopn6 (content-identical to `/root/g2sw/inputs`, whose iopn/ now holds the regenerated IOP
+files with the 989nomid stubs 04ec / 0518 / 177c; old ones in `inputs/iopn.pre-gow2-iopn6`). Check
+(`port/iopnat/console_snd6.sh update_iopn6c port/iopnat/con_iopn6c`, handheld, max clocks, card copy; then
+`port/iopnat/install6.sh update_iopn6c`, main + npdm read back equal): movie 3758 pictures with sound, Save Complete,
+fight 39.0 fps avg (33.0-58.0, 34 windows; update_iopn5 39.0 by the same measure), Load into gameplay,
+`interpreted=0` and `missing_audible=0` in every window. Test files deleted, `lang/` kept, lock removed. Scripts that
+restore a default restore **update_iopn6c**.
