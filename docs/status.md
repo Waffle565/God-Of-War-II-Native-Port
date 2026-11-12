@@ -1509,24 +1509,40 @@ later section says otherwise).
   copy0940 / secondPass, Op form) and the copy pass's noDivLoop (kernel on the registers); (2) the particle and movie
   programs as typed forms (runFamily now runs only these); (3) step 3b, (4) step 4; (5) the console check.
 
-## IOP: SMPD fn 00's stream path, fn 20, fn 0f native (agent gow2-iopn13, 2026-11-12) - handoff
+## IOP: SMPD fn 00's stream path, fn 20, fn 0f native, new default update_iopn13 (agent gow2-iopn13, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f", "Remaining" item 0 a.
-- **The console default is unchanged: update_iopn12b** (main md5 cb1e001398a7cdb554b940f348ee3de7, gow2-switch f1e56ce).
-- Native now (ext gow2-iop cba2a7f, merged into **gow2-switch ea9f73b** on top of gow2-nat12's fbd6d1a): fn 00's
-  stream path 0x6a18 (the CD TOC lookup, stream slots, the SMPD lock, SignalSema for the reader), fn 20 (0x2d6c, a named
-  marker) and cmd 0x68's fn 0f (0x70d8, a stream / movie opened by name), all inside 989snd's Engine; the status
-  block's SIF DMA (0x2a10(1)) as a new `IopNativeWrites::dma` entry. `GOW_NATIVE_FN00_STREAM=0` / `GOW_NATIVE_SMPD_FN0F=0`
-  switch them off. No new override stubs (fn 20 is reached through the dispatcher): the iopn files are unchanged.
-- PC (sndgp 195 s, `port/iopnat/c1_*` .. `c3_*`, bin56 kept): shadows 0 mismatches (fn 00 / fn 20 cycles exact, no
-  declines left; cmd 0x68 declines 31 -> 8), native `interpreted=0`, `missing_audible=0`, no `989 ERROR`; trace compare
-  c1 99.59 % / 3.64 % (noise 98.58 % / 7.27 %).
-- Not built for the Switch yet: drive C: ran full at ~16:00 (WSL's root fs went read-only, every WSL build failed).
-  This agent deleted the iopn line's old PC binaries port/iopnat/bin4 .. bin55 (bin53 / bin56 kept) and the old pair
-  runs' audio.pcm / libsd.trace (run.log / noget.trace kept): 16 GB free again; `wsl --shutdown` cleared the read-only
-  state; builds paused on the coordinator's order.
-- In the work tree, not built / verified yet: the stream class end of the last user inside the Engine (fn 0c's
-  0x121c -> 0x1f84 / 0x1764 / 0x16ec: `smpdStreamEnd`) and the marker class stop 0x26ec (the 989snd decline lines
-  L4642 / L4649).
-- Next: build + PC pair (`port/iopn13/pair.sh`, `check.sh`), commit; Switch build `port/iopn13/build_sw13.sh
-  update_iopn13`; console check paired with update_iopn12b (`port/iopn13/console_snd13.sh`, phase 1 of both); then 0x68
-  fn 0d (0x48e4: needs the allocator 0x430c and 989snd #9's bank load), task 2, task 3, task 4.
+- **THE console default now: update_iopn13** (`port/switch/out/update_iopn13/`, **main md5
+  4c6f04bb027be0fc5879d8df08953097**, npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch ea9f73b** (this agent's
+  cba2a7f merged on top of gow2-nat12's fbd6d1a; contains f1e56ce). Every agent restores **update_iopn13** after a test.
+  Before: update_iopn12b (main cb1e001398a7cdb554b940f348ee3de7, gow2-switch f1e56ce).
+- Native in update_iopn13 (ext gow2-iop cba2a7f): fn 00's stream path 0x6a18 (the CD TOC lookup, stream slots, the
+  SMPD lock, SignalSema for the reader), fn 20 (0x2d6c, a named marker) and cmd 0x68's fn 0f (0x70d8, a stream / movie
+  opened by name), all inside 989snd's Engine; the status block's SIF DMA (0x2a10(1)) as a new `IopNativeWrites::dma`
+  entry. `GOW_NATIVE_FN00_STREAM=0` / `GOW_NATIVE_SMPD_FN0F=0` switch them off. No new override stubs (fn 20 is reached
+  through the dispatcher): the iopn files are unchanged.
+- Console check (handheld, max clocks, test card copy, `port/iopn13/console_snd13.sh`; logs `port/iopn13/con_13/`,
+  paired with update_iopn12b phase 1 just before it, `port/iopn13/con_12b_base/`): movie 3758 pictures served and
+  ended, Save Complete (17 -> 19 -> 20 -> 11), Load into gameplay (3 -> 5 -> 6 -> 9 -> 11), `interpreted=0` /
+  `missing_audible=0` in every window; fight **37.4 fps** (30.4-57.6) vs update_iopn12b **38.4** (29.6-58.4), IOP time
+  in the fight 639 vs 764 ms per 5 s. `989 ERROR 55 84000003` / `84010003` once in the fight (t = 145 s; the same pair
+  as in update_iopn10b's console runs, `port/iopn10/con_iopn10b/run1`: a known intermittent stream underrun, watch
+  item), no OUT OF DATA. The base run's restore hit FTP errors (that phase installed the default itself, nothing to
+  undo); the candidate's restore read back cb1e0013... and left switch/gow2 with logs, users/, lang/ only.
+- PC (sndgp 195 s, `port/iopnat/c1_*` .. `c3_*`, `port/iopn13/runs/c4_*`): shadows 0 mismatches (fn 00 / fn 20 cycles
+  exact, no declines left; cmd 0x68 declines 31 -> 8), native `interpreted=0`, `missing_audible=0`, no `989 ERROR`;
+  trace compare c1 99.59 % / 3.64 %, c2 99.38 % / 5.50 %, c3 98.32 % / 8.95 % (noise 98.58 % / 7.27 %; c3 only adds the
+  one movie fn 0f per run: run-to-run spread, see c4).
+- After update_iopn13 (ext gow2-iop d66c109, PC only, not merged into gow2-switch yet): fn 0c's stop of the stream
+  class's last user (0x121c -> 0x1f84 / 0x1764 / 0x16ec: `smpdStreamEnd`) and of fn 20's marker class (0x26ec) inside
+  the Engine: 989snd's Engine now declines only on a lock held by another thread (L140); c4: shadows 0 mismatches,
+  `interpreted=0`, `missing_audible=0`.
+- Drive C: ran full at ~16:00 (WSL's root fs went read-only, every WSL build failed). This agent deleted the iopn
+  line's old PC binaries port/iopnat/bin4 .. bin55 (bin53 kept) and the old pair runs' audio.pcm / libsd.trace (run.log /
+  noget.trace kept); `wsl --shutdown` cleared the read-only state. Disk rules since (coordinator): C: free >= 10 GB
+  before every build / run, `tools/switch/prune_elf.sh` after every Switch build (in build_sw13.sh), own binaries /
+  traces / PCM deleted when done (sndgp13.sh writes no PCM).
+- Next: merge d66c109 into gow2-switch with the next build; 0x68 fn 0d (0x48e4: needs the allocator 0x430c and 989snd
+  #9's bank load), task 2 (allocators, SPU RAM: fn 21 / 22 = 0x430c / 0x4330 -> 0x3fb4 / 0x4190 with 989snd #77 / #76,
+  fn 03, fn 1e with #75 / #79 and 0x3c5c, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3, task 4.
+- Scripts (not in git): port/iopn13/ (pair13.sh + sndgp13.sh + check.sh = PC pair and its checks, build_sw13.sh,
+  console_snd13.sh, install13.sh, check_default.sh); PC binary port/iopn13/bin57 (= d66c109).
