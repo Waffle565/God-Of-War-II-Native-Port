@@ -789,3 +789,24 @@ Check (`port/vu1pktt/console_pktt.sh update_pktt3 port/vu1pktt/con_3 "1 M 2"`, h
 - Movie: 3758 pictures served, ended, with sound. Save into slot 2 of the card copy: Save Complete; Load from a fresh
   boot into gameplay.
 - Test files deleted, `lang/` kept, lock removed. Scripts that restore a default restore **update_pktt3**.
+
+## Native texture store / default update_gstex4 (2026-11-12, agent gow2-gstex): installed (replaces update_pktt3)
+update_gstex4 (`port/switch/out/update_gstex4/`, **main md5 b4bfef3504d94829f1f027be92341a39**, npdm f5ea5ffb...,
+ELF `/root/elf_gstx.elf`) = ext **gow2-gstex 5ef0fb3** = gow2-switch ad32f8f (= update_pktt3) + the native texture store
+(no GS memory image: [gs.md](gs.md) "Native texture store"). Merged into gow2-switch as d74f6b5 (on b720b48).
+Build: `tools/switch/build_private.sh gstx gow2-gstex` (build_switch.sh in copies of /root/src-gow2 and
+/root/gow2-switch-build bind-mounted in a private mount namespace, JOBS 2), then make_update.sh with
+`ELF=/root/elf_gstx.elf`. Check (`port/switch/logs/gstex/console.sh update_gstex4 port/switch/logs/gstex/c3 "1 M 2"`,
+handheld, max clocks, test card copy; the script reads the installed main first and restores exactly that:
+update_pktt3, read back e79e36c6...):
+- Movie: 3750 pictures in 125.5 s with sound (`missing_audible` 0 in all 37 windows); title menu as before.
+- Save into slot 2 of the card copy: Save Complete (17 -> 19 -> 20 -> 11); load from a fresh boot into gameplay
+  (3 -> 5 -> 6 -> 9 -> 11).
+- Fight: **35.9 fps avg (29.8-40.2)**, update_pktt3's run counted the same way 37.4 (32.6-40.8; its handoff: 38.0).
+  GS thread per 5 s: tex_ms 229 (pktt3 191), clut_ms 211 (213), gs_ms 2844 (2595): the store's upload bookkeeping and
+  translation cost ~5 % of the GS thread; perf regression accepted (native first).
+- Earlier builds on the way (same check, all passed functionally): update_gstex2 (pkt3b base) fight 34.5 fps with
+  tex_ms 1001 / clut_ms 680 (per-cell fingerprints over unpacked pixels, per-entry CLUT reads), update_gstex3 33.0 fps
+  (CLUT fixed, tex_ms 996); fixed in gstex4 by packed records and per-record fingerprints.
+- Installed (`port/switch/logs/gstex/install.sh update_gstex4`, main + npdm read back equal). Test env.txt / pnach /
+  test card deleted, `lang/` kept, GoW1 untouched, lock removed.
