@@ -1201,6 +1201,10 @@ drivers), every build from gow2-switch >= d12fbfa (e.g. gow2-iopn10's 40c1b90) h
   (38.5 / 37.7 / 37.9 / 37.2), update_nat8g (d12fbfa) 10.91 / 10.47 / 10.33 / 11.00 (37.7 / 33.3 / 36.2 / 37.7),
   nat8g `GOW_VU1PKT_TV=0` (the kernels) 10.93 / 11.20. The session spread of one binary (~+-0.5 us) is as large as the
   differences: nat8g not installed (not shown equal to iopn9 in fps), no verdict yet between the driver variants.
+- Incident (11:44-12:00): my queued full check of update_nat8g started right after gow2-iopn10 installed update_iopn10b
+  and had read update_iopn9 as the default from status.md; stopped, then update_iopn10b reinstalled with
+  `port/vu1pktt/install.sh` (read back main 6d376020..., npdm f5ea5ffb...), test env.txt / pnach / cards deleted, lang/
+  kept. Scripts that queue sessions must re-read the default right before each restore (nat8_runs.sh reads it once).
 - Tools: `GOW_VU1PKT_TV=<mask>` (bits: 1 lit 2 skin 4 skin28 8 unlit11 16 ad23 32 f46 64 texdiv 128 3ee4; 0 = the
   family kernels), `GOW_VU1PKT_KTIME=1` (per kernel calls / ns in the game's [vu1pkt] line), pair.sh `<update>:A=1,B=2`
   sessions, holds the console lock for the whole sequence, TRANSFER=ftp.

@@ -1126,7 +1126,11 @@ the typed forms of update_iopn8 + KTIME): ns per call typed / family kernel: lit
 3130 / 2925, unlit11 **7129 / 4210**, ad23 845 / 1174, f46 962 / 1178, texdiv 5218 / 5515, 3ee4 6212 / 6954. On the
 typed calls' mix the typed forms sum to about the kernels' time except unlit11, lit and skin28, which buffered every
 vertex for one overflow test per tag. Fights with the same binary: `GOW_VU1PKT_TV=0` 36.3 / 35.7 fps (vu 10.41 / 11.04
-us / run), typed 33.5 / 34.4 (11.44 / 10.59). Since fe54f58 / 92f9664 the drivers stream in the kernels' order (the prime
-B and vertex 0's loads as one step, then per step the loads of vertex j + 1 and the stores of vertex j, one test per
-step, FastOpsF while the factors stay bounded: the step before passed or `K::fastIn`), no per-tag buffers; x86 then
-equal to the kernels except lit (~+10 %).
+us / run), typed 33.5 / 34.4 (11.44 / 10.59). Drivers now (d12fbfa): unlit11 streams in the kernel's order (vertex 0's loads, pass 0's stores, vertex 1, pass 1,
+then per step the loads of vertex j + 2 and the stores of vertex j, one FastOps test per step); skin28 streams per
+vertex (`K::kStream`: the prime B and vertex 0 as one step, FastOpsF while the factors stay bounded); the others
+compute the whole tag into a buffer with one test (per-vertex tests made them slower). KTIME with these (update_nat8g,
+session 63), typed / kernel ns per call: lit 2772 / 2658, skin 1159 / 1289, skin28 2895 / 2925, unlit11 4912 / 4210,
+ad23 833 / 1174, f46 963 / 1178, texdiv 5341 / 5515, 3ee4 6215 / 6954 (-5.6 % on the fight's mix). Fights do not
+resolve it: update_iopn9 (buffered drivers) vu 10.26 us / run mean of 4, update_nat8g 10.68 of 4, the kernels
+(`GOW_VU1PKT_TV=0`) 10.7-11.1; one binary spreads +-0.5 us between sessions.
