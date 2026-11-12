@@ -1403,3 +1403,17 @@ as recorded above (update_iopn10b unless a later section says otherwise).
 - KCHECK / KTIME id `ctags` = `GOW_VU1PKT_TV` bit 32768 (off: the Op form + kCullClip as before).
 - Next: clipTail typed (0x0908-0x0c10), strip1728 / the strip-clip output, the clipper (declines); step 3b, step 4;
   console check (task 5).
+
+## IOP: SMPD fn 00 native, new default update_iopn12 (agent gow2-iopn12, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
+- **THE console default now: update_iopn12** (`port/switch/out/update_iopn12/`, **main md5
+  47587aab41f3fd129d5523bcbe1c31e5**, npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch 2041679** (contains
+  update_iopn10b's 40c1b90 and gow2-iopn11's 22cd1da; gow2-nat10's typed VU1 loops incl. the windTag fix 2041679, which
+  update_iopn11 / 22cd1da lacked). Every agent restores **update_iopn12** after a test. Before: update_iopn10b.
+  gow2-switch has moved on to c837c68 (gow2-nat11's kCullClip): not in this default, not console-checked here.
+- Console check (handheld, max clocks, test card copy, `port/iopn12/console_snd12.sh`, logs `port/iopn12/con_12/`,
+  baseline `port/iopn12/con_10b_a/`): movie 3758 pictures served and ended, Save Complete (17 -> 19 -> 20 -> 11), Load
+  into gameplay (3 -> 5 -> 6 -> 9 -> 11), `interpreted=0` / `missing_audible=0` in every window, no `989 ERROR` and no
+  "STREAMER ERROR OUT OF DATA" in the three runs; fight **39.0 fps** avg (32.6-43.6) vs update_iopn10b **35.0**
+  (27.8-39.4) in the same session (paired, iopn10b first); screenshots of the fight / load (clipped geometry near the
+  camera) normal. update_iopn11 (22cd1da) was not run: update_iopn12 replaces it.
