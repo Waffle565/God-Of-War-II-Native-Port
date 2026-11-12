@@ -1892,7 +1892,11 @@ Details: [vu1.md](vu1.md) "Native packet path 16". The console default is the `C
   declines restored, reccheck 0 differ (181 lines), kself 100000 cases 0 differing (new cases rwind / rnodiv / r1120 /
   rgen). Planted errors caught by KCHECK (wind, nodiv, r1120, s1120, ad23, f46, 3ee4, texdiv, l7137, l66bf, l541e, fb1e), pktcheck and kself (list in
   vu1.md). TV bits 28-30 clear: pktcheck / KCHECK unchanged.
-- Console: not yet (Switch build update_nat18 from gow2-switch 801a049 next; the console was assigned to gow2-hw4).
+- Console: no own session. The coordinator's new default update_hw4b (gow2-switch 801a049) contains this agent's first
+  two commits and passed the full handheld console check (gow2-hw4), so the update_nat18 build was aborted. a514e49
+  (texDiv / tagX on SetA) is not console-checked yet: build it with `port/nat18/build_sw.sh <update>` (gow2-switch
+  HEAD, nat copies /root/src-clip + /root/clip-switch-build, inputs /root/g2sw/inputs-nat18 with the overrides
+  diffed in) together with the next chunk, then ask the coordinator for a slot.
 - **Next**: 1. a named form for any plain nmisc::loop kind that shows up (none in the recordings); 2. the clip path's typed pieces (clipTags /
   clipTail on `vc`) on named values, then proA can seed path A too (pathAChecked's getA goes) and putPro can go; the
   second pass (Cont: a SetA instead of a VU1State); the strip clip test + output pass (`vm` on `r`: the last putA);
