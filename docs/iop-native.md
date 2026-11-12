@@ -17,7 +17,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image; **since gow2-hw1 (ext gow2-hw) the EE's libmc2 calls are native on a host save store `play.saves/` (plain files), the image migrated once and kept: [saves.md](saves.md)**; `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle) |
-| EE timers / IPU / DMA / GS privileged | native register services | unchanged; inventory below |
+| EE timers / IPU / DMA / GS privileged | native register services | unchanged, except (gow2-hw1) the movie DMA / display layer, the scratchpad copy and the GS FINISH handler: direct native calls, see "Direct hardware calls" below |
 
 `GOW_NATIVE_PADMC=0` loads the pad / card IRX again, `GOW_NATIVE_LIBSD=0` loads LIBSD again (the oracles).
 On the Switch `GOW_NATIVE_PADMC=0` / `GOW_NATIVE_LIBSD=0` go in env.txt like any other variable.
@@ -62,6 +62,25 @@ services (`timR32/timW32` with the stored mode / compare value, `dmaR32/dmaW32`,
     takes ~17k PMODE / SMODE2 / DISPFB / DISPLAY stores and ~30k CSR reads.
   - Not accessed: VIF / GIF registers, SIF registers, INTC, SIO, the IOP.
   (`[other]` R128 reads of 0x1721E0-0x172240 from 0x1919D4 are EE RAM, not hardware.)
+
+### Direct hardware calls (gow2-hw1, ext gow2-hw, master gow2_overrides.cpp `installDirectHardware`)
+The three register-path items of the inventory are game overrides that call the runtime's native services with the
+values the code would have stored (new `PS2Memory` entry points, `PS2X_DIRECT_HW`): no channel, D_STAT, D_SQWC, CSR or
+display register is written or read on these paths. `GOW_DIRECT_HW=0` = the recompiled helpers on the register path.
+- Movie DMA helpers (Sony movie sample library, channel table 0x2D9340, mode table 0x33E9D8): 0x2AAEC8 send chain ->
+  `dmaDirectChain` (VIF1 / GIF picture packets), 0x2AAE50 send normal -> `dmaDirectNormal` (IPU: nothing to move),
+  0x2AAE08 set mode: D_SQWC not stored.
+- Movie display: 0x2AA880 (per picture SMODE2 / DISPFB1 / DISPLAY1, left on the generic path by the recompiler) and
+  0x2A8C78 (DISPFB2) -> `gsDisplayStore`.
+- Scratchpad copy 0x1901E8 (movie sound ADPCM deinterleave) -> two `scratchpadDirect` calls (toSPR interleave, fromSPR).
+- GS: 0x18A278 (FINISH handler) and 0x18A328 (its install, CSR = 6) -> `gsFinishPending` / `gsFinishAck`.
+Overrides of game code are the recompiler's own output with only those accesses replaced (registered for the entry and
+every resume pc; regenerate them if the recompiler changes); the pure helpers are C++.
+Check (PC, intro movie at once, `port/hw/run.sh M`): movie 3758 pictures served and ended on both paths, audio missing
+in 1 of 78 windows on both; `GOW_SPR_DIAG=1`: all 26 870 scratchpad copies with the same arguments and the same
+destination bytes (FNV) on both paths; `GOW_IO_HIST`: register-path accesses 732k -> 200k per 180 s, the generic sites
+in 0x2AAxxx / 0x1902xx / 0x18A314 / 0x18A35C / 0x2AA92C-0x2AA950 / 0x2A8D5C / 0x2AAE3C gone (left: one VIF1 CHCR read +
+store at boot, 0x14D130 / 0x14D140, and the native services' own counters); save + load and gameplay unchanged.
 
 ## Native pad / card / LIBSD: verification (PC)
 - Load lines: `[IOP:native] 'cdrom0:\MC2_D.IRX;1' served natively, IRX not loaded` (SIO2MAN, DBCMAN, SIO2D, MC2_D,
@@ -876,5 +895,5 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
    "Audio clock" above, becomes the only clock: no EE grants, no IopRun batches, no watchdog).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
-4. The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store (inventory above) as direct
-   native calls instead of the generic register path.
+4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
+   "Direct hardware calls" below.
