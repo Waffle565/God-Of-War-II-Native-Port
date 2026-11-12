@@ -7,6 +7,12 @@ Restore scripts read ONLY this line (`grep '^CURRENT_DEFAULT:' docs/status.md`).
 default replaces this line (and commits it) before installing. The older "THE console default now" lines in agent
 sections are history, not chronological; never pick the default from them.
 
+Acceptance (coordinator rule, 2026-11-12, after update_iopn15b shipped without the master overrides): a build may
+become the default only if its console log.txt contains both `[mc2] native save store` and
+`[gow2-hw] direct hardware calls: on`. Both come from `port/overrides/gow2_overrides.cpp`; every Switch build must
+copy that file into its inputs' `runner/` first (port/hw/build_sw.sh does; a build from an inputs snapshot alone gets
+an old copy). `port/hw/console_hw.sh` prints `ACCEPT ok` / `ACCEPT MISSING ...` after every test-build run.
+
 ## Where it stands (2026-11-08, setup agent gow2-setup)
 GoW II is the main focus now (GoW1 paused). The Switch console is **not** available until the user says so: PC and
 WSL only.
