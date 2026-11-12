@@ -1192,6 +1192,11 @@ Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged by t
 - Exact (every commit): `tools/vu1/pkt/fullcheck.sh` (pktcheck, + `GOW_VU1PKT_KCHECK=1` = each kernel on copies with
   every qword and register compared, forced declines, reccheck all): 0 differ, kcheck-bad 0, 0 not restored, x86 +
   aarch64.
+- **The typed kernels are in the default update_iopn8** (gow2-switch fef0126 contains 72c3be0). Paired fights
+  (`con_n8_pair5.log`, sessions 31-36): update_iopn8 38.7 / 35.2 fps (vu 10.64 / 11.48 us / run), update_nat8d (7a968cc,
+  the same kernels + diagnostics) 39.2 / 36.0 (vu 10.71 / 10.85); update_iopn7 earlier 37.4 / 35.6 / 36.5 (vu 10.37 /
+  10.44 / 11.02): within the session-to-session spread (35-39 fps in one binary), iopn8's 33.8 was such a session.
+  KTIME=1 crashed nat8d (Horizon traps cntvct_el0 at EL0; ad6111b reads cntpct_el0, update_nat8e md5 67bdb5f3...).
 - Console (handheld, max clocks, card copy; `port/vu1clip/pair.sh`, logs `port/vu1clip/con_n8_*`): update_nat8b
   (b984e7f) fight 33.2 fps, vu 11.51 us / run against update_iopn7 37.4 / 35.6 fps, vu 10.37 / 10.44: **slower, not
   installed**. update_nat8c (72c3be0: the ops by value, the cause of part of it on x86) built (md5 8d5055f8...), its
