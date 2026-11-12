@@ -313,7 +313,12 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
    0xe2c8 / 0x391c), then the RPC side: the 989snd RPC server 0x1878 and the batch 0x177c (commands by
    `tools/iop/snd989_rpcmap.py disc/989NOMID.IRX`; every command the game sends, the per-frame ones first: 0x5a, 0x09,
    the setters already native), SMPD's stream thread (the stream class 0x117c path around 0x24ac), its RPC server and
-   loaders (fn 02 / 0b / 1a are native; the loader calls behind 989snd 0x4c's 974 declines).
+   loaders (fn 02 / 0b / 1a are native; the loader calls behind 989snd 0x4c's 974 declines). Per 190 s of sndgp the
+   game sends 989snd 64 758 x 0x5b (native), 8 398 batches 0x4d (sub-commands 0x41 / 0x42 / 0x4a / 0x4b / 0x4c / 0x68
+   native one by one; the batch loop 0x177c itself compiled), 888 x 0x5a (native), 15 x 0x0a and single boot
+   commands. A native batch must serve all its sub-commands or none (a decline after applying the first ones cannot
+   hand the rest back to the IRX loop): predict every sub-command in one Engine overlay (the 0x41 / 0x4a ... status
+   reads see the earlier ones' stores), decline the whole batch if any declines.
 1. 989NOMID (989snd) and SMPD as native services at their RPC API level (0x123456 main, 0x123457 loader, SMPD's SIDs):
    GoW1's nat-iop3..9 started this routine by routine (GoW1 docs/sound.md, ext agent/natiop2: status commands
    0x41/0x42/0x4a/0x4b, SMPD fn 02/1a/0b, part of the tick) and did not finish it (weeks of work). GoW II's 989NOMID
