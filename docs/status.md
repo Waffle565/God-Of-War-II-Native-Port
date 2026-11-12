@@ -1602,9 +1602,18 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
   buffer) and 0x71dc (a stream ended by its slot), all inside 989snd's Engine; then (c9da31a) fn 10 (groups paused /
   resumed: 989snd #67 / #68 with the sound / stream / voice pause and resume). `GOW_NATIVE_SMPD_FN0D=0` /
   `GOW_NATIVE_SMPD_ALLOC=0` / `GOW_NATIVE_SMPD_FN10=0` decline. gow2-iop was fast-forwarded to gow2-switch d3c4488
-  first; both merged into **gow2-switch f51af24** (Switch build update_iopn14 of it running).
+  first. Then (2762a61) fn 02 with queued calls (0x5200 / 0x506c / 0x5168). All merged into **gow2-switch 127a596**;
+  Switch build **update_iopn14** of it (`port/switch/out/update_iopn14/`, main md5 a3a8c8bbf602929d31e46552466b8799,
+  npdm f5ea5ffb...), console check pending.
 - PC (sndgp 195 s, `port/iopn14/runs/d1_*` .. `d3_*`): shadows 0 mismatches, cmd 0x68 declines 7 -> 1, native
-  `interpreted=0`, `missing_audible=0`; trace compare d1 99.33 % / 6.65 %, d2 99.48 % / 5.19 % (noise 98.58 % / 7.27 %). d1's native run had the console's watch item once at t = 145 s (989 ERROR 55
+  `interpreted=0`, `missing_audible=0`; trace compare d1 99.33 % / 6.65 %, d2 99.48 % / 5.19 %, d3 99.38 % / 5.53 %, d4
+  99.18 % / 6.48 % (noise 98.58 % / 7.27 %). 0x4c now declines only fn 06 (in place, ~470), fn 1e 3, fn 03 3; 0x68 only
+  0x3050 (boot) 1 and 0x33ec 1-3.
+- Console base run (update_iopn13, phase 1, `port/iopn14/con_13_base/`): fight **38.5 fps** (29.6-57.6), save states
+  as always, `interpreted=0` / `missing_audible=0`, one `989 ERROR 55 8402000d` (watch item). Its restore fell back to
+  MTP (the FTP check failed right after the game closed) and did nothing; main was the default anyway, the test files
+  were removed afterwards by `port/iopn14/cleanup14.sh` (main read back 4c6f04bb..., switch/gow2 = logs, users/,
+  lang/). The iopn14 console scripts now force `TRANSFER=ftp`. d1's native run had the console's watch item once at t = 145 s (989 ERROR 55
   84000003 / 84010003, STREAMER ERROR OUT OF DATA RH1001C.VPK, 989 ERROR 125 3e7): first time on the PC; d2: none.
 - Scripts (not in git): port/iopn14/ (pair14.sh, sndgp14.sh, check.sh; smpd.lst / 989.lst = full listings from
   tools/iop/irxlist.py, irxexp.py = an IRX's export table).
