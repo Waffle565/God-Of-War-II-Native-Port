@@ -1497,3 +1497,25 @@ later section says otherwise).
   tag's matrix rows as named values, the callbacks), strip1728 (Op form on locals), the clipper (nclip::polyClip /
   copy0940 / secondPass, Op form) and the copy pass's noDivLoop (kernel on the registers); (2) the particle and movie
   programs as typed forms (runFamily now runs only these); (3) step 3b, (4) step 4; (5) the console check.
+
+## IOP: SMPD fn 00's stream path, fn 20, fn 0f native (agent gow2-iopn13, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f", "Remaining" item 0 a.
+- **The console default is unchanged: update_iopn12b** (main md5 cb1e001398a7cdb554b940f348ee3de7, gow2-switch f1e56ce).
+- Native now (ext gow2-iop cba2a7f, merged into **gow2-switch ea9f73b** on top of gow2-nat12's fbd6d1a): fn 00's
+  stream path 0x6a18 (the CD TOC lookup, stream slots, the SMPD lock, SignalSema for the reader), fn 20 (0x2d6c, a named
+  marker) and cmd 0x68's fn 0f (0x70d8, a stream / movie opened by name), all inside 989snd's Engine; the status
+  block's SIF DMA (0x2a10(1)) as a new `IopNativeWrites::dma` entry. `GOW_NATIVE_FN00_STREAM=0` / `GOW_NATIVE_SMPD_FN0F=0`
+  switch them off. No new override stubs (fn 20 is reached through the dispatcher): the iopn files are unchanged.
+- PC (sndgp 195 s, `port/iopnat/c1_*` .. `c3_*`, bin56 kept): shadows 0 mismatches (fn 00 / fn 20 cycles exact, no
+  declines left; cmd 0x68 declines 31 -> 8), native `interpreted=0`, `missing_audible=0`, no `989 ERROR`; trace compare
+  c1 99.59 % / 3.64 % (noise 98.58 % / 7.27 %).
+- Not built for the Switch yet: drive C: ran full at ~16:00 (WSL's root fs went read-only, every WSL build failed).
+  This agent deleted the iopn line's old PC binaries port/iopnat/bin4 .. bin55 (bin53 / bin56 kept) and the old pair
+  runs' audio.pcm / libsd.trace (run.log / noget.trace kept): 16 GB free again; `wsl --shutdown` cleared the read-only
+  state; builds paused on the coordinator's order.
+- In the work tree, not built / verified yet: the stream class end of the last user inside the Engine (fn 0c's
+  0x121c -> 0x1f84 / 0x1764 / 0x16ec: `smpdStreamEnd`) and the marker class stop 0x26ec (the 989snd decline lines
+  L4642 / L4649).
+- Next: build + PC pair (`port/iopn13/pair.sh`, `check.sh`), commit; Switch build `port/iopn13/build_sw13.sh
+  update_iopn13`; console check paired with update_iopn12b (`port/iopn13/console_snd13.sh`, phase 1 of both); then 0x68
+  fn 0d (0x48e4: needs the allocator 0x430c and 989snd #9's bank load), task 2, task 3, task 4.
