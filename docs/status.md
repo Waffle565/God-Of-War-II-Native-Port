@@ -1312,7 +1312,7 @@ Details: [iop-native.md](iop-native.md) "SMPD's transfer thread as a native IOP 
 Details: [iop-native.md](iop-native.md) "SMPD's reader thread as a native IOP thread", "SMPD's CD thread as a native IOP
 thread", "Remaining" item 0 a.
 - **THE console default now: update_iopn10b** (`port/switch/out/update_iopn10b/`, **main md5
-  6d3760208f51667e3af70932b1bc6c2a**, npdm f5ea5ffbe7ab9945d71c766be288024d, installed 2026-11-12 11:5x and read back) =
+  6d3760208f51667e3af70932b1bc6c2a**, npdm f5ea5ffbe7ab9945d71c766be288024d, installed 2026-11-12 ~11:50 and read back) =
   **gow2-switch 40c1b90** (91d3241 = update_iopn9's source is an ancestor; includes gow2-nat8's d12fbfa). Every agent
   restores **update_iopn10b** after a test. Before the install: update_iopn9.
 - Native now (ext gow2-iop fcdcdd0 reader, d705ba9 CD thread): SMPD's reader thread 0x5900 (entry 0x6cdc) and CD thread
