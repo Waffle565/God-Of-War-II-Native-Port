@@ -1197,3 +1197,38 @@ gow2-switch 765992f).
 - Next: console A / B of update_nat8a (70f3b2f); then windLoop (a three-vertex window + MAC flags), the generic
   `nmisc::loop` kernels, the nwind output loops, d3::vertices* on set-up structs; then the decoders' set-up on named
   variables (step 3b) and typed per-slot state (step 4).
+
+## IOP: grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e (agent gow2-iopn7, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "Grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e", "Remaining" item 0
+(the new order a-d).
+- **THE console default now: update_iopn7** (`port/switch/out/update_iopn7/`, **main md5
+  60762070dc65cb73289efc3720872ece**, npdm f5ea5ffbe7ab9945d71c766be288024d, installed 2026-11-12 and read back) =
+  **gow2-switch 88a7b01** (765992f = update_iopn6c's source is an ancestor). Every agent restores **update_iopn7**
+  after a test (port/iopn7/console_snd7.sh reads it from here at restore time). Before the install: update_iopn6c.
+- Native now (ext gow2-iop 25108ac): 989snd grain 4 (LFO set / start), SMPD fn 0c (stop: object stop methods and
+  989snd #32 / #29), fn 1c / 1d / 1f through cmd 0x4c, cmds 0x0b / 0x64 / 0x4e (new 989nomid stubs 0544 / 05bc / 05e0
+  in tools/iop/native_overrides.txt: regenerate the iopn files). Grain 7 was looked at: it calls SMPD fn 00 (start by
+  name) / fn 20, both part of SMPD's stream core, still IRX.
+- PC (sndgp 195 s, bin31): shadow x1 **0 mismatches** in every path; native x1 `interpreted=0` / `missing_audible=0`,
+  batches 92.5 % whole (w5 90.5 %), compiled 989NOMID per 5 s 0.203 -> 0.191 M, trace compare 99.62 % / 4.06 % (noise
+  98.58 % / 7.27 %), PCM RMS -3.2 .. +3.2 %.
+- Console (handheld, max clocks, test card copy, `port/iopn7/console_snd7.sh`, logs `port/iopn7/con_iopn7/`): movie 3758
+  pictures served and ended with sound, Save Complete (17 -> 19 -> 20 -> 11), Load into gameplay (3 -> 5 -> 6 -> 9 ->
+  11), `interpreted=0` / `missing_audible=0` in every window; batches in the fight 93.9 % whole (update_iopn6c 92.8 %),
+  iop_ms per 5 s in the fight 534-725 (update_iopn6c 729-902). Fight fps: 36.4 in the first run; an A/B in one session
+  (`con_ab_update_iopn6c` / `con_ab_update_iopn7`): update_iopn6c **36.8**, update_iopn7 **39.4** (update_iopn6c's own
+  check: 39.0): the fight measure varies by ~3 fps between sessions, no regression. Two restores found no transfer
+  at the end (FTP gone right after the game closed): `port/iopn7/cleanup7.sh` (test files deleted, install, read back)
+  did it afterwards.
+- Merged gow2-iop 25108ac into **gow2-switch 88a7b01** (ps2xIOP only; 765992f is an ancestor). Switch inputs: new
+  iopn_989nomid file in `/root/g2sw/inputs/iopn` (old: `inputs/iopn.pre-gow2-iopn7`) and in `/root/g2sw/inputs-iopn6/iopn`
+  (old: `inputs-iopn6/iopn.pre-gow2-iopn7`; that folder is what /root/gow2-iop-build is configured with).
+- `989 ERROR 55` explained (iop-native.md "Remaining"): 989snd's error 0x37 in the stream channel step 0x1324c (a
+  stream out of data during the New Game load / the movie on the console); the native step declines on that path and
+  the IRX code reports it, so it is not a native-code difference; PC runs never show it. Not fixed (CD / loader timing).
+- **Next**: iop-native.md "Remaining" item 0 a-d: SMPD's streaming core with its threads first (fn 06 459 / grain 7's
+  fn 00 116 / fn 07 16 / 0x68 fn 0f 16 per 195 s), then fn 10, the effect commands 0x0e / 0x0f (SPU RAM allocator),
+  boot commands, the bank loader and 989snd's servers / stream loader thread; then task 4.
+- Scripts (not in git, port/iopn7/): pair.sh (shadow + native sndgp runs of one binary), inputs_iopn7.sh, build_sw7.sh,
+  console_snd7.sh (console_snd6.sh that reads the default to restore from this file at restore time), batchstat.py
+  (batch sub-commands by fn from a sound trace).
