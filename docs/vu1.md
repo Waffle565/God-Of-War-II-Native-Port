@@ -984,3 +984,33 @@ Batches may have more than 16 tags (skin): the tag limit is 64. 928.y uses the b
 Exact (pktcheck on the three streams, `reccheck.sh all`), x86 and aarch64. Still on the families: kind 6 (6df5c750
 skin28: 0x11d0 + the strip clip test 0x16a8 / 0x1728 / 0x1bb0 and the output pass 0x2320), 33 (ad23e1a7, the same
 path), 7, 18, 19, 24, 28, 29, 31, 32, 34, 35, movie, particle, kind 5's 0x13f8.
+
+**Every main-program kind on the typed decoders** (ext gow2-switch 9f8d2d1, 7caaffd):
+- kind 18 (b12c8560): litLoop through the module callbacks (`callbackLoop<18>`: kLitSt, prime count 1).
+- the other nmisc entries (7, 19-35, `kGeneric`): their loops through `nmisc::loop` (the families' kernels picked by
+  code hash at vi15, as runLit's loop()), the second pair's callbacks through `nmisc::moduleCall`, the second matrix,
+  strides 1 / 2 allowed. A loop declines only before its first store (vi5 <= 0, excluded up front; an unknown loop on
+  its first call); a later decline is reported as unrestored (kFamilyUndo) unless the clip path's log is active. The
+  game sets `nrun::runGen()` before the typed decoders (nmisc::loop caches its loop kinds by it).
+- kind 6 (6df5c750 skin28): skin28LoopT<true>; the lit entries' second pair through moduleCall (the loop must stay the
+  entry's own).
+- 0x11d0 (vi5 < 0 at 0x0720: no matrix scale, no 83-85 stores; a later tag's 0x1030 loads vf3 from memory 83) and the
+  **strip clip test** (header bits 13 + 14) of the lit / generic kinds: after the loops 0x12b0 (928.y, the merged tag into
+  the last tag's qword), 0x16a8's set-up, `Op::strip1728`, 0x1bb0's output routine check (0x20c8 / 0x2170 / 0x1f70 /
+  0x1fd8 with their stubs) and the output pass 0x1570 (unlit11Loop at 0x2320, nwind::loop2438 / 21f8 / 2250), 0x12f8, the
+  batch kick from 928.y. Runs on an Op over the carried state with the undo log holding a snapshot taken before the
+  loops (the clipper 0x1808, the other strip test 0x1e80 and 0x1350 decline and restore).
+
+| stream | runs left on the families (of 5999) | typed declines left |
+|---|---|---|
+| vif_f1 | 199 (movie / particle 42, the rest declines) | kind 5 0x13f8 129, kind 6 0x13f8 28 |
+| vif_g1 | 455 | kind 6 0x13f8 348, kind 3 clipper 8 |
+| vif_g2 | 223 | kind 5 0x13f8 159, kind 31 clipper 4 |
+
+Exact (pktcheck on the three streams, `reccheck.sh all`), x86 and aarch64.
+
+**Console, update_clip1** (ext 692e844: the clip path, kinds 4 / 5 / 8-17 typed; `port/vu1clip/console_clip.sh`,
+handheld, max clocks, card copy; logs `port/vu1clip/con_1`): fight **36.8 fps** (30 windows, 30.8-41.8; update_gstex4
+35.9 by the same count, `port/vu1clip/fps.py`), vu 10.28 us / run, vif 2.20 us / run, 85 % of the fight's runs typed,
+0 declined in every session; intro movie 3758 pictures with sound (`missing_audible` 0), Save Complete on the card copy,
+Load from a fresh boot into gameplay. update_gstex4 restored and read back afterwards.

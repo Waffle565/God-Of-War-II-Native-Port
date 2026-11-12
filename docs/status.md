@@ -1069,8 +1069,13 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   loops through `nmisc::loop` by code hash, the callbacks through `moduleCall`, the second matrix for them). Exact x86
   (streams + reccheck all). Still on the families: kind 6 (6df5c750), kinds 33 / 35 with the strip clip test (header
   bits 13 + 14), kind 5's 0x13f8, the clipper runs, movie, particle (vif_f1: 1003 of 5999 runs; vif_g2: 223).
-- Console: update_clip1 (= ext 692e844: kinds 2-5, 8-17 typed) built (`port/switch/out/update_clip1`, main md5
-  f26b7129...), console run `port/vu1clip/console_clip.sh` in progress (log `port/vu1clip/con_1`).
+- Console: update_clip1 (= ext 692e844: kinds 2-5, 8-17 typed; `port/switch/out/update_clip1`, main md5
+  f26b712986f5e56bb735c013b3aa4ae3) passed the full handheld check: fight 36.8 fps (update_gstex4 35.9 by the same
+  count), 0 declined runs, movie 3758 pictures with sound, Save Complete, Load into gameplay (`port/vu1clip/con_1`).
+  Not installed: update_clip2 (ext 7caaffd, kind 6 + the strip clip test + every nmisc kind) is being built for the same
+  check.
+- Done (ext 7caaffd): kind 6 (skin28) and the strip clip test of the lit / generic kinds typed; every main-program kind
+  goes through a typed decoder (families left: movie, particle, 0x13f8, the clipper).
 - Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
   `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
   doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
