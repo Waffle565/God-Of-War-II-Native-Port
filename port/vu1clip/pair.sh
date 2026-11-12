@@ -7,8 +7,9 @@ cd "/c/Users/lovas/Claude/God Of War" || exit 1
 P=$1; shift; i=${START:-0}
 for u in "$@"; do
   i=$((i+1)); d="$V/${P}_$i"
-  # gow2-nat8: FTP is often unreachable for a while after a session (the next run then fell back to MTP and did nothing)
-  for t in $(seq 1 30); do timeout 40 python -I tools/switch_ftp.py check >/dev/null 2>&1 && break; sleep 20; done
+  # gow2-nat8: the FTP check right after a session answers late (the run then falls back to MTP and installs nothing;
+  # docs/switch.md): FTP forced, a pause between sessions
+  export TRANSFER=${TRANSFER:-ftp}; [ $i -gt $((${START:-0} + 1)) ] && sleep 60
   case "$u" in *:*) env_x=${u#*:}; u=${u%%:*} ;; *) env_x= ;; esac # gow2-nat8: <update>:<VAR=value> runs with that env line
   EXTRA_ENV=$env_x bash "$V/console_clip.sh" "$u" "$d" 1 > "$d.log" 2>&1; echo "EXIT $?" >> "$d.log"
   grep -E "readback|RESTORE FAILED|locked" "$d.log"
