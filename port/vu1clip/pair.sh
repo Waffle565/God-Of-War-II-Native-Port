@@ -10,7 +10,7 @@ for u in "$@"; do
   # gow2-nat8: the FTP check right after a session answers late (the run then falls back to MTP and installs nothing;
   # docs/switch.md): FTP forced, a pause between sessions
   export TRANSFER=${TRANSFER:-ftp}; [ $i -gt $((${START:-0} + 1)) ] && sleep 60
-  case "$u" in *:*) env_x=${u#*:}; u=${u%%:*} ;; *) env_x= ;; esac # gow2-nat8: <update>:<VAR=value> runs with that env line
+  case "$u" in *:*) env_x=${u#*:}; env_x=${env_x//,/ }; u=${u%%:*} ;; *) env_x= ;; esac # gow2-nat8: <update>:<VAR=value> runs with that env line
   EXTRA_ENV=$env_x bash "$V/console_clip.sh" "$u" "$d" 1 > "$d.log" 2>&1; echo "EXIT $?" >> "$d.log"
   grep -E "readback|RESTORE FAILED|locked" "$d.log"
   [ -f "$d/run1/log.txt" ] && echo "$i $u${env_x:+ $env_x}: $(python3 "$V/fps.py" "$d/run1/log.txt" | tr '\n' ' ')"
