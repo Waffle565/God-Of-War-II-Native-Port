@@ -1440,6 +1440,7 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
 - PC (sndgp 195 s, runs `port/iopnat/b10_*` = bin53): shadows **0 mismatches** (fn 00 111 calls, cycles exact; cmd 0x68
   53085 / 0 / 13 interrupted / 31 declined; tick 47537 / 0; CD / reader / transfer threads, fn 06 / 07 / 02 0; the 989snd
   shadow's 20 known tick replay lines as before); native `interpreted=0` and `missing_audible=0` in all 38 windows, no
-  `989 ERROR`, batches 93.5 % whole.
+  `989 ERROR`, batches 93.5 % whole; trace compare shadow vs native (first 150 000 lines without the getters) **99.64 % /
+  4.20 %** (noise 98.58 % / 7.27 %).
 - Scripts (not in git): port/iopn12/ (build_sw12.sh, console_snd12.sh, install12.sh, check_default.sh); PC binaries
   port/iopnat/bin46 .. bin53.
