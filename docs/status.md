@@ -1013,11 +1013,18 @@ Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native cal
 - PC native (n5_nat, bin18 = 4289103): `interpreted=0` and `missing_audible=0` in all 37 windows; compiled 989NOMID
   instructions per 5 s **1.79 M -> 0.44 M** (t6_nat -> n5_nat); PCM RMS per 10 s vs the oracle run within the
   run-to-run spread (iop-native.md). Trace compare without getter lines (`u5n5_cmp_noget.txt`): 99.61 % equal segments, 4.81 % differing calls (noise).
-- Switch: built `update_iopn5` (main md5 6ada03ed0d53822e38ac809979b5a82a, ELF /root/elf_update_iopn5.elf) from branch **gow2-def10 753ac8d** (= gow2-switch 49ac341 + gow2-iop e9f21fb;
-  `port/iopnat/build_sw5.sh gow2-def10 update_iopn5`, own SRC /root/src-gow2-iop, BUILD_DIR /root/gow2-iop-build,
-  log `port/iopnat/sw5_build.log`). Next: the console check (console was locked by gow2-clip at 02:13) (`port/iopnat/console_snd4.sh update_iopn5 <dir>`, lock
-  name gow2-iopn5) and, if it passes, the new default. (gow2-def7 / gow2-def8 were the same merge on older
-  gow2-switch heads, superseded.)
+- Switch: `update_iopn5` (main md5 **6ada03ed0d53822e38ac809979b5a82a**, ELF /root/elf_update_iopn5.elf) = branch
+  gow2-def10 753ac8d (= gow2-switch 49ac341 + gow2-iop e9f21fb; `port/iopnat/build_sw5.sh gow2-def10 update_iopn5`,
+  own SRC /root/src-gow2-iop, BUILD_DIR /root/gow2-iop-build, INPUTS /root/g2sw/inputs-iopn5).
+  **Console check passed** (handheld, max clocks, card copy; `port/iopnat/con_iopn5/`): movie 3758 pictures with
+  sound, Save Complete, fight 38.1 fps avg (31.0-42.2; update_gstex4 35.9), Load into gameplay, `interpreted=0`,
+  `missing_audible=0` everywhere; console restored to update_gstex4 (read back b4bfef35...).
+  Merged into **gow2-switch 02ca8f2**; `/root/g2sw/inputs/iopn` updated (old: `inputs/iopn.pre-gow2-iopn5`): builds
+  of gow2-switch HEAD must use INPUTS=/root/g2sw/inputs (inputs-snd2 lacks the 108c4 / 1110 stubs: the tick would
+  stay compiled, still correct).
+- Not yet the default: install of update_iopn5 waits for the console (locked by gow2-clip, update_clip3).
+- After e9f21fb (PC only, not on the console): ext fccb164 a child sound's end native (shadow u7: tick 0 mismatches,
+  65 declined).
 - Scripts (not in git, port/iopnat/): sndgp.sh (PC run), cmp5.sh (native vs oracle), build_sw5.sh, console_snd4.sh,
   status_section.py (edits only this section of status.md), cmp_inputs.sh (WSL input snapshot md5s).
 
