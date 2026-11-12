@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_hw3 main_md5=710afe5923064333c7e8251edd909e4d source=gow2-switch 3294847
+CURRENT_DEFAULT: update_iopn15b main_md5=9b66bf8c11331e5b9191a5ebe2a7e814 source=gow2-switch 7e13e68
 
 Restore scripts read ONLY this line (`grep '^CURRENT_DEFAULT:' docs/status.md`). The agent that installs a new
 default replaces this line (and commits it) before installing. The older "THE console default now" lines in agent
@@ -1676,6 +1676,15 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 06 / fn 1e / fn 03 inside 989sn
 - Remaining in 0x4c / 0x68 (native e5): 0x68 fn 0b 0x33ec declines 2 per run (lock waits 0: a stream-class method
   path, `dMethod m117c` in the smpd shadow; not traced yet), 0x68 0x3050 (SMPD's boot: semaphores, threads, 989snd
   #97; once), batches stopping at commands the batch does not serve at all (2 + 2 per 8000).
+- **New console default: update_iopn15b** (`port/switch/out/update_iopn15b/`, main md5 9b66bf8c11331e5b9191a5ebe2a7e814,
+  npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch 7e13e68** (contains update_hw3's 3294847; also gow2-nat15 / 16
+  commits up to d923692). Before: update_hw3 (main 710afe59..., 3294847). Console check (handheld, max clocks, test card
+  copy, paired in one session, `port/iopn15/con_15b/` vs `con_hw3_base2/`): movie 3758 pictures served and ended, Save
+  17 -> 19 -> 20 -> 11, Load 3 -> 5 -> 6 -> 9 -> 11, `interpreted=0` / `missing_audible=0` in every window, fight
+  **38.8 fps** (31.8-57.8) vs update_hw3 **37.7** (29.0-58.0), screenshots normal, no `989 ERROR 55` in either; batches
+  whole 11996 / 12000 (movie run). First candidate update_iopn15 (cbed4c4: 37.7 vs 36.1) was not installed: it ran an
+  Engine-served fn 06 a second time in place (fixed in ext 3ef7261; `tools/iop/effcheck.py` now catches that class).
+  PC e6 (the fixed code): shadows 0 mismatches, effect check ok (status DMAs 3349 / 3347), trace compare 98.81 % / 7.91 %.
 - Scripts (not in git): port/iopn15/ (pair15.sh / sndgp15.sh with GOW_AUDIO_OUT=0, check.sh, build_sw15.sh,
   console_snd15.sh: restore by `CURRENT_DEFAULT:`, also removes the test card's `.saves` store).
 
