@@ -567,6 +567,22 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       [0xa1b0], 0x1a5c CD reads with DelayThread(40) polls, thbase:43 times, the audio stream callback +0x150 = guest
       code reached by jalr: transcribe its targets or keep them behind a decline), then the CD thread 0xda4 and the
       stream thread 0x2428 .. 0x24ac (the hottest compiled entry). An in-thread DelayThread service is needed for them.
+      Survey of the reader for the next step (gow2-iopn9, not transcribed yet): 0x5900 loop = lock("0x87a4"), 0x5830
+      (per stream 0x130c state: 0xd / 0xa kept; +0x74 == 0 or +0x78 bit 0x8000000 clear -> 0xc; 0x1ea8; +0x80 -
+      +0x100 <= 0 and +0x78 & 0x100 -> 0x1278; ring room min(+0xc - +0x10, +0x1c); +0x70 > 0 -> 0; 0x1f84 for a
+      stream without a sound +0x12c (the stream class stop path); 0x1c3c's CD sector distance to [0x8ba0], [0x8ba4]
+      count down; it stores +0x104) picks the stream with the state 8 closest to the CD head; none: unlock, WaitSema
+      [0xa878], lock("0x87c0"). A read: chunk min(room, +0x80 - +0x100, 0x8000 unless the first read of a CD stream),
+      +0x14 / +0x1c / +0x18 / +0x104 = 8, strncpy of the name (sysclib:30, 0x18), WaitSema [0xa884], [0x8db0] = 0,
+      unlock, thbase:43, 0x19cc (ioman: WaitSema [0xa1b0], lseek ioman:8, read ioman:6, SignalSema [0xa1b0]; +0x78 < 0)
+      or 0x1a5c (CD: DelayThread(40) while the status block's +0x5ac >= 2, 0x1c3c, 0xc0, cdvdman 11 / 13 / 6 / 8
+      (sceCdRead / sceCdSync ...), 0x28d4, a printf, DelayThread polls), thbase:43, [0x8dd0] += the time, [0x8dd4] +=
+      bytes, SignalSema [0xa884], lock("0x87d4"); [0x8db0] != 0 (cut short by 0x1908) -> the loop; then the totals
+      (+0x104 = 0xc, +0x70, +0x100 capped at +0x80, +0x108, +0x2c, +0x10, the reader's object 0xa874 = s0); a data
+      stream ((+0x78 & 0xf) == 0) signals [0xa87c] (the transfer thread), an audio stream with +0x150 set and +0x2c >=
+      +0x14c: unlock, jalr +0x150 (always 0x2080: +0x150 = 0, 0x1fac = 989snd #49 and #28: these need native 989snd
+      entry points, as #29's iopSnd989StopHandle), lock("0x87e0"). Needs an in-thread DelayThread and the CD import
+      calls (sceCdRead / sceCdSync through `callImport`, an HLE import until CDVD becomes native).
       The original plan (now the transfer thread's design):
       an override at the thread's loop function (0x5cb8 / 0x5900) as a resumable state machine keyed by the thread id:
       each piece up to a WaitSema / DelayThread is computed Engine-style (stores + the next action, no side effects),
