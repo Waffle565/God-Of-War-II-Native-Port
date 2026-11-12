@@ -1607,6 +1607,8 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
   (29.6-57.6); fight / load screenshots normal. `989 ERROR 55` once per fight in both (base 8402000d, candidate
   84020003: the watch item, no OUT OF DATA on the console). Restore read back 4c6f04bb..., switch/gow2 = logs,
   users/, lang/. d66c109 (fn 0c's stop paths) is in this build too: console-checked with it.
+- Installed update_iopn14 ~19:52 (`port/iopn14/install14.sh`), main / npdm read back (a3a8c8bb... / f5ea5ffb...);
+  switch/gow2 holds only logs, users/, lang/.
 - Native now (ext gow2-iop d1fd902, PC only, not merged yet): 0x68 fn 0d's loader-thread path (a bank loaded by name),
   SMPD's SPU pool allocator / free and 989snd's SPU block table (#76 / #77), cmd 0x4c's fn 21 / 22 (the movie's SPU
   buffer) and 0x71dc (a stream ended by its slot), all inside 989snd's Engine; then (c9da31a) fn 10 (groups paused /
@@ -1625,8 +1627,16 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
   were removed afterwards by `port/iopn14/cleanup14.sh` (main read back 4c6f04bb..., switch/gow2 = logs, users/,
   lang/). The iopn14 console scripts now force `TRANSFER=ftp`. d1's native run had the console's watch item once at t = 145 s (989 ERROR 55
   84000003 / 84010003, STREAMER ERROR OUT OF DATA RH1001C.VPK, 989 ERROR 125 3e7): first time on the PC; d2: none.
-- Scripts (not in git): port/iopn14/ (pair14.sh, sndgp14.sh, check.sh; smpd.lst / 989.lst = full listings from
-  tools/iop/irxlist.py, irxexp.py = an IRX's export table).
+- Scripts (not in git): port/iopn14/ (pair14.sh + sndgp14.sh + check.sh = PC pair and its checks, build_sw14.sh,
+  console_snd14.sh, install14.sh, check_default.sh, cleanup14.sh; smpd.lst / 989.lst = full listings from
+  tools/iop/irxlist.py, irxexp.py = an IRX's export table). PC binaries deleted (rebuild from ext gow2-iop 2762a61).
+- **Next** (iop-native.md "Remaining" 0 a, "Next here"): fn 06 inside the Engine (0x4c's ~470 declines per 195 s: the
+  4c wrapper runs as IRX code each time), 0x68's 0x33ec (an object method through the vtable / #25 + 0x333c, 1-3) and
+  0x3050 (boot, printf), fn 1e (AllocSysMemory 0x3c5c, #79, #75: an import with side effects, so in place, not in the
+  prediction), fn 03 (sceSifGetOtherData), cmds 0x0e / 0x0f (0xfd7c; LIBSD 23 takes an attribute block: IopNativeWrites
+  needs it), then task 3 (SMPD's loader thread 0x4718 with #129, 0x4860 / #9 the bank loader, the boot commands, the
+  RPC servers) before task 4 (kernel HLE / run loop / clock) can start. The watch item (989 ERROR 55, a stream running
+  out of data) appeared once per console fight in both builds and once on the PC (d1, t = 145 s: RH1001C.VPK).
 
 ## Native packet path 12: the particle program typed (agent gow2-nat14, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 12". The console default stays as recorded above (update_iopn13 unless a
