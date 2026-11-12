@@ -641,7 +641,12 @@ server, GetThreadId 0): no waits of its own (its semaphores are checked free).
   (16 cycles short per #49: SMPD's stream callback piece A too, where the shadow had counted it as "interrupted").
 - Shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`): the Engine's prediction at fn 00's entry, checked at its return: v0,
   the stores, the LIBSD calls, SMPD's data 0x8b00 .. 0xb600 and the two slots and 989snd's data for unpredicted stores,
-  the cycles.
+  the cycles. Verification (PC, sndgp 195 s; bin50 = fn 00 in place, runs `port/iopnat/b7_*`; bin53 = + inside the
+  Engine for fn 0a, `b10_*`): shadows **0 mismatches** (fn 00 104 / 111 calls, cycles exact (bin47 without the #49 loop
+  fix: +16 per call, counted as "interrupted"); cmd 0x68 (fn 0a) 53085 calls / 0 mismatches, declines 146 -> 31; tick 0;
+  the threads, fn 06 / 07 / 02 0; the 989snd shadow's 20 known tick replay lines); native `interpreted=0`,
+  `missing_audible=0` in all 38 windows, no `989 ERROR`, batches 93.5 % whole; trace compare b10 99.64 % / 4.20 % (noise
+  98.58 % / 7.27 %).
 - Next: the stream path 0x6a18 (0x5e9c a stream already open under the name: +0x154 users; 0x67e4: 0x65f8 a preloaded
   stream (+0x78 & 0x4000000), else 0x6684 channels by kind / extension, 0x5584 n free stream slots (0x1908 / 0x46ec;
   eviction through 0x1764 when none), 0x632c the CD TOC lookup 0x504 / 0x46c (913 entries, a case-insensitive compare),
