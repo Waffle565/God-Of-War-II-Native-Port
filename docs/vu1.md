@@ -959,3 +959,28 @@ Every kind of the three streams except 4, 5, 6, 7, 18, 19, 24, 28, 29, 31-35, mo
 typed decoder (the only typed declines left: kind 3's 8 clipper runs in vif_g1). x86 timing (pkbench, vif_f1, typed vs
 family on the same runs, us / run): 8 7.8 / 8.3, 9 7.9 / 8.3, 10 4.5 / 5.9, 13 5.6 / 5.8, 14 5.9 / 6.0, 17 3.8 / 5.0;
 vif_g2 16 1.7 / 3.4. Exact on x86 and aarch64 (pktcheck on the three streams, `reccheck.sh all`).
+
+**Lit entries 93febeec (kind 4) and 39f38df4 (kind 5)** (ext gow2-switch 692e844), step 2 of the gow2-pktt order begun.
+`runUnlit<4 / 5>` (lit prologue: vi7 = 0, vi8 = 1; loop at entry + 0x18) now also runs, as runLit does:
+- the lights 0x0500-0x05e8 (vf27-29 * vf7, the light directions 70-72, the rsqrt / ersqrt normalisation, or 0x05e0
+  without them) and 0x05f0 (79-82 stored: staged, written at the end; `lightRows3<16, 20>` and `<24, 12>`);
+- texGen 0x06d8 (header bit 9 clear; also for the earlier kinds: `kTexGen` no longer used);
+- the second matrix 0x0428 (vf12-15 from 16(ITOP + vf1.w): `Op::secondMatrix` on an Op that reads the carried state)
+  and its scaleRows4 at 0x07e8; 0x13f8 (the second matrix with the tag's stride-word bit 13) still declines, checked
+  for every tag before any loop runs;
+- per later tag 0x1278 -> 0x0e30 -> 0x0f20 -> 0x0fd8 -> 0x1030 -> 0x1210 as runLit (vf1 = the tag, its rows, erleng,
+  the light rows from this run's 79-81, vf10 = 82, texGen, vf3 / vf6 / vf2 = 83-85, scaleRows4), vi2 = vi3 after
+  each loop (0x1268);
+- the loops: `nlit::litLoopT<true>` / `skinLoopT<true>` (prime + main pass fused) on the decoder's register file and the
+  carried state (their passes read slot qwords the game does not resend: the state stays in the VU data block).
+Batches may have more than 16 tags (skin): the tag limit is 64. 928.y uses the batch switch's vi13 (the tag walk moves it).
+
+| stream | typed runs (gow2-pktt / clip / 8-17 / + 4, 5) | typed declines left |
+|---|---|---|
+| vif_f1 | 2409 / 2958 / 3234 / 4695 | kind 5 0x13f8: 129 |
+| vif_g1 | 1518 / 2658 / 2678 / 2678 | kind 3 clipper: 8 |
+| vif_g2 | 2674 / 3152 / 3364 / 5412 | kind 5 0x13f8: 159 |
+
+Exact (pktcheck on the three streams, `reccheck.sh all`), x86 and aarch64. Still on the families: kind 6 (6df5c750
+skin28: 0x11d0 + the strip clip test 0x16a8 / 0x1728 / 0x1bb0 and the output pass 0x2320), 33 (ad23e1a7, the same
+path), 7, 18, 19, 24, 28, 29, 31, 32, 34, 35, movie, particle, kind 5's 0x13f8.
