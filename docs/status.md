@@ -1238,16 +1238,28 @@ Details: [iop-native.md](iop-native.md) "Grain 4, SMPD fn 0c / 1c / 1d / 1f, cmd
   console_snd7.sh (console_snd6.sh that reads the default to restore from this file at restore time), batchstat.py
   (batch sub-commands by fn from a sound trace).
 
-## IOP: SMPD fn 06 / fn 07 native (agent gow2-iopn8, 2026-11-12) - in progress
+## IOP: SMPD fn 06 / fn 07 native, new default update_iopn8 (agent gow2-iopn8, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 06 / fn 07: native code with waits", "Remaining" item 0 a (with the
 plan for the stream threads).
+- **THE console default now: update_iopn8** (`port/switch/out/update_iopn8/`, **main md5
+  b1f2997204c28a73486c4d022442e6d4**, npdm f5ea5ffbe7ab9945d71c766be288024d, installed 2026-11-12 and read back) =
+  **gow2-switch fef0126** (88a7b01 = update_iopn7's source is an ancestor; includes gow2-nat8's 72c3be0). Every agent
+  restores **update_iopn8** after a test. Before the install: update_iopn7.
 - Native now (ext gow2-iop ea606b1): SMPD fn 06 (0x7148, the EE reads a stream; waits for the transfer thread) and
   fn 07 (0x71dc, a stream's end: 0x1764 / 0x1710 / 0x1908 / 0x1824), run with their side effects in the 989snd RPC
   server's context (WaitSema outside a thread through the new `waitSemaphoreOutsideThread`, ioman close through
   `callImport`, 989snd #29 through `iopSnd989StopHandle`). No new override stubs (plugin calls arrive by jalr): the
   iopn files are unchanged.
 - PC (sndgp 195 s, bin34): shadow 0 mismatches (fn 06 450 calls, fn 07 16, cycles exact), native `interpreted=0` /
-  `missing_audible=0` in all windows, compiled SMPD per 5 s 0.214 -> 0.189 M.
-- Merged into **gow2-switch fef0126** (with gow2-nat8's 72c3be0; 88a7b01 = update_iopn7's source is an ancestor);
-  Switch package update_iopn8 being built / checked. The console default is still update_iopn7 (section above).
-- Scripts (not in git): port/iopn8/ (build_sw8.sh, listings smpd.lst / 989.lst made by tools/iop/irxlist.py).
+  `missing_audible=0` in all windows, compiled SMPD per 5 s 0.214 -> 0.189 M, trace compare 99.55 % / 4.67 % (noise
+  98.58 % / 7.27 %).
+- Console (handheld, max clocks, test card copy, `port/iopn8/console_snd8.sh`, logs `port/iopn8/con_iopn8/`): movie 3758
+  pictures served and ended with sound, Save Complete, Load into gameplay, `interpreted=0` / `missing_audible=0` in every
+  window, fn 06 / 07 0 declined; fight 33.8 fps (update_iopn7 36.4 / 39.4 in its sessions; ~3 fps session spread;
+  recorded, not chased: native first). No `989 ERROR 55` in these runs (not claimed fixed: it is CD / loader timing).
+- **Next** (iop-native.md "Remaining" item 0 a-d): SMPD's stream threads as native threads (transfer thread 0x5cb8
+  first, then the reader 0x5900 and the CD thread 0xda4; the design is in "Remaining" a), fn 00 / fn 20 (grain 7),
+  0x68 fn 0f / 0d, fn 03 / 1e / 21 / 22 (these use SMPD's allocators 0x430c / 0x4330 / 0x3c5c and 989snd #75 / #79:
+  together with item c's SPU RAM allocator), then fn 10, cmds 0x0e / 0x0f, the boot commands, the loaders; then task 4.
+- Scripts (not in git): port/iopn8/ (build_sw8.sh, console_snd8.sh, install8.sh, cleanup8.sh; listings smpd.lst / 989.lst
+  made by tools/iop/irxlist.py).
