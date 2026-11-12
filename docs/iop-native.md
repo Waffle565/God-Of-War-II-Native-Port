@@ -257,6 +257,36 @@ Verification (PC, `port/iopnat/sndgp.sh` 190 s, ext gow2-iop 4289103 = bin18, ru
   Console restored to update_gstex4 (read back), test files deleted, `lang/` kept. Merged into **gow2-switch 02ca8f2**;
   Switch inputs `/root/g2sw/inputs/iopn` updated (old ones in `inputs/iopn.pre-gow2-iopn5`).
 
+**The tick's last fallbacks (agent gow2-iopn6, ext gow2-iop 537b3be, da8f4a1)**: of the declines listed above only a
+pending effect change (0xe2c8 / 0x391c with [0x1ee20] / [0x1ee24] set: effect work-area changes at a scene load, 2 per
+195 s) and another thread holding 989snd's lock remain. New native pieces (all in `Engine`, iop_native_snd989_set.cpp):
+- grain 24 (0x5178: `jr ra; li v0, -1`, the sound runs no further grain this tick) and grain 9 (the same handler as 1);
+- grain 5 (0x5d9c, `grainChild`): a child sound. Its record (word 0 & 0xffffff in the bank's +0x34 table) gives the
+  volume / pan argument words (>= 0 the value; -1..-4 a sound register +0x4c, -5 random, below a global register
+  0x1e47c[-v - 6]; magnitudes clamped to 127, a register pan scaled * 360 / 127) and the index in the bank (< 0: the
+  16-byte name looked up by 0xd8d8 in every loaded bank [0x1e5fc], then in the own one; hash 0xda84 = |sum of the s8
+  bytes 0, 4, 8, 12| % 32). 0x3f94 (`soundStart`, also behind 989snd's play exports) starts it with the parent's
+  volume (+0x3a * +0xc / 127), +0x3e, +0x46, +0x42 and registers (parameter block flags 0x8000007c): the template
+  (+6 |= 0x4000; +6 & 2 stops the template's other sounds first, 0xf3f0 / 0xed40), lock 0x1a, a block-sound record
+  (0xe764: the instance limit 0xe614 may stop a quieter / older victim with 0xf1d0(victim, 1, 0, 1); 0xe538 from the
+  pool 0x1fc38), its fields and LFO records, its first grains at once (0x6378 while +0x48 == 0), the sound list
+  (0xe7d8); a sound that does nothing is stopped again. The parent gets it as its last child (0xeb40).
+- 0xf1d0 in general (`soundStop(sound, children, now, flag)`): children stopped first (recursion), an already stopping
+  sound, types 2 / 4 / 5, `now` or a paused sound: 0x1af5c (`voicesOff`: callbacks, VOLL / VOLR 0, out of the key-on
+  word), a type-4 sound: 0x12918 (`type4Stop`: volume 0 through 0x18ec4, +0x16 |= 4);
+- a type-4 sound waiting to stop (+0x16 & 4): nothing while the loader refills one of its halves (0x129e8 [0x1efd4] /
+  [0x1efd8], 0x1298c [0x1efcc]), else 0x12a78 (`t4StopNow`: guard [0x1f010], the queued streams' +0 = 0 (0x18634), the
+  noise voice and every channel's voice off (VOLL / VOLR / PITCH 0, 0x1ac8c with interrupts suspended, 0x1b770), both
+  halves out of the loader's lists (0x1847c [0x1efc4], 0x183d0 [0x1efbc]), [0x1f008] - 1 per channel, the replacement
+  stream's channels the same, the sound freed, the loader's semaphore [0x1efe0] signalled);
+- a sound freed with ramp records (+8): 0xf728 frees the list from its end.
+`PS2X_IOP_NATIVE_STATS` / the shadow line now end with `reached <path>:<n>` (grain5, soundStart, t4wait, t4stop,
+voicesOff, t4halt, stopChildren, rampFree: native paths entered, predictions and replays counted).
+Verification (PC shadow, sndgp 195 s, runs `port/iopnat/v1_shadow` .. `v5_shadow`): **0 mismatches** in every path;
+tick declines per run 65 (u7) -> 38 (v2) -> 14 (v3) -> 8 (v4) -> **2** (v5: the effect change); reached in v4 / v5:
+grain5 24 / 13, soundStart 24 / 13, t4wait and t4stop 18 / 18, rampFree 7 (v5). voicesOff, t4halt and stopChildren
+were not reached in these runs (served when they occur, checked by the shadow then).
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
