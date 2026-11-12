@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """989snd (989NOMID.IRX) RPC front end: command -> wrapper -> what it calls (docs/sound.md "989snd RPC interface").
 
-The main server (sid 0x123456, 989NOMID 0x1878) calls handler[fn](buffer) from the table at .data 0x1de88 and then
+The main server (sid 0x123456, 989NOMID 0x1878) calls handler[fn](buffer) from the table at .data 0x1de88 (GoW II
+0x1dea8) and then
 writes -1 to reply word 1; each handler is a short wrapper that unpacks the arguments and calls one 989snd function
 (most of them exported as snd989 #n, the export table SMPD_IOP links to). Prints one line per command: fn, wrapper
 offset, its instruction count, the calls it makes (#n = snd989 export, lib:n = import, hex = internal function).
@@ -47,7 +48,10 @@ def main():
                 imports[q] = "%s:%d" % (name, w(q + 4) & 0xFFFF)
                 q += 8
     md = capstone.Cs(capstone.CS_ARCH_MIPS, capstone.CS_MODE_MIPS32 + capstone.CS_MODE_LITTLE_ENDIAN)
-    table = 0x1DE88
+    # the command table (index = command): GoW1's 989snd at .data 0x1de88, GoW II's (data +0x20) at 0x1dea8; the one
+    # whose 0x6b entries are code offsets and whose entry 0x6b is 0
+    table = next(c for c in (0x1DE88, 0x1DEA8)
+                 if w(c + 4 * 0x6B) == 0 and all(0 < w(c + 4 * i) < 0x10000 for i in range(0x6B))), 0x1DE88)
     print("fn  wrapper insns calls")
     for fn in range(0x6B):
         start = w(table + 4 * fn)
