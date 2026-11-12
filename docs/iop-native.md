@@ -449,6 +449,47 @@ declined, 0 waits lost; batches in the fight run 93.5 % whole; fight 33.8 fps av
 in its sessions: the session-to-session spread is ~3 fps, recorded, not chased); no `989 ERROR 55` in the three runs
 (seen once per save run before; not claimed fixed).
 
+**SMPD's transfer thread as a native IOP thread (agent gow2-iopn9, ext gow2-iop 807b57c, iop_native_smpd.cpp)**: the
+first native code that blocks inside an IOP thread (design "a" of "Remaining").
+- How a native thread works: an override at the thread's entry (0x6d00, which calls 0x5cb8(0xa874); the kernel sets
+  the pc there, so no stub in the compiled code is needed). The thread's code is cut at its semaphore imports into
+  pieces (`XRun`): a piece runs from the point after one import (`XState`: Start, LockWaited, Loop, IdleUnlocked,
+  IdleSignalled, IdleWoken, BusyUnlocked, BusyDone880, BusyDone878) to the next import (`XOp`: SignalSema / WaitSema,
+  the semaphore, its return address), with its stores in place and the IRX code's instruction count as its cycles (+1
+  per import stub). A SignalSema goes through the kernel (the woken thread becomes ready, no switch, as the import) and
+  the next piece follows; a WaitSema goes through the kernel inside the thread (`waitSemaphoreInThread`: 1 acquired,
+  0 the thread now waits with `cpu.yielded` set). When it blocks, the handler sets $ra to the entry and returns; the
+  woken thread re-enters the entry, and the record kept per IOP thread id says where it continues (the kernel has
+  already handed it the count). A $ra other than the entry means the kernel started the thread (state reset). The
+  handler also returns once per pass at the loop top (0x5d34), so the emulator's time slices, timers and DMA
+  interrupts run between passes. Registers kept across a wait (s0 object, s1 rounded size, s2 stream) live in the
+  record; every field is read again from IOP RAM where the IRX code reads it.
+- The thread (0x5cb8): lock 0x5314("0x8800"); per pass 0x5c04 picks the stream with a request (+0x74 != 0,
+  (+0x78 & 0xf) == 0, +0x184 != 0, +0x2c > 0; the first one, replaced by [0x8d10]'s); none: unlock 0x53d8 (SignalSema
+  [0xa1b4] at depth 0), SignalSema [0xa878], WaitSema [0xa87c], lock("0x8820"); else n = min(+0x184, +0x2c, +0xc -
+  +0x28): +0x24 = n, +0x2c -= n, +0x28 = (+0x28 + n) % +0xc, n rounded up to 16, unlock, 0x2948(+0x180, +8 + +0x20, n,
+  1) = one SIF DMA to the EE (sceSifSetDma, then sceSifDmaStat until done: the HLE completes it at once, 45
+  instructions), lock("0x882c") (its WaitSema [0xa1b4] when another thread holds the lock), +0x180 += +0x24,
+  +0x24 = 0, +0x10c += n, +0x184 -= +0x24, +0x1c += +0x24, +0x20 = +0x28, +0x184 <= 0 -> 0, 0x2a10(1) (the status
+  block to the EE, 380 instructions as in fn 06), [0x8d10] == the stream and +0x184 == 0: [0x8d10] = -1 and
+  SignalSema [0xa880] (fn 06's wait), SignalSema [0xa878]. A refused SIF DMA (a destination outside EE RAM: the IRX
+  would retry it for ever with DelayThread) is logged and skipped. `GOW_NATIVE_SMPD_XFER=0` declines at the entry:
+  the IRX thread runs.
+- Shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`): the IRX thread runs (compiled); the same `XRun` runs dry (stores
+  into an overlay, DMAs recorded) at the thread's entry and each time one of its semaphore imports returns, from the
+  memory of that moment, and is checked at the next import stub: the import kind, semaphore id and return address,
+  the cycles, every predicted store, no unpredicted store in SMPD's data (0x8000 .. 0xb000) or the six stream objects,
+  the EE bytes of every DMA; a DelayThread stub is a mismatch. More cycles than predicted = another thread or an
+  interrupt ran inside the piece ("interrupted": the unpredicted-store and DMA checks are skipped, the stores still
+  checked).
+Verification (PC, sndgp 195 s, `port/iopn7/pair.sh bin35 z1`, runs `port/iopnat/z1_*`): shadow **0 mismatches** in
+6000+ pieces (3291 SignalSema / 2709 WaitSema at the last report, 251 interrupted); fn 06 / fn 07 shadows 0 mismatches;
+the 989snd shadow lines as in y2 / y3 (20 known tick replays, interrupted). Native: the thread served natively from
+its start (2000+ handler calls, 5939 pieces, 734 waits that blocked, 0 DMAs refused), `interpreted=0`,
+`missing_audible=0`, no `989 ERROR`, no wait timed out. Compiled SMPD per 5 s window 0.189 M (y2_nat) -> 0.191 M
+(z1_nat, within the noise): the transfer thread was a small share. The hot compiled SMPD entries per 5 s (z1_nat):
+0x24ac 69.5 k (the stream thread 0x2428 .. 0x24ac), 0xdd0 26.6 k (the CD thread 0xda4), 0x536c 9.7 k / 0x532c 4.3 k
+(the lock, from the other threads), 0x1330 5.0 k (0x130c: the reader's pick).
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -516,7 +557,12 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       (0x1f84 / 0x1764 / 0x16ec), 0x68 fn 0f (0x70d8, 16) / fn 0d (0x48e4, 6) (loaders by name), fn 03 (0x7878, 3),
       fn 1e (0x3db4), fn 21 / 22 (0x3560 / 0x35b8); SMPD's stream thread (0x2428 .. 0x24ac, #25 compiled), the CD
       thread 0xda4, 0x5314, its RPC server.
-      The threads need a native function that blocks inside an IOP thread (fn 06 / 07 only wait outside one). Plan:
+      Done (gow2-iopn9): the transfer thread 0x5cb8 ("SMPD's transfer thread as a native IOP thread" above: the
+      mechanism below, implemented). Next: the reader 0x5900 (0x5830 / 0x130c pick, 0x1c3c, 0x19cc ioman reads under
+      [0xa1b0], 0x1a5c CD reads with DelayThread(40) polls, thbase:43 times, the audio stream callback +0x150 = guest
+      code reached by jalr: transcribe its targets or keep them behind a decline), then the CD thread 0xda4 and the
+      stream thread 0x2428 .. 0x24ac (the hottest compiled entry). An in-thread DelayThread service is needed for them.
+      The original plan (now the transfer thread's design):
       an override at the thread's loop function (0x5cb8 / 0x5900) as a resumable state machine keyed by the thread id:
       each piece up to a WaitSema / DelayThread is computed Engine-style (stores + the next action, no side effects),
       applied, then the wait goes through the kernel inside the thread; when it blocks, the handler sets $ra to its own

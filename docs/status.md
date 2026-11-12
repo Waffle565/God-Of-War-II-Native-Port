@@ -1263,3 +1263,14 @@ plan for the stream threads).
   together with item c's SPU RAM allocator), then fn 10, cmds 0x0e / 0x0f, the boot commands, the loaders; then task 4.
 - Scripts (not in git): port/iopn8/ (build_sw8.sh, console_snd8.sh, install8.sh, cleanup8.sh; listings smpd.lst / 989.lst
   made by tools/iop/irxlist.py).
+
+## IOP: SMPD's transfer thread as a native IOP thread (agent gow2-iopn9, 2026-11-12)
+Details: [iop-native.md](iop-native.md) "SMPD's transfer thread as a native IOP thread", "Remaining" item 0 a.
+- The console default is unchanged by this section until the console check below: **update_iopn8** (see the section above).
+- Native now (ext gow2-iop 807b57c, merged into **gow2-switch 91d3241**): SMPD's transfer thread 0x5cb8 (entry 0x6d00)
+  runs as native code inside its IOP thread: pieces between its semaphore imports, WaitSema inside the thread through
+  the kernel (`waitSemaphoreInThread`; a blocked thread re-enters the entry and continues by its thread id).
+  `GOW_NATIVE_SMPD_XFER=0` runs the IRX thread. The iopn files are unchanged.
+- PC (sndgp 195 s, bin35, runs `port/iopnat/z1_*`): shadow 0 mismatches (6000+ pieces), native `interpreted=0` /
+  `missing_audible=0`, compiled SMPD per 5 s 0.189 -> 0.191 M (noise).
+- Scripts (not in git): port/iopn9/ (build_sw9.sh, console_snd9.sh, install9.sh, cleanup9.sh).
