@@ -1204,8 +1204,14 @@ Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged by t
   lock). Diagnostics: `GOW_VU1PKT_TV=<mask>` (typed forms per kernel: 1 lit 2 skin 4 skin28 8 unlit11 16 ad23 32 f46
   64 texdiv 128 3ee4; 0 = the kernels), `GOW_VU1PKT_KTIME=1` (per kernel ns / call in the game's [vu1pkt] line);
   pair.sh takes `<update>:VAR=a,VAR2=b`.
-- Next: console pair update_nat8c (or nat8d = + KTIME) vs update_iopn7 and TV on / off in one binary; find the A57 cost
-  per kernel with KTIME, fix; then windLoop, the remaining generic kernels (loop7137 17, loop66bf 27, loop541e 11), the
+- TV on / off in one binary (update_nat8e, sessions con_n8_41-46): TV=0 36.3 / 35.7 fps (vu 10.41 / 11.04), typed 33.5 /
+  34.4 (11.44 / 10.59): the default's typed forms cost ~2 fps. KTIME (vu1.md "Console cost per kernel"): unlit11 +70 %,
+  lit / skin28 +6-7 %, the rest faster. Fixed in fe54f58 / 92f9664 (streaming drivers, no per-tag buffers; exact, x86 +
+  aarch64): **update_nat8f** (92f9664, md5 98b2da19..., contains fef0126) built; its console sessions (default, nat8f,
+  TV=0, KTIME, ...: `port/vu1clip/con_n8_pair7.log`, sessions 51-57) queued behind gow2-iopn9's lock.
+- Next: the nat8f result; if typed >= TV=0 and not below the default: full check + install (new default must contain
+  the then-current default's source commit). If the default keeps the slower forms meanwhile: `GOW_VU1PKT_TV=0` in its
+  env would restore the kernels. Then windLoop, the remaining generic kernels (loop7137 17, loop66bf 27, loop541e 11), the
   nwind output loops, kCullClip; step 3b (decoders' set-up on named variables) and step 4.
 
 ## IOP: grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e (agent gow2-iopn7, 2026-11-12) - handoff
