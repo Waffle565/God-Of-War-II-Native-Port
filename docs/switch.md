@@ -773,3 +773,19 @@ Check (`port/iopnat/console_snd3.sh update_def6 port/iopnat/con_def6`, `DEFAULT_
 - Fight 34.6 fps avg (28.2-40.6, 26 windows of `[gs-hw-present] full` / 5; update_def5's run counted the same way:
   31.4, 28.6-37.6), iop_ms 711 per 5 s (update_def5 734). `interpreted=0` and `missing_audible` 0 everywhere.
 - Test files deleted, `lang/` kept, lock removed.
+
+## Default update_pktt3 (2026-11-12, agent gow2-pktt): installed (replaces update_def6 and update_pkt3b)
+update_pktt3 (`port/switch/out/update_pktt3/`, **main md5 e79e36c61e48bbaddc3e0e7b9d35e35c**, npdm f5ea5ffb...) = ext
+**gow2-switch ad32f8f** (tree identical to branch gow2-pktt3 b83242c, which it was built from) = the packet path with
+the typed decoders on and the SIMD UNPACK (vu1.md "Native packet path 4") + gow2-iop 758c781 (update_def6's IOP work).
+It ends the split default of 2026-11-12 (update_pkt3b had the packet path without the IOP work, update_def6 the IOP
+work without the packet path). Build: `port/vu1pktt/build_sw.sh update_pktt3` with `BRANCH=gow2-pktt3
+INPUTS=/root/g2sw/inputs-snd2` (default SRC / BUILD_DIR, JOBS=2). Before the install the console had update_def6
+(md5 read back under the lock).
+Check (`port/vu1pktt/console_pktt.sh update_pktt3 port/vu1pktt/con_3 "1 M 2"`, handheld, max clocks, card copy; then
+`port/vu1pktt/install.sh update_pktt3`, main + npdm read back equal):
+- Fight 38.0 fps avg (32.6-42.4, 35 windows; fightsum.py), vu 10.8 us / run, vif 2.27 us, worker 25.3 ms / frame;
+  0 declined VU1 runs in every session; `missing_audible` 0 everywhere.
+- Movie: 3758 pictures served, ended, with sound. Save into slot 2 of the card copy: Save Complete; Load from a fresh
+  boot into gameplay.
+- Test files deleted, `lang/` kept, lock removed. Scripts that restore a default restore **update_pktt3**.

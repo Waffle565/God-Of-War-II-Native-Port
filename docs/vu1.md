@@ -860,3 +860,50 @@ Tools: pktcheck reports the micro-program check, the classifier check, typed / f
 carried-state differences, `PKT_SHOWPREQ=<n>` (values of the first n qwords that differ before a run), `PKT_SNAPCODE=1`
 (run on the snapshot's code); reccheck `all` kinds; `GOW_VU1PKT_NOTYPED=1` (every run through runFamily),
 `GOW_VU1PKT_FAMILY=1` (reccheck: declined runs through runFamily; the particle program on the record's registers).
+
+## Native packet path 4: why the typed decoders were slow, typed on by default, SIMD unpack (agent gow2-pktt, 2026-11-12; ext gow2-switch 507f397, c0f5aac, a4a7a6f)
+**Why typed was slower (update_pkt3a, fight 21.9 fps).** Two causes, neither in the vertex math:
+- the typed decoders built every run's GIF packet in a run-local `std::vector` (one allocation per run) with one
+  `insert` per qword (header packet, tag, three or four qwords per vertex), then copied it into the caller's buffer and
+  once more back into the slot (the in-place outputs are carried state);
+- update_pkt3a also had the generic UNPACK loop and the plain PATH1 submit (pkt3b's direct GS buffer and `unpackFastT`
+  came with the families-by-default commit), so 21.9 vs 36.4 fps was not typed vs family alone.
+
+**Fix.** The vertex loops (`d3::vertices` = kUnlitSt, `verticesNoDiv`, `verticesColDiv`) write their outputs in place
+over the vertex's own input qwords (as the micro program's stores: the slot then holds the kicked batch), the header
+packet is one insert, and the batch packet is one copy of the slot from the last tag on (`kt` + every vertex). No
+per-run allocation. The typed decoders are now **on by default in the game** (`GOW_VU1PKT_TYPED=0` turns them off).
+
+**UNPACK.** `unpackInto`'s unmasked CL >= WL forms decode each vector with SIMD (`pktVec`: the VIF interpreter's
+fast-loop decode, sse2neon on ARM), CL == WL four qwords at a time between wraps (its unpackLinear), with the source
+prefetch. The general loop (masks, CL < WL, V1-V3 with VL 3) is unchanged.
+
+**Speed on x86** (`tools/vu1/pkt/pkbench.cpp`: every run timed through both forms on copies of the carried state, the
+classification cached by code generation as in the game; `port/vu1pktt/bench.sh`), us / run on the runs the typed form
+takes (family on the same runs):
+
+| stream | kind 2 | kind 3 | kind 11 | kind 12 | parse + unpack per run |
+|---|---|---|---|---|---|
+| vif_f1 | 0.60 (0.87) | 0.70 (0.76) | 1.08 (1.73) | 1.13 (2.45) | 0.74 -> 0.44 |
+| vif_g2 | 0.59 (0.80) | 0.62 (0.72) | 0.90 (1.37) | 0.85 (1.54) | |
+
+Family time per kind on vif_f1 (6000 runs, x86, all forms; where the rest of the time goes): kind 6 (6df5c750, skin28)
+2.8 ms, kind 11 2.3 ms (its clip path: the typed form takes 696 of 1089 runs), 4 (93febeec) 1.2, 33 (ad23e1a7) 1.2,
+5 (39f38df4) 1.0, kinds 2 / 3 / 12 typed 0.8 / 0.4 / 0.3, the particle program 0.4, 13 / 14 0.4 each, 8 / 9 / 10 0.6.
+
+**Exact**: pktcheck on vif_f1 / vif_g1 / vif_g2 (GIF packets, all 1024 qw of carried state before and after every run,
+the micro program) 0 differ, x86 and aarch64 (qemu); `reccheck.sh all` (GOW_VU1PKT_FAMILY=1) on the nine recordings
+0 differ, x86 and aarch64.
+
+**Console** (handheld, max clocks, card copy; `port/vu1pktt/console_pktt.sh`, which now restores whatever default the
+console had at the start, found by md5 among the local packages): update_pktt2 (a4a7a6f) fight **36.9 fps avg
+(31.0-42.0, 36 windows)** against update_pkt3b's 36.4; per run vu 11.2 us (pkt3b 10.7), vif 2.31 us (3.03); worker
+26.1 ms / frame (26.5); 1931 runs / frame, 37 % of them typed; 0 declined runs in every session; intro movie 3758
+pictures with sound (`missing_audible` 0), Save Complete on the card copy, Load from a fresh boot into gameplay. The
+UNPACK change is the measurable gain (vif -0.7 us / run = -1.4 ms / frame); the typed decoders' x86 gain does not show
+on the A57 (vu per run within the fight-to-fight spread). Logs `port/vu1pktt/con_2`.
+
+**What is still VU-shaped** (unchanged by this step): the carried state is the 1024-qw array indexed by VU data address
+(the VIF writes its UNPACKs by address, and runs read what earlier runs or UNPACKs left at an address); the typed
+decoders' set-up still runs on a run-local `VU1State` as its register file; every kind other than 2 / 3 / 12 and
+11 / 3 outside the clip path runs its family code on that state.

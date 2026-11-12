@@ -962,3 +962,37 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0b methods and the stream chann
   `TRANSFER=ftp`).
 - Commits: ext gow2-iop 3c25439, 758c781; gow2-def6 632a3cd (merge); gow2-switch ad32f8f (merge; /root/g2sw/inputs/iopn
   updated); repo: native_overrides.txt + docs.
+
+## Native packet path 4: typed decoders fast + default, SIMD unpack, new default update_pktt3 (agent gow2-pktt, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 4". **THE console default now: update_pktt3** (`port/switch/out/update_pktt3/`, **main md5
+e79e36c61e48bbaddc3e0e7b9d35e35c**, npdm f5ea5ffb..., read back) = ext gow2-switch ad32f8f: the packet path (this step) +
+gow2-iop 758c781 (update_def6's IOP work). Every agent restores update_pktt3 after a test ([switch.md](switch.md)
+"Default update_pktt3").
+- **Why typed was slow (pkt3a 21.9 fps)**: not the vertex math. The typed decoders built each run's packet in a
+  run-local vector (an allocation per run) with one insert per qword, copied it twice; and pkt3a also lacked pkt3b's
+  fast UNPACK loop and direct GS buffer. Now the vertex loops write in place (as the program's stores) and the batch is
+  kicked with one copy; **typed decoders on by default** (`GOW_VU1PKT_TYPED=0` off). x86 (`tools/vu1/pkt/pkbench.cpp`):
+  typed 1.3-2.2x faster than the families on their runs. On the console the gain does not show (vu / run within noise).
+- **UNPACK** with SIMD vector decode (the VIF interpreter's fast-loop decode), CL == WL in groups of four, prefetch:
+  parse + unpack 0.74 -> 0.44 us / run (x86); console vif 3.03 -> 2.31 us / run (-1.4 ms / frame in the fight).
+- Exact: pktcheck vif_f1 / vif_g1 / vif_g2 and `reccheck.sh all` on the nine recordings, 0 differ, x86 + aarch64.
+- Console: update_pktt2 (gow2-switch a4a7a6f) fight 36.9 fps (pkt3b 36.4), 0 declined, movie with sound, Save Complete,
+  Load. update_pktt3 (the combined default): fight
+  **38.0 fps** (32.6-42.4), vif 2.27 us / run, worker 25.3 ms / frame, 0 declined, movie 3758 pictures with sound,
+  Save Complete, Load into gameplay (`port/vu1pktt/con_3`).
+- **Not done (the order's main part)**: no family moved off the 16 KB block / VU register file yet. Where the fight's
+  family time goes (x86, vif_f1, 6000 runs): kind 6 (6df5c750 skin28) 2.8 ms, kind 11's clip path ~1.5 ms (typed takes
+  696 / 1089), 4 (93febeec) 1.2, 33 (ad23e1a7) 1.2, 5 (39f38df4) 1.0, 8 / 9 / 10 / 13 / 14 ~0.4 each, particle 0.4.
+  Next, in order: (1) the clip path of kinds 3 / 11 typed (nmisc::clipPath + the clipper 0x0940 + strip clip 0x16a8 /
+  0x2320: the rest of 3 / 11 and kinds 8 / 9 / 10 / 17); (2) the lit / skin entries (runLit: 93febeec, 39f38df4,
+  6df5c750, ad23e1a7) as typed batches with their loops writing in place; (3) the set-up's register file: the typed
+  decoders still use a run-local VU1State (replace by named locals per decoder once all kinds are typed); (4) the carried
+  state: the VIF writes by VU address and runs read what earlier runs left at an address, so a typed form needs per-slot
+  typed buffers fed by the parser (the input regions' W lanes / not-resent streams / in-place outputs: vu1.md "Native
+  packet path 2"); keep the 16 KB array + families as the oracle behind a flag. Check each step with
+  `port/vu1pktt/check.sh rec` (x86) and `armcheck.sh rec` (aarch64); speed with `bench.sh`.
+- Coordination: gow2-iopn4 installed update_def6 (gow2-def5 + gow2-iop: no packet path) as default during this session;
+  the console had update_def6 before the install (md5 read back); update_pktt3 contains both. `console_pktt.sh` now reads the console's main first and restores that package (by md5), so it never puts
+  back a stale default.
+- Commits: ext gow2-switch 507f397, c0f5aac, a4a7a6f; branch gow2-pktt3 b83242c (= ad32f8f's tree); repo pkbench.cpp + docs. Scripts (not in git):
+  `port/vu1pktt/` (bench.sh, check.sh, armcheck.sh, build_sw.sh [BRANCH, INPUTS], console_pktt.sh, logs con_2 / con_3).
