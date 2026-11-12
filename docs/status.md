@@ -1061,5 +1061,10 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   kernel on the decoder's registers, one tag), 0x0740 and the nmisc entries' negative header covered. Typed runs vif_f1
   3234 / 5999. Exact x86 + aarch64 (pktcheck on the three streams, reccheck all). Every stream kind is typed except 4, 5, 6, 7, 18, 19, 24, 28, 29, 31-35,
   movie, particle.
-- Next: step 2 (lit / skin entries 4 / 5 / 6 / 33 ...) of the gow2-pktt handoff; a console build with this state. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
+- Done (ext 692e844): the lit entries 93febeec (kind 4, all runs) and 39f38df4 (kind 5, except its 0x13f8 path):
+  the lights 0x0500-0x05f0, texGen, the second matrix, the multi-tag lit set-up per tag (0x1278 -> 0x0e30 -> 0x0f20 ->
+  0x0fd8 -> 0x1030), litLoop / skinLoop as the families' kernels on the decoder's register file. Typed runs vif_f1 4695 /
+  5999, vif_g2 5412 / 5999. Exact x86 (streams + reccheck all); aarch64 check running.
+- Next: kind 5's 0x13f8, kind 6 / 33 (0x11d0 + the strip clip test 0x16a8 / 0x1728 / 0x1bb0), 18, 19, 29, 31-35, 24, 28,
+  7; a console build with this state (no console run of gow2-clip yet). Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
   `paths_all.sh` (runLit pc paths of the clip kinds).
