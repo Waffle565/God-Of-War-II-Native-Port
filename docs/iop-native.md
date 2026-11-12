@@ -353,6 +353,12 @@ pictures served and ended, with sound; New Game, debug save **Save Complete** (s
 -> 11); `interpreted=0` and `missing_audible=0` in every window of the three runs; batches in the fight run 80 % whole;
 compiled 989NOMID 0.198 / 0.390 / 0.268 M per 5 s (update_iopn5: 0.240 / 0.520 / 0.350). The console was restored to
 update_iopn5 (read back 6ada03ed...).
+Console (update_iopn6c = gow2-switch 765992f: gow2-clip's 7ebed7f + gow2-iop 6095c38, main md5
+7194066c3fcef2523680b99096e5c981; same check, logs `port/iopnat/con_iopn6c/`): movie 3758 pictures served and ended,
+Save Complete (17 -> 19 -> 20 -> 11), fight **39.0 fps** avg (33.0-58.0; update_iopn5 39.0), Load into gameplay;
+`interpreted=0` and `missing_audible=0` in every window; batches in the fight run **93 % whole** (9283 of 10 000);
+compiled 989NOMID per 5 s 0.152 / 0.178 / 0.129 M (movie / fight / load runs; update_iopn5 0.240 / 0.520 / 0.350).
+`989 ERROR 55` once in the save run, as with update_iopn5 (84020003 there, 84000003 here).
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
