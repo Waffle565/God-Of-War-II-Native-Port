@@ -1155,7 +1155,10 @@ source gow2-def10 753ac8d).
   strip runs / 0 snapshots, vif_g1 1200 / 0. Forced declines (`GOW_VU1PKT_FORCE_DECLINE=1`): 0 not restored. Exact
   x86 + aarch64 (pktcheck on the three streams, reccheck all).
 - **update_clip5** (gow2-switch 035162d, main md5 db6b447628288fe76617b95718628eb3, `port/switch/out/update_clip5`):
-  fights `port/vu1clip/pair.sh` (logs `port/vu1clip/con_6_*`): update_iopn5 34.5 fps (vu 10.98 us / run), update_clip5
-  **36.9** (vu 10.85), 0 declined, `interpreted=0`. The clip5 run's restore failed (FTP dropped) and gow2-iopn6 took
-  the console lock right after: the console may have held update_clip5 during its run; restore.sh update_iopn5 follows
-  when the lock is free. Next: the B A half of the pair, then the full check (movie, save / load) if not slower.
+  fights A B B A (`port/vu1clip/pair.sh`, logs `port/vu1clip/con_6_1..4`): update_iopn5 34.5 / 36.5 fps (vu 10.98 /
+  11.14 us / run), update_clip5 36.9 / 34.3 (vu 10.85 / 11.10): equal (35.6 vs 35.5; clip4 was 2 fps below). 99 % of
+  the fight's runs typed (iopn5 56 %), 0 declined. Two restores dropped FTP; gow2-iopn6's runs in between restored
+  update_iopn5 by name (read back 6ada03ed...).
+- Done (ext 7ebed7f): the clip path's generic loops log too (vif_g1 744 snapshots -> 0). **update_clip6** (7ebed7f,
+  main md5 73cf758e55330bc3ce8a0b176eafc74e): queued `port/vu1clip/seq7.sh` (full check M 1 2, then fights iopn5 /
+  clip6) for when gow2-iopn6 frees the console; install it as the default if it passes and is not slower.
