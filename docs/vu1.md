@@ -1091,7 +1091,7 @@ vertex's input qwords. A vertex's outputs are B(A(in)). The driver keeps every o
 prime pass's stores (B of the registers before the loop: into the scratch qwords 931 + for the 0x1218 loops, into vertex
 0 / 1 for 0x2320, where the main pass overwrites them unless the tag is that short), every vertex's stores in place, and
 the registers the loop leaves (A of the qwords past the last vertex, B of the last vertex), so the code after the loop
-reads the same register file. All vertices are computed before any store (the loads of a later vertex never overlap an
+reads the same register file (`clearOfScratch`: vertex 0 must not overlap the prime stores it is loaded before; addresses wrap at 1024 qw). All vertices are computed before any store (the loads of a later vertex never overlap an
 earlier vertex's stores; the driver declines layouts where they could), with FastOpsF / FastOps over the whole tag and
 one overflow test (the same proof as the kernels' chunks), redone with ExactOps when it fails.
 
@@ -1102,11 +1102,13 @@ one overflow test (the same proof as the kernels' chunks), redone with ExactOps 
 | skin28LoopT (kind 6) | `tv::Skin28` (carries vf2.w, a lane no store reads) | 0x1218 / 0x13f8 | 3089 / 7244 / -, all |
 | unlit11Loop (0x2320, strip-clip output pass) | `tv::unlit11Tag` (both 0x1570 calls fused, two passes deep) | 0x1570 | 552 / 1200 / -, all |
 | nwind::loopAd23 (ad23e1a7, nmisc kind 31: the fight bodies) | `tv::Ad23` (both generic calls fused; carries vf7.w) | 0x1218 generic | 2134 / - / -, all |
+| nwind::loop0f46 (0f4641dd, nmisc kind 22) | `tv::F46` = `Ad23T<true>` (the divide) | 0x1218 generic | - / - / 2415, all |
+| nmisc::texDivLoop (b66a3e7a, nmisc kind 1) | `tv::texDivTag` (two passes deep; the loads interleaved with the prime stores as the kernel) | 0x1218 generic | - / 939 / -, all |
 
 Already per-vertex before this step (gow2-pkt / gow2-clip, `d3::vertices*`, still reading their constants from the
 register file): kUnlitSt, noDiv, colDiv, posAb, unlitAb. Still kernels on the register file: windLoop (8 / 9 / 13 / 14:
 its ADC word depends on the last two vertices' screen positions and the MAC flags, a three-vertex window), the generic
-kernels behind `nmisc::loop` other than loopAd23 (KCHECK counts them by `loopKind`: vif_f1 11:12 17:54 27:18 33:32, vif_g1 texDivLoop 1:1878, vif_g2 loop0f46 22:4830 17:48 27:66 32:48), the nwind output loops (0x2438 / 0x21f8 / 0x2250), the clip path's
+kernels behind `nmisc::loop` other than loopAd23 / loop0f46 / texDivLoop (KCHECK counts them by `loopKind`, calls: vif_f1 11:12 17:54 27:18 33:32, vif_g1 none, vif_g2 17:48 27:66 32:48), the nwind output loops (0x2438 / 0x21f8 / 0x2250), the clip path's
 kCullClip, the clipper (declines), the particle and movie programs (runFamily).
 
 Checks: `GOW_VU1PKT_KCHECK=1` (tools) runs the family kernel on copies of the register file and the 16 KB block before
