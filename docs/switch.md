@@ -78,6 +78,12 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
     MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/.../port/switch/nsp/make_update.sh"            # code-only update
     MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/.../port/switch/nsp/build_nsp.sh" <prod.keys>  # full NSP
 
+- **Inputs must match the repo**: build_switch.sh overlays `$INPUTS/runner/` (including `gow2_overrides.cpp`) and
+  `$INPUTS/iopn/` on the branch. A stale snapshot ships old game overrides (update_iopn15b was built with
+  `/root/g2sw/inputs-iopn6`, whose `gow2_overrides.cpp` predates gow2-hw1's native save store and direct-hardware
+  overrides). IOP agents build with `tools/switch/build_iop_sw.sh <update>` (inputs `/root/g2sw/inputs-iop`, refreshed
+  from `port/overrides/gow2_overrides.cpp` and ext/PS2Recomp-iop's `iopn_*.cpp` before every build, stops if a copy
+  differs); gow2-hw agents with `port/hw/build_sw.sh`. A candidate's console log must show `[mc2] native save store`.
 - `ext/PS2Recomp-switch` is a git worktree of `ext/PS2Recomp` on `gow2-switch` (the PC agent's checkout stays on
   `gow2`). To bring new PC work over: `git -C ext/PS2Recomp-switch merge gow2`, regenerate the deko3d table if the GS
   GLSL changed, `SNAP=1` build.
