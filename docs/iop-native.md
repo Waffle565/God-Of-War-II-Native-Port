@@ -13,7 +13,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 |---|---|---|
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
-| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call: see "989snd / SMPD native pieces" |
+| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only a pending effect change declines) and the batch 0x4d as one native call: see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image (format unchanged: no migration needed) |
@@ -287,6 +287,35 @@ tick declines per run 65 (u7) -> 38 (v2) -> 14 (v3) -> 8 (v4) -> **2** (v5: the 
 grain5 24 / 13, soundStart 24 / 13, t4wait and t4stop 18 / 18, rampFree 7 (v5). voicesOff, t4halt and stopChildren
 were not reached in these runs (served when they occur, checked by the shadow then).
 
+**The batch 0x4d as one native call (agent gow2-iopn6, ext gow2-iop, see the commit after da8f4a1)**: 989snd's batch 0x177c (`snd989Batch` in
+iop_native_snd989.cpp, override stub `989nomid_irx 177c snd_cmd4d_batch` in tools/iop/native_overrides.txt: the iopn
+files must be regenerated) walks the buffer ([count], then per command s16 cmd, s16 size rounded up to 4, payload) and
+serves each command with the same native handler the IRX loop would reach through the table 0x1dea8 (0x41, 0x42,
+0x4a, 0x4b, 0x4c, 0x68, 0x5a, 0x5b), applying each one's stores / LIBSD calls / SMPD function / reply word before the
+next one is computed (the later status reads see the earlier ones' effects, as in the IRX loop), and advances the
+reply pointer [0x1dea0] by 4 per command (- 4 at the end, as 0x1844 does). Cycles: 16 + 3 + per command 21 (+ 9 with a
+size not a multiple of 4) + the handler's own, 13 at the end.
+A command no native handler serves (a 0x4c loader, a 0x68 method not transcribed, a lock held by another thread)
+no longer forces the whole batch to the IRX code: the batch hands over at that command. Its frame is built as 0x177c's
+prologue would have left it (the caller's s0-s6 and ra at sp - 0x30 + 0x10 .. 0x2c), s1 = the command's header,
+s2 = its index, s3 = the buffer, s4 = s5 = the relocated hi half of 0x1dea0, s6 = the table, pc = 0x17c8 (the loop
+head; the compiled code is entered by pc at any instruction): the IRX loop runs the rest, nothing runs twice. The
+commands served before the hand-over are charged through the new `IopNativeCall::declinedCycles` (the dispatcher adds
+them for a declined call). `GOW_SND989_BATCH=0` runs the IRX loop (the A/B).
+Verification (PC native, sndgp 195 s, bin26: `port/iopnat/w1_nat` batch on, `w1_nob` `GOW_SND989_BATCH=0`): 8000
+batches: **77 % whole, 12 % handed over** at a later command, 11 % to the IRX at their first command (the 0x4c / 0x68
+loaders at scene loads); `interpreted=0` and `missing_audible=0` in all 38 windows of both runs; compiled 989NOMID
+instructions per 5 s window 0.448 M -> **0.382 M**; PCM RMS per 10 s vs the oracle run u5 -2.9 .. +5.3 % (the
+run-to-run spread, as n5 vs u5: -1.0 .. +5.9 %); trace compare without the getter lines vs u5 (first 150 000
+lines, `port/iopnat/u5w1_cmp_noget.txt`): RPC segments with equal LIBSD calls **99.59 %**, differing calls 3.74 % (n5
+vs u5 99.61 % / 4.81 %, two oracle runs 98.58 % / 7.27 %).
+cmd 0x0a (wrapper 0x518 -> #17 0x1bb8c(i) = the word [0x1f098 + 4 * i], the group level curve; 15 calls at boot, i =
+0..14) is the first command served through `iopSnd989Command` (the Engine: shadow-checked like the others, stats
+column `0a`; also served inside a batch). The same function holds cmd 0x33 (wrapper 0xd7c -> #60 0x139e8, a
+stream's position; GoW II never sends it: no stub, unverified). The command table index is the command number
+(0x1dea8 + 4 * cmd; `tools/iop/snd989_rpcmap.py` read GoW1's table 0x1de88 before gow2-iopn6, its GoW II
+command column was the index + 8).
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -345,6 +374,20 @@ dropped 0. Cost: iop_ms per 5 s in the fight 733 (update_def4 596, update_snd1 6
 fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 
 ## Remaining (the order for the next agent)
+0. Done (gow2-iopn6): the tick's last fallbacks (only a pending effect change is left: above), the batch 0x177c as
+   one native call with a hand-over to the IRX loop at the first command not served, cmd 0x0a through the Engine
+   (`iopSnd989Command`: the place for further Engine-served commands). What the game still runs as IRX code, by the
+   RPC traffic of 195 s of sndgp (`rpc` lines of `GOW_SND_LIBSDLOG`, v4 trace; command = table index): boot commands
+   0x00 (wrapper 0x310 -> #4 0x72a8 init: LIBSD set-up, 0x7808 the tick thread, 0x1ba1c / 0x1ba6c / 0x1bba8), 0x3b
+   (0xffc -> 0xafb8, 307 instructions: the movie / stream voice set-up with sound-DMA channels 0xae34 / 0xaefc and
+   LIBSD 26), 0x3c (0x1044 -> 0xb64c, 57: its stop), 0x3e (0x1084 -> 0xb878, 365: its voices, LIBSD 5 / 7 / 8 / 9 /
+   18); the batch's 0x4c / 0x68 calls of SMPD functions other than 02 / 0b / 1a (the loaders: ~970 + ~1300 per run,
+   at scene loads) and single 0x4c / 0x68 outside a batch; the RPC servers themselves (0x18e0 registers 0x123456
+   with 0x1878, the loader server 0x1964: commands 2 (#9 0x80f0 bank load: 0x7b18 open, 0x8e6c parse and SPU upload,
+   314 instructions + 0x7fbc / 0x7c6c / 0x99fc / 0x9dd8 / 0x9e28 / 0x8208 / 0x7bdc, file reads through ioman), 3,
+   0x57, 0x59, 0x6a), the stream loader thread (semaphores [0x1efe0] / [0x1efe4], refill lists [0x1efbc] /
+   [0x1efc4]). SMPD: its stream thread (0x2428 .. 0x24ac calls #25 compiled, the hottest compiled entry, ~70 k
+   instructions per 5 s), the CD thread 0xda4 (cdvdman:28), 0x5314, its RPC server and loaders.
 0. Done (gow2-iopn3): console check of b0bc546, merged into gow2-switch; the audio clock (above). Done (gow2-iopn4):
    SMPD fn 0b's object methods, the stream channel step 0x1324c, #38 on type-4 sounds. Done (gow2-iopn5): 989snd's
    whole tick 0x108c4 (above: "989snd's tick 0x108c4 as one native call"; ~99.8 % of ticks served, the rest decline
