@@ -1180,6 +1180,244 @@ namespace
         }).detach();
     }
 
+#ifdef PS2X_DIRECT_HW
+    // ---- direct native hardware calls (gow2-hw1, docs/iop-native.md "Hardware-access inventory") ----
+    // Library helpers that program the DMAC / GS CSR through registers known only at run time, replaced by calls of the
+    // runtime's native services with the values they would have stored (no channel / CSR register written or read).
+    // GOW_DIRECT_HW=0: the recompiled helpers (register path) as the oracle.
+
+    // Movie player DMA helpers (Sony's movie sample library): channel table 0x2D9340 (VIF0 ... toSPR), per-channel
+    // CHCR mode table 0x33E9D8. The address fix-up is theirs: KSEG / uncached aliases to physical, scratchpad
+    // (0x70000000) to bit 31.
+    uint32_t gow2DmaAddress(uint32_t address)
+    {
+        address &= 0xCFFFFFFFu;
+        return (address & 0xC0000000u) ? address + 0x40000000u : address;
+    }
+
+    PS2Runtime::RecompiledFunction g_dmaSendNormalOriginal = nullptr, g_dmaSendChainOriginal = nullptr;
+
+    // 0x2AAE50 (channel, madr, qwc): MADR, QWC, D_STAT clear, CHCR = mode | STR. Used for the IPU channels (3, 4).
+    void gow2DmaSendNormal(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const uint32_t channel = GPR_U32(ctx, 4);
+        const uint32_t base = FAST_READ32(0x2D9340u + 4u * channel);
+        if (base < 0x10008000u || base > 0x1000B400u)
+            return g_dmaSendNormalOriginal(rdram, ctx, runtime); // not a VIF / GIF / IPU channel: as recompiled
+        runtime->memory().dmaDirectNormal(base, gow2DmaAddress(GPR_U32(ctx, 5)), GPR_U32(ctx, 6));
+        returnTo(ctx, FAST_READ32(0x33E9D8u + 4u * channel) | 0x100u);
+    }
+
+    // 0x2AAEC8 (channel, tag address): TADR, QWC = 0, D_STAT clear, CHCR = mode, source chain | STR. The movie's
+    // picture packets on VIF1 (1) and GIF (2).
+    void gow2DmaSendChain(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const uint32_t channel = GPR_U32(ctx, 4);
+        const uint32_t base = FAST_READ32(0x2D9340u + 4u * channel);
+        if (base < 0x10008000u || base > 0x1000B400u)
+            return g_dmaSendChainOriginal(rdram, ctx, runtime);
+        runtime->memory().dmaDirectChain(base, gow2DmaAddress(GPR_U32(ctx, 5)));
+        returnTo(ctx, (FAST_READ32(0x33E9D8u + 4u * channel) & 0xFFFFFFF3u) | 0x104u);
+    }
+
+    // 0x1901E8 (src, dst, skip bytes, block bytes, bytes): RAM -> scratchpad 0 in interleave mode (D_SQWC = skip/16 |
+    // block/16 << 16), then scratchpad 0 -> RAM normal; waits for both (the movie sound deinterleaves its ADPCM
+    // channels this way, docs/fmv.md).
+    void gow2ScratchpadCopy(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        (void)rdram;
+        const uint32_t sqwc = (GPR_U32(ctx, 6) >> 4) | ((GPR_U32(ctx, 7) >> 4) << 16);
+        const uint32_t qwc = GPR_U32(ctx, 8) >> 4;
+        runtime->memory().scratchpadDirect(false, GPR_U32(ctx, 4), 0u, qwc, sqwc & 0xFFu, (sqwc >> 16) & 0xFFu);
+        runtime->memory().scratchpadDirect(true, GPR_U32(ctx, 5), 0u, qwc, 0u, 0u);
+        returnTo(ctx, 0u);
+    }
+
+    // 0x18A278: the GS interrupt handler (vid). The recompiler's output (src/runner/sub_0018A278_0x18a278.cpp) with its
+    // two hardware accesses as direct calls: the CSR load (only FINISH is tested) and the CSR store that acknowledges
+    // FINISH. Regenerate it if the recompiler changes.
+    void gow2GsFinishHandler(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+    #ifdef PS2_FUNCTION_LOG_TRACKER
+        PS_LOG_ENTRY("sub_0018A278_0x18a278");
+    #endif
+
+        ctx->pc = 0x18a278u;
+
+        // 0x18a278: 0x3c021200  lui         $v0, 0x1200
+        SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)4608 << 16));
+        // 0x18a27c: 0x34421000  ori         $v0, $v0, 0x1000
+        SET_GPR_U64(ctx, 2, GPR_U64(ctx, 2) | (uint64_t)(uint16_t)4096);
+        // 0x18a280: 0xdc420000  ld          $v0, 0x0($v0)
+        ctx->pc = 0x18a280u;
+        SET_GPR_U64(ctx, 2, (runtime->memory().gsFinishPending() ? 2ull : 0ull) /* direct: CSR & FINISH */);
+        // 0x18a284: 0x30420002  andi        $v0, $v0, 0x2
+        SET_GPR_U64(ctx, 2, GPR_U64(ctx, 2) & (uint64_t)(uint16_t)2);
+        // 0x18a288: 0x10400023  beqz        $v0, . + 4 + (0x23 << 2)
+        {
+            const bool branch_taken_0x18a288 = (GPR_U64(ctx, 2) == GPR_U64(ctx, 0));
+            // 0x18a28c: 0x3c020036  lui         $v0, 0x36 (Delay Slot)
+            SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)54 << 16));
+            if (branch_taken_0x18a288) {
+                goto label_18a318;
+            }
+        }
+        // 0x18a290: 0x3c04002e  lui         $a0, 0x2E
+        SET_GPR_S32(ctx, 4, (int32_t)((uint32_t)46 << 16));
+        // 0x18a294: 0x8c42381c  lw          $v0, 0x381C($v0)
+        { constexpr uint32_t ps2_gen_pc = 0x18a294u; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 2), 14364))); }
+        // 0x18a298: 0x24030002  addiu       $v1, $zero, 0x2
+        SET_GPR_S32(ctx, 3, (int32_t)ADD32(GPR_U32(ctx, 0), 2));
+        // 0x18a29c: 0xac838104  sw          $v1, -0x7EFC($a0)
+        do { uint32_t _value = static_cast<uint32_t>(GPR_U32(ctx, 3)); ps2TraceGuestWrite(rdram, 0x2D8104u, 4u, _value, 0u, "WRITE32", ctx); FAST_WRITE32(0x2D8104u, _value); } while (0);
+        // 0x18a2a0: 0x30420004  andi        $v0, $v0, 0x4
+        SET_GPR_U64(ctx, 2, GPR_U64(ctx, 2) & (uint64_t)(uint16_t)4);
+        // 0x18a2a4: 0x10400018  beqz        $v0, . + 4 + (0x18 << 2)
+        {
+            const bool branch_taken_0x18a2a4 = (GPR_U64(ctx, 2) == GPR_U64(ctx, 0));
+            // 0x18a2a8: 0x3c070030  lui         $a3, 0x30 (Delay Slot)
+            SET_GPR_S32(ctx, 7, (int32_t)((uint32_t)48 << 16));
+            if (branch_taken_0x18a2a4) {
+                goto label_18a308;
+            }
+        }
+        // 0x18a2ac: 0x3c021000  lui         $v0, 0x1000
+        SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)4096 << 16));
+        // 0x18a2b0: 0x8c460000  lw          $a2, 0x0($v0)
+        ctx->pc = 0x18a2b0u;
+        SET_GPR_S32(ctx, 6, (int32_t)runtime->memory().eeTimerLoad(0x10000000u)); // MMIO: 0x10000000
+        // 0x18a2b4: 0x8ce2d2f8  lw          $v0, -0x2D08($a3)
+        { constexpr uint32_t ps2_gen_pc = 0x18a2b4u; SET_GPR_S32(ctx, 2, (int32_t)READ32(ADD32(GPR_U32(ctx, 7), 4294955768))); }
+        // 0x18a2b8: 0xc2102b  sltu        $v0, $a2, $v0
+        SET_GPR_U64(ctx, 2, ((uint64_t)GPR_U64(ctx, 6) < (uint64_t)GPR_U64(ctx, 2)) ? 1 : 0);
+        // 0x18a2bc: 0x10400005  beqz        $v0, . + 4 + (0x5 << 2)
+        {
+            const bool branch_taken_0x18a2bc = (GPR_U64(ctx, 2) == GPR_U64(ctx, 0));
+            // 0x18a2c0: 0x3c040033  lui         $a0, 0x33 (Delay Slot)
+            SET_GPR_S32(ctx, 4, (int32_t)((uint32_t)51 << 16));
+            if (branch_taken_0x18a2bc) {
+                goto label_18a2d4;
+            }
+        }
+        // 0x18a2c4: 0x3c030001  lui         $v1, 0x1
+        SET_GPR_S32(ctx, 3, (int32_t)((uint32_t)1 << 16));
+        // 0x18a2c8: 0xdc826f20  ld          $v0, 0x6F20($a0)
+        { constexpr uint32_t ps2_gen_pc = 0x18a2c8u; SET_GPR_U64(ctx, 2, READ64(ADD32(GPR_U32(ctx, 4), 28448))); }
+        // 0x18a2cc: 0x43102d  daddu       $v0, $v0, $v1
+        SET_GPR_U64(ctx, 2, (uint64_t)GPR_U64(ctx, 2) + (uint64_t)GPR_U64(ctx, 3));
+        // 0x18a2d0: 0xfc826f20  sd          $v0, 0x6F20($a0)
+        { constexpr uint32_t ps2_gen_pc = 0x18a2d0u; WRITE64(ADD32(GPR_U32(ctx, 4), 28448), GPR_U64(ctx, 2)); }
+    label_18a2d4:
+        // 0x18a2d4: 0x3c020033  lui         $v0, 0x33
+        SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)51 << 16));
+        // 0x18a2d8: 0x6183c  dsll32      $v1, $a2, 0
+        SET_GPR_U64(ctx, 3, GPR_U64(ctx, 6) << (32 + 0));
+        // 0x18a2dc: 0xdc426f20  ld          $v0, 0x6F20($v0)
+        { constexpr uint32_t ps2_gen_pc = 0x18a2dcu; SET_GPR_U64(ctx, 2, READ64(ADD32(GPR_U32(ctx, 2), 28448))); }
+        // 0x18a2e0: 0x3183e  dsrl32      $v1, $v1, 0
+        SET_GPR_U64(ctx, 3, GPR_U64(ctx, 3) >> (32 + 0));
+        // 0x18a2e4: 0x3c040037  lui         $a0, 0x37
+        SET_GPR_S32(ctx, 4, (int32_t)((uint32_t)55 << 16));
+        // 0x18a2e8: 0x3c05002e  lui         $a1, 0x2E
+        SET_GPR_S32(ctx, 5, (int32_t)((uint32_t)46 << 16));
+        // 0x18a2ec: 0x43102d  daddu       $v0, $v0, $v1
+        SET_GPR_U64(ctx, 2, (uint64_t)GPR_U64(ctx, 2) + (uint64_t)GPR_U64(ctx, 3));
+        // 0x18a2f0: 0xace6d2f8  sw          $a2, -0x2D08($a3)
+        { constexpr uint32_t ps2_gen_pc = 0x18a2f0u; WRITE32(ADD32(GPR_U32(ctx, 7), 4294955768), GPR_U32(ctx, 6)); }
+        // 0x18a2f4: 0x8c83a69c  lw          $v1, -0x5964($a0)
+        SET_GPR_S32(ctx, 3, (int32_t)FAST_READ32(0x36A69Cu));
+        // 0x18a2f8: 0x2103c  dsll32      $v0, $v0, 0
+        SET_GPR_U64(ctx, 2, GPR_U64(ctx, 2) << (32 + 0));
+        // 0x18a2fc: 0x2103f  dsra32      $v0, $v0, 0
+        SET_GPR_S64(ctx, 2, GPR_S64(ctx, 2) >> (32 + 0));
+        // 0x18a300: 0x431023  subu        $v0, $v0, $v1
+        SET_GPR_S32(ctx, 2, (int32_t)SUB32(GPR_U32(ctx, 2), GPR_U32(ctx, 3)));
+        // 0x18a304: 0xaca280e8  sw          $v0, -0x7F18($a1)
+        { constexpr uint32_t ps2_gen_pc = 0x18a304u; WRITE32(ADD32(GPR_U32(ctx, 5), 4294934760), GPR_U32(ctx, 2)); }
+    label_18a308:
+        // 0x18a308: 0x3c021200  lui         $v0, 0x1200
+        SET_GPR_S32(ctx, 2, (int32_t)((uint32_t)4608 << 16));
+        // 0x18a30c: 0x24030002  addiu       $v1, $zero, 0x2
+        SET_GPR_S32(ctx, 3, (int32_t)ADD32(GPR_U32(ctx, 0), 2));
+        // 0x18a310: 0x34421000  ori         $v0, $v0, 0x1000
+        SET_GPR_U64(ctx, 2, GPR_U64(ctx, 2) | (uint64_t)(uint16_t)4096);
+        // 0x18a314: 0xfc430000  sd          $v1, 0x0($v0)
+        ctx->pc = 0x18a314u;
+        if (GPR_U64(ctx, 3) & 2u) runtime->memory().gsFinishAck(); // direct: CSR = FINISH (acknowledge)
+    label_18a318:
+        // 0x18a318: 0xf  sync
+        ctx->pc = 0x18a318u;
+        // SYNC instruction - memory barrier
+    // In recompiled code, we don't need explicit memory barriers
+        // 0x18a31c: 0x42000038  ei
+        ctx->cop0_status |= 0x10000; // Enable interrupts
+        // 0x18a320: 0x3e00008  jr          $ra
+        ctx->pc = 0x18A320u;
+        {
+            const uint32_t jumpTarget = GPR_U32(ctx, 31);
+            // 0x18a324: 0x102d  daddu       $v0, $zero, $zero (Delay Slot)
+            SET_GPR_U64(ctx, 2, (uint64_t)GPR_U64(ctx, 0) + (uint64_t)GPR_U64(ctx, 0));
+            ctx->pc = jumpTarget;
+            #if defined(PS2X_STRICT_RETURN_DIAGNOSTICS) && PS2X_STRICT_RETURN_DIAGNOSTICS
+            (void)runtime->dispatchGuestBranch(rdram, ctx, jumpTarget, 0x18A320u, 0u, PS2Runtime::GuestBranchKind::Return, "JR $ra");
+            return;
+            #else
+            ctx->pc = jumpTarget;
+            return;
+            #endif
+        }
+        ctx->pc = 0x18A328u;
+    }
+
+    // GOW_SPR_DIAG=1 (either path): every 0x1901E8 copy with an FNV hash of its source and destination bytes, to compare
+    // the direct calls with the register path call by call.
+    PS2Runtime::RecompiledFunction g_scratchpadCopyInner = nullptr;
+    unsigned g_scratchpadCopies = 0;
+    void gow2ScratchpadCopyDiag(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        const uint32_t src = GPR_U32(ctx, 4), dst = GPR_U32(ctx, 5), skip = GPR_U32(ctx, 6), block = GPR_U32(ctx, 7),
+                       bytes = GPR_U32(ctx, 8);
+        const auto hash = [rdram](uint32_t address, uint32_t n) {
+            uint64_t h = 1469598103934665603ull;
+            for (uint32_t i = 0; i < n; ++i)
+                h = (h ^ rdram[(address + i) & 0x01FFFFFFu]) * 1099511628211ull;
+            return static_cast<unsigned long long>(h);
+        };
+        const uint32_t span = block ? (bytes / block) * (block + skip) : bytes;
+        const unsigned long long before = hash(src, span);
+        g_scratchpadCopyInner(rdram, ctx, runtime);
+        std::fprintf(stderr, "[gow2-spr] #%u src=%08x dst=%08x skip=%u block=%u bytes=%u src_fnv=%016llx dst_fnv=%016llx\n",
+                     ++g_scratchpadCopies, src, dst, skip, block, bytes, before, hash(dst, bytes));
+    }
+
+    void installDirectHardware(PS2Runtime &runtime)
+    {
+        static const bool sprDiag = std::getenv("GOW_SPR_DIAG") != nullptr;
+        if (const char *v = std::getenv("GOW_DIRECT_HW"); v && v[0] == '0')
+        {
+            std::fprintf(stderr, "[gow2-hw] GOW_DIRECT_HW=0: movie DMA / scratchpad / FINISH helpers on the register path\n");
+            if (sprDiag && (g_scratchpadCopyInner = runtime.lookupFunction(0x001901E8u)) != nullptr)
+                runtime.replaceFunction(0x001901E8u, gow2ScratchpadCopyDiag);
+            return;
+        }
+        if (sprDiag)
+        {
+            g_scratchpadCopyInner = gow2ScratchpadCopy;
+            runtime.replaceFunction(0x001901E8u, gow2ScratchpadCopyDiag);
+        }
+        else
+            runtime.replaceFunction(0x001901E8u, gow2ScratchpadCopy);
+        g_dmaSendNormalOriginal = runtime.lookupFunction(0x002AAE50u);
+        g_dmaSendChainOriginal = runtime.lookupFunction(0x002AAEC8u);
+        if (g_dmaSendNormalOriginal && g_dmaSendChainOriginal)
+        {
+            runtime.replaceFunction(0x002AAE50u, gow2DmaSendNormal);
+            runtime.replaceFunction(0x002AAEC8u, gow2DmaSendChain);
+        }
+        runtime.replaceFunction(0x0018A278u, gow2GsFinishHandler);
+    }
+#endif
+
     void applyGow2Overrides(PS2Runtime &runtime)
     {
         startThreadWatch(runtime);
@@ -1200,6 +1438,9 @@ namespace
         runtime.replaceFunction(0x002B7C88u, gow2Pad2GetState);
         runtime.replaceFunction(0x002B8080u, gow2VibGetProfile);
         runtime.replaceFunction(0x002B8100u, gow2VibSetActParam);
+#ifdef PS2X_DIRECT_HW
+        installDirectHardware(runtime);
+#endif
 #ifdef GOW2_NATIVE_MC2
         // libmc2 3.0.1 (docs/saves.md): the entry points the game calls (0x26CBF0-0x26DF20, 0x1886B0)
         {
