@@ -1120,3 +1120,13 @@ every typed call and compares every qword (scratch included) and vf / vi / ACC /
 switches the typed forms off (the kernels as before). `tools/vu1/pkt/fullcheck.sh` runs pktcheck, pktcheck with KCHECK,
 with FORCE_DECLINE and `reccheck.sh all`; ARCH=arm through qemu. Result: 0 packets / carried qwords differing,
 kcheck-bad 0, forced declines all restored, reccheck 0 differ, x86 and aarch64.
+
+**Console cost per kernel** (`GOW_VU1PKT_KTIME=1`, fights, `port/vu1clip/ktime.py`, sessions con_n8_43 / 44, update_nat8e =
+the typed forms of update_iopn8 + KTIME): ns per call typed / family kernel: lit 2810 / 2658, skin 1155 / 1289, skin28
+3130 / 2925, unlit11 **7129 / 4210**, ad23 845 / 1174, f46 962 / 1178, texdiv 5218 / 5515, 3ee4 6212 / 6954. On the
+typed calls' mix the typed forms sum to about the kernels' time except unlit11, lit and skin28, which buffered every
+vertex for one overflow test per tag. Fights with the same binary: `GOW_VU1PKT_TV=0` 36.3 / 35.7 fps (vu 10.41 / 11.04
+us / run), typed 33.5 / 34.4 (11.44 / 10.59). Since fe54f58 / 92f9664 the drivers stream in the kernels' order (the prime
+B and vertex 0's loads as one step, then per step the loads of vertex j + 1 and the stores of vertex j, one test per
+step, FastOpsF while the factors stay bounded: the step before passed or `K::fastIn`), no per-tag buffers; x86 then
+equal to the kernels except lit (~+10 %).
