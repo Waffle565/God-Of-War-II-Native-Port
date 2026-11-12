@@ -937,3 +937,28 @@ content + the earlier packet-path commits + this step). `GOW_VU1PKT=0` in env.tx
 - Commits: ext gow2-switch b8dadce, 4fe6c6e; repo 1034ed4 (tools) + the docs commit. Builds: Switch `JOBS=2
   tools/switch/build_switch.sh` (default SRC / BUILD_DIR, branch gow2-switch), ELFs /root/elf_g2pkt3a.elf / pkt3b.elf;
   tools `tools/vu1/pkt/sync.sh pktcheck reccheck` (x86), `ARCH=arm HN=pka` (aarch64).
+
+## IOP: SMPD fn 0b methods + 989snd stream channel native (agent gow2-iopn4, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD fn 0b methods and the stream channel step", [switch.md](switch.md)
+"Default update_def6".
+- **Console default: update_def6** (ext gow2-def6 632a3cd, main md5 a17e4581...), installed and read back. Scripts that
+  restore the default after a test should use `DEFAULT_UPDATE=update_def6` from now on.
+- Native now (ext gow2-iop 3c25439, 758c781): SMPD fn 0b's object methods (stream class 0x117c -> 0x21b4 / 0x1534,
+  0x771c, 0x2694; GoW II layouts), 989snd #38 on type-4 sounds (0x19558 / 0x19724), the tick's stream channel step
+  0x1324c (was the hottest compiled entry). Shadow 0 mismatches in every path (sndgp 190 s); the stream step's shadow
+  replays a call with the IRX code's own NAX / ENVX reads when the voice position moved in between (~1 %).
+- Effect: compiled 989NOMID instructions per 5 s 3.06 M -> 1.79 M (PC gameplay); console fight 34.6 fps, iop_ms 711.
+- Not done (still in the order): the rest of 989snd (tick 0x108c4 + voice loop, sound list 0xf5a4 / type-4 tick
+  0x12e84, lock / list helpers, voices, RPC server 0x182c and batch, grain 5, commands 0x5a / 0x09) and SMPD (stream
+  thread 0x24ac, RPC server, loaders), so both IRX stay loaded; then task 4 (IOP kernel HLE / run loop / clock out of
+  the shipped path, libmc2-level save store with play.mcd migration, movie / SPR / CSR direct calls). Hot list and
+  pointers: iop-native.md "Remaining".
+- Method that worked: `python tools/iop/irxlist.py disc/<IRX>` listings, count instructions per path (LIBSD imports 2
+  cycles, kernel imports 1), check with the shadow (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0
+  GOW_SMPD_SHADOW=1`, `port/iopnat/sndgp.sh`); a new 989snd override needs a line in tools/iop/native_overrides.txt and
+  the iopn files regenerated (PC: into ext's ps2xIOP/src/native, Switch: a copy of inputs-snd2 with them).
+- Scripts (not in git, port/iopnat/): `console_snd3.sh` / `install2.sh` (lock name gow2-iopn4), `build_sw.sh`, PC
+  binary `bin15`, runs `t1..t6_*`. The console was briefly unreachable over FTP once (install retried with
+  `TRANSFER=ftp`).
+- Commits: ext gow2-iop 3c25439, 758c781; gow2-def6 632a3cd (merge); gow2-switch ad32f8f (merge; /root/g2sw/inputs/iopn
+  updated); repo: native_overrides.txt + docs.

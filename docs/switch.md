@@ -758,3 +758,18 @@ Check (`port/iopnat/console_snd2.sh update_def5 port/iopnat/con_def5`, restore t
 - Fight 32.5 fps avg (29.6-40.4; update_nat2 33.1), iop_ms 733 per 5 s (+~15 %: the watchdog mode runs every IOP
   batch, no idle deferral). `interpreted=0` everywhere.
 - Test files deleted, `lang/` kept, lock removed.
+
+## Default update_def6 (2026-11-12, agent gow2-iopn4): installed (replaces update_def5)
+update_def6 (`port/switch/out/update_def6/`, **main md5 a17e4581b6d012bfa61c80e127857457**, npdm f5ea5ffb...) = ext
+**gow2-def6 632a3cd** = gow2-def5 + gow2-iop 3c25439 / 758c781 (SMPD fn 0b's object methods, 989snd #38 on type-4
+sounds and the stream channel step 0x1324c in C++: iop-native.md "SMPD fn 0b methods and the stream channel step").
+Build: `port/iopnat/build_sw.sh gow2-def6 update_def6` (WSL; = build_switch.sh with `SRC=/root/src-gow2-iop
+BUILD_DIR=/root/gow2-iop-build INPUTS=/root/g2sw/inputs-snd2 JOBS=2`, then make_update.sh). inputs-snd2 = inputs-snd
+with the regenerated `iopn_989nomid_irx_26100.cpp` (new override stub at 0x1324c).
+Check (`port/iopnat/console_snd3.sh update_def6 port/iopnat/con_def6`, `DEFAULT_UPDATE=update_def5`, then
+`port/iopnat/install2.sh update_def6`, main + npdm read back equal):
+- Movie: 3758 pictures served, ended, `missing_audible` 0 in every window.
+- Save into slot 2 of the card copy: Save Complete; load from a fresh boot into gameplay (fight on screen).
+- Fight 34.6 fps avg (28.2-40.6, 26 windows of `[gs-hw-present] full` / 5; update_def5's run counted the same way:
+  31.4, 28.6-37.6), iop_ms 711 per 5 s (update_def5 734). `interpreted=0` and `missing_audible` 0 everywhere.
+- Test files deleted, `lang/` kept, lock removed.

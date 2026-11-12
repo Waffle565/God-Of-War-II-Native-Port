@@ -2,7 +2,8 @@
 
 User order (2026-11-11): everything still emulated becomes native, except the EE game code (stays recompiled).
 Agent gow2-iopn. Ext branch **gow2-iop** (worktree `ext/PS2Recomp-iop`, on gow2-switch 1655058), merged into
-**gow2-switch 68ad9d4**, again at **fa50046** (b0bc546: 989snd / SMPD pieces) and **1ea2d19** (bd2358b: audio clock).
+**gow2-switch 68ad9d4**, again at **fa50046** (b0bc546: 989snd / SMPD pieces) and **1ea2d19** (bd2358b: audio clock), **ad32f8f** (758c781: SMPD fn 0b methods, stream channel step; Switch inputs
+`/root/g2sw/inputs/iopn` updated, the old 989NOMID file in `inputs/iopn.pre-gow2-iopn4`).
 GoW1's method and
 history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, GoW1 `docs/sound.md`.
 
@@ -126,9 +127,10 @@ iop_native_smpd.cpp + the shadow / dispatcher glue of GoW1 agent/natiop2 569d093
   0xb50c: sceSdGetAddr(NAX) of voice [0x1e630] minus [0x1e618], ~360 calls per second in gameplay).
 - 989snd's tick pieces: ramp records 0xf684, block-sound step 0x4738 (grains 0/1/2/3/20/21/22/25/27/38 ...; grain 5
   and a few others decline), key-on / key-off flush 0x1a8d0 / 0x1a9e8, LFOs 0x2928, effect changes 0xe2c8 (idle),
-  ducking 0x1c93c; the setters #117 / #41 / #32 / #122 and the voice allocator behind them.
-- SMPD fn 1a (0x3518, echo), fn 0b (0x33ec: sound handles through 989snd #25 + the setters; SMPD objects only for the
-  base-class method 0x4fbc, the other methods 0x2694 / 0x771c / stream class 0x117c decline), fn 02 (0x3534: the
+  ducking 0x1c93c; the setters #117 / #41 / #32 / #122 and the voice allocator behind them; new (gow2-iopn4): the
+  step of a streamed (type-4) sound's channel **0x1324c** (below) and #38 for type-4 sounds (0x19558 + 0x19724).
+- SMPD fn 1a (0x3518, echo), fn 0b (0x33ec: sound handles through 989snd #25 + the setters; since gow2-iopn4 **every
+  object method**: base class 0x4fbc, 0x2694, 0x771c and the stream class 0x117c, below), fn 02 (0x3534: the
   0x5c0-byte status block 0x2a10 + SIF DMA, when 0x5200's queue is empty and its semaphore free).
 - A declined call no longer interprets the stub instruction: the dispatcher sets `IopCpuState::overrideBypass`, and
   the compiled code at an override stub (tools/iop/iopn_gen.py) then runs the function's own code.
@@ -165,6 +167,39 @@ fights; runs `port/iopnat/s3_* .. s7_*`, not in git)**:
   INPUTS=/root/g2sw/inputs-snd JOBS=2` (inputs-snd = /root/g2sw/inputs with this branch's regenerated iopn_*.cpp;
   /root/g2sw/inputs/iopn now holds the same files, the old ones in `inputs/iopn.pre-gow2-iop-merge`, since
   gow2-switch carries the merge). JOBS=2: two parallel builds at the default 10 jobs were killed for low memory.
+
+**SMPD fn 0b methods and the stream channel step (agent gow2-iopn4, ext gow2-iop 3c25439 / 758c781)**, redone from the
+GoW II listings (`tools/iop/irxlist.py disc/SMPD.IRX` / `disc/989NOMID.IRX`), GoW1's code as the template:
+- Stream class 0x117c -> 0x21b4 (`Engine::streamParams`): GoW II layout +0x154 n, +0x158 counter, sums +0x15c..+0x170,
+  parameter block +0x12c handle .. +0x140 flags; 0x1534 (`streamApply`) applies it: stereo (+0x78 & 0xf == 3) #122 per
+  channel, else #41 (mode 4) + #32, then #117, **#36 and #38** (GoW1 declined these). #38 on a stream is a type-4
+  sound: 0x19558 (`type4Pitch`: +0x14 = value, each keyed channel's voice and the first channel's pair voice get
+  PITCH = 0x19724(value, channel +8), octave steps * 69432 / 2^16 up or * 0x1e3453a7 / 2^45 down, linear in between).
+- 0x771c (an SMPD object wrapping a 989snd sound at +8; volume scale +0x10; #117, #36, #41 + #32, no #38) and 0x2694
+  (table 0xa104[(handle & 0xff)] +0x1c = s16 args+8). Path names in the shadow line: m4fbc, m2694, m771c(Set), stream.
+- 989snd 0x1324c (`Engine::t4Step`, new override stub `989nomid_irx 1324c` in tools/iop/native_overrides.txt: the iopn
+  files must be regenerated, `python -I tools/iop/iopn_gen.py port/iop_mods <ext>/ps2xIOP/src/native`): one channel
+  of a streamed sound per tick. NAX read until two reads agree (under CpuSuspendIntr), which half of the double
+  buffer plays (+0x18 / +0x44, +0xc size), LSAX of both voices once (+0 & 0x200), a half change queues the played
+  half's refill record on 0x1efc4 / 0x1efc8 (0x1826c) unless within 10 ticks of the last, ENVX end test (+0 & 0x40),
+  bytes played (0x13784, +0xb4 / +0xbc). Error paths (callback 0x2018 with 0x34..0x37 / 0x48, the 0x79-tick printf)
+  decline. It was the hottest compiled entry (0x1331c, ~0.6 M instructions per 5 s in gameplay).
+- Shadow replay: the IRX code reads NAX later than the prediction at the entry (the mixer syncs to IOP time at every
+  getter), so ~1 % of the calls see another position. The shadow then predicts the call again from the entry's bytes
+  (channel, pair voice word, refill tail, tick) with the IRX code's own sceSdGetAddr / GetParam results
+  (`iopLibsdGetterLog`, recorded while the shadow runs): only a difference then is a mismatch; the count of such calls
+  is printed as `stream nax-replayed`.
+- Verification (PC, sndgp 190 s, runs `port/iopnat/t*_*`): shadow t6: **0 mismatches in every path**; fn0b 48000
+  calls (stream 10 867, m771cSet 1332, m2694 29, soundSet 34 807, exact cycles; 89 declined, all because 989snd's
+  lock was held by another thread), stream channel 176 062 calls (1686 replayed), every earlier piece 0. Native t6: `interpreted=0`,
+  `missing_audible` 0 in every window, PCM RMS per 10 s vs the shadow run within +-3 % outside the fights (+6.7 /
+  -7.2 % in two fight windows: gameplay differs run to run). Compiled 989NOMID instructions per 5 s window **3.06 M ->
+  1.79 M** (avg of 37 windows, s7_prof vs t6_nat), hand-written 7.95 M -> 11.45 M cycles; compiled SMPD 0.27 -> 0.22 M.
+  Trace compare native vs oracle (tools/iop/sndtrace_cmp.py, `port/iopnat/t6_cmp*.txt`): the native step's NAX /
+  ENVX reads are not traced (getters are read directly, like Note2Pitch), so the raw traces differ in #10 (64 750 vs
+  159 252 lines in 400k) and drift apart; with the getter lines (#6 / #8 / #10 / #13) removed from both traces:
+  RPC segments with equal LIBSD calls **99.58 %**, differing calls 3.74 % (t6_cmp_noget.txt, first 250k lines); two
+  oracle runs filtered the same way (s5_shadow vs s6_shadow, s56_cmp_noget.txt): 98.58 %, 7.27 %. Within the noise.
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
@@ -224,10 +259,14 @@ dropped 0. Cost: iop_ms per 5 s in the fight 733 (update_def4 596, update_snd1 6
 fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 
 ## Remaining (the order for the next agent)
-0. Done (gow2-iopn3): console check of b0bc546, merged into gow2-switch; the audio clock (above). Next
-   transcription targets by the profile: SMPD fn 0b's object methods (stream class 0x117c, 0x771c, 0x2694; GoW1's
-   streamParams is the template but the GoW II layout differs), 989snd's tick loop 0x10aa8 and sound list step 0xf5fc,
-   grain 5, the 989snd RPC server 0x182c / batch, SMPD streaming 0x1331c (989) / SMPD loaders, then 0x5a, 0x09.
+0. Done (gow2-iopn3): console check of b0bc546, merged into gow2-switch; the audio clock (above). Done (gow2-iopn4):
+   SMPD fn 0b's object methods, the stream channel step 0x1324c, #38 on type-4 sounds. Next transcription targets by
+   the profile (t6_nat `compiled_entries`, per 5 s in gameplay: 0x10aa8 0.9 M, 0xf5fc 0.32 M, 0x12f20 0.28 M, 0x1086c,
+   0x182c, SMPD 0x24ac 0.07 M each): 989snd's tick 0x108c4 with its voice loop (0x10a08..0x10b64: ENVX per
+   voice, 0x1aaf8 voice done, 0x1ac8c) and the sound list 0xf5a4 (type 5 -> 0x4738, type 4 -> 0x12e84 = the per-sound
+   stream tick around 0x1324c, records 0xf684, stop 0xf1d0), the lock / list helpers 0x10758 / 0x105e0 / 0x106e8 /
+   0x1086c / 0x10810, voices 0x19ba0 / 0x191d0, grain 5, the 989snd RPC server 0x182c / batch, SMPD's stream thread
+   (0x24ac) and RPC server / loaders, then 0x5a, 0x09.
 1. 989NOMID (989snd) and SMPD as native services at their RPC API level (0x123456 main, 0x123457 loader, SMPD's SIDs):
    GoW1's nat-iop3..9 started this routine by routine (GoW1 docs/sound.md, ext agent/natiop2: status commands
    0x41/0x42/0x4a/0x4b, SMPD fn 02/1a/0b, part of the tick) and did not finish it (weeks of work). GoW II's 989NOMID
