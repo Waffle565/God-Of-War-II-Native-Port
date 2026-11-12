@@ -1014,3 +1014,8 @@ handheld, max clocks, card copy; logs `port/vu1clip/con_1`): fight **36.8 fps** 
 35.9 by the same count, `port/vu1clip/fps.py`), vu 10.28 us / run, vif 2.20 us / run, 85 % of the fight's runs typed,
 0 declined in every session; intro movie 3758 pictures with sound (`missing_audible` 0), Save Complete on the card copy,
 Load from a fresh boot into gameplay. update_gstex4 restored and read back afterwards.
+
+x86 timing with every kind typed (pkbench, ext 7caaffd, the typed runs against the families on the same runs): vif_f1
+typed 11.3 ms vs family 13.3 ms (kind 6 5.29 / 5.63 us, 4 1.25 / 1.48, 11 1.72 / 2.44, 33 4.71 / 4.95), vif_g1 9.8 vs
+10.6 ms; the windLoop kinds 8 / 9 and kind 7 (generic kernels) about equal. The typed decoders save runLit's pc switch,
+its undo logging and the per-op register-file round trips of the set-up; the loops are the same kernels.
