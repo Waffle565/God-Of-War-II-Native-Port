@@ -1025,4 +1025,4 @@ loop with the stride doubled (0x13f8 `iadd vi4, vi4, vi4`), then 0x1440 restores
 0x1468 starts the next tag's vertices at vi3 - stride, or (stride-word bit 12) at this tag's first vertex + stride: the
 two tags' vertices interleaved. The typed decoders take it per tag (`after1218`). With it the families run only the
 movie program, the particle program and the runs whose triangles need the polygon clipper (vif_f1: 42 of 5999 runs,
-vif_g1: 107, vif_g2: 64). Exact (pktcheck on the three streams, `reccheck.sh all`), x86.
+vif_g1: 107, vif_g2: 64). Exact (pktcheck on the three streams, `reccheck.sh all`), x86 and aarch64.
