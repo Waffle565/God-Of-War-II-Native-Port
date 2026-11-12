@@ -761,6 +761,9 @@ iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
   from 0x4da8, else the first pool-0 object with +0 == 0 takes a; b into the first free of its 8 child words +8; two
   17-cycle delay loops), else **0x5168** (b out of every pool-0 object, an object left without children freed);
   [0x8d00] = 0, 0x2a10(1). PC d4: 7 served, 4c shadow 0 mismatches.
+- Console (update_iopn14 = gow2-switch 127a596, with all of the above and d66c109; handheld, paired with update_iopn13):
+  movie, save, load, `interpreted=0` / `missing_audible=0`, fight 39.2 vs 38.5 fps; one `989 ERROR 55` per fight in
+  both builds (the watch item). New default (status.md). No new override stubs: the iopn inputs are unchanged.
 - Shadow: cmd 0x68's shadow now also snapshots SMPD's data (0x8b10 .. 0xb5b0) and reports an unpredicted SMPD store;
   the 989snd shadow line ends with "fn declines": the SMPD functions behind the declined 0x4c / 0x68 calls.
 - PC (sndgp 195 s, runs `port/iopn14/runs/d1_*`, `d2_*`): shadows 0 mismatches (fn 0d 11 / fn 21 1 / fn 22 1 / 0x71dc
