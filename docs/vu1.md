@@ -1101,11 +1101,12 @@ one overflow test (the same proof as the kernels' chunks), redone with ExactOps 
 | skinLoopT (kind 5) | `tv::Skin` | 0x1218 / 0x13f8 | 2799 / - / 6707, all |
 | skin28LoopT (kind 6) | `tv::Skin28` (carries vf2.w, a lane no store reads) | 0x1218 / 0x13f8 | 3089 / 7244 / -, all |
 | unlit11Loop (0x2320, strip-clip output pass) | `tv::unlit11Tag` (both 0x1570 calls fused, two passes deep) | 0x1570 | 552 / 1200 / -, all |
+| nwind::loopAd23 (ad23e1a7, nmisc kind 31: the fight bodies) | `tv::Ad23` (both generic calls fused; carries vf7.w) | 0x1218 generic | 2134 / - / -, all |
 
 Already per-vertex before this step (gow2-pkt / gow2-clip, `d3::vertices*`, still reading their constants from the
 register file): kUnlitSt, noDiv, colDiv, posAb, unlitAb. Still kernels on the register file: windLoop (8 / 9 / 13 / 14:
 its ADC word depends on the last two vertices' screen positions and the MAC flags, a three-vertex window), the generic
-kernels behind `nmisc::loop` (kinds 7, 19-35), the nwind output loops (0x2438 / 0x21f8 / 0x2250), the clip path's
+kernels behind `nmisc::loop` other than loopAd23 (KCHECK counts them by `loopKind`: vif_f1 11:12 17:54 27:18 33:32, vif_g1 texDivLoop 1:1878, vif_g2 loop0f46 22:4830 17:48 27:66 32:48), the nwind output loops (0x2438 / 0x21f8 / 0x2250), the clip path's
 kCullClip, the clipper (declines), the particle and movie programs (runFamily).
 
 Checks: `GOW_VU1PKT_KCHECK=1` (tools) runs the family kernel on copies of the register file and the 16 KB block before
