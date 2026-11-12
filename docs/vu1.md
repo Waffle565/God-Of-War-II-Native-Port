@@ -1179,3 +1179,35 @@ packets / carried qwords differing, kcheck-bad 0, forced declines all restored, 
 
 Still on the register file: kCullClip, the clipper (declines), the particle and movie programs (runFamily); step 3b
 (each decoder's set-up from named values instead of the register file) and step 4 (the carried 16 KB block).
+
+## Native packet path 9: the clip path's cull loop and tags typed (agent gow2-nat11, 2026-11-12; ext gow2-switch c837c68, `ps2_vu1_pkt_vtx.inl`)
+
+Task 1 / 2 of the gow2-nat10 order: **kCullClip** (the clip path's cull_clip loop 0x0cd8-0x0e10, kinds 3 / 11) as typed
+per-vertex code, and the clip path's tag part (**nmisc::clipTags**, 0x0858-0x0908: 929 saved, the tag scan, per tag
+its set-up + the cull loop) as typed code on named values. `nmisc::clipPath` is now `clipTags` + `clipTail` (0x0908 on:
+the clipper test, the batch switch's set-up again, the callbacks: still the Op form); the typed decoders call
+`tv::clipTagsChecked` + `nmisc::clipTail`, the family path (`runLit`) the Op form with `vu1hle::kCullClip` as before.
+- `tv::cull` (Setup: the two clip scale rows scA = vf22 / scB = vf23, the view rows vf24-26 and translation vf27, raw and
+  normalised; Pipe: the vertex window by role: view position vf29, next XYZ vf31, clip positions A vf30 / B vf15 (w =
+  depth), the two before (vf16 / vf17), the negated xy (vf18 / vf19), the clip codes vi10 / vi11, their AND / OR vi8 /
+  vi9, the flags vi1, the clip register). A vertex's code: behind (the depth's MAC sign, the old FMAND on B1's ring
+  entry) = (outcode A << 6 | outcode B) & 0xfff, in front 3055 - (outcode -A << 6 | outcode -B) & 0xfff; a closing vertex
+  stores ADC 0x8001 (AND of three codes != 0) or flags - 16384 and 929.z |= 2 (partly outside). The MAC / clip **flag
+  rings and cycle counts are gone** on this path: the kernel's ring writers had no reader there (clipPath's rings were
+  locals, discarded after the call; the clip register is the only flag state handed on, as a plain word).
+- Values: `cull::run` = the kernel's deferred fast blocks (plain SSE, its bound checks ORed over the strip, a failed check
+  or a full store log undoes the strip and redoes it with the exact operations: normalised operands, maddcM, clipValv).
+- `tv::clipTagsT`: the tag scan and each tag's set-up (0x0c20: stride / count / matrix address from the tag qword, the
+  rows from VU memory, vertex 0's view position, scB.xy = (64 * 65).xy * I, vf20 / vf21 / I) as locals feeding
+  `cull::Setup` / `cull::Pipe`; the pipeline crosses tags as named values; the registers the code after reads are
+  written once at the end. Same contract as clipTags (false: the run declines; stores logged first).
+
+Checks: KCHECK id `ctags` (`GOW_VU1PKT_TV` bit 32768; KTIME as the others): the Op form + kCullClip on copies, every
+qword, vf / vi / ACC / Q / I, the clip register and the result compared. kself case `cull`: kCullClip against
+`tv::cullTag` (the register-file wrapper of cull::run) on random register files / memory / strides (-1 .. 5) / counts
+/ clip words, half the cases with every register inside the fast bounds; a planted error (3055 -> 3054) showed in 1863 of
+20000 cases. fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (ctags 732 / 1924 / 630
+calls in vif_f1 / g1 / g2), forced declines all restored, reccheck 0 differ, kself 100000 cases 0 differing.
+
+Still on the register file in the clip path: clipTail (0x0908-0x0c10, Op), strip1728 / the strip-clip output, the clipper
+(declines, family).

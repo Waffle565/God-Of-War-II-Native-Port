@@ -1389,3 +1389,17 @@ Details: [iop-native.md](iop-native.md) "The IRX code SMPD's native threads call
   #75 / #79, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3, task 4.
 - Scripts (not in git): port/iopn11/ (build_sw11.sh, console_snd11.sh, install11.sh, check_default.sh = read back the
   installed main against the recorded default).
+
+## Native packet path 9: the clip path's cull loop and tags typed (agent gow2-nat11, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 9". No default installed by this agent so far; the console default stays
+as recorded above (update_iopn10b unless a later section says otherwise).
+- Done (ext gow2-switch c837c68, `ps2_vu1_pkt_vtx.inl`): kCullClip as `tv::cull` (Setup / Pipe of named values, clip codes and
+  the clip register as plain values, no flag rings or cycle counts) and the clip path's tag part `nmisc::clipTags` as
+  `tv::clipTagsT` (tag scan + per-tag set-up from VU memory as named values feeding cull::Setup / Pipe; registers written
+  once at the end). `nmisc::clipPath` = `clipTags` + `clipTail`; the typed decoders call `tv::clipTagsChecked` +
+  `clipTail` (Op form), the families keep the Op form + kCullClip.
+- Exact: fullcheck.sh x86 + aarch64 (0 differing, kcheck-bad 0 incl. ctags, forced declines restored, reccheck 0, kself
+  100000 cases 0 differing incl. the new `cull` case).
+- KCHECK / KTIME id `ctags` = `GOW_VU1PKT_TV` bit 32768 (off: the Op form + kCullClip as before).
+- Next: clipTail typed (0x0908-0x0c10), strip1728 / the strip-clip output, the clipper (declines); step 3b, step 4;
+  console check (task 5).
