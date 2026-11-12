@@ -553,6 +553,15 @@ Verification (PC, sndgp 195 s; bin36 / bin37: the reader, bin38 / bin40: + the C
 SMPD per 5 s window (average after the boot) 0.152 M (z1_nat, gow2-iopn9) -> 0.114 M (reader) -> **0.017 M** (+ CD
 thread); trace compare (first 150 000 lines without the getters) r1 shadow vs native 99.65 % / 3.44 % (noise 98.58 % /
 7.27 %).
+Console (update_iopn10b = gow2-switch 40c1b90: the reader and CD threads + gow2-nat8's d12fbfa, main md5
+6d3760208f51667e3af70932b1bc6c2a; handheld, max clocks, test card copy, `port/iopn10/console_snd10.sh`, logs
+`port/iopn10/con_iopn10b/`): movie 3758 pictures served and ended, Save Complete, Load into gameplay, `interpreted=0` /
+`missing_audible=0` in every window of the three runs, both native threads served the whole session (0 imports
+missing, #25 always native), fight 39.5 fps avg (36.0-44.0; update_iopn9's own check by the same measure
+(`port/vu1clip/fps.py`) 35.0). In the fight (t=155 s) and after the load (t=55 s) a stream ran dry: SMPD's "STREAMER
+ERROR OUT OF DATA RH1001C.VPK" with `989 ERROR 55` / `989 ERROR 125 3e7`; the same stream ran dry the same way in
+gow2-clip's console fights with the IRX threads (`port/vu1clip/con_1`, `con_5a`): CD / EE load timing on the console,
+not a native-code difference (the PC shadows are exact); watch it.
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
