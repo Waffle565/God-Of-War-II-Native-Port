@@ -1343,3 +1343,43 @@ constants random, the double buffer real or random): 4711 of 100000 cases compar
 Carry (tag + 1) shows in every KCHECK run; the sprite's LOI constant, snippet 0x0668's age lane and strip1's track
 pointer give KCHECK part bad 42 / 12 / 60; kself with all four planted: 885 of 20000 cases differ. fullcheck.sh x86
 and aarch64: both 0 packets / carried qwords differing, kcheck-bad 0, forced declines all restored, reccheck 0 differ, kself 0 differing.
+
+## Native packet path 13: the decoders' set-up typed (agent gow2-nat15, 2026-11-12; ext gow2-switch 7ca22d0 / e5ec676 / d923692, `ps2_vu1_pkt_setup.inl`)
+
+Step 3b of the order, first part. runUnlit<K> (every typed decoder: 3d0d1206 / 7ab32108 / the nmisc and nlit entries)
+computed its whole set-up on a run-local register file through `nlit::Op`. New file `ps2_vu1_pkt_setup.inl`
+(`vu1pkt::tv::tset`, included inside namespace vu1pkt by `ps2_vu1_pkt.inl` after namespace d3) runs the set-up pieces
+on named values: each piece takes its inputs as named values (the batch, the ITOP header buffer, the run's TOP / ITOP /
+slot, or the values the piece before left), computes them with the Op form's operations in its order (operands
+normalised on read, results clamped, `vu1n::maddcM` for the FMACs, the same MAC flag helpers), and only at its end
+writes the registers the code after it still reads (`putPro` / `putA` / `put1120`: the hand-off until the loops and the
+clip path take the named values themselves).
+
+| piece (Op form kept as the oracle) | typed form | what it computes | calls (vif_f1 / g1 / g2) |
+|---|---|---|---|
+| prologue + sphere test (entry .. 0x0388), `tset::proOp` | `tset::pro` -> `Pro` | slot / batch / tag address / header flags / matrix offset / prime count / the generic entries' vi14 / vi15, the tag and the matrix rows, row 0 squared, the bounding sphere's view centre and scaled radius, plane pairs 1 / 2 (64 / 65 / 67 / 68) and the verdicts inside pair 1 / pair 2 | 5957 / 5908 / 5943 |
+| path A (0x03a0-0x0838), `tset::pathAOp` | `tset::pathA` on `SetA` | the header flag bits, colour scale / addend (76-78), the lights (70-75: colours, ambient, the light colour matrix, the ERSQRT / RSQRT terms, the light rows through both matrices), the second matrix (16(ITOP + tag.w)), the ST rows, texGen, 0x0740's adds, the vertex scale rows (64-66) and the matrices scaled by them, or 0x11d0's stride word; the stores 79-85 | 5063 / 3572 / 4235 |
+| 0x1120 (the unlit entries with the header sign), `tset::p1120Op` | `tset::p1120` on `Set1120` | the vertex scale rows (64-66, the depth scale) and the matrix rows scaled by them, the ST rows; 0x15d0 (the clipper's copy pass): 65.xyz only | 318 / 56 / 800 |
+
+`SetA` names the values by role (tag, scale rows s2 / s3, light colours lc[3], lit colour scale, ST rows A / B, ambient,
+second matrix m2[4], light rows lr[3] / lr2[3], texGen offset, matrix m[4], light colour matrix lcm[3], colour scale /
+addend, ACC, I / Q / P, the MAC state); its integers stay named by register (i1 .. i15, as polyClip's). secondMatrix /
+lightRows3 / scaleRows4 have value forms now (`nlit::Op::secondMatrixV` / `lightRows3V` / `scaleRows4V`; the member
+functions call them), shared by the Op form and the typed form (the groups' FastOpsF / FastOps / exact redo unchanged).
+The second matrix's FMACs leave the decoder's MAC state alone in both forms (the Op form ran it on a second Op).
+
+Checks: KCHECK ids (`GOW_VU1PKT_TV` bits) `pro` 23 = 8388608, `seta` 24 = 16777216, `s1120` 25 = 33554432: the Op form on
+a copy of the register file (and MAC state), the typed form + put on the real one; every register, ACC / Q / I / P, the
+MAC state, the result / decline reason and the piece's outputs (sphere verdicts, 69.x / 928.z, the stores 79-85, the path
+flags, 0x15d0) compared, the oracle's kept. kself cases `pro` (random batch / ITOP qwords incl. denormal / Inf / NaN,
+slot, TOP / ITOP, entry kind, prime count, 69.x, second pass), `seta` (random register file incl. header flags / ITOP /
+P, the MAC state in, a random ITOP buffer, stride word, fullSetup) and `s1120` (random register file, ITOP buffer, tag,
+tag count, copy pass). Planted errors: pro (pair 2's offset z, 928.z + 1 on odd TOP): KCHECK pro bad 5461 / 5480 / 5261,
+kself 863 of 20000 differ; seta (texGen offset sign, the RSQRT argument lane, the MAC mask of scaleRows4): 3048 / 3500 /
+2173, kself 605 of 20000; s1120 (vf2.w = 1 + 2^-23): 318 / 48 / 800, kself 464 of 20000. With the TV bits 23 / 24 clear
+(the Op forms): pktcheck unchanged. fullcheck.sh x86 + aarch64 on each commit: 0 packets / carried qwords differing,
+kcheck-bad 0, forced declines all restored, reccheck 0 differ, kself 100000 cases 0 differing.
+
+Still on the register file: the per-tag set-up of later tags (0x0e30 / 0x1030, inside the lit / generic loops' tag walk),
+the clip path's pieces (they read the registers the set-up's put wrote), the loops' set-up structs (`vtxSetup(r)` and the
+tv forms on VU1State), the second pass (Cont: the first pass's whole register file), the carried 16 KB block (step 4).

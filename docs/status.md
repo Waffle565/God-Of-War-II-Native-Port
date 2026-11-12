@@ -1676,3 +1676,26 @@ later section says otherwise); this agent built and installed nothing on the con
   coordinator first: gow2-hw1 was checking d3c4488). Tools as gow2-nat13's (`port/nat13/quick.sh`, `full.sh`); kself
   ~5 min x86 for 100000 (the part case keeps key targets off the key lists: a store there can make the next element's
   list endless in both forms).
+
+## Native packet path 13: the decoders' set-up typed (agent gow2-nat15, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 13". The console default stays as recorded above (the coordinator named
+update_hw3, gow2-switch 3294847, while this agent worked; it contains 7ca22d0); this agent built and installed nothing on
+the console.
+- Done (ext gow2-switch 7ca22d0, e5ec676, d923692; new file `ps2_vu1_pkt_setup.inl`, `vu1pkt::tv::tset`): step 3b
+  part 1, **the decoders' own set-up on named values**: the prologue + sphere test (`tset::pro`), path A 0x03a0-0x0838
+  (`tset::pathA` on `SetA`: flags, colour scale / addend, lights, second matrix, ST rows, texGen, 0x0740, scale rows and
+  the scaled matrices, 0x11d0) and 0x1120 (`tset::p1120`). Each piece computes from named inputs and writes the
+  registers the code after still reads once at its end (put*). The Op forms stay as the oracle (KCHECK ids pro / seta /
+  s1120, `GOW_VU1PKT_TV` bits 23 / 24 / 25). secondMatrix / lightRows3 / scaleRows4 got value forms
+  (`nlit::Op::*V`) shared by both.
+- Exact: fullcheck.sh x86 + aarch64 on each commit: 0 packets / carried qwords differing, kcheck-bad 0 (pro 5957 / 5908 /
+  5943, seta 5063 / 3572 / 4235, s1120 318 / 56 / 800), forced declines all restored, reccheck 0 differ, kself 100000 cases
+  0 differing (new cases pro / seta / s1120 on random inputs incl. denormal / Inf / NaN). Planted errors: KCHECK pro bad
+  5461 / 5480 / 5261, seta 3048 / 3500 / 2173, s1120 318 / 48 / 800; kself 863 / 605 / 464 of 20000 differ.
+- Not console-checked (no Switch build; the same operations in the same order, no speed change expected).
+- **Next**: 1. the rest of step 3b: the later tags' set-up (0x0e30 / 0x1030 in the lit / generic tag walk), then hand the
+  named values (Pro / SetA / Set1120) to the loops (`vtxSetup` from SetA instead of `r`), the clip path's typed pieces
+  (they read the registers putPro / putA wrote) and the second pass (Cont) instead of the register file; 2. step 4 (typed
+  per-slot carried state for the 16 KB block); 3. candidate default console check of a gow2-switch HEAD build (ask the
+  coordinator first; paired fight vs the current default). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh
+  both` (~45 min; never two syncs at once; a `pgrep -f '<text>'` wait loop matches its own command line).
