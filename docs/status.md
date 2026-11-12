@@ -1131,12 +1131,16 @@ Ext branch gow2-iop (worktree `ext/PS2Recomp-iop`); console default unchanged so
 - Merged gow2-iop fccb164 (a child sound's end) into **gow2-switch 22d2e53** (PC-checked by gow2-iopn5, shadow u7).
 - ext gow2-iop 537b3be + da8f4a1: the tick's last fallbacks native (grain 5 child sounds with 0x3f94 sound start /
   0xd8d8 lookup / instance limit, grains 24 / 9, 0xf1d0 general with 0x1af5c / 0x12918, 0x12a78 stream end, 0xf728).
-  PC shadow (sndgp 195 s, `port/iopnat/v1_shadow` .. `v5_shadow`): **0 mismatches**; tick declines 65 -> **2** (only
-  the effect change 0xe2c8 at scene loads).
-- Not committed yet (being verified): the batch 0x177c as one native call (hand-over to the IRX loop at the first
-  command not served), cmd 0x3b through the Engine (`iopSnd989Command`), `IopNativeCall::declinedCycles`, stubs
-  `989nomid_irx 177c` / `0d7c` in tools/iop/native_overrides.txt (iopn files regenerated in ext/PS2Recomp-iop).
-  PC native w1_nat (bin26, batch on): no crash, batches 73 % whole / 5 % handed over / 21 % IRX (loads).
+  PC shadow (sndgp 195 s, `port/iopnat/v1_shadow` .. `v6_shadow`): **0 mismatches**; tick declines 65 -> **2** (the
+  effect change 0xe2c8 at scene loads, transcribed in 8827158, being checked).
+- ext gow2-iop 8827158: the batch 0x177c as one native call (hand-over to the IRX loop at the first command not
+  served), cmd 0x0a through the Engine (`iopSnd989Command`), the tick's effect change, `IopNativeCall::declinedCycles`,
+  `IopNativeWrites::Sd::a2`; stubs `989nomid_irx 177c` / `0518` (main repo 29f2c6e; iopn files regenerated in
+  ext/PS2Recomp-iop, WSL copy `/root/g2sw/inputs-iopn6`). PC native w1_nat / w1_nob (bin26): batches 77 % whole,
+  12 % handed over, 11 % IRX; `interpreted=0`, `missing_audible=0` in all 38 windows; compiled 989NOMID 0.448 ->
+  0.382 M per 5 s. Pending: shadow v7 / native w3 with bin28 (effect change, cmd 0x0a).
+- Build branch **gow2-def11 1ed6407** = gow2-switch 22d2e53 + gow2-iop 8827158 (merge-tree; gow2-switch itself gets the
+  merge after the console check: its worktree ext/PS2Recomp-switch has gow2-clip's uncommitted ps2_vu1_pkt.inl).
 - PC builds: `cmake --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:2` in ext/PS2Recomp-iop
   (copies in `port/iopnat/bin21..`), shadow runs `port/iopnat/sndgp.sh <bin> <run> 195 GOW_NATIVE_SND989=0
   GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1 PS2X_IOP_NATIVE_STATS=1`. Scripts (not in git):
