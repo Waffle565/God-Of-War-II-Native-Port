@@ -1158,4 +1158,8 @@ source gow2-def10 753ac8d).
   skin pattern, the generic kernels loopAd23 / loop3ee4 by `nmisc::loopKind`) instead of the 16 KB snapshot: vif_f1 832
   strip runs / 0 snapshots, vif_g1 1200 / 0. Forced declines (`GOW_VU1PKT_FORCE_DECLINE=1`): 0 not restored. Exact
   x86 + aarch64 (pktcheck on the three streams, reccheck all).
-- In progress: update_clip5 (035162d) build, then paired fights against update_iopn5 (`port/vu1clip/console_clip.sh`).
+- **update_clip5** (gow2-switch 035162d, main md5 db6b447628288fe76617b95718628eb3, `port/switch/out/update_clip5`):
+  fights `port/vu1clip/pair.sh` (logs `port/vu1clip/con_6_*`): update_iopn5 34.5 fps (vu 10.98 us / run), update_clip5
+  **36.9** (vu 10.85), 0 declined, `interpreted=0`. The clip5 run's restore failed (FTP dropped) and gow2-iopn6 took
+  the console lock right after: the console may have held update_clip5 during its run; restore.sh update_iopn5 follows
+  when the lock is free. Next: the B A half of the pair, then the full check (movie, save / load) if not slower.

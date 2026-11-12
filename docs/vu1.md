@@ -1058,3 +1058,14 @@ Checks: `GOW_VU1PKT_FORCE_DECLINE=1` (tools only) makes every finished strip-cli
 re-runs it. vif_f1 832 forced (kind 6 552, 33 270, 35 10), vif_g1 1200 (kind 6), **0 not restored**, packets and carried
 state equal afterwards, x86 and aarch64. The stats line counts `strip N (snapshot M)`: vif_f1 832 / 0, vif_g1 1200 / 0.
 pktcheck on the three streams and `reccheck.sh all`: 0 differ, x86 + aarch64.
+
+Step 3 starting point (not started; named typed state per decoder): the family kernels the typed decoders still call
+read and write the run-local VU1State (registers named by the micro code), so every decoder keeps the register file
+until its kernels take typed inputs. Registers each kernel reads or writes (static scan of `ldv(s, n)` / `s.vf[n]` /
+`s.vi[n]`): litLoopT vf1-5, 7-9, 11, 16-18, 20-23, 27-29, 31, vi2-5; skinLoopT / skin28LoopT vf1-31 (all but 19 / 30),
+vi1-5; unlit11Loop vf1-10, 15-23, vi1-6, 8-11, 15; windLoop vf1-5, 7, 11, 20-23, 27, 28, vi1-8; colDivLoop vf1-10, 20-23,
+30, 31; posAbLoop vf1-6, 20-23, 31; unlitAbLoop vf1-10, 20-23; the nwind own loops 15-36 vf each. The constants among
+them (matrix rows vf20-23, light rows, scale registers) are what the set-up computes; the rest is pipeline state that
+crosses passes (and, for windLoop, tags). Order for step 3: one kernel at a time as a per-vertex function of
+(set-up constants struct, input qwords) -> output qwords, checked against the kernel on the register file by
+pktcheck / reccheck, then the decoder's set-up on named locals feeding that struct.
