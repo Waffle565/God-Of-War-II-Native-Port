@@ -1475,8 +1475,19 @@ gow2-gstex branch is merged and untouched), off gow2-switch f1e56ce. Not merged 
 - Test tooling (master gow2_overrides.cpp): `GOW_DEBUG_SAVE=<s1>,<s2>,...` (several save-menu requests) and pad-script
   items `r<k>+<s>:button` (s seconds after the k-th request): menu input independent of the level's load time (65-160 s
   on a loaded PC). Scripts (not in git): port/hw/ (pcbuild.sh, run.sh B|S|C, sumtrace.py).
-- Next: the movie DMA helpers (0x2AAE50 / 0x2AAEC8), the scratchpad copy 0x1901E8 and the FINISH handler 0x18A278 as
-  direct native calls; merge; Switch build; console check (save / load on a card copy, migrated copy).
+- Coded, not yet built / tested: direct native calls for the movie DMA helpers (0x2AAE50 / 0x2AAEC8 -> dmaDirectNormal
+  / dmaDirectChain), the scratchpad copy 0x1901E8 (scratchpadDirect, interleave + normal) and the GS FINISH handler
+  0x18A278 (the recompiler's output with its CSR load / store as gsFinishPending / gsFinishAck): ext b3a6996 (new
+  PS2Memory functions, `PS2X_DIRECT_HW`), master a3d0e23 (overrides, `GOW_DIRECT_HW=0` = register path, `GOW_SPR_DIAG=1`
+  hashes every scratchpad copy on either path). The ps2_memory.h change rebuilds every runner unit (PC ~1 h at -m:2).
+- Paused 2026-11-12 ~16:20 on the coordinator's order (C: full; ~16:15 the WSL root fs had gone emergency read-only,
+  `wsl --shutdown` brought it back rw). Builds stopped: PC (ext/PS2Recomp-gstex/out, unity batches half rebuilt) and the
+  Switch build `/root/hw-switch-build` (src `/root/src-hw`, inputs `/root/g2sw/inputs-hw` = inputs-iopn6 + this repo's
+  overrides; script port/hw/build_sw.sh). Console script ready, not run: port/hw/console_hw.sh (U = back up users/ saves
+  read only, P = default fight baseline, M movie, 1 save slot 2 on a migrated card copy + fight, 2 load it, 3 load slot 1
+  of a migrated console-written card copy), port/hw/ftp_tree.py (tree get / delete below switch/gow2/).
+- Next: PC build + M runs (GOW_DIRECT_HW=0 vs default: SPR hashes, movie to the end with sound, GOW_IO_HIST sites);
+  merge gow2-hw into gow2-switch; Switch build; console check; new default if it holds.
 
 ## Native packet path 10: the polygon clipper on the typed decoders (agent gow2-nat12, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 10". The console default stays as recorded above (update_iopn12b unless a
