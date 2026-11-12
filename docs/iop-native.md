@@ -13,7 +13,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 |---|---|---|
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
-| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only a pending effect change declines) and the batch 0x4d as one native call: see "989snd / SMPD native pieces" |
+| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call: see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image (format unchanged: no migration needed) |
@@ -257,9 +257,8 @@ Verification (PC, `port/iopnat/sndgp.sh` 190 s, ext gow2-iop 4289103 = bin18, ru
   Console restored to update_gstex4 (read back), test files deleted, `lang/` kept. Merged into **gow2-switch 02ca8f2**;
   Switch inputs `/root/g2sw/inputs/iopn` updated (old ones in `inputs/iopn.pre-gow2-iopn5`).
 
-**The tick's last fallbacks (agent gow2-iopn6, ext gow2-iop 537b3be, da8f4a1)**: of the declines listed above only a
-pending effect change (0xe2c8 / 0x391c with [0x1ee20] / [0x1ee24] set: effect work-area changes at a scene load, 2 per
-195 s) and another thread holding 989snd's lock remain. New native pieces (all in `Engine`, iop_native_snd989_set.cpp):
+**The tick's last fallbacks (agent gow2-iopn6, ext gow2-iop 537b3be, da8f4a1, 8827158)**: of the declines listed
+above only 0x391c's effect depth ramps (none seen) and another thread holding 989snd's lock remain. New native pieces (all in `Engine`, iop_native_snd989_set.cpp):
 - grain 24 (0x5178: `jr ra; li v0, -1`, the sound runs no further grain this tick) and grain 9 (the same handler as 1);
 - grain 5 (0x5d9c, `grainChild`): a child sound. Its record (word 0 & 0xffffff in the bank's +0x34 table) gives the
   volume / pan argument words (>= 0 the value; -1..-4 a sound register +0x4c, -5 random, below a global register
@@ -280,8 +279,18 @@ pending effect change (0xe2c8 / 0x391c with [0x1ee20] / [0x1ee24] set: effect wo
   halves out of the loader's lists (0x1847c [0x1efc4], 0x183d0 [0x1efbc]), [0x1f008] - 1 per channel, the replacement
   stream's channels the same, the sound freed, the loader's semaphore [0x1efe0] signalled);
 - a sound freed with ramp records (+8): 0xf728 frees the list from its end.
+The effect change (ext gow2-iop 8827158, `effectsTick`): per core the state [0x1ee20 + 4 * core]: -1 = a new effect
+work area is to be set: a free sound-DMA channel (0xae34: [0x1e5a4 + 4 * ch] <= 0 -> 1 and
+sceSdSetTransIntrHandler(ch, 0, 0); none free: retry next tick), sceSdSetEffectWorkArea(core, ch, [0x1edf0 + 4 *
+core]), state = ch + 1; ch + 1 = once sceSdVoiceTransStatus(ch, 0) reports the transfer done (the native LIBSD's
+transfers end at once: 1), EVOL L / R ([0x1ee08 + 2 * core] / [0x1ee0c + 2 * core]) and sceSdSetCoreAttr(2 + core, 1)
+under CpuSuspendIntr, the channel freed (0xaefc: [0x1e5a4 + 4 * ch] = -2, a queued refill wakes the stream loader
+[0x1efe4]), state 0. `IopNativeWrites::Sd` got a third argument `a2` for the three-argument LIBSD calls (26, 31:
+recorded from $a2 and compared only for these). Only 0x391c's effect depth ramps still decline (none seen in sndgp).
+Shadow v7 (bin28 = ext 8827158, sndgp 195 s): tick **47 064 calls, 0 mismatches, 0 declined** (the tick served
+whole in every call), fxArea / fxDone 2 / 2 reached, cmd 0x0a 15 calls 0 mismatches; every earlier piece 0.
 `PS2X_IOP_NATIVE_STATS` / the shadow line now end with `reached <path>:<n>` (grain5, soundStart, t4wait, t4stop,
-voicesOff, t4halt, stopChildren, rampFree: native paths entered, predictions and replays counted).
+voicesOff, t4halt, stopChildren, rampFree, fxArea, fxDone: native paths entered, predictions and replays counted).
 Verification (PC shadow, sndgp 195 s, runs `port/iopnat/v1_shadow` .. `v5_shadow`): **0 mismatches** in every path;
 tick declines per run 65 (u7) -> 38 (v2) -> 14 (v3) -> 8 (v4) -> **2** (v5: the effect change); reached in v4 / v5:
 grain5 24 / 13, soundStart 24 / 13, t4wait and t4stop 18 / 18, rampFree 7 (v5). voicesOff, t4halt and stopChildren
@@ -374,7 +383,7 @@ dropped 0. Cost: iop_ms per 5 s in the fight 733 (update_def4 596, update_snd1 6
 fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 
 ## Remaining (the order for the next agent)
-0. Done (gow2-iopn6): the tick's last fallbacks (only a pending effect change is left: above), the batch 0x177c as
+0. Done (gow2-iopn6): the tick's last fallbacks incl. the effect change (only 0x391c's depth ramps decline), the batch 0x177c as
    one native call with a hand-over to the IRX loop at the first command not served, cmd 0x0a through the Engine
    (`iopSnd989Command`: the place for further Engine-served commands). What the game still runs as IRX code, by the
    RPC traffic of 195 s of sndgp (`rpc` lines of `GOW_SND_LIBSDLOG`, v4 trace; command = table index): boot commands
