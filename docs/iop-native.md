@@ -420,8 +420,8 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
    (0xffc -> 0xafb8, 307 instructions: the movie / stream voice set-up with sound-DMA channels 0xae34 / 0xaefc and
    LIBSD 26), 0x3c (0x1044 -> 0xb64c, 57: its stop), 0x3e (0x1084 -> 0xb878, 365: its voices, LIBSD 5 / 7 / 8 / 9 /
    18); inside the batches (v7 trace, 7992 batches): 0x68 fn 0b 52 477 / 0x4c fn 1a 14 294 / fn 02 7147 and 0x41 /
-   0x42 / 0x4a / 0x4b are native, not yet: **0x09 1398** (#16 group level, native in the next commit), **0x68 SMPD fn 0a
-   1325**, 0x4c fn 06 459, fn 13 410, fn 0c 74, fn 07 16, fn 1f 14, 0x68 fn 0f 14 / 0d 6, 0x4e 6, 0x4c fn 10 6 / 03 3 /
+   0x42 / 0x4a / 0x4b are native, and since gow2-iopn6 0x09 1398, 0x68 SMPD fn 0a 1325 and 0x4c fn 13 410; not yet:
+   0x4c fn 06 459 (0x7148: a stream object, SMPD semaphores), fn 0c 74, fn 07 16, fn 1f 14, 0x68 fn 0f 14 / 0d 6, 0x4e 6, 0x4c fn 10 6 / 03 3 /
    1c 2 / 1d 1 / 22 1, 0x0e / 0x0f 2, 0x64 / 0x0b 1 (each one hands the rest of its batch to the IRX loop); single
    0x4c / 0x68 outside a batch; the RPC servers themselves (0x18e0 registers 0x123456
    with 0x1878, the loader server 0x1964: commands 2 (#9 0x80f0 bank load: 0x7b18 open, 0x8e6c parse and SPU upload,
