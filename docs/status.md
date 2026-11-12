@@ -1214,7 +1214,10 @@ Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged by t
   38.7 / 37.7 (10.44 / 10.96). KTIME (session 54): streaming fixed unlit11 (7129 -> 4854 ns, kernel 4210) and skin28
   (2921 = kernel) but per-vertex tests made lit / skin / ad23 / f46 / 3ee4 slower than buffered. d12fbfa: buffered
   per tag except skin28 (`K::kStream`), unlit11 streaming: **update_nat8g** (md5 2b59e3b9..., contains 91d3241); its
-  sessions 61-65 (TV=0 / typed / KTIME) in `con_n8_pair8.log`. The fight-to-fight spread of one binary (vu 10.2-11.5
+  sessions 61-65: typed 37.7 / 33.3 fps (vu 10.91 / 10.47), TV=0 31.7 / 37.8 (10.93 / 11.20); KTIME (63): lit 2772 /
+  kernel 2658, skin 1159 / 1289, skin28 2895 / 2925, unlit11 4912 / 4210, ad23 833 / 1174, f46 963 / 1178, texdiv 5341 /
+  5515, 3ee4 6215 / 6954 ns per call: on the fight's call mix 37.0 s against the kernels' 39.2 s (-5.6 %). Paired vs
+  the default and the full check (`port/vu1clip/nat8_final.sh`, sessions 71-74, `con_n8_full`) next. The fight-to-fight spread of one binary (vu 10.2-11.5
   us / run) is as large as the differences measured: more sessions per side are needed for a verdict.
 - Next: the nat8f result; if typed >= TV=0 and not below the default: full check + install (new default must contain
   the then-current default's source commit). If the default keeps the slower forms meanwhile: `GOW_VU1PKT_TV=0` in its
