@@ -853,6 +853,28 @@ iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
   11-18 because its shadow (IRX) run had `989 ERROR 55` twice (streams stopped: fewer reader signals there); the native
   run's counts equal e6's.
 
+**Survey for the next step: 0x68 0x3050, SMPD's boot (gow2-iopn16, not transcribed)**. Once per boot, outside a
+thread (989snd's RPC server), so it suits an in-place native function (`Result::inPlace`) that makes the kernel calls
+itself through `callImport` (structs on the stack as the IRX code builds them), checked by comparing SMPD's data
+(0x8b10-0xb5b0 + its arena) and the kernel's thread / semaphore tables after the call with an IRX run. In order:
+printf; the 0x20-byte argument block -> 0xa1bc (a0 must be 0x20, +8 0x40, +0x10 0x5c0, else -1); status EE address
++0xc -> 0x8bb0, +4 -> 0x8bb4; memset 0x9bb0 (0x40) and 0x9bf0 (0x5c0) (sysclib 14); 989snd #97(0x381c, 0x3a40) (two SMPD
+functions handed to 989snd); CreateSema x3 {0, 0xbead0003 / 4 / 0xa, init 1, max 1} -> 0xa1b0 / 0xa1b4 / 0xa1b8;
+**0x794** (388 instructions: the TOC through ioman open / lseek / read / close (ioman 4 / 8 / 6 / 5), 0x3c5c, 0x3d8
+compares, sysclib 12 / 19 / 21, printf; non-zero and [0xa1bc] & 0x40000000 -> return); **0x4e70** (the object pools
+0x8cd0: 4 x 0x3c5c(stride * count, 4), then the constructors 0x4408 x8 (stride 0x28), 0x1990 x6 (0x188: the streams),
+0x76c8 x2 (0x58), 0x2660 x4 (8)); **0x6d24(0xa874, [0xa1bc])** (the reader: 989snd #48(0xa, 0x2000, 0, 0), [0x8d08] =
+flags & 0xc0000000, CreateSema 0xbead0005 / 6 / 8 -> 0xa878 / 0xa87c / 0xa884, CreateThread {0x2000000, 0xb0de0003,
+0x6cdc, 0x2000, 0x42} + StartThread -> 0x8e74 and {.., 0xb0de0004, 0x6d00, ..} -> 0x8e78 (the reader / transfer
+thread entries), CreateSema 0xbead0007 -> 0xa880, 0x3c5c(0x60000, 4) -> 0x8d04 (none: -3), 0x46ec(0x4d3c(i), 0x8d04 +
+i << 16) for the 6 streams, +0 = 0, cdvdman 37(0x5540)); **0xf80** (the CD thread: CreateThread 0xb0de0002 + start ->
+0x8b3c, CreateSema 0xbead0002 -> 0x97b0, thbase 39(0x411a) (USec2SysClock), timrman 4 / 20 / 22 / 23 (a hardware
+timer, handler 0xf50 = the alarm that signals 0x97b0) -> 0x8b34 / 0x8b38); **0x4c1c([0xa1bc])** (0x3c5c, the loader
+thread 0x4718: CreateThread 0xb0de0005 + start, CreateSema 0xbead0009); **0x79b0** (0x72b8: SMPD's RPC server, then
+its static constructors through the list at [0x8e80]); 0x2b24(1) (0x2948: the status SIF DMA); 0x2a10(1); printf.
+The thread loops behind 0x6cdc / 0x6d00 / 0xda4 are native already (gow2-iopn9 / 10); 0x4718 (#129) is not. The
+hardware timer and cdvdman 37 stay HLE imports until task 6.
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
