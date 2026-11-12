@@ -1297,3 +1297,19 @@ Details: [iop-native.md](iop-native.md) "SMPD's transfer thread as a native IOP 
   0x2080 -> 0x1fac), then the CD thread 0xda4 and the stream thread 0x2428 .. 0x24ac; then fn 00 / fn 20, 0x68 fn 0f /
   0d, items b-d, task 4.
 - Scripts (not in git): port/iopn9/ (build_sw9.sh, console_snd9.sh, install9.sh, cleanup9.sh).
+
+## IOP: SMPD's reader thread as a native IOP thread (agent gow2-iopn10, 2026-11-12) - in progress
+Details: [iop-native.md](iop-native.md) "SMPD's reader thread as a native IOP thread". Console default unchanged so far:
+**update_iopn9** (gow2-iopn9).
+- Native now (ext gow2-iop fcdcdd0, merged into **gow2-switch 777d7e7**): SMPD's reader thread 0x5900 (entry 0x6cdc) runs
+  as native code inside its IOP thread (pieces between its imports; CD / ioman reads through `callImport`; DelayThread
+  in the thread; the stream callback +0x150 and 0x1764 run as IRX code called from the native thread through
+  `IopNativeCall::jump`). `GOW_NATIVE_SMPD_READ=0` runs the IRX thread. tools/iop/native_overrides.txt has a new
+  `smpd_irx 6cdc` stub: the iopn files are regenerated (ext/PS2Recomp-iop and /root/g2sw/inputs*/iopn have the new
+  iopn_smpd file; the old one is kept as `iopn_smpd_irx_4cd00.cpp.pre-gow2-iopn10`). The IOP kernel's GetSystemTimeLow
+  (thbase:43) is handled now (it returned the caller's v0).
+- PC (sndgp 195 s, bin37, runs `port/iopnat/r1_*` / `r2_shadow`): reader shadow **0 mismatches** in 22000+ pieces (1114
+  interrupted, 6 IRX calls), transfer thread / fn 06 / fn 07 shadows 0 mismatches, the 989snd shadow's 20 known tick
+  replay lines as before; native `interpreted=0`, `missing_audible=0` in every window, no `989 ERROR`, 0 imports
+  missing; compiled SMPD per 5 s window 0.152 M (z1_nat) -> 0.114 M.
+- Scripts (not in git): port/iopn10/ (inputs10.sh, build_sw10.sh).

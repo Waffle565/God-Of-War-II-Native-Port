@@ -499,6 +499,36 @@ Console (update_iopn9 = gow2-switch 91d3241, main md5 17fff3e6b928377281896a7f4a
 card copy, `port/iopn9/console_snd9.sh`, logs `port/iopn9/con_iopn9/`): movie 3758 pictures served and ended, Save
 Complete, Load into gameplay, `interpreted=0` / `missing_audible=0` in every window, the native thread served the whole
 session (0 DMAs refused), fight 36.5 fps avg (27.8-59.0), no `989 ERROR 55`. Installed as the console default.
+**SMPD's reader thread as a native IOP thread (agent gow2-iopn10, ext gow2-iop, iop_native_smpd.cpp)**: the thread
+that fills the stream rings from the disc (entry 0x6cdc -> 0x5900(0xa874)), on the transfer thread's mechanism.
+- Pieces (`RRun`, states `RState`) end at every import whose result or blocking matters (`ROp`): SignalSema / WaitSema
+  ([0xa1b4] the lock, [0xa878] idle, [0xa884] the read, [0xa1b0] ioman, [0xa87c] the transfer thread), DelayThread
+  (0x1a5c's 40 us polls while the status block's +0x5ac >= 2, 1 s after 16 CD errors), GetSystemTimeLow, ioman lseek /
+  read, cdvdman sceCdSync / sceCdDiskReady / sceCdRead / sceCdGetError. Semaphores go through the kernel as in the
+  transfer thread; DelayThread and the other imports through `callImport` (HLE imports until CDVD / the IOP HLE become
+  native; `callImport` takes a fourth argument now, sceCdRead's mode block). A DelayThread blocks like a WaitSema: $ra
+  = the entry, the thread re-enters there. Imports whose effect only reaches the thread's stack are not made (strncpy
+  of the name, GetSystemTime in 0x19cc, 0x28d4's clock reads, the CD error printf); their stubs count one cycle.
+- Two places call IRX code: the audio stream callback +0x150 (always 0x2080 -> 0x1fac: 989snd #49 0x115a4 starts the
+  stream's sound, #28 0xd668, SMPD 0x1534; #49 is ~400 instructions plus the voice / SPU set-up and not native yet) and
+  0x1764 (a stream's end, from 0x1ea8 when the voice ran past the buffered data). The handler sets $a0, $ra = the entry
+  and `IopNativeCall::jump` = the function: the emulator continues there instead of at $ra; the function returns to
+  the entry, the thread's record continues after the call (0x5bc8 / 0x1f28: 0x5830's loop is resumable for that).
+  tools/iop/native_overrides.txt has `smpd_irx 6cdc` (hash bf2859e637880967) so that the compiled SMPD code hands the
+  return over to the dispatcher (regenerate the iopn files with iopn_gen.py).
+- Transcribed: 0x5900's loop, the pick 0x5830 with 0x130c (the read states 0..0xd per stream), 0x1ea8 (the voice's
+  position frees ring bytes), 0x1278 (a looping stream starts again), 0x1f84, 0x1c3c / 0x158 / 0xc0 (the copy of the
+  next sector closest to the CD head, + 1e9 on the other layer), the chunk, 0x19cc (ioman) and 0x1a5c (CD, with its
+  error path), the totals, the data stream signal and the callback condition. Cycles are the IRX code's instructions
+  by address range (`span(a, b)`, delay slots included).
+- The IOP kernel's GetSystemTimeLow (thbase:43) was not handled (the import returned the caller's v0); it returns the
+  IOP clock's low word now (the reader is its only user; [0x8dd0] is a write-only total).
+- `GOW_NATIVE_SMPD_READ=0` runs the IRX thread. Shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`): the reader thread is
+  interpreted while its shadow runs (its jalr to the callback and the return would run through in compiled code); at
+  its entry and after each import / IRX call returns, the next piece is predicted dry with the import's v0 as the IRX
+  got it and checked at the stub or the called function's entry it ends at: kind, semaphore id or import arguments
+  (sceCdRead's LSN / sectors / destination / mode block address), return address, cycles, stores, no unpredicted store
+  in SMPD's data or the stream objects. While the called IRX function runs, the thread is not followed.
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -566,6 +596,9 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       (0x1f84 / 0x1764 / 0x16ec), 0x68 fn 0f (0x70d8, 16) / fn 0d (0x48e4, 6) (loaders by name), fn 03 (0x7878, 3),
       fn 1e (0x3db4), fn 21 / 22 (0x3560 / 0x35b8); SMPD's stream thread (0x2428 .. 0x24ac, #25 compiled), the CD
       thread 0xda4, 0x5314, its RPC server.
+      Done (gow2-iopn10): the reader 0x5900 ("SMPD's reader thread as a native IOP thread" above); the IRX code it
+      still calls: the stream callback 0x2080 -> 0x1fac (989snd #49 0x115a4 / #28 0xd668, SMPD 0x1534) and 0x1764.
+      Next: the CD thread 0xda4 and the stream thread 0x2428 .. 0x24ac (both on this mechanism), then #49 / #28.
       Done (gow2-iopn9): the transfer thread 0x5cb8 ("SMPD's transfer thread as a native IOP thread" above: the
       mechanism below, implemented). Next: the reader 0x5900 (0x5830 / 0x130c pick, 0x1c3c, 0x19cc ioman reads under
       [0xa1b0], 0x1a5c CD reads with DelayThread(40) polls, thbase:43 times, the audio stream callback +0x150 = guest
