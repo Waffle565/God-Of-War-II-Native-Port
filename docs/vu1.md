@@ -1209,5 +1209,9 @@ qword, vf / vi / ACC / Q / I, the clip register and the result compared. kself c
 20000 cases. fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (ctags 732 / 1924 / 630
 calls in vif_f1 / g1 / g2), forced declines all restored, reccheck 0 differ, kself 100000 cases 0 differing.
 
+x86 speed (pkbench vif_g1, A B A B, typed us / run with ctags on / off): kind 3 1.14 / 1.13, 1.08 / 1.08; kind 11 2.16 /
+2.22, 2.32 / 2.19: equal within the noise (cull::run is the kernel's own block structure; the set-up's Op round trips
+were not the cost). Console: see status.md.
+
 Still on the register file in the clip path: clipTail (0x0908-0x0c10, Op), strip1728 / the strip-clip output, the clipper
 (declines, family).
