@@ -931,3 +931,31 @@ appears only on kind 3's 0x1120 path (header 0xb100 / 0xb106, rec_g1 / rec_hw: 1
 
 Exact: pktcheck (GIF packets, carried state before / after every run, micro program) and `reccheck.sh all` 0 differ,
 x86 and aarch64 (qemu). pktcheck's stats line lists the typed declines as `t<kind>.<reason>:<runs>`.
+
+**Kinds 8 / 9 / 10 / 13-17** (ext gow2-switch 49ac341): the nmisc entries whose loops the earlier steps had no typed form
+for. `runUnlit<K>` takes them with the lit prologue (as 11 / 12): 13 / 14 / 15 / 16 run their loop at entry + 0x18, 8 /
+9 / 10 / 17 reach the loop of the entry before them through the module callbacks (second pair or clip path, checked by
+`callbackLoop<K>`: code hash + prime count). The loops:
+- posAbLoop (16, 17; prime count 4) per vertex (`verticesPosAb`): XYZ.xyz = ftoi4(pos * (1 / pos.w)), pos = M *
+  itof4(XYZ); the rest as received.
+- unlitAbLoop (10, 15; prime 3) per vertex (`verticesUnlitAb`): XYZ as posAb, ST.xyz = (itof12(S), itof12(T), z of the
+  block's ST register) + 0. The block that converts a vertex's ST alternates A (vf9) / B (vf8) over every loop call of
+  the run (prime + main pass per tag), so the decoder counts the blocks.
+- windLoop (8, 9, 13, 14; prime 3) still as the family's kernel `nmisc::windLoop<Swap>` on the decoder's register file
+  (the loop-call protocol of 0x1218: prime pass into 930+, main pass in place): its pipeline carries the last two screen
+  positions and the MAC flags of the winding test from vertex to vertex (the first vertex's ADC word depends on the
+  registers before the loop). One tag only (a later tag's prime pass would start on what 0x0e30-0x1030 leave).
+- Also covered now: 0x0740 (`nmisc::add0740`, header bit 12 clear in kinds 10 / 15) and the nmisc entries with a
+  negative header (vi7 = 0: 0x0388 -> 0x03a0, as runLit; kinds 16 / 17 have 0x9000 / 0xb000). These kinds' strides are 1
+  (XYZ only: wind, posAb) or 2.
+
+| stream | typed runs (gow2-pktt / 3 + 11 clip / + 8-17) |
+|---|---|
+| vif_f1 | 2409 / 2958 / 3234 |
+| vif_g1 | 1518 / 2658 / 2678 |
+| vif_g2 | 2674 / 3152 / 3364 |
+
+Every kind of the three streams except 4, 5, 6, 7, 18, 19, 24, 28, 29, 31-35, movie and particle now goes through a
+typed decoder (the only typed declines left: kind 3's 8 clipper runs in vif_g1). x86 timing (pkbench, vif_f1, typed vs
+family on the same runs, us / run): 8 7.8 / 8.3, 9 7.9 / 8.3, 10 4.5 / 5.9, 13 5.6 / 5.8, 14 5.9 / 6.0, 17 3.8 / 5.0;
+vif_g2 16 1.7 / 3.4. Exact on x86 and aarch64 (pktcheck on the three streams, `reccheck.sh all`).

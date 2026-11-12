@@ -1051,6 +1051,9 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   clipper 0x0940) decline to the family (the log restores the batch first). Typed runs vif_f1 2409 -> 2958, vif_g1 1518
   -> 2658, vif_g2 2674 -> 3152. Exact: pktcheck on the three streams + `reccheck.sh all`, x86 + aarch64, 0 differ.
   pktcheck's stats line now lists the typed declines per kind.reason (`t3.25:8` = kind 3, the clipper, 8 runs).
-- Next: kinds 8 / 9 / 10 / 17 (+ 13-16): typed per-vertex forms of posAbLoop, unlitAbLoop, windLoop; then step 2 (lit /
-  skin entries) of the gow2-pktt handoff. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
+- Done (ext 49ac341): kinds 8 / 9 / 10 / 13-17 typed (posAbLoop / unlitAbLoop per vertex, windLoop still the family's
+  kernel on the decoder's registers, one tag), 0x0740 and the nmisc entries' negative header covered. Typed runs vif_f1
+  3234 / 5999. Exact x86 (aarch64: see below). Every stream kind is typed except 4, 5, 6, 7, 18, 19, 24, 28, 29, 31-35,
+  movie, particle.
+- Next: step 2 (lit / skin entries 4 / 5 / 6 / 33 ...) of the gow2-pktt handoff; a console build with this state. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
   `paths_all.sh` (runLit pc paths of the clip kinds).
