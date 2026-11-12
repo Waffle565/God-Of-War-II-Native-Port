@@ -1659,6 +1659,26 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
   RPC servers) before task 4 (kernel HLE / run loop / clock) can start. The watch item (989 ERROR 55, a stream running
   out of data) appeared once per console fight in both builds and once on the PC (d1, t = 145 s: RH1001C.VPK).
 
+## IOP: SMPD fn 06 / fn 1e / fn 03 inside the Engine, waits in place, lock waits, GOW_AUDIO_OUT (agent gow2-iopn15, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD fn 06 / fn 1e / fn 03 inside 989snd's Engine", [play.md](play.md)
+(`GOW_AUDIO_OUT=0`). The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- **GOW_AUDIO_OUT=0** (ext gow2-iop 92639e9, merged into gow2-switch ae80e0e): PC test runs silent at the host output
+  only (zeros after the SPU2 drain; mixer, pacing, traces, PCM unchanged). Every PC run of this agent from e2 on uses it.
+- Native now (ext gow2-iop 0c8e18a, 77766e1; merged into gow2-switch cbed4c4): fn 06 without a wait inside the Engine
+  (~460 per 195 s); fn 06 with a wait run in place from cmd 0x4c (no IRX wrapper); fn 1e (pools: arena, 989snd #75 /
+  #79) and fn 03 (sceSifGetOtherData as `IopNativeWrites::fromEe`) inside the Engine; lock waits outside a thread
+  (`waitLocksFree`). Switches `GOW_NATIVE_SMPD_FN06` / `_FN1E` / `_FN03` / `_INPLACE`, `GOW_NATIVE_LOCKWAIT` (=0 off).
+- PC (sndgp 195 s, `port/iopn15/runs/e1_*` .. `e5_*`): shadows 0 mismatches (989snd 4c / 68 / all, smpd), fn 1e 3 /
+  fn 03 3 / fn 06 463 served; native `interpreted=0`, `missing_audible=0`; batches whole 9993 / 10000 (e1), 7996 / 8000
+  (e4); trace compare e1 99.17 % / 6.85 %, e2 98.38 % / 9.14 % (e2 = e1's code in effect: 0 lock waits; run-to-run
+  spread, the baseline itself is 98.58 % / 7.27 %). `989 ERROR 55` (watch item): e1 / e3 shadow, e3 native (three
+  streams at once), none in e2 / e4 / e5.
+- Remaining in 0x4c / 0x68 (native e5): 0x68 fn 0b 0x33ec declines 2 per run (lock waits 0: a stream-class method
+  path, `dMethod m117c` in the smpd shadow; not traced yet), 0x68 0x3050 (SMPD's boot: semaphores, threads, 989snd
+  #97; once), batches stopping at commands the batch does not serve at all (2 + 2 per 8000).
+- Scripts (not in git): port/iopn15/ (pair15.sh / sndgp15.sh with GOW_AUDIO_OUT=0, check.sh, build_sw15.sh,
+  console_snd15.sh: restore by `CURRENT_DEFAULT:`, also removes the test card's `.saves` store).
+
 ## Native packet path 12: the particle program typed (agent gow2-nat14, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 12". The console default stays as recorded above (update_iopn13 unless a
 later section says otherwise); this agent built and installed nothing on the console.

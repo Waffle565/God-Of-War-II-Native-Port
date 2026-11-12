@@ -775,6 +775,42 @@ iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
   21 / 22 call after t = 40 s; d2's native run and the shadow runs: none). Intermittent stream underrun, not yet
   explained.
 
+**SMPD fn 06 / fn 1e / fn 03 inside 989snd's Engine, waits in place, lock waits (agent gow2-iopn15, ext gow2-iop)**:
+- **fn 06 without a wait** (0x7148, ~460 calls per 195 s, `case 0x7148u` of `Engine::smpdFn`): the buffered-bytes test
+  of 0x1d24 (fewer than asked: declines, the printf path), +0x180 / +0x184, SignalSema [0xa87c] as
+  `IopNativeWrites::signal` (outside a thread the transfer thread runs only after the call, so the order against the
+  stores does not matter), 0x2a10(1) as `smpdStatusToEe`. `GOW_NATIVE_SMPD_FN06=0` declines (the in-place override
+  serves, as before).
+- **In-place SMPD functions from cmd 0x4c** (`Result::inPlace`, `iopNativeSmpdInPlaceServable`): an SMPD function with
+  a wait that cannot be predicted (fn 06 with `wait`: 3 per run) is run by `applyServed` through its native override
+  (`iopNativeSmpdRun`, cpu.pc / a0-a3 as 989snd's jalr sets them), its result becoming the reply and its cycles added;
+  only when the override cannot decline afterwards (checked first) and only in native mode (the shadow checks it as
+  SMPD's fn 06 shadow). The batch then goes on: no IRX code for these calls. `GOW_NATIVE_SMPD_INPLACE=0` off.
+- **Lock waits** (`waitLocksFree`, iop_native_snd989.cpp): a command (single or inside a batch) declined because another
+  IOP thread holds 989snd's lock (semaphore [0x1ee7c], the same one as the SPU table's) or SMPD's (0x5314, [0xa1b4]):
+  outside a thread the IRX code's WaitSema there runs the other threads until it is free, so the native code waits until
+  the semaphore is free, gives it back at once and predicts the command again. `GOW_NATIVE_LOCKWAIT=0` off. PC runs
+  e2..e4: 0 such waits needed (the 0x68 / 0x33ec declines of earlier runs are shadow-only: there the IRX threads
+  interleave).
+- **fn 1e** (0x3db4(ioSize, spuSize), `smpdFn1e`): the node list 0xa270 set up on first use, sizes rounded (negative:
+  all of the arena [0x8ca0] / 989snd #79's largest free record, `spuLargest`), the pool entry 0xa210 + 0x20 * [0x8cb0]
+  (kind 0 IOP RAM from the arena 0x3c5c `smpdArena`, CpuSuspendIntr / CpuResumeIntr without effect; kind 1 SPU RAM
+  from 989snd #75 `spuAllocBlock` = 0xfc84: best fit through 0x10394 `spuFind`, cut from the record's start, tree
+  remove / insert), each with a block node from 0x3d7c. Declines: the arena too small (AllocSysMemory, an import),
+  no SPU RAM (989snd error 0x20). `GOW_NATIVE_SMPD_FN1E=0` declines.
+- **fn 03** (0x7878(a0, eeSrc, size), `smpdFn03`): the first free of the 20 slots 0x9bf4 (12 bytes), IOP RAM by 0x4354
+  (SMPD's pool: `smpdPoolAlloc` = 0x3fb4 generalised to kind 0 / align 0x10, else the arena), slot +4 / +8 / +0 = 1, the
+  copy by sceSifGetOtherData as `IopNativeWrites::fromEe` (EE -> IOP, done at once as the HLE import: applied by
+  `iopNativeApplyWrites` through `IopHost::readGuest`), +0 = 4, 0x2a10(1); returns the slot (-1: none / no memory).
+  `GOW_NATIVE_SMPD_FN03=0` declines. Shadow: the copied bytes compared with the EE source after the IRX call ("EE copy
+  at"), and cmd 0x4c's shadow now also snapshots SMPD's data (unpredicted SMPD stores, as 0x68's).
+- PC (sndgp 195 s, `port/iopn15/runs/e1_*` .. `e5_*`, all with `GOW_AUDIO_OUT=0` from e2 on): 989snd shadow 0
+  mismatches (4c / 68 / all), smpd shadows 0 mismatches; fn 06 463 served in the Engine (e1), fn 1e 2 + fn 03 3 served
+  (e4); batches whole 9993 / 10000 (e1, was 7533 / 8000 in iopn14's d4), 7996 / 8000 (e4: the rest stop at commands
+  the batch does not serve at all, not at a declined one); native `interpreted=0`, `missing_audible=0`; trace compare
+  e1 99.17 % / 6.85 % (noise 98.58 % / 7.27 %). Watch item: `989 ERROR 55` in e1 / e3 shadow (IRX) runs and in e3's
+  native run (three streams at t = 240 s), none in e2 / e4: intermittent in both modes, as before.
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -853,9 +889,10 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       stream path, fn 20, fn 0f" above; the SIF DMA of the status block as `IopNativeWrites::dma`). Done
       (gow2-iopn14): 0x68 fn 0d's loader-thread path, the SPU RAM allocators (SMPD's pool, 989snd's table #76 / #77),
       fn 21 / 22, 0x71dc, fn 10, fn 02's queue ("SMPD fn 0d, the SPU RAM allocators" above).
-      Next here: fn 06 inside the Engine (0x4c's ~460 declines), fn 1e (0x3db4: AllocSysMemory 0x3c5c, #79, #75), fn 03
-      (sceSifGetOtherData), cmds 0x0e / 0x0f (c: 0xfd7c, LIBSD 23 with its attribute block), then the loader thread
-      0x4718 (#129) and 0x4860 (#9).
+      Done (gow2-iopn15): fn 06 inside the Engine (its waits in place from 0x4c), fn 1e, fn 03, lock waits ("SMPD fn 06
+      / fn 1e / fn 03 inside 989snd's Engine" above). Next here: 0x68 fn 0b's remaining declines (2 per run, a stream
+      method path), 0x68 0x3050 (SMPD's boot), cmds 0x0e / 0x0f (c: 0xfd7c, LIBSD 23 with its attribute block), then the
+      loader thread 0x4718 (#129) and 0x4860 (#9).
       Done (gow2-iopn10, after this survey): the CD thread below. Was: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
       hot compiled entries 0x24ac / 0xdd0 are this thread), on the reader's mechanism. Survey (gow2-iopn10, not
       transcribed): loop { WaitSema [0x97b0] (signalled by the alarm handler 0xf50, iSignalSema), sceCdStatus
