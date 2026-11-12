@@ -1594,9 +1594,19 @@ later section says otherwise); this agent built and installed nothing on the con
   per arch; never two syncs at once: `/root/g2pk` is the one harness copy). Edit these CRLF files from a Python script
   file (inline Python in the Bash tool mangles backslashes; `sed -i` in Git bash dropped every CR once).
 
-## IOP: SMPD fn 0d, the SPU RAM allocators, fn 21 / 22 native (agent gow2-iopn14, 2026-11-12) - in progress
+## IOP: SMPD fn 0d, the SPU RAM allocators, fn 21 / 22, fn 10, fn 02's queue native, new default update_iopn14 (agent gow2-iopn14, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 21 / 22, 0x71dc", "Remaining" item 0 a.
-- The console default is unchanged: **update_iopn13** (main md5 4c6f04bb027be0fc5879d8df08953097, gow2-switch ea9f73b).
+- **THE console default now: update_iopn14** (`port/switch/out/update_iopn14/`, **main md5
+  a3a8c8bbf602929d31e46552466b8799**, npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch 127a596** (this agent's
+  d1fd902 / c9da31a / 2762a61 merged on top of gow2-nat13's b24cd45; contains ea9f73b). Every agent restores
+  **update_iopn14** after a test. Before: update_iopn13 (main 4c6f04bb027be0fc5879d8df08953097, gow2-switch ea9f73b).
+- Console check of update_iopn14 (handheld, max clocks, test card copy, `port/iopn14/console_snd14.sh`, logs
+  `port/iopn14/con_14/`, paired with update_iopn13 phase 1 just before it, `port/iopn14/con_13_base/`): movie 3758
+  pictures served and ended, Save Complete (17 -> 19 -> 20 -> 11), Load into gameplay (3 -> 5 -> 6 -> 9 -> 11),
+  `interpreted=0` / `missing_audible=0` in every window; fight **39.2 fps** (32.6-57.6) vs update_iopn13 **38.5**
+  (29.6-57.6); fight / load screenshots normal. `989 ERROR 55` once per fight in both (base 8402000d, candidate
+  84020003: the watch item, no OUT OF DATA on the console). Restore read back 4c6f04bb..., switch/gow2 = logs,
+  users/, lang/. d66c109 (fn 0c's stop paths) is in this build too: console-checked with it.
 - Native now (ext gow2-iop d1fd902, PC only, not merged yet): 0x68 fn 0d's loader-thread path (a bank loaded by name),
   SMPD's SPU pool allocator / free and 989snd's SPU block table (#76 / #77), cmd 0x4c's fn 21 / 22 (the movie's SPU
   buffer) and 0x71dc (a stream ended by its slot), all inside 989snd's Engine; then (c9da31a) fn 10 (groups paused /
@@ -1604,7 +1614,7 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
   `GOW_NATIVE_SMPD_ALLOC=0` / `GOW_NATIVE_SMPD_FN10=0` decline. gow2-iop was fast-forwarded to gow2-switch d3c4488
   first. Then (2762a61) fn 02 with queued calls (0x5200 / 0x506c / 0x5168). All merged into **gow2-switch 127a596**;
   Switch build **update_iopn14** of it (`port/switch/out/update_iopn14/`, main md5 a3a8c8bbf602929d31e46552466b8799,
-  npdm f5ea5ffb...), console check pending.
+  npdm f5ea5ffb...).
 - PC (sndgp 195 s, `port/iopn14/runs/d1_*` .. `d3_*`): shadows 0 mismatches, cmd 0x68 declines 7 -> 1, native
   `interpreted=0`, `missing_audible=0`; trace compare d1 99.33 % / 6.65 %, d2 99.48 % / 5.19 %, d3 99.38 % / 5.53 %, d4
   99.18 % / 6.48 % (noise 98.58 % / 7.27 %). 0x4c now declines only fn 06 (in place, ~470), fn 1e 3, fn 03 3; 0x68 only
