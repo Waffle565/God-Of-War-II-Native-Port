@@ -239,7 +239,12 @@ Verification (PC, `port/iopnat/sndgp.sh` 190 s, ext gow2-iop 4289103 = bin18, ru
 - Native (n5): `interpreted=0` and `missing_audible=0` in all 37 windows; compiled 989NOMID instructions per 5 s
   window **1.79 M -> 0.44 M** (t6_nat -> n5_nat), hand-written 11.45 M -> 12.58 M cycles. PCM RMS per 10 s vs the
   oracle run u5: -1.0 .. +5.9 % (two oracle runs, u5 vs u3: -0.9 .. +4.6 %; u5 vs the previous native t6: -1.6 ..
-  +5.3 %): within the run-to-run spread.
+  +5.3 %): within the run-to-run spread. Trace compare without the getter lines (#6 / #8 / #10 / #13, read directly by
+  the native code; first 150 000 lines each, `port/iopnat/u5n5_cmp_noget.txt`): RPC segments with equal LIBSD calls
+  **99.61 %**, differing calls 4.81 % (gow2-iopn4's native vs oracle 99.58 % / 3.74 %, two oracle runs 98.58 % /
+  7.27 %): within the noise.
+- cmd 0x5a (ext e9f21fb, shadow u6 with bin19): 904 calls, 0 mismatches; tick 46 113 calls 0 mismatches, 3
+  unverifiable (76k-92k cycles vs 5-7k: another thread ran inside).
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
