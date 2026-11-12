@@ -1482,7 +1482,7 @@ clipTail on `vc`: then proA can be the source of every run and path A's getA goe
 VU1State), the strip clip test and its output pass (`vm` on `r`), the hand-offs putPro / putA (pathAChecked's typed form
 still starts from getA of the registers putPro wrote), the carried 16 KB block (step 4).
 
-## Native packet path 17: the carried state as a typed layout, the run scratch (agent gow2-nat20, 2026-11-13; ext gow2-nat20 039bdc3 / 9dc4eba, `ps2_vu1_pkt_carry.inl`)
+## Native packet path 17: the carried state as a typed layout, the run scratch (agent gow2-nat20, 2026-11-13; ext gow2-nat20 039bdc3 / 9dc4eba / 9556fdb, `ps2_vu1_pkt_carry.inl`)
 
 Step 4 of the order: what the typed packet path carries from one run to the next, measured, named and proven.
 
@@ -1506,7 +1506,7 @@ address, so the carried state is that range as five typed buffers at their own a
 (+16 matrix rows / lights), sphA, sphB, h66, amb, lc2, flags (+69: .y entry, .x flags), k70[9], clipSave[3] (+79..81),
 scale[4] (+82..85), rest[9] }`, `CarryK` (930.w / 967.w), `RunScratch { shared[16], work[80] }` (928..1023), `RunMem` =
 Carry + scratch (the decoders' address space). The particle program's layout is `tv::tpart::Layout` (set-up offsets,
-the double buffer), the movie's `Carry::moviePacket()`. Separate storage with per-run copies of the slot and header was
+key lists, tracks, the double buffer), the movie's `Carry::moviePacket()`. Separate storage with per-run copies of the slot and header was
 not built: ~10 KB of copies per run (~1 ms per frame on the A57) for the same data, the decoders still address it flat.
 
 Named reads / writes so far: classify and vu1pktEntry (`HdrBuf::entry()`), runUnlit's header stores and their undo
