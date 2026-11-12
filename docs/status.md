@@ -1126,30 +1126,26 @@ Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native cal
 
 ## IOP: 989snd tick fallbacks + RPC side (agent gow2-iopn6, 2026-11-12) - handoff (in progress)
 Details: [iop-native.md](iop-native.md) "The tick's last fallbacks", "The batch 0x4d as one native call", "Remaining".
-Ext branch gow2-iop (worktree `ext/PS2Recomp-iop`); console default unchanged so far: **update_iopn5** (main md5
-6ada03ed...).
-- Merged gow2-iop fccb164 (a child sound's end) into **gow2-switch 22d2e53** (PC-checked by gow2-iopn5, shadow u7).
-- ext gow2-iop 537b3be + da8f4a1: the tick's last fallbacks native (grain 5 child sounds with 0x3f94 sound start /
-  0xd8d8 lookup / instance limit, grains 24 / 9, 0xf1d0 general with 0x1af5c / 0x12918, 0x12a78 stream end, 0xf728).
-  PC shadow (sndgp 195 s, `port/iopnat/v1_shadow` .. `v6_shadow`): **0 mismatches**; tick declines 65 -> **2** (the
-  effect change 0xe2c8 at scene loads, native since 8827158).
-- ext gow2-iop 8827158: the batch 0x177c as one native call (hand-over to the IRX loop at the first command not
-  served), cmd 0x0a through the Engine (`iopSnd989Command`), the tick's effect change, `IopNativeCall::declinedCycles`,
-  `IopNativeWrites::Sd::a2`; stubs `989nomid_irx 177c` / `0518` (main repo 29f2c6e; iopn files regenerated in
-  ext/PS2Recomp-iop, WSL copy `/root/g2sw/inputs-iopn6`). PC native w1_nat / w1_nob (bin26): batches 77 % whole,
-  12 % handed over, 11 % IRX; `interpreted=0`, `missing_audible=0` in all 38 windows; compiled 989NOMID 0.448 ->
-  0.382 M per 5 s. bin28 (= 8827158): shadow v7 0 mismatches, tick 47 064 calls **0 declined**, cmd 0x0a 15 / 0;
-  native w3 `interpreted=0`, `missing_audible=0` in all 38 windows, compiled 989NOMID 0.371 M per 5 s.
-- Build branch **gow2-def11 1ed6407** = gow2-switch 22d2e53 + gow2-iop 8827158 (merge-tree; gow2-switch itself gets the
-  merge after the console check: its worktree ext/PS2Recomp-switch has gow2-clip's uncommitted ps2_vu1_pkt.inl).
-- Switch test package **update_iopn6** (`port/switch/out/update_iopn6/`, main md5 0510e96dbc7a2171fadb42adfddbd01e, ELF
-  /root/elf_update_iopn6.elf) = gow2-def11 1ed6407 with `/root/g2sw/inputs-iopn6` (`build_sw6.sh`, BRANCH / INPUTS
-  overridden); console check pending (the console was locked by gow2-clip).
-- PC builds: `cmake --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:2` in ext/PS2Recomp-iop
-  (copies in `port/iopnat/bin21..`), shadow runs `port/iopnat/sndgp.sh <bin> <run> 195 GOW_NATIVE_SND989=0
-  GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1 PS2X_IOP_NATIVE_STATS=1`. Scripts (not in git):
-  `port/iopnat/build_sw6.sh` (Switch build of gow2-switch HEAD with /root/g2sw/inputs), `inputs_iopn6.sh` (inputs/iopn
-  <- the regenerated files, backup iopn.pre-gow2-iopn6), `console_snd6.sh` (console check, DEFAULT_UPDATE required).
+Ext branch gow2-iop (worktree `ext/PS2Recomp-iop`); console default so far: **update_iopn5** (main md5 6ada03ed...).
+- Native now (ext gow2-iop 537b3be, da8f4a1, 8827158, d04668a, 6095c38): 989snd's tick with all its former fallbacks
+  (grains 5 / 8 / 9 / 24 / 39, 0x3f94 sound start, 0xf1d0 in general, 0x12a78 stream end, 0xf728, the effect change:
+  0 tick declines in sndgp), the batch 0x177c as one native call (hand-over to the IRX loop at the first command not
+  served), cmds 0x09 / 0x0a (`iopSnd989Command`), SMPD fn 0a (sound start via #114) and fn 13 (descriptor word).
+- PC (sndgp 195 s): shadow v1 .. v9 **0 mismatches** in every path (v9 = 6095c38); native w5: batches 90.5 % whole,
+  `interpreted=0` / `missing_audible=0` in all windows, compiled 989NOMID per 5 s 0.44 M (gow2-iopn5) -> **0.203 M**.
+- Console: **update_iopn6** (gow2-def11 1ed6407 = everything up to 8827158, md5 0510e96d...) passed the full check
+  (`port/iopnat/con_iopn6/`: movie 3758 pictures with sound, Save Complete, fight 38.9 fps vs 39.0 for update_iopn5,
+  Load into gameplay, 0 interpreted, 0 missing_audible); restored update_iopn5 (read back).
+- Merged gow2-iop 6095c38 into **gow2-switch 765992f** (= gow2-clip's 7ebed7f + gow2-iop; the merge touches only
+  ps2xIOP). `/root/g2sw/inputs/iopn` updated (old: `inputs/iopn.pre-gow2-iopn6`; stubs 989nomid 04ec / 0518 / 177c);
+  `/root/g2sw/inputs-iopn6` = the same content (used to keep the build folder's VU1 pregen path).
+- Building **update_iopn6c** from gow2-switch 765992f (`port/iopnat/build_sw6.sh`, BRANCH=gow2-switch,
+  INPUTS=/root/g2sw/inputs-iopn6) for the new default: console check + install pending.
+- Other packages: update_iopn6b (gow2-def12 c2a4321, md5 0ae7c742...: d04668a with cmd 0x09's v0 / fn 13's cycle
+  count still off by one) is superseded by 6c, not to be installed.
+- Scripts (not in git, port/iopnat/): build_sw6.sh, inputs_iopn6.sh, cmp_inputs6.sh, console_snd6.sh (DEFAULT_UPDATE
+  required), con_sum.py (console log summary), iopn6_section.md (this text). PC builds: `cmake --build out/build
+  --config RelWithDebInfo --target ps2EntryRunner -- -m:2` in ext/PS2Recomp-iop, copies `port/iopnat/bin21..bin30`.
 
 ## Native packet path 6: strip-clip undo without the snapshot (agent gow2-clip2, 2026-11-12) - handoff (in progress)
 Details: [vu1.md](vu1.md) "Native packet path 6". Console default unchanged: **update_iopn5** (main md5 6ada03ed...,
