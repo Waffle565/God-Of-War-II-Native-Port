@@ -749,12 +749,19 @@ iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
   arguments): a3 == 3: the pool [0x8ca4] = a4, [0x8bc8] = a1 * 2 (else a0 * 8), [0x8bc4] = SPU RAM of that size (the
   movie's audio buffer; once per run each); fn 22 frees it. `GOW_NATIVE_SMPD_ALLOC=0` declines both.
 - **0x71dc** (cmd 0x4c, 16 per run): a stream ended by its slot: [0x8b30] = 0, 0x1764 (`smpdStreamEnd`).
+- **fn 10 (0x6f3c)** (cmd 0x4c, 6 per run; ext gow2-iop c9da31a): on != 0: **989snd #67** 0xee94 (lock 0x4b), else
+  **#68** 0xf000 (lock 0x4d) over the live sounds ([0x1ee54], next +0x24) whose group (+0x17) is in the mask: a stream
+  (type 4) `pause1238c` (lock 0x52: +0x16 |= 2, each channel +0 |= 0x10, its voice and the first channel's pair voice
+  VOLL / VOLR / PITCH 0, [0x1f008] - 1) / the existing `resume125e0`; other sounds 0xedbc / 0xee28 (children +0x2c /
+  siblings +0x30 first) with 0x1b1e4 (voice lock 0x7a: the sound's voices to 0) / 0x1b47c (voice lock 0x7b: volumes by
+  0x1c68c, pitch by 0x1b6d4 / 0x1b634 back), +0x16 bit 1 set / cleared; then [0x8e7c] |= / &= ~mask, returned.
+  `GOW_NATIVE_SMPD_FN10=0` declines. PC d3: 4c shadow 0 mismatches (4 pause / 2 resume served).
 - Shadow: cmd 0x68's shadow now also snapshots SMPD's data (0x8b10 .. 0xb5b0) and reports an unpredicted SMPD store;
   the 989snd shadow line ends with "fn declines": the SMPD functions behind the declined 0x4c / 0x68 calls.
 - PC (sndgp 195 s, runs `port/iopn14/runs/d1_*`, `d2_*`): shadows 0 mismatches (fn 0d 11 / fn 21 1 / fn 22 1 / 0x71dc
   16 served), cmd 0x68 declines 7 -> 1 (0x3050), native `interpreted=0`, `missing_audible=0`. Still declined in 0x4c
   per 195 s: 0x7148 (fn 06: native in place, not inside the Engine) ~460, 0x3534 (fn 02 with a queued 0x506c / 0x5168)
-  4-7, fn 10 0x6f3c 6, fn 1e 0x3db4 3, fn 03 0x7878 3.
+  4-7, fn 1e 0x3db4 3, fn 03 0x7878 3 (fn 10 since c9da31a: served).
 - d1's native run showed, once at t = 145 s, `989 ERROR 55 84000003`, `STREAMER ERROR OUT OF DATA RH1001C.VPK`,
   `989 ERROR 125 3e7`, `989 ERROR 55 84010003`: the console's watch item, here on the PC for the first time (no fn 0d /
   21 / 22 call after t = 40 s; d2's native run and the shadow runs: none). Intermittent stream underrun, not yet
@@ -837,7 +844,7 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       tick, and in place. Done (gow2-iopn13): fn 00's stream path 0x6a18, fn 20 and 0x68 fn 0f ("SMPD fn 00's
       stream path, fn 20, fn 0f" above; the SIF DMA of the status block as `IopNativeWrites::dma`). Done
       (gow2-iopn14): 0x68 fn 0d's loader-thread path, the SPU RAM allocators (SMPD's pool, 989snd's table #76 / #77),
-      fn 21 / 22, 0x71dc ("SMPD fn 0d, the SPU RAM allocators" above). Next here: fn 10 (b), fn 02's queue (0x506c /
+      fn 21 / 22, 0x71dc, fn 10 ("SMPD fn 0d, the SPU RAM allocators" above). Next here: fn 02's queue (0x506c /
       0x5168), fn 06 inside the Engine (0x4c's ~460 declines), fn 1e (0x3db4: AllocSysMemory 0x3c5c, #79, #75), fn 03
       (sceSifGetOtherData), cmds 0x0e / 0x0f (c: 0xfd7c, LIBSD 23 with its attribute block), then the loader thread
       0x4718 (#129) and 0x4860 (#9).

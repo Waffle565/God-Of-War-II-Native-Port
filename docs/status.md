@@ -1599,10 +1599,12 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
 - The console default is unchanged: **update_iopn13** (main md5 4c6f04bb027be0fc5879d8df08953097, gow2-switch ea9f73b).
 - Native now (ext gow2-iop d1fd902, PC only, not merged yet): 0x68 fn 0d's loader-thread path (a bank loaded by name),
   SMPD's SPU pool allocator / free and 989snd's SPU block table (#76 / #77), cmd 0x4c's fn 21 / 22 (the movie's SPU
-  buffer) and 0x71dc (a stream ended by its slot), all inside 989snd's Engine. `GOW_NATIVE_SMPD_FN0D=0` /
-  `GOW_NATIVE_SMPD_ALLOC=0` decline. gow2-iop was fast-forwarded to gow2-switch d3c4488 first.
-- PC (sndgp 195 s, `port/iopn14/runs/d1_*`, `d2_*`): shadows 0 mismatches, cmd 0x68 declines 7 -> 1, native
-  `interpreted=0`, `missing_audible=0`. d1's native run had the console's watch item once at t = 145 s (989 ERROR 55
+  buffer) and 0x71dc (a stream ended by its slot), all inside 989snd's Engine; then (c9da31a) fn 10 (groups paused /
+  resumed: 989snd #67 / #68 with the sound / stream / voice pause and resume). `GOW_NATIVE_SMPD_FN0D=0` /
+  `GOW_NATIVE_SMPD_ALLOC=0` / `GOW_NATIVE_SMPD_FN10=0` decline. gow2-iop was fast-forwarded to gow2-switch d3c4488
+  first; both merged into **gow2-switch f51af24** (Switch build update_iopn14 of it running).
+- PC (sndgp 195 s, `port/iopn14/runs/d1_*` .. `d3_*`): shadows 0 mismatches, cmd 0x68 declines 7 -> 1, native
+  `interpreted=0`, `missing_audible=0`; trace compare d1 99.33 % / 6.65 %, d2 99.48 % / 5.19 % (noise 98.58 % / 7.27 %). d1's native run had the console's watch item once at t = 145 s (989 ERROR 55
   84000003 / 84010003, STREAMER ERROR OUT OF DATA RH1001C.VPK, 989 ERROR 125 3e7): first time on the PC; d2: none.
 - Scripts (not in git): port/iopn14/ (pair14.sh, sndgp14.sh, check.sh; smpd.lst / 989.lst = full listings from
   tools/iop/irxlist.py, irxexp.py = an IRX's export table).
