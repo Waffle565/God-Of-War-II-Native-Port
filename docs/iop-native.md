@@ -724,6 +724,42 @@ cycles per basic block (tools/iop/irxblocks.py), one per import stub.
   marker): its entry 0xa104 + 0x20 * (handle & 0xff) and +0 freed, 0x2a10(1). c4 (bin57): shadows 0 mismatches,
   989snd's Engine declines only on its lock held by another thread (L140), native `interpreted=0`,
   `missing_audible=0`.
+**SMPD fn 0d, the SPU RAM allocators, fn 21 / 22, 0x71dc (agent gow2-iopn14, ext gow2-iop d1fd902,
+iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
+- **0x68 fn 0d (0x48e4)** (`smpdFn0d`, ~11 per boot, all before t = 5 s): the first free of the 20 bank slots 0x9ce4 +
+  0x24 * i (+0 = 0); args +0x18 != 0: SPU RAM from 0x430c into +0xc; +8 the size (0 when none was taken and [0x8ca4] >=
+  0); +0x20 &= ~0x3000. args +0x14 != 0 (the bank's EE address) and [0x8cc4] == 0: the request for SMPD's loader thread
+  0x4718 ([0x8cb8] = the handle, [0x8cbc] = the EE address, **SignalSema [0xa670]**; the thread itself, IRX code, pulls
+  the bank with sceSifGetOtherData in 0x2010-byte pieces into 989snd #129). Then the serial [0x8cc8] (1 .. 0xfff) into
+  +0x20, the name (strncpy 0x10) at +0x10, +0x1f = 0, 0x2a10(1); returns slot + (serial << 4); no free slot: 0. The
+  load at once from the file (0x4860: sprintf, the ioman semaphore [0xa1b0], **989snd #9**) declines (not reached in
+  sndgp). `GOW_NATIVE_SMPD_FN0D=0` declines.
+- **SMPD's SPU pool** (`smpdSpuAlloc` = 0x430c -> 0x3fb4(size, 1, 0x40); `smpdSpuFree` = 0x4330 -> 0x4190): lists at
+  0xa210 + 0x20 * pool + 0x10 * kind (+8 free total, +0xc the first block {+0 next, +4 size, +8 address, +0xc used});
+  the pool [0x8ca4] (< 0: none), [0x8ca8] != 0: the last fitting block, cut from its top. A block is split with a node
+  from the list [0x8cac] (0x3d7c; 0x3d9c gives one back). The SPU part of a taken block goes back into **989snd's SPU
+  block table** with #77, so that 989snd's bank loader can take it; a freed block is taken out of it again with #76.
+- **989snd's SPU block table** (0x24e38, 129 records of 0x18: address, size, used, parent, left, right; a size tree at
+  [0x1ee74], [0x1ee78] nodes) under its own recursive lock 0xfba4 / 0xfc00 (semaphore [0x1ee7c], owner, depth: as the
+  main lock, taken and freed inside the prediction; held by another thread: decline): `spuInsert` 0x10300,
+  `spuRemove` 0x10248, `spuFree` = #77 0xfec4 (merged with the neighbours), `spuTake` = #76 0x10044 (the block holding
+  the range cut at its start / end / middle). #75 0xfc84 (best fit) and 0xfd7c (cmd 0x0e's effect area) are not
+  transcribed yet; the helpers they need are.
+- **fn 21 / 22 (0x3560 / 0x35b8)** (cmd 0x4c; the 4c path now hands the Engine the argument block for the 3rd .. 5th
+  arguments): a3 == 3: the pool [0x8ca4] = a4, [0x8bc8] = a1 * 2 (else a0 * 8), [0x8bc4] = SPU RAM of that size (the
+  movie's audio buffer; once per run each); fn 22 frees it. `GOW_NATIVE_SMPD_ALLOC=0` declines both.
+- **0x71dc** (cmd 0x4c, 16 per run): a stream ended by its slot: [0x8b30] = 0, 0x1764 (`smpdStreamEnd`).
+- Shadow: cmd 0x68's shadow now also snapshots SMPD's data (0x8b10 .. 0xb5b0) and reports an unpredicted SMPD store;
+  the 989snd shadow line ends with "fn declines": the SMPD functions behind the declined 0x4c / 0x68 calls.
+- PC (sndgp 195 s, runs `port/iopn14/runs/d1_*`, `d2_*`): shadows 0 mismatches (fn 0d 11 / fn 21 1 / fn 22 1 / 0x71dc
+  16 served), cmd 0x68 declines 7 -> 1 (0x3050), native `interpreted=0`, `missing_audible=0`. Still declined in 0x4c
+  per 195 s: 0x7148 (fn 06: native in place, not inside the Engine) ~460, 0x3534 (fn 02 with a queued 0x506c / 0x5168)
+  4-7, fn 10 0x6f3c 6, fn 1e 0x3db4 3, fn 03 0x7878 3.
+- d1's native run showed, once at t = 145 s, `989 ERROR 55 84000003`, `STREAMER ERROR OUT OF DATA RH1001C.VPK`,
+  `989 ERROR 125 3e7`, `989 ERROR 55 84010003`: the console's watch item, here on the PC for the first time (no fn 0d /
+  21 / 22 call after t = 40 s; d2's native run and the shadow runs: none). Intermittent stream underrun, not yet
+  explained.
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -799,9 +835,12 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       on the PC) and the fallbacks (a callee not served). Done (gow2-iopn12): fn 00's
       sound path 0x7424 ("SMPD fn 00" above; 123 of 129 calls per 195 s), inside the Engine for fn 0a's #114 and the
       tick, and in place. Done (gow2-iopn13): fn 00's stream path 0x6a18, fn 20 and 0x68 fn 0f ("SMPD fn 00's
-      stream path, fn 20, fn 0f" above; the SIF DMA of the status block as `IopNativeWrites::dma`). Next here: 0x68
-      fn 0d (0x48e4: a WAD loaded by name: 0x2730 slots, the allocator 0x430c, 0x4860 = 989snd #9 bank load through
-      sprintf, SignalSema [0xa670] for the loader thread 0x4718), then task 2 (allocators, SPU RAM).
+      stream path, fn 20, fn 0f" above; the SIF DMA of the status block as `IopNativeWrites::dma`). Done
+      (gow2-iopn14): 0x68 fn 0d's loader-thread path, the SPU RAM allocators (SMPD's pool, 989snd's table #76 / #77),
+      fn 21 / 22, 0x71dc ("SMPD fn 0d, the SPU RAM allocators" above). Next here: fn 10 (b), fn 02's queue (0x506c /
+      0x5168), fn 06 inside the Engine (0x4c's ~460 declines), fn 1e (0x3db4: AllocSysMemory 0x3c5c, #79, #75), fn 03
+      (sceSifGetOtherData), cmds 0x0e / 0x0f (c: 0xfd7c, LIBSD 23 with its attribute block), then the loader thread
+      0x4718 (#129) and 0x4860 (#9).
       Done (gow2-iopn10, after this survey): the CD thread below. Was: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
       hot compiled entries 0x24ac / 0xdd0 are this thread), on the reader's mechanism. Survey (gow2-iopn10, not
       transcribed): loop { WaitSema [0x97b0] (signalled by the alarm handler 0xf50, iSignalSema), sceCdStatus

@@ -1593,3 +1593,16 @@ later section says otherwise); this agent built and installed nothing on the con
   Tools: `port/nat13/quick.sh` (sync + pktcheck KCHECK only), `port/nat13/full.sh [x86|arm|both]` (sync + fullcheck.sh
   per arch; never two syncs at once: `/root/g2pk` is the one harness copy). Edit these CRLF files from a Python script
   file (inline Python in the Bash tool mangles backslashes; `sed -i` in Git bash dropped every CR once).
+
+## IOP: SMPD fn 0d, the SPU RAM allocators, fn 21 / 22 native (agent gow2-iopn14, 2026-11-12) - in progress
+Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 21 / 22, 0x71dc", "Remaining" item 0 a.
+- The console default is unchanged: **update_iopn13** (main md5 4c6f04bb027be0fc5879d8df08953097, gow2-switch ea9f73b).
+- Native now (ext gow2-iop d1fd902, PC only, not merged yet): 0x68 fn 0d's loader-thread path (a bank loaded by name),
+  SMPD's SPU pool allocator / free and 989snd's SPU block table (#76 / #77), cmd 0x4c's fn 21 / 22 (the movie's SPU
+  buffer) and 0x71dc (a stream ended by its slot), all inside 989snd's Engine. `GOW_NATIVE_SMPD_FN0D=0` /
+  `GOW_NATIVE_SMPD_ALLOC=0` decline. gow2-iop was fast-forwarded to gow2-switch d3c4488 first.
+- PC (sndgp 195 s, `port/iopn14/runs/d1_*`, `d2_*`): shadows 0 mismatches, cmd 0x68 declines 7 -> 1, native
+  `interpreted=0`, `missing_audible=0`. d1's native run had the console's watch item once at t = 145 s (989 ERROR 55
+  84000003 / 84010003, STREAMER ERROR OUT OF DATA RH1001C.VPK, 989 ERROR 125 3e7): first time on the PC; d2: none.
+- Scripts (not in git): port/iopn14/ (pair14.sh, sndgp14.sh, check.sh; smpd.lst / 989.lst = full listings from
+  tools/iop/irxlist.py, irxexp.py = an IRX's export table).
