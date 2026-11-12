@@ -14,8 +14,13 @@ CARD=switch/gow2/clip_test.mcd
 source tools/switch_lib.sh
 GAME_TID=0100D0D0600C0000
 mkdir -p "$R"
-[ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; exit 1; }
-echo "gow2-clip $(date '+%Y-%m-%d %H:%M') ($UPD)" > "$LOCK"
+# gow2-nat8: a lock held by the calling pair.sh (PAIR_LOCK = its first word) is kept for the whole sequence
+OWNED=
+if [ -n "${PAIR_LOCK:-}" ] && [ -f "$LOCK" ] && [ "$(cut -d' ' -f1 "$LOCK")" = "$PAIR_LOCK" ]; then OWNED=1
+else
+  [ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; exit 1; }
+  echo "gow2-clip $(date '+%Y-%m-%d %H:%M') ($UPD)" > "$LOCK"
+fi
 restore() {
   trap - EXIT INT TERM
   sw_transfer >/dev/null
@@ -30,7 +35,7 @@ restore() {
   rm -f "$R/readback_main"
   F rm switch/gow2/env.txt >/dev/null 2>&1; F rm switch/gow2/gow2.pnach >/dev/null 2>&1; F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1
   F ls switch/gow2 > "$R/final_ls.txt" 2>&1
-  rm -f "$LOCK"
+  [ -z "$OWNED" ] && rm -f "$LOCK"
   echo "restored"
 }
 DEF_UNKNOWN=1 # (until DEF is checked below: nothing to put back)

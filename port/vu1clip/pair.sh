@@ -5,6 +5,12 @@
 G2="/c/Users/lovas/Claude/God Of War II"; V="$G2/port/vu1clip"; DEFU=${DEFAULT_UPDATE:?set DEFAULT_UPDATE from docs/status.md}
 cd "/c/Users/lovas/Claude/God Of War" || exit 1
 P=$1; shift; i=${START:-0}
+# gow2-nat8: the console lock for the whole sequence (only if absent), removed on exit
+LOCK="$G2/port/switch/console.lock"
+[ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; echo "STOP: console locked"; exit 1; }
+export PAIR_LOCK="gow2-nat8-pair-$$"
+echo "$PAIR_LOCK $(date '+%Y-%m-%d %H:%M') (pair $*)" > "$LOCK"
+trap '[ "$(cut -d" " -f1 "$LOCK" 2>/dev/null)" = "$PAIR_LOCK" ] && rm -f "$LOCK"' EXIT INT TERM
 for u in "$@"; do
   i=$((i+1)); d="$V/${P}_$i"
   # gow2-nat8: the FTP check right after a session answers late (the run then falls back to MTP and installs nothing;
