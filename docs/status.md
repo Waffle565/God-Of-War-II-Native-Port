@@ -1552,4 +1552,4 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f"
   #9's bank load), task 2 (allocators, SPU RAM: fn 21 / 22 = 0x430c / 0x4330 -> 0x3fb4 / 0x4190 with 989snd #77 / #76,
   fn 03, fn 1e with #75 / #79 and 0x3c5c, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3, task 4.
 - Scripts (not in git): port/iopn13/ (pair13.sh + sndgp13.sh + check.sh = PC pair and its checks, build_sw13.sh,
-  console_snd13.sh, install13.sh, check_default.sh); PC binary port/iopn13/bin57 (= d66c109).
+  console_snd13.sh, install13.sh, check_default.sh); PC binaries deleted (rebuild from ext gow2-iop).
