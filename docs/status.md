@@ -1062,8 +1062,22 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
 - **update_clip4** (tree of 33c036d / 02ca8f2: afe1098 + the IOP tick; main md5 51851a43bb0ee9d90c39dbd32f78840a):
   first console run (`port/vu1clip/con_4`) everything works (movie 3758 pictures with sound, Save Complete, Load,
   `interpreted=0`, 0 declined) but the fight averaged **32.4 fps** (vu 11.26 us / run, worker 97 % busy) against
-  update_clip3 39.6 and update_iopn5 38.0 (same count) in the runs just before: a second fight run (`con_4b`) checks
-  whether that was the console (thermal / scene) or the combination.
+  update_clip3 39.6 and update_iopn5 38.0 (same count) in the runs just before. Fight re-runs: clip4 35.5
+  (`con_4b`); paired back to back (`con_5a` / `con_5b`): **update_iopn5 37.7 vs update_clip4 35.5** (vu 10.32 vs
+  11.36 us / run). **Not installed** (not clearly faster, ~2 fps below the default in the paired run); the console's
+  default stays **update_iopn5** (read back 6ada03ed... after every run; twice the FTP restore after a clip4 run fell
+  back to MTP and failed, `port/vu1clip/restore.sh` put update_iopn5 back and removed the test files, read back).
+- Suspect for clip4's fight cost: the typed strip-clip path (kinds 6 / 33 / 35, ~10 % of the fight's runs) takes a 16 KB
+  snapshot of the VU data block before its loops (runLit logs only the loops' store ranges, `logLoopStores`); on the A57
+  that is a few us per run. Next agent: log the ranges as runLit does (lit pattern for unlit11Loop's output pass, skin28
+  b + 1 / 3 / 4, snapshot only for generic loops), check the restores (GOW_VU1NAT_FORCE_DECLINE-style forced declines
+  of the typed strip path), then paired A/B fights against update_iopn5 (`console_clip.sh <update> <dir> 1`, same
+  session) and install if not slower. The x86 pkbench shows typed faster than the families for every kind (vif_f1 11.3
+  vs 13.3 ms) but does not model the A57's memcpy cost.
+- Steps 3 / 4 of the gow2-pktt order (the register file -> named state per decoder; typed per-slot carried state, the
+  16 KB block only as an oracle) are not started: the typed decoders still run on a run-local VU1State and the VU data
+  block; the per-vertex forms (kUnlitSt, noDiv, colDiv, posAb, unlitAb) read only constants from it, the lit / skin /
+  wind / generic loops are the families' kernels on it.
 - Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
   `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
   doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),

@@ -1031,3 +1031,9 @@ vif_g1: 107, vif_g2: 64). Exact (pktcheck on the three streams, `reccheck.sh all
 (30 windows, 34.8-43.2; update_gstex4 35.9, update_clip1 36.8 by the same count), vu 9.95 us / run (gstex4 10.21),
 98.8 % of the fight's runs on the typed decoders (16.7 M of 16.9 M), 0 declined runs in every session; intro movie 3758
 pictures with sound (`missing_audible` 0), Save Complete on the card copy, Load from a fresh boot into gameplay.
+
+**Console, update_clip4** (gow2-switch 33c036d = afe1098 + gow2-iop e9f21fb; logs `port/vu1clip/con_4`, `con_4b`,
+`con_5a` / `con_5b`): everything works (movie with sound, Save Complete, Load, `interpreted=0`, 0 declined), but the
+fights averaged 32.4 / 35.5 / 35.5 fps, and in a paired run update_iopn5 (the default, without the later typed kinds)
+37.7 against clip4's 35.5 (vu 10.32 vs 11.36 us / run): not installed. The likely cost is the 16 KB snapshot the typed
+strip-clip path (kinds 6 / 33 / 35) takes before its loops, where runLit logs only the loops' store ranges.
