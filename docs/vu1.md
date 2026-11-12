@@ -1079,3 +1079,38 @@ them (matrix rows vf20-23, light rows, scale registers) are what the set-up comp
 crosses passes (and, for windLoop, tags). Order for step 3: one kernel at a time as a per-vertex function of
 (set-up constants struct, input qwords) -> output qwords, checked against the kernel on the register file by
 pktcheck / reccheck, then the decoder's set-up on named locals feeding that struct.
+
+## Native packet path 7: the family kernels as typed per-vertex code (agent gow2-nat8, 2026-11-12; ext gow2-switch, `ps2_vu1_pkt_vtx.inl`)
+
+Step 3 of the order, part 1 (one kernel at a time). Each family kernel is a software-pipelined micro-code loop: a prime
+pass, then one pass per vertex that loads vertex j + 1 (or j + 2) while it finishes and stores vertex j. `vu1pkt::tv`
+splits a kernel into what a vertex's loads produce (stage A: the values the pipeline carries) and what its stores need
+(stage B, and C for the two-deep loop), plain functions of a **set-up struct** (the registers the set-up computes, named
+by what they hold: light matrix, light colours, position rows, translation, ambient, ST row, MIN bound) and the
+vertex's input qwords. A vertex's outputs are B(A(in)). The driver keeps every observable effect of the kernel: the
+prime pass's stores (B of the registers before the loop: into the scratch qwords 931 + for the 0x1218 loops, into vertex
+0 / 1 for 0x2320, where the main pass overwrites them unless the tag is that short), every vertex's stores in place, and
+the registers the loop leaves (A of the qwords past the last vertex, B of the last vertex), so the code after the loop
+reads the same register file. All vertices are computed before any store (the loads of a later vertex never overlap an
+earlier vertex's stores; the driver declines layouts where they could), with FastOpsF / FastOps over the whole tag and
+one overflow test (the same proof as the kernels' chunks), redone with ExactOps when it fails.
+
+| kernel | typed form | where | calls typed (vif_f1 / vif_g1 / vif_g2) |
+|---|---|---|---|
+| litLoopT (kinds 4, 18 and the lit callbacks) | `tv::Lit` via `tagT` | 0x1218 prime + main pass | 1933 / 104 / 1339, all |
+| skinLoopT (kind 5) | `tv::Skin` | 0x1218 / 0x13f8 | 2799 / - / 6707, all |
+| skin28LoopT (kind 6) | `tv::Skin28` (carries vf2.w, a lane no store reads) | 0x1218 / 0x13f8 | 3089 / 7244 / -, all |
+| unlit11Loop (0x2320, strip-clip output pass) | `tv::unlit11Tag` (both 0x1570 calls fused, two passes deep) | 0x1570 | 552 / 1200 / -, all |
+
+Already per-vertex before this step (gow2-pkt / gow2-clip, `d3::vertices*`, still reading their constants from the
+register file): kUnlitSt, noDiv, colDiv, posAb, unlitAb. Still kernels on the register file: windLoop (8 / 9 / 13 / 14:
+its ADC word depends on the last two vertices' screen positions and the MAC flags, a three-vertex window), the generic
+kernels behind `nmisc::loop` (kinds 7, 19-35), the nwind output loops (0x2438 / 0x21f8 / 0x2250), the clip path's
+kCullClip, the clipper (declines), the particle and movie programs (runFamily).
+
+Checks: `GOW_VU1PKT_KCHECK=1` (tools) runs the family kernel on copies of the register file and the 16 KB block before
+every typed call and compares every qword (scratch included) and vf / vi / ACC / Q / I; the stats line prints
+`kernels <name> typed/calls` and `kcheck-bad` per kernel (a planted Q error showed up at once). `GOW_VU1PKT_TV=0`
+switches the typed forms off (the kernels as before). `tools/vu1/pkt/fullcheck.sh` runs pktcheck, pktcheck with KCHECK,
+with FORCE_DECLINE and `reccheck.sh all`; ARCH=arm through qemu. Result: 0 packets / carried qwords differing,
+kcheck-bad 0, forced declines all restored, reccheck 0 differ, x86 and aarch64.
