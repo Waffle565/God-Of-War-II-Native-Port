@@ -23,6 +23,10 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
 - **Sound**: music and SFX play in gameplay through the IOP timer and the native sound engine (`GOW_AUDIO_PCM`:
   RMS 5-6.7k per 20 s, peaks at full scale in fights, ~5.6 saturated samples/s). After the frame-clock fix below:
   299 s of audio in a 300 s run, `GOW_AUDIO_STATS` missing = 0 in gameplay (was 15-20 %) (port/pl4 vs port/pl3).
+- **Muting the host output** (PC test runs: required, the PC's audio output must stay silent): `GOW_AUDIO_OUT=0` drops
+  the samples at the host output only (the SPU2 callback writes zeros after draining). The device, its pacing, the
+  mixer / SPU2 path, the audio clock, `GOW_AUDIO_STATS`, `GOW_AUDIO_PCM`, LIBSD traces and the shadows run exactly as
+  when heard. `GOW_AUDIO=0` instead opens no stream at all (no drain: not for verification runs).
 - **Long play** (port/pl4, 300 s of walking + square / triangle / X in the balcony arena): no crash, no hang, orbs
   collected, 41-51 fps (heavier at 230-300 s: 41-43).
 - **Arena cleared** (port/pm1, Mortal difficulty: `20:up` at the difficulty menu, 600 s, stick direction cycling +
