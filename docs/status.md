@@ -1332,3 +1332,33 @@ thread", "Remaining" item 0 a.
   the SPU RAM allocator (item b / c), the boot commands and loaders (item d), task 4 (kernel HLE, run loop, clock; libmc2
   save store; movie / scratchpad DMA / FINISH as direct calls).
 - Scripts (not in git): port/iopn10/ (inputs10.sh, build_sw10.sh, console_snd10.sh, install10.sh).
+
+## Native packet path 8: the remaining vertex loops typed, kself (agent gow2-nat10, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 8". No default installed by this agent (no console run); the console
+default stays as recorded above (update_iopn10b unless a later section says otherwise). The typed forms are on by
+default in every build from gow2-switch >= 2041679.
+- Done (ext gow2-switch ced4c92, 7d86262, 2041679; `ps2_vu1_pkt_vtx.inl`): windLoop (kinds 8 / 9 / 13 / 14) as
+  `tv::windTag` (three vertices deep, the ADC word from the winding of the last two edges), loop7137 / loop66bf / loop541e
+  (nmisc kinds 17 / 27 / 11) as `tv::tagX<L7137 / L66bf / L541e>`, the strip-clip output loops 0x2250 / 0x21f8 / 0x2438
+  (Op form) as `tv::outTag<outl::L2250 / L21f8 / L2438>`. Every vertex loop the typed decoders call is typed now: KCHECK's
+  `generic` list is empty in all three streams; the kernels / Op forms run only as the oracle and where a typed form
+  declines.
+- New tool **kself** (`tools/vu1/pkt/kself.cpp`, in fullcheck.sh; `sync.sh pktcheck reccheck kself`): the typed forms
+  against their kernels on random register files / VU memory (special values included), everything compared incl. MAC
+  flags. It found a real difference the recordings never hit (windTag missed the main call's entry re-normalisation of
+  vf2 / vf3 / vf11 / vf27 / vf28: a denormal left by an unchecked ADD), fixed in 2041679. 0x2438 / 0x21f8 are not in
+  the VIF recordings: kself is their only check (~12500 random cases each, 0 differing).
+- Exact on every commit: fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0, forced declines
+  all restored, reccheck 0 differ, kself 100000 cases 0 differing.
+- Not measured: console cost (KTIME ids: `GOW_VU1PKT_TV` bits 256 wind, 512 l7137, 1024 l66bf, 2048 l541e, 4096 o2438,
+  8192 o21f8, 16384 o2250). windTag has no chunk path (one FastOps test per pass, as the kernel's step()); tagX / outTag
+  use the kernels' exact operations (the Op forms went through the register file per op: likely no slower).
+- Still on the register file: kCullClip (vu1hle, cycle-timed MAC / clip flag rings: the clip path's 0x0cd8 loop), the
+  rest of the clip path (nmisc::clipPath, strip1728, the clipper: declines), the particle and movie programs (runFamily);
+  step 3b (each decoder's set-up into the set-up structs from named values, not the register file) and step 4 (typed
+  per-slot carried state instead of the 16 KB block).
+- Next: (1) kCullClip typed (needs its flag ring semantics: the FMAND / fcget reads take the writers by issue cycle;
+  model them as named per-vertex flag values); (2) step 3b, starting with the decoders whose loops are all typed (lit /
+  skin / skin28 / generic kinds): the set-up's register writes as Setup fields; (3) step 4; (4) the particle / movie
+  programs. A console check of a build with these typed loops (title, movie, gameplay, fight fps paired vs the default)
+  before calling any of it a default.

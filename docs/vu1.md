@@ -1134,3 +1134,48 @@ session 63), typed / kernel ns per call: lit 2772 / 2658, skin 1159 / 1289, skin
 ad23 833 / 1174, f46 963 / 1178, texdiv 5341 / 5515, 3ee4 6215 / 6954 (-5.6 % on the fight's mix). Fights do not
 resolve it: update_iopn9 (buffered drivers) vu 10.26 us / run mean of 4, update_nat8g 10.68 of 4, the kernels
 (`GOW_VU1PKT_TV=0`) 10.7-11.1; one binary spreads +-0.5 us between sessions.
+
+## Native packet path 8: the remaining loops typed, a random self-test (agent gow2-nat10, 2026-11-12; ext gow2-switch, `ps2_vu1_pkt_vtx.inl`)
+
+Step 3 of the order, part 2: every vertex loop the typed decoders call is now typed per-vertex code (set-up struct of
+named values + a pipeline struct of the vertices in flight, named by stage); the kernels on the register file run only
+as the oracle (KCHECK, kself) and where a typed form declines (vskip, n < 1, a decoder state it does not expect).
+
+| loop | typed form | depth | calls typed (vif_f1 / vif_g1 / vif_g2) |
+|---|---|---|---|
+| nmisc::windLoop<Swap> (kinds 8 / 9 / 13 / 14) | `tv::windTag<Swap>` (`tv::wind`: Setup, Pipe, pass) | 3: load / transform + DIV / screen + edge + winding / ADC store | 192 / - / 96, all |
+| nwind::loop7137 (nmisc kind 17) | `tv::tagX<tv::L7137>` | 2 | 27 / - / 24 |
+| nwind::loop66bf (kind 27) | `tv::tagX<tv::L66bf>` | 2 | 9 / - / 33 |
+| nwind::loop541e (kind 11) | `tv::tagX<tv::L541e>` | 1 | 6 / - / - |
+| nwind::loop2250 (strip output of 5e1e18b3, Op form) | `tv::outTag<tv::outl::L2250>` | 2 | 280 / - / - |
+| nwind::loop21f8 (strip output of c79fec55) | `tv::outTag<tv::outl::L21f8>` | 3 | not in the recordings (kself only) |
+| nwind::loop2438 (strip output of the winding modules) | `tv::outTag<tv::outl::L2438>` | 2 | not in the recordings (kself only) |
+
+Each driver fuses the decoder's two calls (prime pass, then the main pass) into one stream and does per pass what the
+kernel does in its order: the loads of the vertex entering the pipeline, then the stores of the one leaving it, so any
+overlap of loads and stores (scratch 930 +, the 1024-qword wrap, the output loops' prime stores into the first slots)
+behaves as in the kernel. Between the calls the driver applies what the call boundary does: windLoop's exit `vi8 = 3`,
+the main call's first FMEQ reading the prime call's last (p12) flags, and its entry normalisation of vf2 / vf3 / vf11 /
+vf27 / vf28 (an unchecked ADD / SUB can leave a denormal: kself found the missing re-normalisation); the output loops'
+`vi1 = 32767`. Values: windTag uses the kernel's FastOps / ExactOps per pass (one test, exact redo); the others the exact
+operations of their kernels (`x::madd` / `mul` / `add` / `mn` / `mx` / `ftoi4`; the output loops the Op form's: operands
+normalised on read, `maddcM` / `clampv`, the stored register values kept as stored). MAC flags: windTag returns the
+last FMAC's flags like windLoop (compared under KCHECK); outTag returns the last FMAC's raw result and DEST mask for
+`Op::macLast`. Undo: windTag as before (no log), tagX takes the snapshot as the generic calls of these kinds did, outTag
+logs both calls' store blocks (`logLoop`, lit pattern) as unlit11Tag.
+
+New KCHECK ids (`GOW_VU1PKT_TV` bits): 256 wind, 512 l7137, 1024 l66bf, 2048 l541e, 4096 o2438, 8192 o21f8, 16384
+o2250. With these, KCHECK's `generic` list is empty in all three streams (no `nmisc::loop` call left on the typed path).
+
+**kself** (`tools/vu1/pkt/kself.cpp`, `vu1pktKSelfTest` at the end of `ps2_vu1_pkt.inl`; part of fullcheck.sh, built by
+`sync.sh pktcheck reccheck kself`): each typed form of this step against its oracle kernel on random register files and
+VU memory (ordinary, zero, tiny / denormal, huge, exponent-255 and raw-bit floats, integer qwords for the ITOF inputs;
+random slot, stride, count, MAC flags in), every qword, vf / vi / ACC / Q / I and the MAC flags compared. `KSELF_AB=0`
+runs the kernels without their chunk path. 100000 cases (~12500 per form, 0x2438 / 0x21f8 included): 0 differing, x86 and
+aarch64.
+
+Checks on the commits of this step: fullcheck.sh (pktcheck, KCHECK, FORCE_DECLINE, reccheck all, kself) x86 + aarch64: 0
+packets / carried qwords differing, kcheck-bad 0, forced declines all restored, reccheck 0 differ, kself 0 differing.
+
+Still on the register file: kCullClip, the clipper (declines), the particle and movie programs (runFamily); step 3b
+(each decoder's set-up from named values instead of the register file) and step 4 (the carried 16 KB block).

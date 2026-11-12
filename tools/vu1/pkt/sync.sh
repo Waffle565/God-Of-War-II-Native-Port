@@ -1,6 +1,6 @@
 #!/bin/bash
 # gow2-pkt: copy the gow2-switch worktree to /root/g2pk and rebuild the x86 harness pkx (2 compiles at once) + a pkt program.
-# usage (WSL root): sync.sh [program ...]   (ARCH=arm HN=pka for the aarch64 build)
+# usage (WSL root): sync.sh [program ...]   (fullcheck.sh needs: pktcheck reccheck kself)   (ARCH=arm HN=pka for the aarch64 build)
 set -e
 WT='/mnt/c/Users/lovas/Claude/God Of War II/ext/PS2Recomp-switch'
 [ -d "$WT/ps2xRuntime" ] || { echo "no worktree"; exit 1; }
