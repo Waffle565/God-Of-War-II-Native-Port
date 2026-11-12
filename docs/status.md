@@ -1777,3 +1777,29 @@ Details: [native-audit.md](native-audit.md). The console default stays as the `C
   runner without GOW_AUDIO_OUT), logs `port/hw4/`. port/hw/console_hw.sh now takes the default only from the
   `CURRENT_DEFAULT:` line (and checks its main md5) before restoring.
 - Switch candidate: update_hw4a from gow2-switch 9ea2bb0 (see below for its console check).
+
+## Native packet path 15: the run's named values through the loops (agent gow2-nat17, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 15". The console default is the `CURRENT_DEFAULT:` line at the top; this
+agent built and installed nothing on the console.
+- Done (ext gow2-switch e9cfb9b): step 3b part 3, **one set of named values for the whole run** where the loops allow
+  it: a path-A run whose loop is lit / skin / skin28 or an unlit vertex loop (div / noDiv / colDiv / posAb / unlitAb)
+  keeps path A's `SetA` (`ra`) to its end. pathAChecked hands it out without writing the registers; the later tags'
+  set-up runs on it (`tagCheckedA`, no getA / putA per tag); the lit / skin / skin28 loops take their inputs from it
+  (`tv::tagT<K, SetA>`, `OnA<K>` names which value each input / output is); the unlit loops via `vtxSetupA`; the loop
+  driver's integers live in `ra.i`; the strip clip test gets the one putA. The register forms are the oracle and the
+  exact fallback on a local register file built from the values (never the run's own). `GOW_VU1PKT_TV` bit 27
+  (134217728, "runa") clear: the register-file flow.
+- Exact: fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (runa 4561 / 2633 / 3773 named
+  runs; lit / skin / skin28 typed = calls), forced declines all restored, reccheck 0 differ (181 lines), kself 100000
+  cases 0 differing (new case `runa`: 4604 compared). Planted errors: lit exit vf3 (KCHECK lit bad 1327 / 104 / 1090),
+  skin28 entry vf8 (skin28 bad 3089 / 7244), together kself 580 of 20000 differ; vtxSetupA's translation row: pktcheck f1
+  2301 packets differ. TV bit 27 clear: pktcheck / KCHECK unchanged.
+- Not console-checked (no Switch build: the same operations in the same order, fewer register copies per run; the
+  console was assigned to gow2-iopn15).
+- **Next**: 1. the rest of step 3b: the 0x1120 path (Set1120 + the prologue's values for its vtxSetup / p15d0), the wind
+  loops (windTag on `r`), the generic loops (`nmisc::loop` on an Op) and their family kernels one loopKind at a time, the
+  clip path's typed pieces (clipTags / clipTail on `vc`), the strip clip test and the second pass (Cont holds a whole
+  VU1State); then putPro / put1120 / the remaining putA can go. 2. step 4 (typed per-slot carried state for the 16 KB
+  block). 3. candidate default console check of a gow2-switch HEAD build (ask the coordinator first; paired fight vs
+  the CURRENT_DEFAULT line). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~50 min),
+  `port/nat17/kc.sh [ENV=...]` (KCHECK kernel line per recording); never a `pgrep -f` wait loop on the script's own name.

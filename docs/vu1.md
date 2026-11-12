@@ -1409,3 +1409,38 @@ ACC, `K::exit` writes registers the next tag's set-up reads), their exact fallba
 file), the generic loops (`nmisc::loop` on an Op over the register file) and the family kernels behind `tv::checked`,
 the unlit vertex loops (`vtxSetup(r)`: vf8 / 9 / 20-23 / 30 / 31), the clip path's typed pieces, the second pass (Cont),
 the carried 16 KB block (step 4).
+
+## Native packet path 15: the run's named values through the lit / skin / skin28 and unlit vertex loops (agent gow2-nat17, 2026-11-12; ext gow2-switch, `ps2_vu1_pkt_setup.inl`, `ps2_vu1_pkt_vtx.inl`)
+
+Step 3b of the order, third part: one set of named values kept for the whole run. A run on path A (not 0x1120) whose
+loop is lit / skin / skin28 (`kLoopLit` / `kLoopSkin` / `kLoopSkin28`) or one of the unlit vertex loops (div, noDiv,
+colDiv, posAb, unlitAb) keeps path A's `SetA` (`ra` in runUnlit<K>) from path A to its end; the register file `r` is
+only the base state of the oracles' local copies. Per run: no putA after path A, no getA / putA per later tag, one putA
+before the strip clip test (its one reader of the registers; a run without it hands nothing back).
+
+| piece | named form | oracle / fallback |
+|---|---|---|
+| path A | `pathAChecked(..., &ra)`: the typed result goes to `ra`, the registers are not written | KCHECK seta as before (the Op form's result read back into `ra`); TV bit 24 clear: the Op form, then getA |
+| later tags' set-up | `tagCheckedA(ra, r, ...)`: tagT on `ra` | tagOp on a register file built from `ra` (putA into a copy of `r`), KCHECK id stag |
+| lit / skin / skin28 loops | `tv::tagT<K, SetA>` (`loopA`): `OnA<K>::setup / carry / entry / exit` name which value of SetA each input is (e.g. lit: light rows `lr`, colour matrix `lcm`, matrix `m`, MAX floor `t11`, colour addend `colAdd`, ST row `stB`; the prime pass's leftovers `tag` / `acc` / `lc[0..1]` / `colLit` / `s3`) and what the loop leaves (into the same values: what the next tag's set-up and the strip clip test read) | the kernel (`nlit::*LoopT<true>`) on a register file built from `ra`: the KCHECK oracle (ids lit / skin / skin28, "(named)" in the messages) and the exact fallback where the typed form declines (none in the recordings: typed = calls) |
+| unlit vertex loops | `vtxSetupA(ra)`: matrix rows, ST rows, colour scale / addend | (pktcheck: the packets) |
+| the loop driver | vi2 / 3 / 4 / 5 / 9 / 11 / 14 and 0x1268 / 0x1440 (`after1218`) on `ra.i` | |
+
+`tagT<K, St>` (ps2_vu1_pkt_vtx.inl) is the same vertex code for both states: `kSetup / kCarry / kEntry / kExit` take
+K's register forms for `VU1State` and `OnA<K>` for `SetA`; the integer registers through `tvi(s)`.
+
+Switch: `GOW_VU1PKT_TV` bit 27 (134217728, `kKRunA`, "runa" in the kernel line: named runs / runs) clear = the
+register-file flow as before.
+
+Checks: fullcheck.sh x86 + aarch64 (below), KCHECK runa 4561 / 2633 / 3773 named runs (f1 / g1 / g2), lit / skin /
+skin28 kcheck-bad 0. kself case `runa` (random register file incl. denormal / Inf / NaN and memory: getA, tagT<K, SetA>,
+putA against the kernel on the register file; V 3-5 and declining forms; ~4.5 % of the cases). Planted errors: lit's
+exit vf3 from the dot products' MAX (KCHECK lit bad 1327 / 104 / 1090), skin28's entry vf8 from vf5 (KCHECK skin28 bad
+3089 / 7244 / -), together kself 580 of 20000 differ; vtxSetupA's translation row from row 2: pktcheck f1 2301 packets
+differ.
+
+What still reads the register file (next): the 0x1120 path (Set1120 + the prologue's values: vtxSetup of its noDiv /
+unlit loops, p15d0's noDivLoop), the wind loops (`tv::windTag` / `nmisc::windLoop` on `r`), the generic loops
+(`nmisc::loop` on an Op) and the family kernels behind `tv::checked` there, the clip path's typed pieces (clipTags /
+clipTail on `vc`), the strip clip test and the second pass (Cont holds a whole VU1State), the carried 16 KB block
+(step 4).
