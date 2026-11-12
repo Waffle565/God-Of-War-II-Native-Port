@@ -1183,46 +1183,33 @@ gow2-switch 765992f = this work's 7ebed7f + gow2-iop): the default already conta
   aarch64); console runs: `DEFAULT_UPDATE=update_iopn6c bash port/vu1clip/console_clip.sh <update> <dir> [phases]`
   from the GoW1 repo root; a new default must contain 765992f.
 
-## Native packet path 7: family kernels as typed per-vertex code (agent gow2-nat8, 2026-11-12) - in progress
-Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged by this work: **update_iopn7** (gow2-iopn7).
-- Done (ext gow2-switch 86fffd8 .. 7a968cc; `ps2_vu1_pkt_vtx.inl`, namespace `vu1pkt::tv`): typed per-vertex forms (set-up
-  struct, stage A = a vertex's loads, stage B / C = its stores; prime stores and exit registers reproduced) of litLoopT,
-  skinLoopT, skin28LoopT, unlit11Loop (0x2320), loopAd23 (kind 33's fight bodies), loop0f46, texDivLoop, loop3ee4<Div>;
-  d3::vertices* fed by `d3::VtxSetup`. Every call of these in the three streams takes the typed form.
-- Exact (every commit): `tools/vu1/pkt/fullcheck.sh` (pktcheck, + `GOW_VU1PKT_KCHECK=1` = each kernel on copies with
-  every qword and register compared, forced declines, reccheck all): 0 differ, kcheck-bad 0, 0 not restored, x86 +
-  aarch64.
-- **The typed kernels are in the default update_iopn8** (gow2-switch fef0126 contains 72c3be0). Paired fights
-  (`con_n8_pair5.log`, sessions 31-36): update_iopn8 38.7 / 35.2 fps (vu 10.64 / 11.48 us / run), update_nat8d (7a968cc,
-  the same kernels + diagnostics) 39.2 / 36.0 (vu 10.71 / 10.85); update_iopn7 earlier 37.4 / 35.6 / 36.5 (vu 10.37 /
-  10.44 / 11.02): within the session-to-session spread (35-39 fps in one binary), iopn8's 33.8 was such a session.
-  KTIME=1 crashed nat8d (Horizon traps cntvct_el0 at EL0; ad6111b reads cntpct_el0, update_nat8e md5 67bdb5f3...).
-- Console (handheld, max clocks, card copy; `port/vu1clip/pair.sh`, logs `port/vu1clip/con_n8_*`): update_nat8b
-  (b984e7f) fight 33.2 fps, vu 11.51 us / run against update_iopn7 37.4 / 35.6 fps, vu 10.37 / 10.44: **slower, not
-  installed**. update_nat8c (72c3be0: the ops by value, the cause of part of it on x86) built (md5 8d5055f8...), its
-  pair did not run (FTP fell back to MTP after each session; pair.sh now forces TRANSFER=ftp; then gow2-iopn8 had the
-  lock). Diagnostics: `GOW_VU1PKT_TV=<mask>` (typed forms per kernel: 1 lit 2 skin 4 skin28 8 unlit11 16 ad23 32 f46
-  64 texdiv 128 3ee4; 0 = the kernels), `GOW_VU1PKT_KTIME=1` (per kernel ns / call in the game's [vu1pkt] line);
-  pair.sh takes `<update>:VAR=a,VAR2=b`.
-- TV on / off in one binary (update_nat8e, sessions con_n8_41-46): TV=0 36.3 / 35.7 fps (vu 10.41 / 11.04), typed 33.5 /
-  34.4 (11.44 / 10.59): the default's typed forms cost ~2 fps. KTIME (vu1.md "Console cost per kernel"): unlit11 +70 %,
-  lit / skin28 +6-7 %, the rest faster. Fixed in fe54f58 / 92f9664 (streaming drivers, no per-tag buffers; exact, x86 +
-  aarch64): **update_nat8f** (92f9664, md5 98b2da19..., contains fef0126) built; its console sessions (default, nat8f,
-  TV=0, KTIME, ...: `port/vu1clip/con_n8_pair7.log`, sessions 51-57) queued behind gow2-iopn9's lock.
-- update_nat8f (streaming everywhere; sessions 51-57, default **update_iopn9** = 91d3241, which has the buffered typed
-  forms of 72c3be0 / ad6111b): iopn9 38.5 / 37.7 fps (vu 10.99 / 10.21), nat8f 32.6 / 37.9 (11.50 / 11.12), nat8f TV=0
-  38.7 / 37.7 (10.44 / 10.96). KTIME (session 54): streaming fixed unlit11 (7129 -> 4854 ns, kernel 4210) and skin28
-  (2921 = kernel) but per-vertex tests made lit / skin / ad23 / f46 / 3ee4 slower than buffered. d12fbfa: buffered
-  per tag except skin28 (`K::kStream`), unlit11 streaming: **update_nat8g** (md5 2b59e3b9..., contains 91d3241); its
-  sessions 61-65: typed 37.7 / 33.3 fps (vu 10.91 / 10.47), TV=0 31.7 / 37.8 (10.93 / 11.20); KTIME (63): lit 2772 /
-  kernel 2658, skin 1159 / 1289, skin28 2895 / 2925, unlit11 4912 / 4210, ad23 833 / 1174, f46 963 / 1178, texdiv 5341 /
-  5515, 3ee4 6215 / 6954 ns per call: on the fight's call mix 37.0 s against the kernels' 39.2 s (-5.6 %). Paired vs
-  the default and the full check (`port/vu1clip/nat8_final.sh`, sessions 71-74, `con_n8_full`) next. The fight-to-fight spread of one binary (vu 10.2-11.5
-  us / run) is as large as the differences measured: more sessions per side are needed for a verdict.
-- Next: the nat8f result; if typed >= TV=0 and not below the default: full check + install (new default must contain
-  the then-current default's source commit). If the default keeps the slower forms meanwhile: `GOW_VU1PKT_TV=0` in its
-  env would restore the kernels. Then windLoop, the remaining generic kernels (loop7137 17, loop66bf 27, loop541e 11), the
-  nwind output loops, kCullClip; step 3b (decoders' set-up on named variables) and step 4.
+## Native packet path 7: family kernels as typed per-vertex code (agent gow2-nat8, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 7" (incl. "Console cost per kernel"). No default installed by this agent;
+the typed kernels reached the defaults through gow2-switch: update_iopn8 / iopn9 have 72c3be0 / ad6111b (buffered
+drivers), every build from gow2-switch >= d12fbfa (e.g. gow2-iopn10's 40c1b90) has the current drivers.
+- Done (ext gow2-switch 86fffd8 .. d12fbfa, `ps2_vu1_pkt_vtx.inl`, namespace `vu1pkt::tv`): typed per-vertex forms (a
+  set-up struct of named values, stage A = a vertex's loads, stage B / C = its stores; prime-pass stores and exit
+  registers reproduced) of litLoopT, skinLoopT, skin28LoopT, unlit11Loop (0x2320), loopAd23 (fight bodies), loop0f46,
+  texDivLoop, loop3ee4<Div>; d3::vertices* fed by `d3::VtxSetup`. Every call of these in the three streams is typed.
+- Exact on every commit: `tools/vu1/pkt/fullcheck.sh` (pktcheck; `GOW_VU1PKT_KCHECK=1` = each typed call against the
+  family kernel on copies, all 1024 qw + vf / vi / ACC / Q / I; forced declines; reccheck all): 0 differ, kcheck-bad 0,
+  0 not restored, x86 + aarch64.
+- Console (handheld, max clocks, card copy; `port/vu1clip/pair.sh` / `nat8_runs.sh`, logs `port/vu1clip/con_n8_*`,
+  `ktime.py`): per-kernel cost with `GOW_VU1PKT_KTIME=1` (update_nat8g, session 63, ns per call typed / kernel): lit 2772
+  / 2658, skin 1159 / 1289, skin28 2895 / 2925, unlit11 4912 / 4210, ad23 833 / 1174, f46 963 / 1178, texdiv 5341 / 5515,
+  3ee4 6215 / 6954: -5.6 % on the fight's call mix. Fights (vu us / run, fps): update_iopn9 10.99 / 10.21 / 9.88 / 9.94
+  (38.5 / 37.7 / 37.9 / 37.2), update_nat8g (d12fbfa) 10.91 / 10.47 / 10.33 / 11.00 (37.7 / 33.3 / 36.2 / 37.7),
+  nat8g `GOW_VU1PKT_TV=0` (the kernels) 10.93 / 11.20. The session spread of one binary (~+-0.5 us) is as large as the
+  differences: nat8g not installed (not shown equal to iopn9 in fps), no verdict yet between the driver variants.
+- Tools: `GOW_VU1PKT_TV=<mask>` (bits: 1 lit 2 skin 4 skin28 8 unlit11 16 ad23 32 f46 64 texdiv 128 3ee4; 0 = the
+  family kernels), `GOW_VU1PKT_KTIME=1` (per kernel calls / ns in the game's [vu1pkt] line), pair.sh `<update>:A=1,B=2`
+  sessions, holds the console lock for the whole sequence, TRANSFER=ftp.
+- Still on the register file / kernels: windLoop (8 / 9 / 13 / 14), generic loop7137 / loop66bf / loop541e, the nwind
+  output loops (0x2438 / 0x21f8 / 0x2250), kCullClip, the clipper (declines), particle / movie programs (runFamily);
+  every decoder's set-up (step 3b) and the carried 16 KB block (step 4) unchanged.
+- Next: (1) more A / B sessions (>= 6 per side, or TV masks in one binary) to settle the drivers' A57 cost; lit (+4 %)
+  and unlit11 (+17 %) are the typed forms still slower than their kernels; (2) windLoop and the remaining generic
+  kernels; (3) step 3b: the decoders' set-up on named variables feeding the set-up structs; (4) step 4.
 
 ## IOP: grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e (agent gow2-iopn7, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "Grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e", "Remaining" item 0
