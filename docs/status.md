@@ -1155,18 +1155,30 @@ Details: [iop-native.md](iop-native.md) "The tick's last fallbacks", "The batch 
   out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:2` in ext/PS2Recomp-iop, copies `port/iopnat/bin21..
   bin30`; regenerate the iopn files into a scratch folder and copy only the changed ones (all objects rebuild otherwise).
 
-## Native packet path 6: strip-clip undo without the snapshot (agent gow2-clip2, 2026-11-12) - handoff (in progress)
-Details: [vu1.md](vu1.md) "Native packet path 6". Console default unchanged: **update_iopn5** (main md5 6ada03ed...,
-source gow2-def10 753ac8d).
+## Native packet path 6: strip-clip undo without the snapshot (agent gow2-clip2, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 6". Console default: **update_iopn6c** (gow2-iopn6; main md5 7194066c...,
+gow2-switch 765992f = this work's 7ebed7f + gow2-iop): the default already contains everything below.
 - Done (ext gow2-switch 035162d): the typed strip-clip path (kinds 6 / 33 / 35) logs the loops' store blocks (lit /
-  skin pattern, the generic kernels loopAd23 / loop3ee4 by `nmisc::loopKind`) instead of the 16 KB snapshot: vif_f1 832
-  strip runs / 0 snapshots, vif_g1 1200 / 0. Forced declines (`GOW_VU1PKT_FORCE_DECLINE=1`): 0 not restored. Exact
-  x86 + aarch64 (pktcheck on the three streams, reccheck all).
-- **update_clip5** (gow2-switch 035162d, main md5 db6b447628288fe76617b95718628eb3, `port/switch/out/update_clip5`):
-  fights A B B A (`port/vu1clip/pair.sh`, logs `port/vu1clip/con_6_1..4`): update_iopn5 34.5 / 36.5 fps (vu 10.98 /
-  11.14 us / run), update_clip5 36.9 / 34.3 (vu 10.85 / 11.10): equal (35.6 vs 35.5; clip4 was 2 fps below). 99 % of
-  the fight's runs typed (iopn5 56 %), 0 declined. Two restores dropped FTP; gow2-iopn6's runs in between restored
-  update_iopn5 by name (read back 6ada03ed...).
-- Done (ext 7ebed7f): the clip path's generic loops log too (vif_g1 744 snapshots -> 0). **update_clip6** (7ebed7f,
-  main md5 73cf758e55330bc3ce8a0b176eafc74e): queued `port/vu1clip/seq7.sh` (full check M 1 2, then fights iopn5 /
-  clip6) for when gow2-iopn6 frees the console; install it as the default if it passes and is not slower.
+  skin pattern; the generic kernels by `nmisc::loopKind` / `litPatternKind`) instead of the 16 KB snapshot: vif_f1 832
+  strip runs / 0 snapshots, vif_g1 1200 / 0.
+- Done (ext 7ebed7f): the clip path's generic loops log the same way (vif_g1 744 snapshots -> 0; 20 runs of kind 31 in
+  vif_f1 / vif_g2 still snapshot: a kernel outside `litPatternKind`).
+- Exact: pktcheck on the three streams + `reccheck.sh all`, x86 + aarch64, 0 differ. Forced declines
+  (`GOW_VU1PKT_FORCE_DECLINE=1`, tools only: strip-clip and generic clip-path runs decline after their last store, runKind
+  compares the restored block): vif_f1 844, vif_g1 1944, vif_g2 8 forced, **0 not restored**, x86 + aarch64.
+- Console (handheld, max clocks, card copy; `port/vu1clip/pair.sh`, logs `port/vu1clip/con_6_*`, `con_7_1`):
+  update_clip5 (035162d, md5 db6b4476...) vs update_iopn5 A B B A: 36.9 / 34.3 vs 34.5 / 36.5 fps (vu 10.85 / 11.10 vs
+  10.98 / 11.14 us / run): equal (clip4 had been 2 fps below). update_clip6 (7ebed7f, md5 73cf758e...) full check
+  passed: movie 3758 pictures with sound, Save Complete, Load into gameplay, fight 33.5 fps (vu **10.50** us / run, the
+  lowest measured; a heavier fight: 76 k runs / s), 0 declined, `interpreted=0`. Not installed separately: gow2-iopn6
+  installed update_iopn6c (contains 7ebed7f; its check: fight 39.0 fps) meanwhile.
+- Incident (05:18-05:40): after a dropped FTP restore my retry put update_iopn5 back over the just-installed
+  update_iopn6c (the scripts restored a hard-coded / auto-detected default). Fixed: update_iopn6c put back, read back
+  7194066c..., test files removed. `console_clip.sh` / `pair.sh` now require `DEFAULT_UPDATE=` (the default named here)
+  and never restore "whatever the console has".
+- **Next (steps 3 / 4 of the order, not started)**: named typed state per decoder instead of the run-local VU1State, and
+  the family kernels (lit, skin, winding, clipper, particle, movie) as per-vertex typed code; the per-kernel register
+  inventory is in vu1.md ("Step 3 starting point"). Then typed per-slot carried state with the 16 KB block and the
+  register file only as a reference behind a flag. Checks as above (pktcheck, reccheck all, forced declines, x86 +
+  aarch64); console runs: `DEFAULT_UPDATE=update_iopn6c bash port/vu1clip/console_clip.sh <update> <dir> [phases]`
+  from the GoW1 repo root; a new default must contain 765992f.
