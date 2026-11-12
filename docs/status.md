@@ -1146,3 +1146,12 @@ Ext branch gow2-iop (worktree `ext/PS2Recomp-iop`); console default unchanged so
   GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1 PS2X_IOP_NATIVE_STATS=1`. Scripts (not in git):
   `port/iopnat/build_sw6.sh` (Switch build of gow2-switch HEAD with /root/g2sw/inputs), `inputs_iopn6.sh` (inputs/iopn
   <- the regenerated files, backup iopn.pre-gow2-iopn6), `console_snd6.sh` (console check, DEFAULT_UPDATE required).
+
+## Native packet path 6: strip-clip undo without the snapshot (agent gow2-clip2, 2026-11-12) - handoff (in progress)
+Details: [vu1.md](vu1.md) "Native packet path 6". Console default unchanged: **update_iopn5** (main md5 6ada03ed...,
+source gow2-def10 753ac8d).
+- Done (ext gow2-switch 035162d): the typed strip-clip path (kinds 6 / 33 / 35) logs the loops' store blocks (lit /
+  skin pattern, the generic kernels loopAd23 / loop3ee4 by `nmisc::loopKind`) instead of the 16 KB snapshot: vif_f1 832
+  strip runs / 0 snapshots, vif_g1 1200 / 0. Forced declines (`GOW_VU1PKT_FORCE_DECLINE=1`): 0 not restored. Exact
+  x86 + aarch64 (pktcheck on the three streams, reccheck all).
+- In progress: update_clip5 (035162d) build, then paired fights against update_iopn5 (`port/vu1clip/console_clip.sh`).

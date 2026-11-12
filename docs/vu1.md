@@ -1037,3 +1037,24 @@ pictures with sound (`missing_audible` 0), Save Complete on the card copy, Load 
 fights averaged 32.4 / 35.5 / 35.5 fps, and in a paired run update_iopn5 (the default, without the later typed kinds)
 37.7 against clip4's 35.5 (vu 10.32 vs 11.36 us / run): not installed. The likely cost is the 16 KB snapshot the typed
 strip-clip path (kinds 6 / 33 / 35) takes before its loops, where runLit logs only the loops' store ranges.
+
+## Native packet path 6: the strip-clip undo without the 16 KB snapshot (agent gow2-clip2, 2026-11-12; ext gow2-switch 035162d)
+
+The typed strip-clip path (header bits 13 + 14; kinds 6 / 33 / 35, ~14 % of vif_f1's runs, 20 % of vif_g1's) can decline
+after its loops have rewritten the batch (the clipper 0x1808, the other strip test 0x1e80, 0x1350), so the undo log must
+hold every qword the run changed. It no longer copies the 16 KB block for that; instead, as runLit's `logLoopStores`:
+- the raw loops (they store straight into the block) log their store block before each call (`logLoop` in runUnlit):
+  per pass from b = vi3 + k * vi4, lit pattern b + 1 .. b + vi4 (litLoopT, unlit11Loop at 0x2320), skin pattern
+  b + 1 .. b + 4 (skinLoopT, skin28LoopT); both passes of the fused prime + main call (vi3 = 930 / the tag's qword);
+- the generic loops of kinds 33 / 35: `nmisc::loopKind` (the hash dispatch of `nmisc::loop`, now a function) names the
+  kernel; kinds 2 (litLoop), 31 (loopAd23: b + 1, b + vi4 - 1, b + vi4) and 32 / 33 (loop3ee4: b + vi4 - 1, b + vi4)
+  log the lit-pattern block (`litPatternKind`), any other generic kernel still takes the snapshot before its call;
+- the output pass's nwind loops and the strip test store through the Op (logged per store); the direct stores of the
+  header 69, 928, 79-85 and the merged tag are logged before they are written.
+A log without room (512 entries / 1056 qwords) still falls back to the snapshot (restore order stays exact).
+
+Checks: `GOW_VU1PKT_FORCE_DECLINE=1` (tools only) makes every finished strip-clip run decline after its last store
+(reason 27, `kForced`); runKind then compares the restored block with a copy taken before the run and the family
+re-runs it. vif_f1 832 forced (kind 6 552, 33 270, 35 10), vif_g1 1200 (kind 6), **0 not restored**, packets and carried
+state equal afterwards, x86 and aarch64. The stats line counts `strip N (snapshot M)`: vif_f1 832 / 0, vif_g1 1200 / 0.
+pktcheck on the three streams and `reccheck.sh all`: 0 differ, x86 + aarch64.
