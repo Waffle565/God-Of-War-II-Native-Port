@@ -395,6 +395,52 @@ handed over (w5 2.9 %), compiled 989NOMID per 5 s window 0.203 M (w5) -> **0.191
 segments with equal LIBSD calls **99.62 %**, differing calls 4.06 % (w5 vs u5 99.59 % / 3.74 %, two oracle runs 98.58 % /
 7.27 %): within the noise.
 
+**SMPD fn 06 / fn 07: native code with waits (agent gow2-iopn8, ext gow2-iop, iop_native_smpd.cpp)**:
+- SMPD's stream core, as read for this step (GoW II SMPD.IRX offsets): six stream objects (0x4d3c(i) = [0x8cdc] +
+  [0x8ce0] * i), each with +0x74 channel objects of 0x188 bytes from the stream object on (a ring buffer per stream:
+  +8 base, +0xc size, +0x10 / +0x18 the reader's write position, +0x1c free bytes, +0x20 / +0x28 the EE side's read
+  position, +0x2c bytes buffered, +0x80 / +0x100 / +0x108 / +0x10c the file's size / position / totals, +0x104 the
+  state (8 = being read, 0xb = idle, 0xc = read done), +0x110 the name, +0x128 the ioman fd, +0x12c the 989snd sound,
+  +0x180 / +0x184 the EE destination / bytes still to send). Threads (module start 0x6e04 ..): **0x5900** the reader
+  (loop on object 0xa874: 0x5830 picks a stream, reads a chunk of at most 0x8000 into the ring with 0x19cc (CD,
+  +0x78 >= 0) / 0x1a5c (ioman, +0x78 < 0) under the semaphore [0xa884], then +0x104 = 0xc and the totals; a data stream
+  ((+0x78 & 0xf) == 0) signals [0xa87c] for the transfer thread, an audio stream calls its callback +0x150 once +0x2c
+  reaches +0x14c; waits [0xa878] when nothing is to read), **0x5cb8** the transfer thread (waits [0xa87c]; 0x5c04 picks the stream with a request
+  (+0x184 != 0, +0x2c > 0, [0x8d10] first), sends min(+0x184, +0x2c, to the ring's end) rounded up to 16 bytes with
+  0x2948 (SIF DMA, DelayThread(20) while busy), updates the positions, 0x2a10(1) the status block, signals [0xa880]
+  when the waited stream's request is done, then [0xa878]), the CD thread 0xda4, the RPC server 0x4718 (sifcmd);
+  the recursive SMPD lock 0x5314 / 0x53d8 (owner [0x8da0] = GetThreadId, depth [0x8d18], holder names [0x8d1c..],
+  semaphore [0xa1b4]); [0xa1b0] around ioman calls; 0x4fd4 the deferred queue (0xa674, count [0x8d00], semaphore
+  [0xa1b8]; fn 02 runs it).
+- **fn 06** (0x7148(stream, eeDst, size, wait), 459 calls per 195 s of sndgp: the EE reads data of a stream): 0x1d24
+  stores +0x180 = eeDst, +0x184 = size (fewer bytes buffered than asked: a printf, declines), a size > 0 signals
+  [0xa87c]; with `wait`, [0x8d10] = stream and WaitSema [0xa880]; then 0x2a10(1) and the size. **fn 07** (0x71dc(stream),
+  16 calls: a stream ends): [0x8b30] = 0, 0x1764: 989snd #29 on +0x12c (`iopSnd989StopHandle`, the Engine's
+  stopHandle computed first; a decline there declines the call before any side effect), the SMPD lock, the ioman
+  close of +0x128 for a file stream (under [0xa1b0]), the handle queued for 0x5048 (0x4fd4), 0x1710 / 0x1908 / 0x1824
+  per channel (a channel being read is marked cut short ([0x8db0], +0x104 = 0xb) and waited for on [0xa884]: the reader
+  ends its read first), the lock freed.
+- Both run with their side effects in place (not as a prediction): they are called from 989snd's RPC server, i.e.
+  outside an IOP thread, where a WaitSema runs the other threads until the semaphore is free (the kernel's
+  `waitOutsideThread`, as for the IRX's import). New services: `waitSemaphoreOutsideThread` (false inside a thread: the
+  native function declines there) and `callImport` (an HLE import such as ioman close; goes when the IOP HLE goes).
+  Neither is predictable inside 989snd's batch: a batch hands over to the IRX loop at them, the IRX loop's jalr then
+  reaches the native override.
+- Shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`): fn 06's calling context is interpreted while it runs
+  (`iopSmpdShadowStep` / `iopSmpdShadowInterpret`): checked at the SignalSema / WaitSema stubs (stores, semaphore ids,
+  instructions so far), at 0x2a10's entry (the status block predicted from the state after the wait) and at the return
+  (size, IOP and EE status block, instructions from 0x2a10). fn 07: cycles predicted by a dry run of the same code
+  (`SmpdRun` with `dry`: no stores / waits, the lock state simulated), checked at the return (every channel field
+  0x1824 resets, +0 = 0, the lock depth / owner, the queue entry, [0x8b30], #29's stores; more cycles = another thread
+  ran during a wait).
+Verification (PC, sndgp 195 s, `port/iopn7/pair.sh`; bin32 = fn 06 only, runs `port/iopnat/y1_*`; bin33 = + fn 07, `y2_*`;
+bin34 = ext ea606b1 with fn 07's cycle fix, shadow run `y3_shadow`): shadow **0 mismatches** (fn 06 450 calls, 3 of them
+waited on [0xa880], 0 declined, 0 interrupted; fn 07 16 calls, cycles equal to the prediction (321 / 485 with one / two
+channels), 0 declined; the 989snd shadow totals 0 mismatches as before); native `interpreted=0` and
+`missing_audible=0` in all 38 windows, fn 06 / fn 07 0 declined, 0 waits lost; compiled SMPD instructions per 5 s
+window 0.214 M (x1_nat) -> 0.189 M; RPC trace similarity shadow vs native (y1, first 150 000 lines without getters)
+0.907, the same as the DMA lines (the trace's sequence measure; see the gow2-iopn7 numbers for the segment measure).
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -456,14 +502,20 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
    dependency - the order for the next agent:
-   a. SMPD's streaming core, as one native stream service together with its threads: fn 06 (0x7148, 459: 0x1d24 on the
-      stream object 0x4d3c(i), SignalSema [0xa87c], WaitSema [0xa880] until SMPD's stream thread answers, status block
-      0x2a10(1)), grain 7's fn 00 (0x2b58, 116: a stream / sound started by name through 989snd #115, strncpy, 0x6a18,
-      0x7424, 0x4fd4) and fn 20 (0x2d6c, SMPD's 989snd callback), fn 07 (0x71dc, 16: 0x1764 = #29, SMPD lock 0x5314,
-      ioman close of +0x128 under [0xa1b0], 0x5048 / 0x1710 / 0x53d8), the stream class stop of the last user
+   a. SMPD's streaming core, as one native stream service together with its threads: fn 06 and fn 07 are native
+      since gow2-iopn8 ("SMPD fn 06 / fn 07" above: side effects in place, waits outside a thread); still IRX: grain 7's fn 00 (0x2b58, 116: a stream / sound started by name through 989snd #115, strncpy, 0x6a18,
+      0x7424, 0x4fd4) and fn 20 (0x2d6c, SMPD's 989snd callback), the stream class stop of the last user
       (0x1f84 / 0x1764 / 0x16ec), 0x68 fn 0f (0x70d8, 16) / fn 0d (0x48e4, 6) (loaders by name), fn 03 (0x7878, 3),
       fn 1e (0x3db4), fn 21 / 22 (0x3560 / 0x35b8); SMPD's stream thread (0x2428 .. 0x24ac, #25 compiled), the CD
       thread 0xda4, 0x5314, its RPC server.
+      The threads need a native function that blocks inside an IOP thread (fn 06 / 07 only wait outside one). Plan:
+      an override at the thread's loop function (0x5cb8 / 0x5900) as a resumable state machine keyed by the thread id:
+      each piece up to a WaitSema / DelayThread is computed Engine-style (stores + the next action, no side effects),
+      applied, then the wait goes through the kernel inside the thread; when it blocks, the handler sets $ra to its own
+      entry (the woken thread re-enters it; the kernel has already given it the count) and returns with the piece's
+      cycles. Shadow: the same piece predicted when the IRX thread passes the previous wait's stub, checked at its next
+      import stub (stores, the import and its arguments, cycles). The transfer thread first (0x5c04 pick, 0x2948 = one
+      SIF DMA, 0x2a10), then the reader (0x19cc CD / 0x1a5c ioman reads) and the CD thread 0xda4.
    b. fn 10 (0x6f3c, 6: pause / resume of sound groups through 989snd #67 0xee94 / #68 0xf000: 0xedbc / 0xee28 per
       sound and its children, 0x1b1e4 / 0x1b47c the voices, 0x1238c / 0x125e0 the streams; ~500 instructions).
    c. cmds 0x0e / 0x0f (2 each: 0x610 -> 0xde00 / 0x63c -> 0xe1a0, the effect mode and depth per core: 0xde60 with the

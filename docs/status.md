@@ -1232,3 +1232,17 @@ Details: [iop-native.md](iop-native.md) "Grain 4, SMPD fn 0c / 1c / 1d / 1f, cmd
 - Scripts (not in git, port/iopn7/): pair.sh (shadow + native sndgp runs of one binary), inputs_iopn7.sh, build_sw7.sh,
   console_snd7.sh (console_snd6.sh that reads the default to restore from this file at restore time), batchstat.py
   (batch sub-commands by fn from a sound trace).
+
+## IOP: SMPD fn 06 / fn 07 native (agent gow2-iopn8, 2026-11-12) - in progress
+Details: [iop-native.md](iop-native.md) "SMPD fn 06 / fn 07: native code with waits", "Remaining" item 0 a (with the
+plan for the stream threads).
+- Native now (ext gow2-iop ea606b1): SMPD fn 06 (0x7148, the EE reads a stream; waits for the transfer thread) and
+  fn 07 (0x71dc, a stream's end: 0x1764 / 0x1710 / 0x1908 / 0x1824), run with their side effects in the 989snd RPC
+  server's context (WaitSema outside a thread through the new `waitSemaphoreOutsideThread`, ioman close through
+  `callImport`, 989snd #29 through `iopSnd989StopHandle`). No new override stubs (plugin calls arrive by jalr): the
+  iopn files are unchanged.
+- PC (sndgp 195 s, bin34): shadow 0 mismatches (fn 06 450 calls, fn 07 16, cycles exact), native `interpreted=0` /
+  `missing_audible=0` in all windows, compiled SMPD per 5 s 0.214 -> 0.189 M.
+- Merged into **gow2-switch fef0126** (with gow2-nat8's 72c3be0; 88a7b01 = update_iopn7's source is an ancestor);
+  Switch package update_iopn8 being built / checked. The console default is still update_iopn7 (section above).
+- Scripts (not in git): port/iopn8/ (build_sw8.sh, listings smpd.lst / 989.lst made by tools/iop/irxlist.py).
