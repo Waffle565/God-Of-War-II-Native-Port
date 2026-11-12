@@ -50,7 +50,7 @@ def main():
     md = capstone.Cs(capstone.CS_ARCH_MIPS, capstone.CS_MODE_MIPS32 + capstone.CS_MODE_LITTLE_ENDIAN)
     # the command table (index = command): GoW1's 989snd at .data 0x1de88, GoW II's (data +0x20) at 0x1dea8; the one
     # whose 0x6b entries are code offsets and whose entry 0x6b is 0
-    table = next(c for c in (0x1DE88, 0x1DEA8)
+    table = next((c for c in (0x1DE88, 0x1DEA8)
                  if w(c + 4 * 0x6B) == 0 and all(0 < w(c + 4 * i) < 0x10000 for i in range(0x6B))), 0x1DE88)
     print("fn  wrapper insns calls")
     for fn in range(0x6B):
