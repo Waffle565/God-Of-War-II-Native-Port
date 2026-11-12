@@ -1534,9 +1534,12 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f"
   undo); the candidate's restore read back cb1e0013... and left switch/gow2 with logs, users/, lang/ only.
 - PC (sndgp 195 s, `port/iopnat/c1_*` .. `c3_*`, `port/iopn13/runs/c4_*`): shadows 0 mismatches (fn 00 / fn 20 cycles
   exact, no declines left; cmd 0x68 declines 31 -> 8), native `interpreted=0`, `missing_audible=0`, no `989 ERROR`;
-  trace compare c1 99.59 % / 3.64 %, c2 99.38 % / 5.50 %, c3 98.32 % / 8.95 % (noise 98.58 % / 7.27 %; c3 only adds the
-  one movie fn 0f per run: run-to-run spread, see c4).
-- After update_iopn13 (ext gow2-iop d66c109, PC only, not merged into gow2-switch yet): fn 0c's stop of the stream
+  trace compare c1 99.59 % / 3.64 %, c2 99.38 % / 5.50 %, c3 98.32 % / 8.95 %, c4 98.39 % / 6.87 % (noise 98.58 % /
+  7.27 %; in c3 / c4 the IRX oracle run made ~40 more stream uploads than any other run, the native runs' counts equal
+  b10's: the oracle's run-to-run spread).
+- Installed: update_iopn13 is on the console (put there by gow2-nat12's restore, which reads this file), main read back
+  16:51 by `port/iopn13/check_default.sh` (4c6f04bb...).
+- After update_iopn13 (ext gow2-iop d66c109, PC only; merged into **gow2-switch 0d1f8e6**, not console-checked): fn 0c's stop of the stream
   class's last user (0x121c -> 0x1f84 / 0x1764 / 0x16ec: `smpdStreamEnd`) and of fn 20's marker class (0x26ec) inside
   the Engine: 989snd's Engine now declines only on a lock held by another thread (L140); c4: shadows 0 mismatches,
   `interpreted=0`, `missing_audible=0`.
@@ -1545,7 +1548,7 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f"
   noget.trace kept); `wsl --shutdown` cleared the read-only state. Disk rules since (coordinator): C: free >= 10 GB
   before every build / run, `tools/switch/prune_elf.sh` after every Switch build (in build_sw13.sh), own binaries /
   traces / PCM deleted when done (sndgp13.sh writes no PCM).
-- Next: merge d66c109 into gow2-switch with the next build; 0x68 fn 0d (0x48e4: needs the allocator 0x430c and 989snd
+- Next: the next Switch build carries d66c109 (gow2-switch 0d1f8e6); 0x68 fn 0d (0x48e4: needs the allocator 0x430c and 989snd
   #9's bank load), task 2 (allocators, SPU RAM: fn 21 / 22 = 0x430c / 0x4330 -> 0x3fb4 / 0x4190 with 989snd #77 / #76,
   fn 03, fn 1e with #75 / #79 and 0x3c5c, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3, task 4.
 - Scripts (not in git): port/iopn13/ (pair13.sh + sndgp13.sh + check.sh = PC pair and its checks, build_sw13.sh,
