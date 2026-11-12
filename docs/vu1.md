@@ -1258,3 +1258,38 @@ kicks the packet at qword 128 as the carried state holds it (`nrun::kick`), no r
 run-local VU1State the parser then discarded). vif_g1: 82 movie runs typed (stats `movie N`), exact; a planted kick of
 qword 129 gave `packets differ 254:82`. With it the families run only the particle program (vif_f1 42, vif_g1 17, vif_g2
 60 runs).
+
+## Native packet path 11: the rest of the clip path typed (agent gow2-nat13, 2026-11-12; ext gow2-switch, `ps2_vu1_pkt_clip.inl`)
+
+Task 1 of the gow2-nat12 order: **no register-file Op form left on the typed decoders' clip path**. New file
+`ps2_vu1_pkt_clip.inl` (`vu1pkt::tv::tclip`, included by `ps2_vu1_pkt.inl` after `ps2_vu1_pkt_vtx.inl`). Each piece reads
+the registers it needs once into named locals, works on those and VU memory (stores through the run's undo log), and
+writes the registers the code after it reads once at the end (the decoders around them stay on their register file
+until step 3b). The MAC state of the last FMAC goes back as (raw result, DEST mask) through `Op::macLast` (`tclip::Mac`).
+
+| piece (Op form, still the oracle) | typed form | what it is | calls (vif_f1 / g1 / g2) |
+|---|---|---|---|
+| `nmisc::clipTail` (0x0908-0x0c10) + `nclip::copy0940` | `tclip::clipTail` + `tclip::copy0940` (`Copy`: the registers it leaves) | the clipper test (929.z bit 1: the batch copied to 341 / 0 / 683, w words \| 0x8000 + 0x4000, 69.x / 69.z / 928.z / 929.z, the ITOP kick), the batch switch's set-up again (first tag, rows vf20-23, vf3 = row0², MAC), the callbacks | 732 / 1924 / 634 |
+| `nmisc::moduleCall` (the callbacks' trampolines) | `tclip::tramp` | `jr / jalr vi14` + NOP / `iaddiu / isubiu` in the delay slot; the target register through the caller's named locals (`reg(r)`) | (inside clipTail / secondPass) |
+| `nclip::polyClip` + `restore1540` (+ `nwind::windTest`, `loop20e8`, `nwind::loop2190 / 1f90 / 1ff8`) | `tclip::polyClip` (isect / plane / outLoop lambdas), `tclip::restore1540` | the polygon clipper: winding test, the list 1004-1006, six guard-band planes, intersections in barycentric coordinates, the GIF packet into 1897 - vi13, the module's output loop, the kick; 0x1540's restore | - / 12 / 52 |
+| `nclip::secondPass` | `tclip::secondPass` | 0x1350: the ITOP packet again, vi7, the callbacks, 0x0110 on the original batch | - / 8 / 4 |
+| `nlit::Op::strip1728` | `tclip::strip` | the strip clip test 0x1728-0x17f8 / 0x1bc8 (codes, ADC, -> 0x1808) | 832 / 1220 / 56 |
+| `nrun::noDivLoop` (kind 3's copy pass, 0x15d0) | `tclip::noDiv` (`NoDivSetup`: rows + translation; `NoDivPipe`: the vertex in flight by stage) | 7ab32108's loop: transform without divide, ST itof12, RGBA itof0 | - / 16 / - |
+
+polyClip's working set is named by register (f1 .. f14, f31, i1 .. i15: the clipper reuses its registers for several
+roles; the roles are in the Op form's comments, `ps2_vu1_nat_clip.inl`); vf15-17 (the triangle) and vf20 / 21 are read
+only. The trampoline decoder takes any target register but vi14 (the Op form's rule), so a random code's callbacks
+behave as the Op form's (kself found the first version declining on vi12 / vi14 sources).
+
+Checks: KCHECK ids (`GOW_VU1PKT_TV` bits) ctail 131072, strip 262144, poly 524288, pass2 1048576, nodiv 2097152 (`opChecked`:
+the Op form on copies of the register file, the block, the packets and its own undo log; result, decline pc, pc, every
+qword, vf / vi / ACC / Q / I / P, the clip register, the packets and the MAC state compared; nodiv through `checked`). kself
+cases `ctail`, `poly`, `pass2`, `strip`, `nodiv` (random register files / memory / code: every code pair a trampoline
+word or a random one; 928.x one of the four output routines; triangles in a small range half the time). Planted errors
+(KCHECK): ctail vi9 + 1: 732 / 1924 / 634 bad; poly an isect outcode + 1: 16 / 68; pass2 vi3 -8207: 8 / 4; strip vi3 = 62: 832 / 1220 / 56; nodiv
+RGBA itof4: 16; kself with all five planted: 3513 of 20000 cases differ. fullcheck.sh x86 + aarch64: 0 packets / carried
+qwords differing, kcheck-bad 0, forced declines all restored, reccheck 0 differ, kself 100000 cases 0 differing (ctail
+704, poly 4992, pass2 152, strip 6634, nodiv 6486 compared).
+
+Still on the register file: the decoders' set-up (step 3b), the carried 16 KB block (step 4), the particle program
+(`npart::Run`, kind 255: a pc state machine on a private register copy carried across runs, `Session::partRegs`).

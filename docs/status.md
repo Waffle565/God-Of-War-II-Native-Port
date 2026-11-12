@@ -1557,3 +1557,39 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f"
   fn 03, fn 1e with #75 / #79 and 0x3c5c, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3, task 4.
 - Scripts (not in git): port/iopn13/ (pair13.sh + sndgp13.sh + check.sh = PC pair and its checks, build_sw13.sh,
   console_snd13.sh, install13.sh, check_default.sh); PC binaries deleted (rebuild from ext gow2-iop).
+
+## Native packet path 11: the rest of the clip path typed (agent gow2-nat13, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 11". The console default stays as recorded above (update_iopn13 unless a
+later section says otherwise); this agent built and installed nothing on the console.
+- Done (ext gow2-switch e82708b + b24cd45, new file `ps2_vu1_pkt_clip.inl`, `vu1pkt::tv::tclip`): task 1 of the gow2-nat12
+  order, **no register-file Op form left on the typed decoders' clip path**: clipTail with copy0940 and the callback
+  trampolines (`tclip::tramp`), the polygon clipper (polyClip with its winding test, planes, intersections and the
+  four output loops; restore1540; secondPass), the strip clip test (`tclip::strip`, was `Op::strip1728`) and kind 3's
+  copy-pass loop (`tclip::noDiv`, was `nrun::noDivLoop`). Each reads its registers once into named locals and writes
+  the ones the code after reads once at the end (the decoders themselves are still on their register file: step 3b).
+  The Op forms stay as the oracle only (KCHECK, kself; `GOW_VU1PKT_TV` bits 17-21 switch the typed forms off).
+- Exact: fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (new ids ctail 732 / 1924 / 634,
+  strip 832 / 1220 / 56, poly - / 12 / 52, pass2 - / 8 / 4, nodiv - / 16 / -), forced declines all restored, reccheck 0
+  differ, kself 100000 cases 0 differing (new cases ctail / poly / pass2 / strip / nodiv on random register files,
+  memory incl. denormal / Inf / NaN / huge values, and random callback code). Planted errors: KCHECK ctail 732 / 1924 /
+  634 bad, poly 16 / 68, pass2 8 / 4, strip 832 / 1220 / 56, nodiv 16; kself 3513 of 20000 cases differ. kself's first
+  run found the trampoline decoder declining on a vi12 / vi14 operand where the Op form takes it (fixed: any register
+  but vi14 as the target, as the Op form).
+- Not console-checked: this agent made no Switch build (the same operations in the same order as the Op forms, so no
+  speed change is expected; not measured). The next candidate build carries it.
+- **Next** (order of the brief, unchanged):
+  1. The particle program (kind 255: vif_f1 42 / vif_g1 17 / vif_g2 60 runs) typed: `npart::Run`
+     (`ps2_vu1_nat_part.inl` 138-1345: a pc state machine of ~32 blocks on `rf[32]` / `rvi[16]` locals, its registers
+     carried across runs in `Session::partRegs`: entry 0x00, then 0x18 runs on what the run before left). A typed form
+     needs that carried state as a named struct (what each register holds between runs) and the blocks on named values;
+     checks: pktcheck (vif_f1 / g2), reccheck, a KCHECK id with the Run on copies.
+  2. Step 3b: each decoder's set-up from named values (Setup structs; start with runUnlit<K>'s prologue / sphere test /
+     batch switch and the 0x1120 / 0x15d0 set-up), no register-file reads on the shipped path; then the tclip pieces
+     take their inputs from those structs instead of VU1State.
+  3. Step 4: typed per-slot carried state replacing the 16 KB data block (block + register file only as the oracle).
+  4. Candidate default: full handheld console check of a gow2-switch HEAD build (title, movie with sound, gameplay incl.
+     particles / wind / clipped geometry, fight fps paired vs the default, save / load on a card copy); coordinate so the
+     same commit is not checked twice (gow2-hw1 was checking d3c4488).
+  Tools: `port/nat13/quick.sh` (sync + pktcheck KCHECK only), `port/nat13/full.sh [x86|arm|both]` (sync + fullcheck.sh
+  per arch; never two syncs at once: `/root/g2pk` is the one harness copy). Edit these CRLF files from a Python script
+  file (inline Python in the Bash tool mangles backslashes; `sed -i` in Git bash dropped every CR once).
