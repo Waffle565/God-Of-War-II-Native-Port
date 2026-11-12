@@ -1083,8 +1083,11 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   check.
 - Done (ext 7caaffd): kind 6 (skin28) and the strip clip test of the lit / generic kinds typed; every main-program kind
   goes through a typed decoder. ext afe1098: 0x13f8 too; families left: movie, particle, the clipper runs (vif_f1 42 /
-  5999). update_clip2 (7caaffd, md5 aca05fd7...) built, not console-run (console was locked by gow2-iopn5);
-  update_clip3 (afe1098) being built for the console check instead.
+  5999). update_clip2 (7caaffd, md5 aca05fd7...) built, not console-run (console was locked by gow2-iopn5).
+- **update_clip3** (afe1098, main md5 f2230bce46f590fd6aaff5c5efa7d877) passed the full handheld check: fight
+  **39.6 fps** (gstex4 35.9), 98.8 % of the runs typed, 0 declined, movie 3758 pictures with sound, Save Complete, Load
+  into gameplay (`port/vu1clip/con_3`). Not installed: gow2-iopn5 merged gow2-iop on top (gow2-switch 02ca8f2) and is
+  installing update_iopn5; update_clip4 (= gow2-switch 02ca8f2: both) is being built for its own check, then install.
 - Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
   `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
   doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),

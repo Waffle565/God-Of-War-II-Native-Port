@@ -1026,3 +1026,8 @@ loop with the stride doubled (0x13f8 `iadd vi4, vi4, vi4`), then 0x1440 restores
 two tags' vertices interleaved. The typed decoders take it per tag (`after1218`). With it the families run only the
 movie program, the particle program and the runs whose triangles need the polygon clipper (vif_f1: 42 of 5999 runs,
 vif_g1: 107, vif_g2: 64). Exact (pktcheck on the three streams, `reccheck.sh all`), x86 and aarch64.
+
+**Console, update_clip3** (ext afe1098: every main-program kind typed; logs `port/vu1clip/con_3`): fight **39.6 fps**
+(30 windows, 34.8-43.2; update_gstex4 35.9, update_clip1 36.8 by the same count), vu 9.95 us / run (gstex4 10.21),
+98.8 % of the fight's runs on the typed decoders (16.7 M of 16.9 M), 0 declined runs in every session; intro movie 3758
+pictures with sound (`missing_audible` 0), Save Complete on the card copy, Load from a fresh boot into gameplay.
