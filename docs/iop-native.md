@@ -201,7 +201,7 @@ GoW II listings (`tools/iop/irxlist.py disc/SMPD.IRX` / `disc/989NOMID.IRX`), Go
   RPC segments with equal LIBSD calls **99.58 %**, differing calls 3.74 % (t6_cmp_noget.txt, first 250k lines); two
   oracle runs filtered the same way (s5_shadow vs s6_shadow, s56_cmp_noget.txt): 98.58 %, 7.27 %. Within the noise.
 
-**989snd's tick 0x108c4 as one native call (agent gow2-iopn5, ext gow2-iop @COMMIT@)**: the tick thread (0x7810: SleepThread,
+**989snd's tick 0x108c4 as one native call (agent gow2-iopn5, ext gow2-iop 4289103)**: the tick thread (0x7810: SleepThread,
 0x108c4, SignalSema [0x1e554]) now runs the whole tick in C++ (`Engine::tick`, new override stub `989nomid_irx 108c4`
 in tools/iop/native_overrides.txt; the iopn files must be regenerated). Composed from the earlier pieces (block-sound
 step, ramp records, stream channel step, key-on / key-off flush, LFOs, ducking) plus, new:
@@ -230,6 +230,16 @@ differs from the prediction (it reads ENVX / NAX later, the mixer moved), the ti
 with the IRX code's own getter results (as 0x1324c's replay). Calls the replay cannot check are counted apart as
 `tick unverifiable`: another thread ran inside the checked call (its LIBSD / getter calls are recorded), or the replay
 reached a path not transcribed (the IRX saw another envelope; the native tick takes its own consistent path).
+
+Verification (PC, `port/iopnat/sndgp.sh` 190 s, ext gow2-iop 4289103 = bin18, runs `port/iopnat/u5_shadow`,
+`n5_nat`, not in git; compare script `port/iopnat/cmp5.sh`):
+- Shadow (u5): tick **45 998 calls, 0 mismatches**, 0 unverifiable, 94 declined (99.8 % served; 15 054 equal only in
+  the getter replay); every earlier piece 0 mismatches. Declines by line: lock held by another thread 54, child sound
+  28, grain 24 80 / grain 5 24 (shared with the stand-alone block step), ramp records at a free 5, ...
+- Native (n5): `interpreted=0` and `missing_audible=0` in all 37 windows; compiled 989NOMID instructions per 5 s
+  window **1.79 M -> 0.44 M** (t6_nat -> n5_nat), hand-written 11.45 M -> 12.58 M cycles. PCM RMS per 10 s vs the
+  oracle run u5: -1.0 .. +5.9 % (two oracle runs, u5 vs u3: -0.9 .. +4.6 %; u5 vs the previous native t6: -1.6 ..
+  +5.3 %): within the run-to-run spread.
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
