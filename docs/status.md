@@ -1687,6 +1687,14 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 06 / fn 1e / fn 03 inside 989sn
   PC e6 (the fixed code): shadows 0 mismatches, effect check ok (status DMAs 3349 / 3347), trace compare 98.81 % / 7.91 %.
 - Scripts (not in git): port/iopn15/ (pair15.sh / sndgp15.sh with GOW_AUDIO_OUT=0, check.sh, build_sw15.sh,
   console_snd15.sh: restore by `CURRENT_DEFAULT:`, also removes the test card's `.saves` store).
+  PC verification of a pair now ends with `tools/iop/effcheck.py` (check.sh): it must print `EFFECT CHECK ok`.
+- **Next** (brief order): 0x68 fn 0b 0x33ec's remaining declines (console fight: 18-27 batch stops, PC 2: a stream-class
+  method path, `dMethod m117c` in the smpd shadow; find which setter / path declines first), 0x68 0x3050 (SMPD's boot:
+  sysclib memset, CreateSema x3, 0x794, 0x4e70, the reader 0x6d24, the CD thread 0xf80, 0x4c1c, 0x79b0, 0x2b24, 989snd
+  #97: thread creation through the kernel, once), cmds 0x0e / 0x0f (989snd #21 0xde00 / #22 0xe1a0 -> 0xde60: LIBSD
+  11 / 5 / 23 / 31, the effect work area through 0xfd7c / 0xfec4; LIBSD 23's attribute block is on the stack: carry it in
+  `IopNativeWrites::Sd`), the batch's unserved commands (run2 stop w13c0 / 4ac8), then task 5 (the loader thread 0x4718
+  with #129, #9's bank loader, the boot commands, the RPC servers) and 6 (kernel HLE / run loop / clock).
 
 ## Native packet path 12: the particle program typed (agent gow2-nat14, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 12". The console default stays as recorded above (update_iopn13 unless a
