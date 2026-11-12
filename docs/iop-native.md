@@ -490,6 +490,11 @@ its start (2000+ handler calls, 5939 pieces, 734 waits that blocked, 0 DMAs refu
 (z1_nat, within the noise): the transfer thread was a small share. The hot compiled SMPD entries per 5 s (z1_nat):
 0x24ac 69.5 k (the stream thread 0x2428 .. 0x24ac), 0xdd0 26.6 k (the CD thread 0xda4), 0x536c 9.7 k / 0x532c 4.3 k
 (the lock, from the other threads), 0x1330 5.0 k (0x130c: the reader's pick).
+Trace compare (first 150 000 lines without the getter lines): shadow vs native (z1, `port/iopn8/z1_cmp_noget.txt`) RPC
+segments with equal LIBSD calls 99.25 %, differing calls 8.82 %; native with `GOW_NATIVE_SMPD_XFER=0` vs native (z2,
+`port/iopn9/z2_cmp_noget.txt`, both `interpreted=0` / `missing_audible=0`) 97.76 % / 4.94 % (two oracle runs: 98.58 % /
+7.27 %): each pair is in the noise on one measure and slightly outside on the other, in opposite directions; with 0
+shadow mismatches recorded as run-to-run noise (EE timing), not a native difference.
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
