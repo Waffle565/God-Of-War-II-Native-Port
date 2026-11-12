@@ -1726,3 +1726,28 @@ the console.
   per-slot carried state for the 16 KB block); 3. candidate default console check of a gow2-switch HEAD build (ask the
   coordinator first; paired fight vs the current default). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh
   both` (~45 min; never two syncs at once; a `pgrep -f '<text>'` wait loop matches its own command line).
+
+## Native packet path 14: the later tags' set-up typed (agent gow2-nat16, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 14". The console default is the `CURRENT_DEFAULT:` line at the top; this
+agent built and installed nothing on the console.
+- Done (ext gow2-switch 5bdfa4f, `ps2_vu1_pkt_setup.inl`, `vu1pkt::tv::tset::tagT`): step 3b part 2, **the later
+  tags' set-up on named values** (0x1278 -> 0x0e30 -> 0x0f20 -> 0x0fd8 -> 0x1030 / 0x11d0 per later tag of a multi-tag
+  batch, and the decoders' rows + scaleRows4 without the full set-up) on `SetA` from a `TagIn` (tag, slot, merged
+  NLOOP, the first tag's 79-85). The Op form `tset::tagOp` stays as the oracle (KCHECK id `stag`, `GOW_VU1PKT_TV` bit
+  26 = 67108864); per tag getA / tagT / putA (the hand-off).
+- Exact: fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (stag 7707 / 6100 / 8546),
+  forced declines all restored, reccheck 0 differ (181 lines), kself 100000 cases 0 differing (new case `stag`: 4939
+  compared). Planted errors (scale-row operands swapped without the full set-up, 0x11d0's 83 -> 84, the second matrix's
+  last memory row + 1): KCHECK stag bad 7095 / 6044 / 8048, kself 715 of 20000 differ. TV bit 26 clear (the Op form):
+  pktcheck unchanged.
+- Not console-checked (no Switch build; the same operations in the same order, no speed change expected).
+- **Next** (the brief's order): 1. rest of step 3b = the hand-off writes (putPro / putA / put1120 / the per-tag putA)
+  can only go when every reader between two set-ups takes named values: the typed loops' `K::setup` / `K::entry` /
+  `K::exit` (Lit / Skin / Skin28 in ps2_vu1_pkt_vtx.inl), their exact fallbacks (`nlit::*LoopT` on the register file),
+  the generic loops (`nmisc::loop` on an Op) and the family kernels behind `tv::checked`, `vtxSetup(r)`, the clip path's
+  typed pieces, the second pass (Cont); list in vu1.md "Native packet path 14". Suggested order: a run-level SetA kept as
+  the source of truth through runUnlit, then the typed loops' Setup / Mid from it (their fallbacks rebuilt from the same
+  values), then the generic loops one loopKind at a time. 2. step 4 (typed per-slot carried state for the 16 KB block).
+  3. candidate default console check of a gow2-switch HEAD build (ask the coordinator first; paired fight vs the
+  CURRENT_DEFAULT line). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~45 min; never edit the
+  worktree while it runs: the aarch64 half syncs again after the x86 half).

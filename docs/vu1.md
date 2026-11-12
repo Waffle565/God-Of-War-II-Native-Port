@@ -1383,3 +1383,29 @@ kcheck-bad 0, forced declines all restored, reccheck 0 differ, kself 100000 case
 Still on the register file: the per-tag set-up of later tags (0x0e30 / 0x1030, inside the lit / generic loops' tag walk),
 the clip path's pieces (they read the registers the set-up's put wrote), the loops' set-up structs (`vtxSetup(r)` and the
 tv forms on VU1State), the second pass (Cont: the first pass's whole register file), the carried 16 KB block (step 4).
+
+## Native packet path 14: the later tags' set-up typed (agent gow2-nat16, 2026-11-12; ext gow2-switch 5bdfa4f, `ps2_vu1_pkt_setup.inl`)
+
+Step 3b of the order, second part. A multi-tag batch runs a set-up per later tag inside runLit's tag walk; runUnlit<K>
+ran it on the register file through `nlit::Op`. `tv::tset::tagT` (same file as path 13's pieces) runs it on `SetA`
+(path A's named values) from a `TagIn`: the tag (q[t]), its slot address (base + t), the merged NLOOP of tags 0 .. t,
+the first tag's 82 and 79-81 / 83-85 as this run staged them, and the two cases of the batch (full set-up or not,
+0x11d0). Per tag: getA, tagT, putA (the hand-off: the loops still read the register file).
+
+| case | what it computes |
+|---|---|
+| full set-up (lit / generic tag walk) | 0x1278: vi5 = the tag's word, vi13, vf1 = the tag, vi1 = the merged NLOOP; 0x0e30: MTIR of tag.w + ITOP, the tag's matrix rows (16 + tag.w of the ITOP buffer), ERLENG of row 0, the header flag bits into vi1 / 3-6 / 9 / 11, ITOF of tag.w, the second matrix when vi6 < 0 (rows from VU memory at 16 + vi11; its FMACs leave the decoder's MAC state alone, as the Op form's own Op); 0x0f20: vf10 = 82, with vi3 < 0 the light colours from 79-81 and the light rows through both matrices; 0x0fd8: the ST rows, texGen when vi1 < 0; 0x1030: the stride word into vi4-6, then either 0x11d0 (vf3 = 83 from memory) or the scale rows from 83-85 and the matrix (and with vi7 < 0 the second matrix) scaled by them |
+| without full set-up | the tag's matrix rows and 0x1030's scaleRows4 with the first tag's 83-85 |
+
+Checks: KCHECK id `stag` (`GOW_VU1PKT_TV` bit 26 = 67108864): the Op form `tset::tagOp` (the decoder's old lines) on a
+copy of the register file and MAC state, the typed form + putA on the real one; every register, ACC / Q / I / P and
+the MAC state compared, the oracle's kept. kself case `stag` (random register file incl. denormal / Inf / NaN, MAC state
+in, random ITOP buffer and VU memory, tag, slot, NLOOP, 79-85, both cases). Planted errors (scale-row operands swapped without the full set-up, 0x11d0's 83 read as 84, the second matrix's last memory row + 1): KCHECK stag bad 7095 / 6044 / 8048, kself 715 of 20000 differ. With TV bit 26 clear (the Op form): pktcheck unchanged. fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (stag 7707 / 6100 / 8546 calls), forced declines all restored, reccheck 0 differ, kself 100000 cases 0 differing (stag 4939).
+
+What still reads the register file in runUnlit<K> (the hand-off cannot go before these take named values, and each
+has an exact fallback on the register file that would need the same inputs): the typed loops (`tv::tagT<Lit / Skin /
+Skin28>`: `K::setup(s)` reads vf8 / 11 / 16-18 / 20-23 / 27-29 / 31, `K::entry(s)` the set-up's leftover vf1 / 3-5 / 7 /
+ACC, `K::exit` writes registers the next tag's set-up reads), their exact fallbacks (`nlit::*LoopT` on the register
+file), the generic loops (`nmisc::loop` on an Op over the register file) and the family kernels behind `tv::checked`,
+the unlit vertex loops (`vtxSetup(r)`: vf8 / 9 / 20-23 / 30 / 31), the clip path's typed pieces, the second pass (Cont),
+the carried 16 KB block (step 4).
