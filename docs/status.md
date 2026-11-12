@@ -1401,8 +1401,21 @@ as recorded above (update_iopn10b unless a later section says otherwise).
 - Exact: fullcheck.sh x86 + aarch64 (0 differing, kcheck-bad 0 incl. ctags, forced declines restored, reccheck 0, kself
   100000 cases 0 differing incl. the new `cull` case).
 - KCHECK / KTIME id `ctags` = `GOW_VU1PKT_TV` bit 32768 (off: the Op form + kCullClip as before).
-- Next: clipTail typed (0x0908-0x0c10), strip1728 / the strip-clip output, the clipper (declines); step 3b, step 4;
-  console check (task 5).
+- **Console check of update_nat11a** (`port/switch/out/update_nat11a/`, main md5 263a3b008765feeaad82e9ab98346493, npdm
+  f5ea5ffb..., gow2-switch c837c68 = update_iopn12's 2041679 + this commit; handheld, max clocks, card copy; scripts
+  `port/nat11/pair.sh`, `console_nat11.sh`; logs `port/nat11/con_a_*`, `con_b_*`, `con_c`): fights (fps.py, 30 windows)
+  A B B A vs update_iopn10b: 36.4 / **36.7 / 37.3** / 35.5 (vu 10.70 / 9.98 / 10.01 / 12.08 us / run); A B A vs
+  update_iopn12: 36.3 / **38.8** / 36.4 (vu 10.32 / 9.97 / 10.55); full run (con_c): intro movie 3758 pictures served and
+  ended, `missing_audible=0` / `interpreted=0` in every window, 0 declined runs, no 989 / STREAMER errors, fight 36.7,
+  Save Complete on the card copy, Load from a fresh boot into gameplay; fight / load screenshots normal (clipped geometry
+  near the camera included). update_iopn12 restored and read back after every session (47587aab...).
+- **Not installed**: correct and not slower, but gow2-switch had moved on to f1e56ce (gow2-iopn12's fn 00 merge, which
+  contains c837c68) while the check ran, and a default must be built from HEAD; gow2-iopn12 held the console with its own
+  build of that line at 14:46. Any default built from f1e56ce or later carries this work.
+- Next: clipTail typed (0x0908-0x0c10: integer bookkeeping + moduleCall, fits step 3b), strip1728 / the strip-clip output
+  pass, the clipper (declines: polygon clipper, kind 3's 8 runs in vif_g1, kind 31's 4 in vif_g2); the particle and movie
+  programs; step 3b (each decoder's set-up into Setup structs from named values; start with runUnlit<K>'s prologue for the
+  kinds whose loops are all typed), step 4 (typed per-slot carried state instead of the 16 KB block).
 
 ## IOP: SMPD fn 00 native, new default update_iopn12 (agent gow2-iopn12, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
