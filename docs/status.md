@@ -1108,15 +1108,20 @@ Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native cal
   iop-native.md "Remaining".
 
 ## IOP: 989snd tick fallbacks + RPC side (agent gow2-iopn6, 2026-11-12) - handoff (in progress)
-Details: [iop-native.md](iop-native.md) "989snd / SMPD native pieces", "Remaining". Ext branch gow2-iop (worktree
-`ext/PS2Recomp-iop`); console default unchanged: **update_iopn5** (main md5 6ada03ed...).
+Details: [iop-native.md](iop-native.md) "The tick's last fallbacks", "The batch 0x4d as one native call", "Remaining".
+Ext branch gow2-iop (worktree `ext/PS2Recomp-iop`); console default unchanged so far: **update_iopn5** (main md5
+6ada03ed...).
 - Merged gow2-iop fccb164 (a child sound's end) into **gow2-switch 22d2e53** (PC-checked by gow2-iopn5, shadow u7).
-- ext gow2-iop 537b3be: tick grain 24 (0x5178: returns -1) and grain 9 (same handler as grain 1) native; a type-4
-  sound waiting to stop (+0x16 & 4) native while the loader still refills it (0x129e8 / 0x1298c). PC shadow (sndgp
-  195 s, `port/iopnat/v1_shadow`, `v2_shadow`): 0 mismatches in every path; tick declines 65 -> 38 (grain 24 gone).
-- In progress: 0xf1d0 general (children recursion, `now`, types 2 / 4 / 5, 0x1af5c voices off at once, 0x12918),
-  0x12a78 (a stopped stream ends: refill lists 0x1847c / 0x183d0, voices off, free, loader signal); then grain 5
-  (0x5d9c -> 0xd8d8 bank lookup, 0x3f94 sound start), the batch 0x177c as one native call.
+- ext gow2-iop 537b3be + da8f4a1: the tick's last fallbacks native (grain 5 child sounds with 0x3f94 sound start /
+  0xd8d8 lookup / instance limit, grains 24 / 9, 0xf1d0 general with 0x1af5c / 0x12918, 0x12a78 stream end, 0xf728).
+  PC shadow (sndgp 195 s, `port/iopnat/v1_shadow` .. `v5_shadow`): **0 mismatches**; tick declines 65 -> **2** (only
+  the effect change 0xe2c8 at scene loads).
+- Not committed yet (being verified): the batch 0x177c as one native call (hand-over to the IRX loop at the first
+  command not served), cmd 0x3b through the Engine (`iopSnd989Command`), `IopNativeCall::declinedCycles`, stubs
+  `989nomid_irx 177c` / `0d7c` in tools/iop/native_overrides.txt (iopn files regenerated in ext/PS2Recomp-iop).
+  PC native w1_nat (bin26, batch on): no crash, batches 73 % whole / 5 % handed over / 21 % IRX (loads).
 - PC builds: `cmake --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:2` in ext/PS2Recomp-iop
   (copies in `port/iopnat/bin21..`), shadow runs `port/iopnat/sndgp.sh <bin> <run> 195 GOW_NATIVE_SND989=0
-  GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1 PS2X_IOP_NATIVE_STATS=1`.
+  GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1 PS2X_IOP_NATIVE_STATS=1`. Scripts (not in git):
+  `port/iopnat/build_sw6.sh` (Switch build of gow2-switch HEAD with /root/g2sw/inputs), `inputs_iopn6.sh` (inputs/iopn
+  <- the regenerated files, backup iopn.pre-gow2-iopn6), `console_snd6.sh` (console check, DEFAULT_UPDATE required).
