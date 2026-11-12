@@ -219,8 +219,11 @@ step, ramp records, stream channel step, key-on / key-off flush, LFOs, ducking) 
 - a block sound's end: 0xf1d0(sound, 1, 0, 0) (lock 0x4f, 0x4804 with the release grain 0x4974 and the grains after it,
   0x1adac(mask, 1) with the voices' callbacks under the voice lock, 0xe87c), and 0x6c94's end of a sound when its last
   voice ends (0x2364 LFO records out of [0x1e45c], 0xe87c out of the sound list [0x1ee54] / [0x1ee58]).
+- a child sound's end (ext fccb164): 0x6c94 with a parent (+0x28): 0xe87c takes it out of the parent's child list
+  (+0x2c / +0x30) and moves its own children to the parent; the parent ends too when it has no child, voice or grain
+  left (shadow u7: tick 46 313 calls 0 mismatches, 65 declined).
 Declines (the IRX tick then runs compiled, its pieces still native one by one): a looping / queued / replacement
-stream, child sounds (+0x28) and sounds with children, paused sounds in 0xf1d0 (0x1af5c), ramp records left at a free
+stream, sounds with children in 0xf1d0 (recursive stop), paused sounds in 0xf1d0 (0x1af5c), ramp records left at a free
 (0xf728), a pending effect change, grains 5 / 24 (`L1000tt`), callbacks other than 0x6c94, the printf paths.
 The tick's stack frames stay in the Engine's overlay (`localLo / localHi`): stores below the entry's sp are not
 replayed into IOP RAM.
@@ -307,8 +310,7 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 0. Done (gow2-iopn3): console check of b0bc546, merged into gow2-switch; the audio clock (above). Done (gow2-iopn4):
    SMPD fn 0b's object methods, the stream channel step 0x1324c, #38 on type-4 sounds. Done (gow2-iopn5): 989snd's
    whole tick 0x108c4 (above: "989snd's tick 0x108c4 as one native call"; ~99.8 % of ticks served, the rest decline
-   to the compiled tick). Next targets: the tick's remaining declines (child sounds +0x28 and sounds with children in
-   0x6c94 / 0xf1d0 / 0xe87c, the looping / queued / replacement stream in 0x12e84 (0x16a0c, 0x11ce8's start path
+   to the compiled tick). Next targets: the tick's remaining declines (sounds with children in 0xf1d0, the looping / queued / replacement stream in 0x12e84 (0x16a0c, 0x11ce8's start path
    0x18c1c / 0x113a0 / 0x11ef8, 0x178e8 / 0x125e0), ramp records at a free 0xf728, grains 5 and 24, effect changes
    0xe2c8 / 0x391c), then the RPC side: the 989snd RPC server 0x1878 and the batch 0x177c (commands by
    `tools/iop/snd989_rpcmap.py disc/989NOMID.IRX`; every command the game sends, the per-frame ones first: 0x5a, 0x09,
