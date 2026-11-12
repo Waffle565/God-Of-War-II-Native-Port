@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn15b main_md5=9b66bf8c11331e5b9191a5ebe2a7e814 source=gow2-switch 7e13e68
+CURRENT_DEFAULT: update_hw4b main_md5=31d7ceb5bd932028208e749e962bc487 source=gow2-switch 801a049
 
 Restore scripts read ONLY this line (`grep '^CURRENT_DEFAULT:' docs/status.md`). The agent that installs a new
 default replaces this line (and commits it) before installing. The older "THE console default now" lines in agent
@@ -1799,7 +1799,19 @@ Details: [native-audit.md](native-audit.md). The console default stays as the `C
 - Scripts (not in git except the generators and run.sh): `port/hw4/run.sh` (port/hw/run.sh + scenario A, refuses a
   runner without GOW_AUDIO_OUT), logs `port/hw4/`. port/hw/console_hw.sh now takes the default only from the
   `CURRENT_DEFAULT:` line (and checks its main md5) before restoring.
-- Switch candidate: update_hw4a from gow2-switch 9ea2bb0 (see below for its console check).
+- **New console default update_hw4b** (`port/switch/out/update_hw4b/`, main md5 31d7ceb5bd932028208e749e962bc487,
+  npdm f5ea5ffbe7ab9945d71c766be288024d) = **gow2-switch 801a049** (contains update_iopn15b's 7e13e68, my 9ea2bb0,
+  gow2-iopn16's 5737cc2 and gow2-nat18's 801a049; master overrides with the acceptance marker). Before: update_iopn15b.
+- Console (handheld, max clocks, FTP; logs port/hw4/con1, con2, not in git): users/<uid>/ hold only user.txt (no
+  play.mcd, no play.saves: nothing to migrate or lose). **update_iopn15b lacked the master overrides** (no native save
+  store, no direct hardware: built from an inputs snapshot with an old gow2_overrides.cpp; acceptance rule added at the
+  top). update_hw4a / update_hw4b: `ACCEPT ok` in every run; intro movie 3758 pictures + ended, `missing_audible=0` in
+  all 36 windows, all 26 870 movie scratchpad copies byte-equal to the PC oracle (both builds); card copy migrated
+  (14 files), save into slot 2 Save Complete (17 -> 19 -> 20 -> 11), session `.bak` 14 files; fresh boot -> Load slot 2
+  -> gameplay. Fight **39.5 fps** avg (32.4-45.0, pad script) vs update_iopn15b **37.2** (33.8-42.2, bot clicks) in the
+  same session.
+- Open: the EE timer and display services are entered through register addresses by the recompiler's constant-address
+  calls (native services, low traffic; a typed entry would be cosmetic); IOP / VU1 items belong to gow2-iopn* / gow2-nat*.
 
 ## Native packet path 15: the run's named values through the loops (agent gow2-nat17, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 15". The console default is the `CURRENT_DEFAULT:` line at the top; this
