@@ -438,8 +438,16 @@ bin34 = ext ea606b1 with fn 07's cycle fix, shadow run `y3_shadow`): shadow **0 
 waited on [0xa880], 0 declined, 0 interrupted; fn 07 16 calls, cycles equal to the prediction (321 / 485 with one / two
 channels), 0 declined; the 989snd shadow totals 0 mismatches as before); native `interpreted=0` and
 `missing_audible=0` in all 38 windows, fn 06 / fn 07 0 declined, 0 waits lost; compiled SMPD instructions per 5 s
-window 0.214 M (x1_nat) -> 0.189 M; RPC trace similarity shadow vs native (y1, first 150 000 lines without getters)
-0.907, the same as the DMA lines (the trace's sequence measure; see the gow2-iopn7 numbers for the segment measure).
+window 0.214 M (x1_nat) -> 0.189 M; trace compare shadow vs native (y2, first 150 000 lines without the getter lines,
+`port/iopn8/y2_cmp_noget.txt`): RPC segments with equal LIBSD calls **99.55 %**, differing calls 4.67 % (x1 99.62 % /
+4.06 %, two oracle runs 98.58 % / 7.27 %): within the noise.
+Console (update_iopn8 = gow2-switch fef0126: ext ea606b1 + gow2-nat8's 72c3be0, main md5
+b1f2997204c28a73486c4d022442e6d4; handheld, max clocks, test card copy, `port/iopn8/console_snd8.sh`, logs
+`port/iopn8/con_iopn8/`): movie 3758 pictures served and ended, Save Complete (17 -> 19 -> 20 -> 11), Load into gameplay
+(3 -> 5 -> 6 -> 9 -> 11), `interpreted=0` / `missing_audible=0` in every window of the three runs; fn 06 / fn 07 0
+declined, 0 waits lost; batches in the fight run 93.5 % whole; fight 33.8 fps avg (27.8-57.8; update_iopn7 36.4 / 39.4
+in its sessions: the session-to-session spread is ~3 fps, recorded, not chased); no `989 ERROR 55` in the three runs
+(seen once per save run before; not claimed fixed).
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
