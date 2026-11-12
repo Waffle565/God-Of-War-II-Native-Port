@@ -1417,3 +1417,16 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
   "STREAMER ERROR OUT OF DATA" in the three runs; fight **39.0 fps** avg (32.6-43.6) vs update_iopn10b **35.0**
   (27.8-39.4) in the same session (paired, iopn10b first); screenshots of the fight / load (clipped geometry near the
   camera) normal. update_iopn11 (22cd1da) was not run: update_iopn12 replaces it.
+- Native now (ext gow2-iop ed55aaf + 620bcb8, merged into **gow2-switch f1e56ce**): **SMPD fn 00** (a sound started by
+  name; every call in sndgp comes from SMPD fn 0a's #114 -> grain 7): its sound path 0x7424 (123 of 129 calls) with
+  989snd #115 / #25 / #29 / #49 / #38 / #28, computed in the Engine: inside fn 0a's prediction (fn 0a's collected-handle
+  tail transcribed; cmd 0x68 declines 146 -> 31 per 195 s) and in place at 0x2b58. The stream path 0x6a18 (6 of 129)
+  still declines to the IRX code. Fix found on the way: #49's voice table loop 0x11aec is 7 instructions per
+  iteration (the Engine counted 6: 16 cycles short in every #49, incl. the reader's callback piece A).
+  `GOW_NATIVE_GRAIN7_FN00=0` = grain 7 declines at fn 00 as before.
+- PC (sndgp 195 s, runs `port/iopnat/b10_*` = bin53): shadows **0 mismatches** (fn 00 111 calls, cycles exact; cmd 0x68
+  53085 / 0 / 13 interrupted / 31 declined; tick 47537 / 0; CD / reader / transfer threads, fn 06 / 07 / 02 0; the 989snd
+  shadow's 20 known tick replay lines as before); native `interpreted=0` and `missing_audible=0` in all 38 windows, no
+  `989 ERROR`, batches 93.5 % whole.
+- Scripts (not in git): port/iopn12/ (build_sw12.sh, console_snd12.sh, install12.sh, check_default.sh); PC binaries
+  port/iopnat/bin46 .. bin53.

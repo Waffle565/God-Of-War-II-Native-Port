@@ -610,6 +610,43 @@ fn 07 / transfer thread 0; the 989snd shadow's 20 known tick replay lines as bef
 native (0 IRX), compiled SMPD per 5 s window 0.0166 M (r3, gow2-iopn10) -> 0.0164 M (a1). Trace compare (first 150 000
 lines without the getters): a1 shadow vs native 99.64 % / 3.83 %; a2 (the callback as one piece, the loader after it)
 98.17 % / 8.15 % (just outside the noise: the reason for the two pieces); a4 (two pieces) 99.25 % / 6.86 % (noise 98.58 % / 7.27 %).
+
+**SMPD fn 00: a sound started by name (agent gow2-iopn12, ext gow2-iop, iop_native_snd989_set.cpp /
+iop_native_smpd.cpp)**: fn 00 (0x2b58(handle, record + 8, sound)) is reached only from 989snd's grain 7 (`grainPlugin`,
+the grain's record: +8 name (8 bytes), +0x10 prio, +0x14 kind, +0x18 / +0x1c flags). It runs outside an IOP thread (989snd's RPC
+server, GetThreadId 0): no waits of its own (its semaphores are checked free).
+- What it does: the sound's root (+0x28 chain) handle; 989snd **#115 0xd3f4** (lock 0x507, a block sound's register
+  byte +0x4c via 0x45dc; `blockRegister115`) * 12 = the pitch; the name strncpy'd (8) and upper-cased (sysclib
+  toupper); record +0xc == 0 (123 of 129 calls per 195 s of sndgp): **0x7424** (`smpdSoundByName`), else the stream path
+  0x6a18 (6 of 129: below, not native yet); the new handle into [0xa1dc + 4 * [0x8bc0]] ([0x8bc0] >= 0) or queued with
+  the root through 0x4fd4.
+- 0x7424: 0x7338 finds the name in the 20 WAD slots (status block +4 = 0x9bf4: 12 bytes each, kind 4 = loaded; header
+  [0xb588] + slot +4: +4 count, +8 entries of 0x1c bytes: name, +0x18 data offset; sysclib strcmp); SMPD's two voice
+  slots (0x4d60(i) = [0x8ce8] + [0x8cec] * i: +0 SMPD handle, +8 989snd sound, +0xc prio, +0x10 / +0x14 the two volume
+  factors, +0x18 a 989snd stream descriptor); a slot whose sound is gone (#25; its old handle queued for 0x5048 when
+  set) or else the one of lowest priority (then its sound stopped, #29); the descriptor (word 0 = the slot's +8, +4 / +8
+  the VAG in IOP RAM, +0x18 = -1); **#49** (`streamStart49`: the VAG played as a 989snd stream from RAM, volume
+  (factor1 * factor2) >> 7, pan, group, flags 0x10001 | 4 (+0x10 set) | 2 (+0x14 == 0)), **#38** (the pitch),
+  **#28** unless [0x8bb8] (resume), 0x4cdc the handle (kind 2, counter [0x8ccc]).
+- Where it runs: every call in sndgp comes from a sound SMPD **fn 0a** starts (0x2ea0 -> #114 -> the sound's first
+  grains), between fn 0a's [0x8bc0] = 0 and its [0x8bc0] = -1: [0x8bc0] counts the SMPD handles fn 00 collects at
+  0xa1dc. (1) Inside the Engine: `grainPlugin` calls `smpdFn00` when the Engine runs for fn 0a's #114 (`iopSnd989Play`
+  with fn 0a's stores [0x8bc0] / [0x8bb8] / [0x8bbc] seeded into its overlay) or for the tick (`inTick`); fn 0a's tail
+  is transcribed (`smpdFn0a`: no sound -> the first collected handle is the result; a sound -> each collected handle
+  queued with it through 0x4fd4). `GOW_NATIVE_GRAIN7_FN00=0` declines there as before. (2) In place: `smpdFn00`
+  (iop_native_smpd.cpp, override at 0x2b58, reached when fn 0a / the tick run as IRX code) computes it in the Engine
+  (`iopSmpdFn00`) and applies the stores / LIBSD calls. Both decline (the IRX code runs) on the stream path, 989snd's
+  lock held by another thread, the queue semaphore [0xa1b8] not free.
+- Found on the way: #49's 16-iteration voice table loop (0x11aec) is 7 instructions per iteration, the Engine counted 6
+  (16 cycles short per #49: SMPD's stream callback piece A too, where the shadow had counted it as "interrupted").
+- Shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`): the Engine's prediction at fn 00's entry, checked at its return: v0,
+  the stores, the LIBSD calls, SMPD's data 0x8b00 .. 0xb600 and the two slots and 989snd's data for unpredicted stores,
+  the cycles.
+- Next: the stream path 0x6a18 (0x5e9c a stream already open under the name: +0x154 users; 0x67e4: 0x65f8 a preloaded
+  stream (+0x78 & 0x4000000), else 0x6684 channels by kind / extension, 0x5584 n free stream slots (0x1908 / 0x46ec;
+  eviction through 0x1764 when none), 0x632c the CD TOC lookup 0x504 / 0x46c (913 entries, a case-insensitive compare),
+  SignalSema [0xa878]; the SMPD lock 0x5314 "0x8998" around the name (+0x110 = NAME.VPK upper-cased); 0x20a0 the stream's
+  sound fields (+0x150 = 0x2080 until +0x14c bytes are buffered), 0x4cdc (kind 1)); flags [0x8d08] = 0x40000000 (CD).
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -682,12 +719,10 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       Done (gow2-iopn11): that IRX code natively ("The IRX code SMPD's native threads called, native" above: the
       callback with #49 / #28 in two pieces around 989snd's stream loader, 0x1534, 0x1764 inside the threads,
       0x2a10(0)). Still IRX code from the threads: 0x230 (the CD recovery: only when the drive reports an error, never
-      on the PC) and the fallbacks (a callee not served). Next here: fn 00 (0x2b58, grain 7: 116 per 195 s; all calls
-      in sndgp take the stream path 0x6a18: 0x5e9c finds the stream by name, 0x67e4 opens it (ioman / the CD TOC, SMPD's
-      allocators, the lock and [0xa1b8] waits), 0x20a0 sets it up (0x1fac at once when enough is buffered: #49 / #28 are
-      native now), 0x4cdc): it runs inside 989snd's tick, so a native fn 00 must run in place where the compiled tick's
-      jalr reaches it (an override at 0x2b58 as fn 06 / 07, waits outside a thread or inside the tick thread), then
-      grain 7 can call it from the Engine only as a hand-over.
+      on the PC) and the fallbacks (a callee not served). Done (gow2-iopn12): fn 00's
+      sound path 0x7424 ("SMPD fn 00" above; 123 of 129 calls per 195 s), inside the Engine for fn 0a's #114 and the
+      tick, and in place. Next here: fn 00's stream path 0x6a18 (6 of 129: 0x5e9c finds the stream by name, 0x67e4
+      opens it (the CD TOC, SMPD's allocators, the SMPD lock), 0x20a0 sets it up, 0x4cdc), then fn 20.
       Done (gow2-iopn10, after this survey): the CD thread below. Was: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
       hot compiled entries 0x24ac / 0xdd0 are this thread), on the reader's mechanism. Survey (gow2-iopn10, not
       transcribed): loop { WaitSema [0x97b0] (signalled by the alarm handler 0xf50, iSignalSema), sceCdStatus
