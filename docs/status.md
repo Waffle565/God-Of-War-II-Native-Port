@@ -1935,3 +1935,22 @@ Details: [vu1.md](vu1.md) "Native packet path 16". The console default is the `C
   3. step 4 (typed per-slot carried state for the 16 KB block). Tools: `port/nat13/quick.sh [kself]`,
   `port/nat13/full.sh both` (~50 min; never edit the worktree while it runs), `port/nat17/kc.sh`, `port/nat18/build_sw.sh
   <update>` (Switch build, overrides diffed into the inputs).
+
+## Native packet path 17: step 4, the carried state typed (agent gow2-nat20, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 17". The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree: **own ext worktree `ext/PS2Recomp-nat20`, branch `gow2-nat20`** (from gow2-switch 56e49df), harness copy
+  `/root/g2pk20`, harness names pkx20 / pka20 (`port/nat20/sync.sh`), so gow2-nat19's runs in ext/PS2Recomp-switch /
+  `/root/g2pk` are not touched. Merge into gow2-switch only when no full.sh runs there (ask the coordinator).
+- Done (ext gow2-nat20 039bdc3, 9dc4eba; repo 8469a4e + tools): measured what crosses runs (`tools/vu1/pkt/carrymap.cpp`):
+  each run's input slot +0..245 and ITOP header buffer +0..78, the particle program's own layout over 0..927, the movie
+  packet at 128, 930.w / 967.w (kinds 3 / 31; pktcheck had taken 930 as dead: fixed, 8469a4e). That is qw [0, 928) =
+  three input regions + two header buffers: `Carry` / `InBuf` / `HdrBuf` (named header fields) / `CarryK` / `RunScratch`
+  in `ps2_vu1_pkt_carry.inl`, static_asserted at their VU addresses; 928..1023 is run scratch, proven by poisoning it
+  after every run (`GOW_VU1PKT_CARRYPOISON=1`). Named use: classify / vu1pktEntry (entry), runUnlit's header stores and
+  undo logging, the kick flag, the movie kick, the particle run (`tpart::Layout`). `GOW_VU1PKT_TV2` = second mask (bit 0
+  carry); nat19 has TV bits 31 / 32.
+- Exact: fullcheck.sh x86 + aarch64 with the scratch poisoned (GOW_VU1PKT_CARRYPOISON=1, 6001 poisonings per stream): 0 packets / carried qwords differing, KCHECK kcheck-bad 0 on every id, forced declines restored, reccheck 181 lines 0 differ, kself 100000 cases 0 differing; plain (no poison) the same. Planted errors (x86): CarryK not put back -> pktcheck g1 8 packets differ (kind 3's clipper runs) + 930 / 967 carried differ in every run; carried qw 100.y / 300.w poisoned with the scratch -> ~4000 runs per stream carried state differs. No new kself case: the layout is compile-time (static_asserts), no new kernel.
+- Not done / next: 1. runUnlit's prologue reads (`pin.h64 = H[64]`, `H[69]` entry checks) and the set-up's matrix rows
+  through `H` (ps2_vu1_pkt_setup.inl) on the named HdrBuf fields: gow2-nat19's code, after its commit + a rebase of
+  gow2-nat20; 2. merge gow2-nat20 into gow2-switch; 3. Switch build + console candidate check (ask the coordinator).
+  The shipped path's cost: two word loads per run (no copies).

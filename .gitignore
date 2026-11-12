@@ -33,3 +33,4 @@ port/vu1rec/
 
 # Switch packaging: RomFS hard links to disc/ (game data)
 port/switch/nsp/romfs/
+port/nat20/head.tar

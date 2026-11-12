@@ -1481,3 +1481,50 @@ no typed form takes (an Op on a register file from the values; none in the recor
 clipTail on `vc`: then proA can be the source of every run and path A's getA goes), the second pass (Cont holds a whole
 VU1State), the strip clip test and its output pass (`vm` on `r`), the hand-offs putPro / putA (pathAChecked's typed form
 still starts from getA of the registers putPro wrote), the carried 16 KB block (step 4).
+
+## Native packet path 17: the carried state as a typed layout, the run scratch (agent gow2-nat20, 2026-11-13; ext gow2-nat20 039bdc3 / 9dc4eba, `ps2_vu1_pkt_carry.inl`)
+
+Step 4 of the order: what the typed packet path carries from one run to the next, measured, named and proven.
+
+**Measurement** (`tools/vu1/pkt/carrymap.cpp` + `carrysum.py`, vif_f1 / g1 / g2, 18000 runs): for every run, each qword
+its UNPACKs left as the run before left it is poisoned (all bits inverted, and xor 0x00800001; groups of 16, then single
+qwords, then lanes) and the oracle family's result (ok, packets, memory) compared. What a run reads from earlier runs:
+
+| reader | carried reads | written by |
+|---|---|---|
+| main-program kinds 2-35 | their input slot TOP + 0 / 341 / 683, +0..+245 (~230 qw): mostly vertex streams an earlier run's UNPACKs left there and the game does not resend, plus the run's own in-place outputs; their ITOP header buffer +0..+78 | UNPACKs of earlier runs (most), earlier runs' stores |
+| particle program (255) | its own layout over qw 0..927: set-up from TOP, key lists / tracks, the GIF double buffer 563 / 793 (.zw of +2..+8 from the run before) | UNPACKs, its own stores |
+| movie program (254) | its packet at qw 128..142 | before the recordings |
+| kinds 3 / 31 (the clipper) | 930.w, 967.w | never written in the recordings (constants) |
+
+Nothing else: 928 / 929 and 931..1023 (967 aside) are written before they are read in every run. pktcheck had taken
+930..943 as dead (`PKT_POISON=928-943` xors only bits 0 / 23 and missed 930.w); it now compares 930.w / 967.w.
+
+**Layout** (`ps2_vu1_pkt_carry.inl`): the three input regions and the two header buffers are exactly qw [0, 928) by VU
+address, so the carried state is that range as five typed buffers at their own addresses, static_asserted:
+`Carry { InBuf in0; HdrBuf hdr0; InBuf in1; HdrBuf hdr1; InBuf in2; }` with `HdrBuf { pkt[16] (header GIF packet), mat[48]
+(+16 matrix rows / lights), sphA, sphB, h66, amb, lc2, flags (+69: .y entry, .x flags), k70[9], clipSave[3] (+79..81),
+scale[4] (+82..85), rest[9] }`, `CarryK` (930.w / 967.w), `RunScratch { shared[16], work[80] }` (928..1023), `RunMem` =
+Carry + scratch (the decoders' address space). The particle program's layout is `tv::tpart::Layout` (set-up offsets,
+the double buffer), the movie's `Carry::moviePacket()`. Separate storage with per-run copies of the slot and header was
+not built: ~10 KB of copies per run (~1 ms per frame on the A57) for the same data, the decoders still address it flat.
+
+Named reads / writes so far: classify and vu1pktEntry (`HdrBuf::entry()`), runUnlit's header stores and their undo
+logging (scale / clipSave / flags), the kick flag (`pkt[0].x`), the movie kick, the particle run's set-up / double
+buffer. Still raw offsets (gow2-nat19's code, next): runUnlit's prologue inputs (`pin.h64 = H[64] ...`, `H[69]` entry
+checks) and the set-up's matrix rows through `H` (`ps2_vu1_pkt_setup.inl`).
+
+**Run scratch**: `carryEndRun` after every run (session, replay record, game) takes CarryK from the scratch;
+`GOW_VU1PKT_CARRYPOISON=1` (tools, or a game check run) then poisons the whole scratch with a NaN-like word per word,
+and `carryBeginRun` puts CarryK back (or keeps what an UNPACK wrote there since). With the scratch poisoned between runs
+nothing changes, so nothing but Carry + CarryK reaches the next run. `vu1pktCarried` reports only Carry + CarryK.
+`GOW_VU1PKT_TV2` is the second mask of typed forms (GOW_VU1PKT_TV's bits are used up; default all on): bit 0 "carry"
+clear = the old flow (the whole block carried, no CarryK hand-off). The shipped path costs two word loads per run.
+
+Checks (x86 + aarch64): pktcheck 0 packets / carried qwords differing plain and poisoned; reccheck 181 lines 0 differ
+poisoned (each record's scratch poisoned before its run); fullcheck.sh poisoned (KCHECK, forced declines, kself
+unchanged). Planted errors: CarryK not put back: pktcheck g1 8 packets differ (kind 3's clipper runs) + carried 930 / 967
+in every run; carried qwords 100.y / 300.w poisoned with the scratch: pktcheck ~4000 runs carried state differs per stream.
+
+Tools: `port/nat20/` (sync.sh: own copy /root/g2pk20, harness pkx20 / pka20; chk.sh / chk2.sh / pk.sh / full.sh / cmap.sh /
+plant.sh; head.sh: a HEAD tar for SRC=head).
