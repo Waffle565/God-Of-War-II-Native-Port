@@ -1501,13 +1501,17 @@ later section says otherwise).
 - Exact: fullcheck.sh x86 + aarch64 (0 differing, kcheck-bad 0, KCHECK's generic list empty, forced declines all restored
   incl. the clipper runs, reccheck 0, kself 100000 cases 0 differing incl. fb1e; planted fb1e error: kself 3989 of 3997
   fb1e cases differ, KCHECK fb1e bad 4).
-- Not done yet: the console check of a build from this HEAD (update_nat12a: the build was cut by a WSL restart at 16:09,
-  then stopped on the coordinator's order when drive C: ran full); scripts ready in `port/nat12/` (build_sw.sh = build_private
-  clip -> /root/clip-switch-build, console_nat12.sh, pair.sh).
+- On the console: fbd6d1a is in gow2-switch ea9f73b = **update_iopn13** (the default since gow2-iopn13's check, cc34d62).
+  update_nat12a (`port/switch/out/update_nat12a/`, main 24764e7869a7cba608239081506e10f7) was built from the same ea9f73b; its
+  own pair run was stopped in its first session (the WSL disk compaction pause), update_iopn13 installed and read back
+  (4c6f04bb...).
+- Also done (ext branch **gow2-nat12** 8ffbf7a, child of ea9f73b, not yet merged into gow2-switch): the **movie program**
+  (kind 254) on the typed path: the kick of qword 128, no register file (vif_g1's 82 movie runs; planted kick 129 -> 82
+  packets differ). fullcheck x86 + aarch64 0 differing. The families run only the particle program now.
 - Next (order of the gow2-nat11 brief): (1) the rest of the clip path typed: clipTail (0x0908-0x0c10: 928 / 929 / the
   tag's matrix rows as named values, the callbacks), strip1728 (Op form on locals), the clipper (nclip::polyClip /
-  copy0940 / secondPass, Op form) and the copy pass's noDivLoop (kernel on the registers); (2) the particle and movie
-  programs as typed forms (runFamily now runs only these); (3) step 3b, (4) step 4; (5) the console check.
+  copy0940 / secondPass, Op form) and the copy pass's noDivLoop (kernel on the registers); (2) the particle program as a
+  typed form (runFamily now runs only it); (3) step 3b, (4) step 4; (5) the console check.
 
 ## IOP: SMPD fn 00's stream path, fn 20, fn 0f native, new default update_iopn13 (agent gow2-iopn13, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f", "Remaining" item 0 a.

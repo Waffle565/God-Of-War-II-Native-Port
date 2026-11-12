@@ -1252,3 +1252,9 @@ this path: the second pass with vi7 = 1 for kind 31 gave `packets differ 31:4`, 
 Still on the register file: the clipper code itself (nclip::polyClip / secondPass / copy0940, Op form), the copy pass's
 noDivLoop (kernel, 8 runs), clipTail, strip1728, the decoders' set-up (step 3b), the carried 16 KB block (step 4), the
 particle and movie programs (runFamily).
+
+**The movie program** (kind 254, 0x0400: `iaddiu vi6, vi0, 128; xgkick vi6; E`; ext branch gow2-nat12 8ffbf7a): `runKind`
+kicks the packet at qword 128 as the carried state holds it (`nrun::kick`), no register file (the family set vi6 on a
+run-local VU1State the parser then discarded). vif_g1: 82 movie runs typed (stats `movie N`), exact; a planted kick of
+qword 129 gave `packets differ 254:82`. With it the families run only the particle program (vif_f1 42, vif_g1 17, vif_g2
+60 runs).
