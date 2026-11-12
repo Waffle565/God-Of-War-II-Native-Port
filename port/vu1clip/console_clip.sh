@@ -26,6 +26,9 @@ restore() {
   sw_transfer >/dev/null
   t=$(B title); [ "$t" = $GAME_TID ] && sw_home_close "$R"
   F get $CARD "$R/card_after.mcd" >/dev/null 2>&1
+  # gow2-nat8: the default re-read from docs/status.md right before restoring (another agent may have installed a newer one)
+  d2=$(grep -o 'THE console default now: update_[a-z0-9]*' "$G2/docs/status.md" | tail -1 | sed 's/.*: //')
+  [ -n "$d2" ] && [ -f "$G2/port/switch/out/$d2/$EX/main" ] && DEF="$G2/port/switch/out/$d2/$EX" && echo "restore default (status.md): $d2"
   [ -z "${DEF_UNKNOWN:-}" ] && { F put "$DEF/main" $EX >/dev/null; F put "$DEF/main.npdm" $EX >/dev/null; }
   F get $EX/main "$R/readback_main" >/dev/null
   rb=$(md5sum "$R/readback_main" 2>/dev/null | cut -d' ' -f1); want=$(md5sum "$DEF/main" | cut -d' ' -f1)
