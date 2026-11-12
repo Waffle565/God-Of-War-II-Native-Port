@@ -1852,23 +1852,23 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
 
 ## Native packet path 16: wind / 0x1120 / 0x15d0 / generic loops on the run's named values (agent gow2-nat18, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 16". The console default is the `CURRENT_DEFAULT:` line at the top.
-- Done (ext gow2-switch 53c0256, 801a049): step 3b part 4. **Every path-A run and every 0x1120 run now keeps one
+- Done (ext gow2-switch 53c0256, 801a049, a514e49): step 3b part 4. **Every path-A run and every 0x1120 run now keeps one
   set of named values (`SetA`) to its end** (KCHECK runa = seta 5063 / 3572 / 4235; r1120 = s1120 318 / 56 / 800):
   - the wind / wind-swap loops: `windTag<Swap, SetA>` (`WindIO<SetA>`), MAC state in SetA (`macOf` / `setMacOf`);
   - 0x1120: the run's values straight from the prologue's (`tset::proA`, no register read; 294 / 25 / 780 runs) or,
     after the clip path / a second pass, from the registers they leave; `p1120A`; its div / noDiv loops via vtxSetupA;
     the copy pass 0x15d0 (`p15d0A`, `tclip::noDiv<SetA>` via `NoDivIO<SetA>`);
   - the generic loops: the loop driver on `ra.i`; ad23 / f46 / 3ee4 / 3ee4-div as `tagT<K, SetA>` (`OnA<Ad23T>`,
-    `OnA<Ee4T>`, `tset::checkedA`); the other generic loops (texDiv, 7137 / 66bf / 541e / fb1e, plain nmisc::loop
-    calls) still in their register form on a register file built from the values (`onRegs`).
+    `OnA<Ee4T>`, `tset::checkedA`) texDiv (`texDivTag<SetA>`, TexDivIO), 7137 / 66bf / fb1e / 541e (`tagX<K, SetA>`,
+    XIO); only the plain nmisc::loop calls (none in the recordings) still run their register form on a register file
+    built from the values (`onRegs`).
   - `GOW_VU1PKT_TV` bits 28 (r1120), 29 (rwind), 30 (rgen); clear = the register flow (the oracle).
 - Exact: fullcheck.sh x86 + aarch64 after each commit: 0 packets / carried qwords differing, kcheck-bad 0, forced
   declines restored, reccheck 0 differ (181 lines), kself 100000 cases 0 differing (new cases rwind / rnodiv / r1120 /
-  rgen). Planted errors caught by KCHECK (wind, nodiv, r1120, s1120, ad23, f46, 3ee4), pktcheck and kself (list in
+  rgen). Planted errors caught by KCHECK (wind, nodiv, r1120, s1120, ad23, f46, 3ee4, texdiv, l7137, l66bf, l541e, fb1e), pktcheck and kself (list in
   vu1.md). TV bits 28-30 clear: pktcheck / KCHECK unchanged.
 - Console: not yet (Switch build update_nat18 from gow2-switch 801a049 next; the console was assigned to gow2-hw4).
-- **Next**: 1. named forms for texDiv (`texDivTag`) and the tagX kinds (`L7137` / `L66bf` / `L541e` / `LFb1e`: an OnA-style
-  IO like WindIO), then the plain nmisc::loop calls (one loopKind at a time); 2. the clip path's typed pieces (clipTags /
+- **Next**: 1. a named form for any plain nmisc::loop kind that shows up (none in the recordings); 2. the clip path's typed pieces (clipTags /
   clipTail on `vc`) on named values, then proA can seed path A too (pathAChecked's getA goes) and putPro can go; the
   second pass (Cont: a SetA instead of a VU1State); the strip clip test + output pass (`vm` on `r`: the last putA);
   3. step 4 (typed per-slot carried state for the 16 KB block). Tools: `port/nat13/quick.sh [kself]`,

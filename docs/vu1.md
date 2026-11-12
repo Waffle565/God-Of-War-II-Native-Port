@@ -1456,7 +1456,7 @@ to their end, and more loops run on it instead of the register file.
 | 0x1120 path (unlit entries K 2 / 3, header sign) | the run's values from the prologue's (`tset::proA`: what putPro writes, the rest zero; vi10 as the code after the prologue left it) while nothing else wrote the registers (no second pass, no clip path, no module callbacks), else from the registers they leave (getA: the clip path / second pass still run on the register file); `tset::p1120A` (p1120 on SetA's values) | KCHECK id r1120: proA against the registers putPro and the code after it left; `p1120CheckedA`: p1120Op on a register file from the values (KCHECK id s1120 "(named)") | bit 28 (268435456) "r1120" (calls = named 0x1120 runs, typed = from proA) |
 | the div / noDiv loops of 0x1120 | `vtxSetupA(ra)` | (pktcheck) | bit 28 |
 | 0x15d0 (the copy pass of the unlit entries) | `tset::p15d0A`: the integer set-up on `ra.i`, both passes through `tclip::noDiv<SetA>` (`NoDivIO<SetA>`: vf1-5 / 7 / 8, ACC, vf20-23) via `noDivA` | `nrun::noDivLoop` on a register file from the values (KCHECK id nodiv "(named)") | bit 28 |
-| generic loops (`nmisc::loop` by its code hash, K 7 / 19-35) | the loop driver's integers on `ra.i`; ad23 / f46 / 3ee4 / 3ee4-div (nmisc kinds 31 / 22 / 32 / 33, one pass deep) as `tv::tagT<K, SetA>` (`OnA<Ad23T<Div>>` / `OnA<Ee4T<Div>>`) through `tset::checkedA` (tv::checked's semantics on SetA: false = the generic call path) | the kernels' two calls on a register file from the values (KCHECK ids ad23 / f46 / 3ee4 "(named)"); every other generic loop (texDiv, 7137 / 66bf / 541e / fb1e, the plain nmisc::loop calls) still runs its register form on a register file built from the values (`onRegs`) until it has a named form | bit 30 (1073741824) "rgen" |
+| generic loops (`nmisc::loop` by its code hash, K 7 / 19-35) | the loop driver's integers on `ra.i`; ad23 / f46 / 3ee4 / 3ee4-div (nmisc kinds 31 / 22 / 32 / 33, one pass deep) as `tv::tagT<K, SetA>` (`OnA<Ad23T<Div>>` / `OnA<Ee4T<Div>>`) texDiv (kind 1, two deep) as `tv::texDivTag<SetA>` (`TexDivIO<SetA>`) and 7137 / 66bf / fb1e / 541e (kinds 17 / 27 / 26 / 11) as `tv::tagX<K, SetA>` (`XIO<K, SetA>`) through `tset::checkedA` (tv::checked's semantics on SetA: false = the generic call path) | the kernels' two calls on a register file from the values (KCHECK ids ad23 / f46 / 3ee4 / texdiv / l7137 / l66bf / fb1e / l541e "(named)"); every other generic loop (the plain nmisc::loop calls: none in the three recordings) still runs its register form on a register file built from the values (`onRegs`) until it has a named form | bit 30 (1073741824) "rgen" |
 
 `windTag` and `tclip::noDiv` are now templates over where the state lives (`WindIO<St>` / `NoDivIO<St>`: VU1State or
 SetA); the vertex code is one. The strip clip test stays the one reader of the registers (one putA before it, also
@@ -1469,15 +1469,15 @@ path / a second pass from the registers). The register flows stay as the oracle 
 Checks: fullcheck.sh x86 + aarch64 (0 packets / carried qwords differing, kcheck-bad 0, forced declines restored,
 reccheck 0 differ, kself 100000 cases 0 differing); new kself cases rwind (windTag<Swap, SetA> vs the windLoop calls),
 rnodiv (noDiv<SetA> vs nrun::noDivLoop), r1120 (proA vs putPro on random prologue inputs; p1120A vs p1120Op), rgen
-(tagT<Ad23 / F46 / Ee4T<Div>, SetA> vs the kernels' two calls), random register files and memory incl. denormal / Inf /
+(tagT<Ad23 / F46 / Ee4T<Div>, SetA> , texDivTag<SetA> and tagX<7137 / 66bf / fb1e / 541e, SetA> vs the kernels' two calls), random register files and memory incl. denormal / Inf /
 NaN. Planted errors: WindIO<SetA>::exit vf11 from the edge, NoDivIO<SetA>::entry vf4 / vf5 swapped, proA's vf6 from 67,
 p1120A's vf6 written to vf5, p15d0A's vi14 from 928.y: KCHECK wind bad 192 / - / 96, nodiv 16 (g1), r1120 294 / 25 /
 780, s1120 318 / 56 / 800, pktcheck g1 15 carried qwords differ, kself 2302 of 20000 differ; OnA<Ad23T>::exit vf6 from
-vf5, OnA<Ee4T>::setup vf27 from vf28: KCHECK ad23 2134 (f1), f46 2415 (g2), 3ee4 18 / 24, kself 682 of 20000 differ.
+vf5, OnA<Ee4T>::setup vf27 from vf28: KCHECK ad23 2134 (f1), f46 2415 (g2), 3ee4 18 / 24, kself 682 of 20000 differ; TexDivIO<SetA>::exit vf4 from vf5: KCHECK texdiv 939 (g1), kself 151 of 20000 differ; four XIO<K, SetA> errors (7137 exit vf6, 66bf vf11, fb1e vi1, 541e entry vf7): KCHECK l7137 27 / 36, l66bf 18 / 50, l541e 6, fb1e 12, kself 336 of 20000 differ.
 With TV bits 28-30 clear: pktcheck / KCHECK unchanged.
 
-What still reads the register file (next): the generic loops without a named form (texDiv: `texDivTag`, the tagX
-kinds 7137 / 66bf / 541e / fb1e, the plain `nmisc::loop` calls on an Op), the clip path's typed pieces (clipTags /
+What still reads the register file (next): the plain `nmisc::loop` calls of a generic loop
+no typed form takes (an Op on a register file from the values; none in the recordings), the clip path's typed pieces (clipTags /
 clipTail on `vc`: then proA can be the source of every run and path A's getA goes), the second pass (Cont holds a whole
 VU1State), the strip clip test and its output pass (`vm` on `r`), the hand-offs putPro / putA (pathAChecked's typed form
 still starts from getA of the registers putPro wrote), the carried 16 KB block (step 4).
