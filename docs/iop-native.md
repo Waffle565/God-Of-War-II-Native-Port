@@ -3,7 +3,7 @@
 User order (2026-11-11): everything still emulated becomes native, except the EE game code (stays recompiled).
 Agent gow2-iopn. Ext branch **gow2-iop** (worktree `ext/PS2Recomp-iop`, on gow2-switch 1655058), merged into
 **gow2-switch 68ad9d4**, again at **fa50046** (b0bc546: 989snd / SMPD pieces) and **1ea2d19** (bd2358b: audio clock), **ad32f8f** (758c781: SMPD fn 0b methods, stream channel step; Switch inputs
-`/root/g2sw/inputs/iopn` updated, the old 989NOMID file in `inputs/iopn.pre-gow2-iopn4`).
+`/root/g2sw/inputs/iopn` updated, the old 989NOMID file in `inputs/iopn.pre-gow2-iopn4`), **02ca8f2** (e9f21fb: 989snd's whole tick, cmd 0x5a; inputs `iopn.pre-gow2-iopn5`).
 GoW1's method and
 history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, GoW1 `docs/sound.md`.
 
@@ -248,6 +248,14 @@ Verification (PC, `port/iopnat/sndgp.sh` 190 s, ext gow2-iop 4289103 = bin18, ru
   7.27 %): within the noise.
 - cmd 0x5a (ext e9f21fb, shadow u6 with bin19): 904 calls, 0 mismatches; tick 46 113 calls 0 mismatches, 3
   unverifiable (76k-92k cycles vs 5-7k: another thread ran inside).
+- Console (update_iopn5 = ext gow2-def10 753ac8d = gow2-switch 49ac341 + gow2-iop e9f21fb, main md5
+  6ada03ed0d53822e38ac809979b5a82a; handheld, max clocks, test card copy; `port/iopnat/console_snd4.sh`, logs
+  `port/iopnat/con_iopn5/`): intro movie 3758 pictures served and ended, with sound; New Game, debug save **Save
+  Complete** (states 17 -> 19 -> 20 -> 11), fight **38.1 fps avg** (31.0-42.2, 34 windows; update_gstex4 35.9,
+  update_pktt3 38.0), Load from a fresh boot into gameplay (3 -> 5 -> 6 -> 9 -> 11); `interpreted=0` and
+  `missing_audible=0` in every window of the three runs; compiled 989NOMID instructions 0.24 M per 5 s (movie run).
+  Console restored to update_gstex4 (read back), test files deleted, `lang/` kept. Merged into **gow2-switch 02ca8f2**;
+  Switch inputs `/root/g2sw/inputs/iopn` updated (old ones in `inputs/iopn.pre-gow2-iopn5`).
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
