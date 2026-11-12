@@ -1277,11 +1277,23 @@ plan for the stream threads).
 
 ## IOP: SMPD's transfer thread as a native IOP thread (agent gow2-iopn9, 2026-11-12)
 Details: [iop-native.md](iop-native.md) "SMPD's transfer thread as a native IOP thread", "Remaining" item 0 a.
-- The console default is unchanged by this section until the console check below: **update_iopn8** (see the section above).
+- **THE console default now: update_iopn9** (`port/switch/out/update_iopn9/`, **main md5
+  17fff3e6b928377281896a7f4a79fabe**, npdm f5ea5ffbe7ab9945d71c766be288024d, installed 2026-11-12 and read back) =
+  **gow2-switch 91d3241** (fef0126 = update_iopn8's source is an ancestor). Every agent restores **update_iopn9** after a
+  test. Before the install: update_iopn8.
 - Native now (ext gow2-iop 807b57c, merged into **gow2-switch 91d3241**): SMPD's transfer thread 0x5cb8 (entry 0x6d00)
   runs as native code inside its IOP thread: pieces between its semaphore imports, WaitSema inside the thread through
   the kernel (`waitSemaphoreInThread`; a blocked thread re-enters the entry and continues by its thread id).
   `GOW_NATIVE_SMPD_XFER=0` runs the IRX thread. The iopn files are unchanged.
 - PC (sndgp 195 s, bin35, runs `port/iopnat/z1_*`): shadow 0 mismatches (6000+ pieces), native `interpreted=0` /
   `missing_audible=0`, compiled SMPD per 5 s 0.189 -> 0.191 M (noise).
+- Console (handheld, max clocks, test card copy, `port/iopn9/console_snd9.sh`, logs `port/iopn9/con_iopn9/`): movie 3758
+  pictures served and ended, Save Complete (17 -> 19 -> 20 -> 11), Load into gameplay (3 -> 5 -> 6 -> 9 -> 11),
+  `interpreted=0` / `missing_audible=0` in every window of the three runs, the native transfer thread served the whole
+  session (0 DMAs refused), fight 36.5 fps avg (27.8-59.0; update_iopn8 33.8, update_iopn7 36.4 / 39.4: session
+  spread), no `989 ERROR 55`.
+- **Next** (iop-native.md "Remaining" item 0 a, with the reader's survey): SMPD's reader 0x5900 as a native thread (needs
+  an in-thread DelayThread, the CD imports through `callImport`, native 989snd #49 / #28 for the audio stream callback
+  0x2080 -> 0x1fac), then the CD thread 0xda4 and the stream thread 0x2428 .. 0x24ac; then fn 00 / fn 20, 0x68 fn 0f /
+  0d, items b-d, task 4.
 - Scripts (not in git): port/iopn9/ (build_sw9.sh, console_snd9.sh, install9.sh, cleanup9.sh).

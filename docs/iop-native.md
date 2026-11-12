@@ -495,6 +495,10 @@ segments with equal LIBSD calls 99.25 %, differing calls 8.82 %; native with `GO
 `port/iopn9/z2_cmp_noget.txt`, both `interpreted=0` / `missing_audible=0`) 97.76 % / 4.94 % (two oracle runs: 98.58 % /
 7.27 %): each pair is in the noise on one measure and slightly outside on the other, in opposite directions; with 0
 shadow mismatches recorded as run-to-run noise (EE timing), not a native difference.
+Console (update_iopn9 = gow2-switch 91d3241, main md5 17fff3e6b928377281896a7f4a79fabe; handheld, max clocks, test
+card copy, `port/iopn9/console_snd9.sh`, logs `port/iopn9/con_iopn9/`): movie 3758 pictures served and ended, Save
+Complete, Load into gameplay, `interpreted=0` / `missing_audible=0` in every window, the native thread served the whole
+session (0 DMAs refused), fight 36.5 fps avg (27.8-59.0), no `989 ERROR 55`. Installed as the console default.
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
