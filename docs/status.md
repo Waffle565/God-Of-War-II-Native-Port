@@ -1065,6 +1065,13 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   the lights 0x0500-0x05f0, texGen, the second matrix, the multi-tag lit set-up per tag (0x1278 -> 0x0e30 -> 0x0f20 ->
   0x0fd8 -> 0x1030), litLoop / skinLoop as the families' kernels on the decoder's register file. Typed runs vif_f1 4695 /
   5999, vif_g2 5412 / 5999. Exact x86 (streams + reccheck all); aarch64 check running.
-- Next: kind 5's 0x13f8, kind 6 / 33 (0x11d0 + the strip clip test 0x16a8 / 0x1728 / 0x1bb0), 18, 19, 29, 31-35, 24, 28,
-  7; a console build with this state (no console run of gow2-clip yet). Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
+- Done (ext 9f8d2d1): kind 18 (b12c8560: litLoop through the callbacks) and every other nmisc entry (7, 19-35: their
+  loops through `nmisc::loop` by code hash, the callbacks through `moduleCall`, the second matrix for them). Exact x86
+  (streams + reccheck all). Still on the families: kind 6 (6df5c750), kinds 33 / 35 with the strip clip test (header
+  bits 13 + 14), kind 5's 0x13f8, the clipper runs, movie, particle (vif_f1: 1003 of 5999 runs; vif_g2: 223).
+- Console: update_clip1 (= ext 692e844: kinds 2-5, 8-17 typed) built (`port/switch/out/update_clip1`, main md5
+  f26b7129...), console run `port/vu1clip/console_clip.sh` in progress (log `port/vu1clip/con_1`).
+- Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
+  `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
+  doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
   `paths_all.sh` (runLit pc paths of the clip kinds).
