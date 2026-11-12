@@ -1025,7 +1025,7 @@ Details: [gs.md](gs.md) "Native texture store", [switch.md](switch.md) "Native t
   if a scene ever uses it; overlapping local->local copies read the whole source first (the GS copies in order; none
   seen). PC worktree `ext/PS2Recomp-gstex` can be removed once nobody needs its build.
 
-## Native packet path 5: clip path typed (agent gow2-clip, 2026-11-12) - handoff (in progress)
+## Native packet path 5: every main-program kind on the typed decoders (agent gow2-clip, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **update_pktt3** (main md5 e79e36c6...).
 - Done (ext gow2-switch b720b48): the typed decoders take the **clip path of kinds 3 / 11** (header bit 13 left after the
   sphere test: tag scan, kCullClip's ADC marks, the callbacks): nmisc::clipPath on the decoder's register file and the
@@ -1081,7 +1081,10 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
 - Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
   `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
   doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
-  `paths_all.sh` (runLit pc paths of the clip kinds).
+  `paths_all.sh` (runLit pc paths of the clip kinds), `build_sw.sh <update>` (private Switch build: build_private.sh tag
+  clip, copies /root/src-clip + /root/clip-switch-build), `console_clip.sh <update> <dir> [phases]` (full check, restores
+  the console's default by md5, says RESTORE FAILED when FTP dropped), `restore.sh <default> <dir>`, `install.sh`,
+  `fps.py <run1 log>` (fight fps: [gs-dk] presents of the last 30 windows).
 
 ## IOP: 989snd's whole tick native, new default update_iopn5 (agent gow2-iopn5, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native call", "Remaining".
