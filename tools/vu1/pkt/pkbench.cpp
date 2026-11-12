@@ -84,7 +84,7 @@ int main(int argc, char **argv)
         ++k.runs;
         if (fns >= 0)
             k.fns += fns;
-        if (kind >= 2 && kind <= 35 && kind != 6) // the typed decoders' kinds (vu1pkt::typedKind)
+        if (kind >= 2 && kind <= 35) // the typed decoders' kinds (vu1pkt::typedKind)
         {
             int k2;
             const double tns = vu1pktBench(sess, 1, reps, k2, pkT);
