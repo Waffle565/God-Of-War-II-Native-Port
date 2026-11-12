@@ -1857,8 +1857,21 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   the first 150 000 non-getter lines, ~125 000 of them rpc / rep lines, and difflib aligned fewer rpc lines in the
   sound-busy stretch there (rpc similarity 0.74 vs 0.81, dma similarity 0.25 vs 0.46), so those LIBSD calls fell into
   unaligned segments. f1 / f2: 33 643 / 32 944.
-- Scripts (not in git): port/iopn16/ (pair16.sh / sndgp16.sh with GOW_AUDIO_OUT=0, check.sh, build_sw16.sh,
-  console_snd16.sh). PC builds: VS BuildTools cmake (`C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/
+- Console: not run by this agent. The coordinator's new default **update_hw4b** (gow2-switch 801a049) contains 5737cc2
+  and passed gow2-hw4's full console check, so update_iopn16 was not needed (its build was aborted).
+- **Build-input bug fixed** (found by gow2-hw4; repo 12a0799): the iopn build scripts used `/root/g2sw/inputs-iopn6`,
+  whose `runner/gow2_overrides.cpp` is an old copy (update_iopn15b shipped without gow2-hw1's native save store and
+  direct-hardware overrides). Now `tools/switch/build_iop_sw.sh <update>` (in git): inputs `/root/g2sw/inputs-iop` (from
+  inputs-hw), refreshed from `port/overrides/gow2_overrides.cpp` and ext/PS2Recomp-iop's `iopn_*.cpp` before each build,
+  stops on a differing copy; port/iopn15/build_sw15.sh and port/iopn16/build_sw16.sh just exec it. A candidate's
+  console log must show `[mc2] native save store`. docs/switch.md "Build".
+- **Next** (brief order): 1. 0x68 0x3050 (SMPD's boot), surveyed in iop-native.md "Survey for the next step: 0x68
+  0x3050" (an in-place native function making the kernel calls through `callImport`; check: SMPD's data + arena and the
+  kernel's thread / semaphore tables after the call vs an IRX run). 2. SMPD's loader thread 0x4718 (#129), #9's bank
+  loader, the boot commands 0x00 / 0x3b / 0x3c / 0x3e, the RPC servers, until 989NOMID / SMPD are not loaded. 3. Then
+  the kernel HLE / run loop / clock (the CD thread's hardware timer and cdvdman 37 are HLE imports until then).
+- Scripts (not in git): port/iopn16/ (pair16.sh / sndgp16.sh with GOW_AUDIO_OUT=0, check.sh, console_snd16.sh,
+  inputs_check.sh). Console scripts: re-read CURRENT_DEFAULT before a session; use tools/switch/build_iop_sw.sh. PC builds: VS BuildTools cmake (`C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
