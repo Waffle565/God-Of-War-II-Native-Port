@@ -1308,23 +1308,36 @@ Details: [iop-native.md](iop-native.md) "SMPD's transfer thread as a native IOP 
   0d, items b-d, task 4.
 - Scripts (not in git): port/iopn9/ (build_sw9.sh, console_snd9.sh, install9.sh, cleanup9.sh).
 
-## IOP: SMPD's reader and CD threads as native IOP threads (agent gow2-iopn10, 2026-11-12) - in progress
+## IOP: SMPD's reader and CD threads as native IOP threads, new default update_iopn10b (agent gow2-iopn10, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD's reader thread as a native IOP thread", "SMPD's CD thread as a native IOP
-thread". Console default unchanged so far: **update_iopn9** (gow2-iopn9).
-- Native now (ext gow2-iop fcdcdd0 reader, d705ba9 CD thread; merged into gow2-switch 777d7e7 / **40c1b90**): SMPD's
-  reader thread 0x5900 (entry 0x6cdc) and CD thread 0xda4 (= the stream step 0x2428 per stream and tick, the hottest
-  compiled SMPD code) run as native code inside their IOP threads: pieces between their imports (CD / ioman / sceCdStatus
-  through `callImport`, DelayThread in the thread, 989snd #25 native); the IRX code they still call (the stream callback
-  0x2080 = 989snd #49 / #28, 0x1764, 0x1534, 0x230, 0x2a10(0)) through `IopNativeCall::jump`. `GOW_NATIVE_SMPD_READ=0` /
-  `GOW_NATIVE_SMPD_CDT=0` run the IRX threads. tools/iop/native_overrides.txt has new `smpd_irx 6cdc` / `da4` stubs: the
-  iopn files are regenerated (ext/PS2Recomp-iop and /root/g2sw/inputs*/iopn have the new iopn_smpd file, md5 c4af2a7d...;
-  the old one is kept as `iopn_smpd_irx_4cd00.cpp.pre-gow2-iopn10`; builds of gow2-switch from 777d7e7 on need it). The IOP
-  kernel's GetSystemTimeLow (thbase:43) is handled now (it returned the caller's v0).
+thread", "Remaining" item 0 a.
+- **THE console default now: update_iopn10b** (`port/switch/out/update_iopn10b/`, **main md5
+  6d3760208f51667e3af70932b1bc6c2a**, npdm f5ea5ffbe7ab9945d71c766be288024d, installed 2026-11-12 11:5x and read back) =
+  **gow2-switch 40c1b90** (91d3241 = update_iopn9's source is an ancestor; includes gow2-nat8's d12fbfa). Every agent
+  restores **update_iopn10b** after a test. Before the install: update_iopn9.
+- Native now (ext gow2-iop fcdcdd0 reader, d705ba9 CD thread): SMPD's reader thread 0x5900 (entry 0x6cdc) and CD thread
+  0xda4 (= the stream step 0x2428 per stream and tick, the hottest compiled SMPD code) run as native code inside their
+  IOP threads: pieces between their imports (CD / ioman / sceCdStatus through `callImport`, DelayThread in the thread,
+  989snd #25 native); the IRX code they still call (the stream callback 0x2080 = 989snd #49 / #28, 0x1764, 0x1534,
+  0x230, 0x2a10(0)) through `IopNativeCall::jump`. `GOW_NATIVE_SMPD_READ=0` / `GOW_NATIVE_SMPD_CDT=0` run the IRX
+  threads. tools/iop/native_overrides.txt has new `smpd_irx 6cdc` / `da4` stubs: the iopn files are regenerated
+  (ext/PS2Recomp-iop and /root/g2sw/inputs*/iopn have the new iopn_smpd file, md5 c4af2a7d...; the old one is kept as
+  `iopn_smpd_irx_4cd00.cpp.pre-gow2-iopn10`; builds of gow2-switch from 777d7e7 on need it). The IOP kernel's
+  GetSystemTimeLow (thbase:43) is handled now (it returned the caller's v0).
 - PC (sndgp 195 s; runs `port/iopnat/r1_*`, `r2_shadow`, `r3_*`, `r5_shadow`): shadows **0 mismatches** (reader 22000+
   pieces, CD thread 24000+, transfer thread / fn 06 / fn 07 0; the 989snd shadow's 20 known tick replay lines as before);
   native `interpreted=0`, `missing_audible=0` in every window, no `989 ERROR`, 0 imports missing; compiled SMPD per 5 s
-  window 0.152 M (gow2-iopn9) -> 0.114 M (reader) -> **0.017 M** (+ CD thread); trace compare 99.65 % / 3.44 % (noise
-  98.58 % / 7.27 %).
-- Switch: update_iopn10 (777d7e7, the reader only, md5 26258a6f5fbddb6d03ab989063a97c00) built, not run (the console was
-  held by gow2-nat8's pairs); update_iopn10b (40c1b90, + the CD thread) building.
-- Scripts (not in git): port/iopn10/ (inputs10.sh, build_sw10.sh, console_snd10.sh = console_snd9.sh renamed).
+  window 0.152 M (gow2-iopn9) -> 0.114 M (reader) -> **0.017 M** (+ CD thread); trace compare shadow vs native r1 99.65 %
+  / 3.44 %, r3 99.16 % / 6.97 % (noise 98.58 % / 7.27 %).
+- Console (handheld, max clocks, test card copy, `port/iopn10/console_snd10.sh`, logs `port/iopn10/con_iopn10b/`): movie
+  3758 pictures served and ended with sound, Save Complete, Load into gameplay, `interpreted=0` / `missing_audible=0` in
+  every window, fight 39.5 fps avg (36.0-44.0; update_iopn9's check by the same fps.py measure 35.0). A stream ran dry in
+  the fight and after the load ("STREAMER ERROR OUT OF DATA RH1001C.VPK", `989 ERROR 55` / `125`): the same happened
+  with the IRX threads in gow2-clip's console fights (`port/vu1clip/con_1`, `con_5a`): CD / load timing, watch it.
+  update_iopn10 (777d7e7, the reader only, md5 26258a6f...) was built, not run.
+- **Next** (iop-native.md "Remaining" 0 a-d): 989snd #49 0x115a4 / #28 0xd668 and SMPD 0x1534 native (the stream
+  callback and the fade step still run as IRX code from the native threads), 0x1764 as a native stream end inside a
+  thread (the fn 07 code with in-thread waits), fn 00 / fn 20 (grain 7), 0x68 fn 0f / 0d, then fn 03 / 1e / 21 / 22 and
+  the SPU RAM allocator (item b / c), the boot commands and loaders (item d), task 4 (kernel HLE, run loop, clock; libmc2
+  save store; movie / scratchpad DMA / FINISH as direct calls).
+- Scripts (not in git): port/iopn10/ (inputs10.sh, build_sw10.sh, console_snd10.sh, install10.sh).
