@@ -13,7 +13,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 |---|---|---|
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
-| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces): see "989snd / SMPD native pieces" |
+| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call: see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image (format unchanged: no migration needed) |
@@ -201,6 +201,36 @@ GoW II listings (`tools/iop/irxlist.py disc/SMPD.IRX` / `disc/989NOMID.IRX`), Go
   RPC segments with equal LIBSD calls **99.58 %**, differing calls 3.74 % (t6_cmp_noget.txt, first 250k lines); two
   oracle runs filtered the same way (s5_shadow vs s6_shadow, s56_cmp_noget.txt): 98.58 %, 7.27 %. Within the noise.
 
+**989snd's tick 0x108c4 as one native call (agent gow2-iopn5, ext gow2-iop @COMMIT@)**: the tick thread (0x7810: SleepThread,
+0x108c4, SignalSema [0x1e554]) now runs the whole tick in C++ (`Engine::tick`, new override stub `989nomid_irx 108c4`
+in tools/iop/native_overrides.txt; the iopn files must be regenerated). Composed from the earlier pieces (block-sound
+step, ramp records, stream channel step, key-on / key-off flush, LFOs, ducking) plus, new:
+- the re-entry guard [0x1ef18], the try-lock 0x10824 (989snd's lock by PollSema; busy or voice lock [0x1f02c] held:
+  only the pending sub-tick count [0x1f024] grows), the unlock 0x10744;
+- the voice loop over the playing list [0x1f078]: ENVX per voice (not about to key on), released when keyed off
+  (0x1aaf8: callback, 0x1b82c, key-off mask 0x1f1e8), ended after four ticks at 0 when playing (byte 0x25ab8[v],
+  0x1ac8c: callback, pending key-on / key-off words);
+- per pending sub-tick: counter 0x1ee88, the sound list 0xf5a4 (type 4 -> 0x12e84, type 5 -> 0x4738, records 0xf684,
+  a sound that ends -> 0xf1d0), the flushes, effects 0xe2c8 (idle only), LFOs, ducking every 4th; the CD-watch counter
+  [0x1e5a0];
+- the type-4 (stream) tick 0x12e84: 0x1324c per channel, the refill request's SignalSema([0x1efe4]) (the stream
+  loader thread: `IopNativeWrites::signal`, applied through the new `IopNativeServices::signalSemaphore`), the end of
+  a stream (all voices end, noise voice +0x38, [0x1f008], the record freed), 0x11ce8's paths that start no queued stream;
+- a block sound's end: 0xf1d0(sound, 1, 0, 0) (lock 0x4f, 0x4804 with the release grain 0x4974 and the grains after it,
+  0x1adac(mask, 1) with the voices' callbacks under the voice lock, 0xe87c), and 0x6c94's end of a sound when its last
+  voice ends (0x2364 LFO records out of [0x1e45c], 0xe87c out of the sound list [0x1ee54] / [0x1ee58]).
+Declines (the IRX tick then runs compiled, its pieces still native one by one): a looping / queued / replacement
+stream, child sounds (+0x28) and sounds with children, paused sounds in 0xf1d0 (0x1af5c), ramp records left at a free
+(0xf728), a pending effect change, grains 5 / 24 (`L1000tt`), callbacks other than 0x6c94, the printf paths.
+The tick's stack frames stay in the Engine's overlay (`localLo / localHi`): stores below the entry's sp are not
+replayed into IOP RAM.
+
+Shadow check of the tick: at the entry the whole IOP RAM is copied (2 MB, shadow only); when the IRX tick's result
+differs from the prediction (it reads ENVX / NAX later, the mixer moved), the tick is predicted again from that copy
+with the IRX code's own getter results (as 0x1324c's replay). Calls the replay cannot check are counted apart as
+`tick unverifiable`: another thread ran inside the checked call (its LIBSD / getter calls are recorded), or the replay
+reached a path not transcribed (the IRX saw another envelope; the native tick takes its own consistent path).
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -260,13 +290,15 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn3): console check of b0bc546, merged into gow2-switch; the audio clock (above). Done (gow2-iopn4):
-   SMPD fn 0b's object methods, the stream channel step 0x1324c, #38 on type-4 sounds. Next transcription targets by
-   the profile (t6_nat `compiled_entries`, per 5 s in gameplay: 0x10aa8 0.9 M, 0xf5fc 0.32 M, 0x12f20 0.28 M, 0x1086c,
-   0x182c, SMPD 0x24ac 0.07 M each): 989snd's tick 0x108c4 with its voice loop (0x10a08..0x10b64: ENVX per
-   voice, 0x1aaf8 voice done, 0x1ac8c) and the sound list 0xf5a4 (type 5 -> 0x4738, type 4 -> 0x12e84 = the per-sound
-   stream tick around 0x1324c, records 0xf684, stop 0xf1d0), the lock / list helpers 0x10758 / 0x105e0 / 0x106e8 /
-   0x1086c / 0x10810, voices 0x19ba0 / 0x191d0, grain 5, the 989snd RPC server 0x182c / batch, SMPD's stream thread
-   (0x24ac) and RPC server / loaders, then 0x5a, 0x09.
+   SMPD fn 0b's object methods, the stream channel step 0x1324c, #38 on type-4 sounds. Done (gow2-iopn5): 989snd's
+   whole tick 0x108c4 (above: "989snd's tick 0x108c4 as one native call"; ~99.8 % of ticks served, the rest decline
+   to the compiled tick). Next targets: the tick's remaining declines (child sounds +0x28 and sounds with children in
+   0x6c94 / 0xf1d0 / 0xe87c, the looping / queued / replacement stream in 0x12e84 (0x16a0c, 0x11ce8's start path
+   0x18c1c / 0x113a0 / 0x11ef8, 0x178e8 / 0x125e0), ramp records at a free 0xf728, grains 5 and 24, effect changes
+   0xe2c8 / 0x391c), then the RPC side: the 989snd RPC server 0x1878 and the batch 0x177c (commands by
+   `tools/iop/snd989_rpcmap.py disc/989NOMID.IRX`; every command the game sends, the per-frame ones first: 0x5a, 0x09,
+   the setters already native), SMPD's stream thread (the stream class 0x117c path around 0x24ac), its RPC server and
+   loaders (fn 02 / 0b / 1a are native; the loader calls behind 989snd 0x4c's 974 declines).
 1. 989NOMID (989snd) and SMPD as native services at their RPC API level (0x123456 main, 0x123457 loader, SMPD's SIDs):
    GoW1's nat-iop3..9 started this routine by routine (GoW1 docs/sound.md, ext agent/natiop2: status commands
    0x41/0x42/0x4a/0x4b, SMPD fn 02/1a/0b, part of the tick) and did not finish it (weeks of work). GoW II's 989NOMID

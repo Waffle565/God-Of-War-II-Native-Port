@@ -996,3 +996,17 @@ gow2-iop 758c781 (update_def6's IOP work). Every agent restores update_pktt3 aft
   back a stale default.
 - Commits: ext gow2-switch 507f397, c0f5aac, a4a7a6f; branch gow2-pktt3 b83242c (= ad32f8f's tree); repo pkbench.cpp + docs. Scripts (not in git):
   `port/vu1pktt/` (bench.sh, check.sh, armcheck.sh, build_sw.sh [BRANCH, INPUTS], console_pktt.sh, logs con_2 / con_3).
+
+## IOP: 989snd's whole tick native (agent gow2-iopn5, 2026-11-12) - handoff (in progress)
+Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native call", "Remaining".
+- **Console default: update_pktt3** (unchanged until a new default is recorded here). Scripts restore update_pktt3
+  (`port/iopnat/console_snd3.sh` / `console_snd4.sh` default `DEFAULT_UPDATE=update_pktt3`).
+- Native now (ext gow2-iop 4289103): 989snd's tick 0x108c4 as one call (voice loop, sound list, stream ticks incl.
+  refill SignalSema and stream end, block-sound end / free); new `IopNativeWrites::signal` +
+  `IopNativeServices::signalSemaphore`. Override line `989nomid_irx 108c4 snd_tick` in tools/iop/native_overrides.txt
+  (iopn files regenerated; Switch inputs `/root/g2sw/inputs-iopn5` = inputs with them).
+- PC shadow (u5_shadow, sndgp 190 s, bin18): tick 45 998 calls **0 mismatches**, 0 unverifiable, 94 declined (99.8 %
+  served; 15 054 needed the getter replay); every earlier piece 0 mismatches.
+- Next: native run compare (n5_nat vs u5_shadow, `port/iopnat/cmp5.sh`), Switch build `update_iopn5` from branch
+  gow2-def7 00b298b (= gow2-switch ad32f8f + gow2-iop 4289103; `port/iopnat/build_sw5.sh gow2-def7 update_iopn5`),
+  console check (`port/iopnat/console_snd4.sh`, lock name gow2-iopn5), then the new default.
