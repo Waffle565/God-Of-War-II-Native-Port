@@ -1751,3 +1751,29 @@ agent built and installed nothing on the console.
   3. candidate default console check of a gow2-switch HEAD build (ask the coordinator first; paired fight vs the
   CURRENT_DEFAULT line). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~45 min; never edit the
   worktree while it runs: the aarch64 half syncs again after the x86 half).
+
+## Hardware-model audit + the last register paths direct (agent gow2-hw4, 2026-11-12) - handoff
+Details: [native-audit.md](native-audit.md). The console default stays as the `CURRENT_DEFAULT:` line says.
+- Audit (PC, `GOW_IO_HIST`, runs A / M / B / C): in my scope (VIF / GIF / DMA registers, SIF, GS registers / memory,
+  EE timers / INTC, CDVD, pad / SIO2, SPU2 registers) the shipped path now reaches **no generic register access and no
+  DMA register store / load** (`dmaW32` / `dmaR32` 0). Left: the display service (named `GSDisplayState`, entered by the
+  recompiler's constant-address GS stores) and the EE timer service (T0 / T1 count reads computed from the guest clock,
+  modes 0x82 / 0x83 count only): native services, not register models. INTC / SIF / VIF / GIF / IPU / SIO registers:
+  0 accesses. Out of scope, listed only: VIF1 command walker + VU1 programs (gow2-nat*), IOP IRX code / kernel HLE /
+  SPU2 SoundEngine (gow2-iopn*).
+- Native now (ext gow2-hw 931eaab, merged gow2-switch 9ea2bb0; master overrides 549492f, 1cb76fd; generators
+  `port/hw4/patch_hw4a.py` / `b` / `c`, regenerate them if the recompiler changes):
+  - VIF1 CHCR TTE set-up at boot (0x14D0D8: the old 0x14D130 / 0x14D140) and the VIF0 boot chain (0x18AE28) ->
+    `dmaDirectChannelConfig` / `dmaDirectSetChannelConfig` (named VIF0 / VIF1 / GIF set-up word; the chain sender takes
+    TTE from it) + `dmaDirectChain`. `GOW_DIRECT_DMACFG=0` = register path.
+  - The engine's scratchpad copies (0x101808 / 0x118FE0 / 0x119960 / 0x12B930 toSPR, 0x167048 / 0x168290 fromSPR
+    chain; ~148k register stores + 40k D_STAT clears per 420 s of play) -> one `scratchpadDirectStart` each.
+    `GOW_DIRECT_SPR=0` = register path, `GOW_SPR_CHECK=1` = argument check against the latched registers.
+  - Movie IPU stop 0x191CA0 / busy test 0x192BA8 -> no access. `GOW_DIRECT_IPU=0` = register path.
+- PC checks: `GOW_SPR_CHECK=1` 39 159 copies, 0 mismatches; movie 3758 pictures + ended, 400 picture diagnostics
+  identical to the oracle, `missing_audible=0`; 26 870 movie-sound scratchpad copies with equal destinations; gameplay /
+  fights 60 fps on both paths; format + save (17 -> 19 -> 20 -> 11) and Load into gameplay on that store.
+- Scripts (not in git except the generators and run.sh): `port/hw4/run.sh` (port/hw/run.sh + scenario A, refuses a
+  runner without GOW_AUDIO_OUT), logs `port/hw4/`. port/hw/console_hw.sh now takes the default only from the
+  `CURRENT_DEFAULT:` line (and checks its main md5) before restoring.
+- Switch candidate: update_hw4a from gow2-switch 9ea2bb0 (see below for its console check).
