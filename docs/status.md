@@ -1055,8 +1055,15 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   5999). update_clip2 (7caaffd, md5 aca05fd7...) built, not console-run (console was locked by gow2-iopn5).
 - **update_clip3** (afe1098, main md5 f2230bce46f590fd6aaff5c5efa7d877) passed the full handheld check: fight
   **39.6 fps** (gstex4 35.9), 98.8 % of the runs typed, 0 declined, movie 3758 pictures with sound, Save Complete, Load
-  into gameplay (`port/vu1clip/con_3`). Not installed: gow2-iopn5 merged gow2-iop on top (gow2-switch 02ca8f2) and is
-  installing update_iopn5; update_clip4 (= gow2-switch 02ca8f2: both) is being built for its own check, then install.
+  into gameplay (`port/vu1clip/con_3`). Not installed: gow2-iopn5 merged gow2-iop on top (gow2-switch 02ca8f2) and
+  installed update_iopn5 (gow2-def10 753ac8d = 49ac341 + gow2-iop e9f21fb) as the default.
+- ext gow2-switch **33c036d** = merge of gow2-def10 753ac8d (no content change: its tree equals 02ca8f2's), so the
+  default's source commit is an ancestor of HEAD (`git merge-base --is-ancestor 753ac8d 33c036d`).
+- **update_clip4** (tree of 33c036d / 02ca8f2: afe1098 + the IOP tick; main md5 51851a43bb0ee9d90c39dbd32f78840a):
+  first console run (`port/vu1clip/con_4`) everything works (movie 3758 pictures with sound, Save Complete, Load,
+  `interpreted=0`, 0 declined) but the fight averaged **32.4 fps** (vu 11.26 us / run, worker 97 % busy) against
+  update_clip3 39.6 and update_iopn5 38.0 (same count) in the runs just before: a second fight run (`con_4b`) checks
+  whether that was the console (thermal / scene) or the combination.
 - Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
   `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
   doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
