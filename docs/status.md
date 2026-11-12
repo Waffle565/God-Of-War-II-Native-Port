@@ -1010,3 +1010,27 @@ Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native cal
 - Next: native run compare (n5_nat vs u5_shadow, `port/iopnat/cmp5.sh`), Switch build `update_iopn5` from branch
   gow2-def7 00b298b (= gow2-switch ad32f8f + gow2-iop 4289103; `port/iopnat/build_sw5.sh gow2-def7 update_iopn5`),
   console check (`port/iopnat/console_snd4.sh`, lock name gow2-iopn5), then the new default.
+
+## Native texture store: no GS memory image (agent gow2-gstex, 2026-11-12) - handoff
+Details: [gs.md](gs.md) "Native texture store", [switch.md](switch.md) "Native texture store". Ext branch **gow2-gstex**
+(worktree `ext/PS2Recomp-gstex`, PC build `ext/PS2Recomp-gstex/out/build`) = gow2-switch ad32f8f (= update_pktt3) + the
+store commits (492411d .. 5ef0fb3). Not merged into gow2-switch yet; console check of update_gstex4 running.
+- **Native now**: the 4 MiB swizzled GS memory image is gone from the shipped path (`PS2Memory` no longer allocates it,
+  the renderer never reads it). The texture store keeps the game's uploads as records (the bytes as sent, in their own
+  format) and translates reads at use time (same-PSM block cells copied from the record, cross-format cells through the
+  upload format's inverse address math); revalidation fingerprints come from the records. The image survives only as
+  the oracle: `GOW_GS_MEMIMAGE=1` (image instead of records) / `=2` (both, compared).
+- Not changed: textures from render targets were already GPU-only; the CLUT-from-render-target pass still reads its
+  1 KB back, but no CLUT came from a render target in any scene checked (safety path).
+- PC: oracle over title / movie / combat tutorial + fight / save menu after every change, 0 differences; storecheck 13
+  seeds 0 differences; title / movie / save-menu shots pixel-identical to a second run of the old build.
+- Console so far: update_gstex2 / gstex3 (earlier versions) passed title, movie with sound, Save Complete, fight, Load;
+  their GS thread was slower (tex_ms 1000 vs 190 per 5 s): fixed by packed records and per-record fingerprints.
+  update_gstex4 (`port/switch/out/update_gstex4/`, main md5 b4bfef3504d94829f1f027be92341a39): fight 35.9 fps
+  (update_pktt3 37.4-38.0), tex_ms 229 (191), clut_ms 211 (213), Save Complete; movie / load results pending.
+- Tools: `tools/gs/storecheck.sh` (WSL), `tools/gs/gstex_runs.sh` + `tools/gs/shotdiff.py` (PC A/B),
+  `tools/switch/build_private.sh <tag> <branch>` (Switch build in copies of a shared source / build folder pair,
+  bind-mounted in a private mount namespace: incremental; copies `/root/src-gstx`, `/root/gstx-switch-build`),
+  `port/switch/logs/gstex/console.sh` / `install.sh` (not in git; console.sh restores exactly the update that was
+  installed before the test, read back by md5).
+- Next: finish the console check, merge gow2-gstex into gow2-switch, install as the default if it passes.

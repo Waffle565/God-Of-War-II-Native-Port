@@ -221,56 +221,60 @@ format and reads it in another. Measured with `GOW_GS_TEXSRC=1` (title, intro mo
 menu): PSMT8 textures from CT32 uploads (~190 decodes per 2 min of gameplay), PSMT4 from CT32 and from PSMT4 uploads of
 another layout, PSMT4 / CT32 in their own format; no texture from a local copy, no CLUT from a render target. The
 image is gone (ext `gow2-gstex`, `gs_texture_store.*`):
-- **Upload records**: each host->local transfer (and local->local copy) is one record: the pixels in the transfer's
-  own format, row-major in the TRXREG rectangle (as the game sent them, 24 bit pixels widened), plus BITBLTBUF /
-  TRXPOS. A record is listed in every 256-byte GS block its rectangle touches (one block per cell of its format:
-  8x8 px for 32 bit, 16x8 for 16 bit, 16x16 for PSMT8, 32x16 for PSMT4), newest last. When an upload finishes, the
-  blocks it covers completely (every bit: not CT24 / PSMT8H / PSMT4HL / HH) drop their older records; blocks with more
-  than four records drop the ones newer records fully overwrote. A record lives while a block lists it. The pixels of
-  an unfinished transfer count as they arrive.
+- **Upload records**: each host->local transfer (and local->local copy) is one record: the bytes as the game sent
+  them (transfer order, row-major in the TRXREG rectangle, packed at the PSM's width), plus BITBLTBUF / TRXPOS. A
+  record is listed in every 256-byte GS block its rectangle touches (one block per cell of its format: 8x8 px for
+  32 bit, 16x8 for 16 bit, 16x16 for PSMT8, 32x16 for PSMT4), newest last. When an upload finishes, the blocks it
+  covers completely (every bit: not CT24 / PSMT8H / PSMT4HL / HH) drop their older records; blocks with more than four
+  records drop the ones newer records fully overwrote. A record lives while a block lists it. The pixels of an
+  unfinished transfer count as they arrive. In gameplay: ~370 records, 3.3 MB, at most 2-3 records per block.
 - **Reads translated at use time**, one block cell at a time:
-  - a block whose newest record was uploaded in the PSM being read and covers the block's whole cell is copied from
-    the record: the layout inside a block depends on the PSM only, so texel (i, j) of the cell is the record's pixel
+  - a block whose newest record was uploaded in the PSM being read and holds the texels asked for is copied from the
+    record: the layout inside a block depends on the PSM only, so texel (i, j) of the cell is the record's pixel
     (i, j) of its cell, whatever the two bases and widths (textures in their own format, the movie's picture strips,
-    CLUT entries);
+    CLUT entries). The record's cell for a block comes from the inverse address math of the block's first pixel;
   - a block nothing was uploaded to reads as zeros (textures declared larger than their picture);
   - anything else (the cross-format reads) is translated: the read format's address math gives each texel's block and
     bit position, and the block is resolved by painting its records in order with the upload format's inverse address
     math (GS pixel index -> page, page entry -> (x, y) through the inverted page table). At start-up the store checks
-    that each format's page table is a permutation and linear in the block base; a format that is not, and a record
-    wider than its buffer or with TBW 0, is painted pixel by pixel forward instead. Resolved blocks sit in a
-    512-entry direct-mapped cache that every upload drops.
-  CLUT loads, `DecodeTextureRgba`, `ReadVram` and `SnapshotVram` (debug, backend hand-off) read the same way.
-- **Revalidation fingerprints** (a decoded texture is kept when its memory was uploaded again with the same bytes,
-  the `sw-dips` block hashes): a block's fingerprint is made from its records in order, each with its pixels in the
-  block's cell and their place inside the cell. No address math, and position independent like the old byte hash,
-  so the parking cache still finds a texture uploaded elsewhere. Different uploads making the same bytes only cost a
-  decode.
+    that each format's page table is a permutation and linear in the block base. A record the inverse does not
+    cover (rect wider than its buffer, a buffer narrower than a page spanning several page rows, a format whose
+    table fails the check) is painted pixel by pixel forward instead (none in the scenes checked). Resolved blocks sit
+    in a 512-entry direct-mapped cache that every upload drops.
+  CLUT loads read the CSM1 square (16x16 / 8x2) as a small texture; `DecodeTextureRgba`, `ReadVram` and
+  `SnapshotVram` (debug, backend hand-off) read pixel by pixel the same way.
+- **Revalidation fingerprints** (a decoded texture is kept when its memory was uploaded again with the same bytes, the
+  `sw-dips` block hashes): a block's fingerprint is made from its records in order, each as the hash of the whole
+  record (computed once per record, over its packed bytes) and the cell's place in it. A change anywhere in the record
+  also changes the fingerprint (a decode more), a change in the block always does; position independent like the old
+  byte hash, so the parking cache still finds a texture uploaded elsewhere.
 - `PS2Memory` no longer allocates GS memory (`getGSVRAM()` is null); `GS::init` / `GSHwBackend::Initialize` get no
   buffer. A local->local copy reads its whole source before writing; the GS copies pixel by pixel in TRXPOS.DIR
   order, which differs only for overlapping copies (none made by the game; `[gs-store]` logs one if it happens).
 - **Oracle**: `GOW_GS_MEMIMAGE=1` = the former image instead of the records (same readers as before),
   `GOW_GS_MEMIMAGE=2` = both, every resolved block, cell copy and pixel read compared against the image
   (`[gs-store-check]` lines, the count in `[gs-store]`). `GOW_GS_STORE_STATS=1`: `[gs-store]` every 5 s (records and
-  their KB, the longest block list, texture cells copied / translated / empty, blocks resolved).
-  `tools/gs/storecheck.sh <ext worktree>` (WSL g++): random uploads in all 13 PSMs (random bases, widths, rects,
-  chunking, unfinished transfers), non-overlapping local copies and reads in every PSM, all in mode 2, plus a check
-  that every block fingerprint changes when its bytes change.
+  their KB, how many are painted pixel by pixel, the longest block list, texture cells copied / translated / empty,
+  blocks resolved). `tools/gs/storecheck.sh <ext worktree>` (WSL g++): random uploads in all 13 PSMs (random bases,
+  widths, rects, chunking, unfinished transfers), non-overlapping local copies and reads in every PSM, all in mode 2,
+  plus a check that a block's fingerprint changes whenever its bytes change.
 - **Render targets**: textures read from render targets were already GPU-only (the reinterpreting fetch). The CLUT
   pass that reads a CLUT out of a render target still returns its 1 KB to the CPU (`clutFromTarget`), but no CLUT came
   from a render target in any scene checked (`clut-from-rt` 0), as in GoW1: a safety path, left as it is.
 
-Checked (PC RelWithDebInfo, ext gow2-gstex; `tools/gs/gstex_runs.sh` runs the same pad scripts: A title + New Game +
-intro movie, B combat tutorial + fight, S debug save menu; shots and logs in port/gstex/, not in git):
-- Oracle (`GOW_GS_MEMIMAGE=2`, all three scenes, twice): **0 differences** in ~71 million resolved blocks compared.
-  storecheck: 13 seeds x 1000-2000 operations, 0 differences.
-- Screenshots against the old default (`tools/gs/shotdiff.py`): title and movie frames, and the save menu, are
-  **pixel-identical** to a second run of the old build (the old build against itself differs in the same frames
-  by the same amounts: the title's animated background and the moment captured); gameplay frames differ between any
-  two runs (timing of the wall-clock pad script), new vs old as much as old vs old; by eye the sky, HUD, button
-  prompts, fog and bloom look the same (port/gstex/cmp_*.jpg).
-- PC fps, combat tutorial t >= 50 s: old 49.8 / 44.8 (two runs), new 45.9: inside the run-to-run spread.
-- Store size in gameplay: ~360 records, ~5.8 MB of pixels (the old image: 4 MiB), longest block list 2-3.
+Checked (PC RelWithDebInfo; `tools/gs/gstex_runs.sh` runs the same pad scripts: A title + New Game + intro movie, B
+combat tutorial + fight, S debug save menu; shots and logs in port/gstex/, not in git):
+- Oracle (`GOW_GS_MEMIMAGE=2`, all three scenes, after every change): **0 differences** (~36 M resolved blocks
+  compared per round of A + B + S). storecheck: 13 seeds x 1000-2000 operations, 0 differences.
+- Screenshots against the old build (`tools/gs/shotdiff.py`): title, movie and save-menu frames are **pixel-identical**
+  to a second run of the old build (the old build against itself differs in the same frames by the same amounts:
+  the title's animated background and the moment captured); gameplay frames differ between any two runs (timing of
+  the wall-clock pad script), new vs old as much as old vs old; by eye the sky, HUD, button prompts, fog and bloom
+  look the same (port/gstex/cmp_*.jpg).
+- GS thread CPU, PC combat tutorial (`GOW_PERF_DIAG=1`, `[gs-hw-cpu]` per 5 s): tex_ms 90 with the image, 112 now
+  (the first version, per-cell fingerprints over unpacked pixels, was 308); clut_ms 53 -> 57. PC fps t >= 50 s: old
+  49.8 / 44.8 (two runs), new 45.9: inside the run-to-run spread.
+- Console (handheld, max clocks): see [switch.md](switch.md) "Native texture store".
 
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
