@@ -324,6 +324,35 @@ column `0a`; also served inside a batch). The same function holds cmd 0x33 (wrap
 stream's position; GoW II never sends it: no stub, unverified). The command table index is the command number
 (0x1dea8 + 4 * cmd; `tools/iop/snd989_rpcmap.py` read GoW1's table 0x1de88 before gow2-iopn6, its GoW II
 command column was the index + 8).
+cmd 0x09 (wrapper 0x4ec -> #16 0x1ba6c(group, level), no reply word; 1398 calls per 195 s, all inside batches): the
+group level [0x1f098 + 4 * group] = level clamped to 0..0x400; group 16 (master) sets MVOLL / MVOLR (0x981 / 0xa81)
+= level * 0x3fff / 1024 under CpuSuspendIntr, other groups recompute the playing voices' volumes (0x1c740, already
+native) and the stream voice's (0xbe2c: only the case without a playing stream of that group is transcribed);
+group 15 (error 0x53) and a level callback ([0x1de78] + 4) decline. SMPD fn 0a (0x2ea0, reached through cmd 0x68;
+1325 calls per 195 s): starts a sound of a loaded bank (descriptor 0x9ce4 + 0x24 * slot, id check +0x20) through
+989snd #114 (0xcb58: `iopSnd989Play`, bank and index given directly, flags 0x7f) = `soundStart` (0x3f94), the flags
+[0x8bb8] / [0x8bbc] / [0x8bc0] as the IRX code leaves them; a start that needs SMPD's own 989snd callback (0x2d6c,
+[0x8bc0] >= 0) or another bank kind (0xcd08) declines.
+SMPD fn 13 (0x27fc(slot | id << 4, index), reached through cmd 0x4c; 410 calls per 195 s): a sound's descriptor
+word without side effects (bits 28-31 the kind by 0x276c, bit 27 989snd #26 0xce00, 16-26 index, 4-15 id, 0-3 slot);
+`iopNativeSmpdResult` now gets the plugin call's second argument (0x4c's w3).
+The sounds SMPD fn 0a starts run grains the tick had not met: grain 39 (0x5940, a sequential branch: run m = byte 2
+of byte 0 runs of byte 1 grains, byte 2 + 1 wrapping) and grain 8 (0x5ba8, `grainReplace`: the sound becomes another
+sound of a bank: its voices stop at once (0x1af5c(mask, 0)), the new template's instance limit (0xe614, a victim
+other than this sound stops), the record takes the template, volume / pan, the bank, grain index -1; -1 ends it)
+are native too; grain 7 (0x5b50: a plugin call 0x18c from a grain, i.e. SMPD's own code) still declines.
+Verification (PC, sndgp 195 s; ext d04668a + 6095c38 = bin30): shadow v9 **0 mismatches in every path** (0x68
+57 274 calls incl. SMPD fn 0a: soundStart reached 1419 times, grain8 222, voicesOff 222; 0x09 1398; 0x4c 22 787;
+tick 47 208, 0 declined); native w5: batches **90.5 % whole** (7240 of 8000), 2.9 % handed over, 6.6 % IRX;
+`interpreted=0` and `missing_audible=0` in all 38 windows; compiled 989NOMID instructions per 5 s window 0.371 M (w3)
+-> **0.203 M**. Left declining in the shadow run: grain 7 (126), grain 4 (18), another thread holding the lock.
+Console (update_iopn6 = gow2-def11 1ed6407: everything up to ext 8827158; handheld, max clocks, test card copy,
+`port/iopnat/console_snd6.sh`, logs `port/iopnat/con_iopn6/`, summary `port/iopnat/con_sum.py`): intro movie 3758
+pictures served and ended, with sound; New Game, debug save **Save Complete** (states 17 -> 19 -> 20 -> 11), fight
+**38.9 fps** avg (30.4-56.4, 34 windows; update_iopn5 by the same measure 39.0), Load into gameplay (3 -> 5 -> 6 -> 9
+-> 11); `interpreted=0` and `missing_audible=0` in every window of the three runs; batches in the fight run 80 % whole;
+compiled 989NOMID 0.198 / 0.390 / 0.268 M per 5 s (update_iopn5: 0.240 / 0.520 / 0.350). The console was restored to
+update_iopn5 (read back 6ada03ed...).
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
@@ -390,8 +419,11 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
    0x00 (wrapper 0x310 -> #4 0x72a8 init: LIBSD set-up, 0x7808 the tick thread, 0x1ba1c / 0x1ba6c / 0x1bba8), 0x3b
    (0xffc -> 0xafb8, 307 instructions: the movie / stream voice set-up with sound-DMA channels 0xae34 / 0xaefc and
    LIBSD 26), 0x3c (0x1044 -> 0xb64c, 57: its stop), 0x3e (0x1084 -> 0xb878, 365: its voices, LIBSD 5 / 7 / 8 / 9 /
-   18); the batch's 0x4c / 0x68 calls of SMPD functions other than 02 / 0b / 1a (the loaders: ~970 + ~1300 per run,
-   at scene loads) and single 0x4c / 0x68 outside a batch; the RPC servers themselves (0x18e0 registers 0x123456
+   18); inside the batches (v7 trace, 7992 batches): 0x68 fn 0b 52 477 / 0x4c fn 1a 14 294 / fn 02 7147 and 0x41 /
+   0x42 / 0x4a / 0x4b are native, not yet: **0x09 1398** (#16 group level, native in the next commit), **0x68 SMPD fn 0a
+   1325**, 0x4c fn 06 459, fn 13 410, fn 0c 74, fn 07 16, fn 1f 14, 0x68 fn 0f 14 / 0d 6, 0x4e 6, 0x4c fn 10 6 / 03 3 /
+   1c 2 / 1d 1 / 22 1, 0x0e / 0x0f 2, 0x64 / 0x0b 1 (each one hands the rest of its batch to the IRX loop); single
+   0x4c / 0x68 outside a batch; the RPC servers themselves (0x18e0 registers 0x123456
    with 0x1878, the loader server 0x1964: commands 2 (#9 0x80f0 bank load: 0x7b18 open, 0x8e6c parse and SPU upload,
    314 instructions + 0x7fbc / 0x7c6c / 0x99fc / 0x9dd8 / 0x9e28 / 0x8208 / 0x7bdc, file reads through ioman), 3,
    0x57, 0x59, 0x6a), the stream loader thread (semaphores [0x1efe0] / [0x1efe4], refill lists [0x1efbc] /
