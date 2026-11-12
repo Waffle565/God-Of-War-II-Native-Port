@@ -1034,3 +1034,15 @@ store commits (492411d .. 5ef0fb3). Not merged into gow2-switch yet; console che
   `port/switch/logs/gstex/console.sh` / `install.sh` (not in git; console.sh restores exactly the update that was
   installed before the test, read back by md5).
 - Next: finish the console check, merge gow2-gstex into gow2-switch, install as the default if it passes.
+
+## Native packet path 5: clip path typed (agent gow2-clip, 2026-11-12) - handoff (in progress)
+Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **update_pktt3** (main md5 e79e36c6...).
+- Done (ext gow2-switch b720b48): the typed decoders take the **clip path of kinds 3 / 11** (header bit 13 left after the
+  sphere test: tag scan, kCullClip's ADC marks, the callbacks): nmisc::clipPath on the decoder's register file and the
+  carried state through the families' undo log; header bit 14 (strip clip test) and a triangle partly outside (the
+  clipper 0x0940) decline to the family (the log restores the batch first). Typed runs vif_f1 2409 -> 2958, vif_g1 1518
+  -> 2658, vif_g2 2674 -> 3152. Exact: pktcheck on the three streams + `reccheck.sh all`, x86 + aarch64, 0 differ.
+  pktcheck's stats line now lists the typed declines per kind.reason (`t3.25:8` = kind 3, the clipper, 8 runs).
+- Next: kinds 8 / 9 / 10 / 17 (+ 13-16): typed per-vertex forms of posAbLoop, unlitAbLoop, windLoop; then step 2 (lit /
+  skin entries) of the gow2-pktt handoff. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
+  `paths_all.sh` (runLit pc paths of the clip kinds).
