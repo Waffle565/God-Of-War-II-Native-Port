@@ -1065,6 +1065,10 @@ loop3ee4: 31-33), the clip path's per-run snapshot of the generic kinds is gone 
 12 / vif_g2 8 runs of kind 31 still snapshot: a kernel outside the list). Forced declines cover these runs too (the
 decline before the final commits): vif_g1 1944 forced (kind 7 744), vif_f1 844, vif_g2 8, 0 not restored, x86 + aarch64.
 
+Console: update_clip5 (035162d) fought level with update_iopn5 in A B B A runs (35.6 vs 35.5 fps; clip4 had been 2 fps
+below), update_clip6 (7ebed7f) passed the full check (movie with sound, save / load) with the lowest vu time measured
+(10.50 us / run). Both are in the default update_iopn6c (gow2-switch 765992f).
+
 Step 3 starting point (not started; named typed state per decoder): the family kernels the typed decoders still call
 read and write the run-local VU1State (registers named by the micro code), so every decoder keeps the register file
 until its kernels take typed inputs. Registers each kernel reads or writes (static scan of `ldv(s, n)` / `s.vf[n]` /
