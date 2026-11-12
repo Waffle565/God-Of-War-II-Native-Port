@@ -26,10 +26,10 @@ struct Rec
     uint8_t data[16384];
 };
 
-// the packet path's carried state (ps2_vu1_pkt.inl MainState): the slots, the header buffers, 928 / 929 (930..943: dead)
+// the packet path's carried state (ps2_vu1_pkt.inl MainState): the slots, the header buffers, 930.w / 967.w (928 / 929 and the rest of 930..943: run scratch)
 static bool isCarried(uint32_t q)
 {
-    return q < 930u; // input regions [0, 246) [341, 587) [682, 928), header buffers [246, 341) [587, 682), 928 / 929
+    return q < 928u || q == 930u || q == 967u; // (930 / 967: .w only; 928 / 929 written before they are read: gow2-nat20 carrymap)
 }
 
 // header qword 84's x / y / w (0x0798 sq vf6, 84: without the sphere test they are a register the previous run left) are
@@ -38,6 +38,8 @@ static bool qwDiffers(const uint8_t *a, const uint8_t *b, uint32_t q)
 {
     if (q == 246u + 84u || q == 587u + 84u)
         return std::memcmp(a + q * 16u + 8u, b + q * 16u + 8u, 4u) != 0;
+    if (q == 930u || q == 967u) // gow2-nat20: .w read by kinds 3 / 31 (carrymap.cpp), never written in the recordings
+        return std::memcmp(a + q * 16u + 12u, b + q * 16u + 12u, 4u) != 0;
     if (q == 929u) // gow2-pkt3: 929.y dead (clipPath's save of the previous run's vi9; pktcheck.cpp qwDiff)
         return std::memcmp(a + q * 16u, b + q * 16u, 4u) != 0 || std::memcmp(a + q * 16u + 8u, b + q * 16u + 8u, 8u) != 0;
     return std::memcmp(a + q * 16u, b + q * 16u, 16u) != 0;

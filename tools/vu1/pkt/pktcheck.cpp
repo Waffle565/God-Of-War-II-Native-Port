@@ -36,6 +36,8 @@ static bool qwDiff(const uint8_t *a, const uint8_t *b, uint32_t q)
         return std::memcmp(a + 8, b + 8, 4) != 0;
     if (q == 929u)
         return std::memcmp(a, b, 4) != 0 || std::memcmp(a + 8, b + 8, 8) != 0;
+    if (q == 930u || q == 967u) // gow2-nat20: only .w is carried (kinds 3 / 31 read it; tools/vu1/pkt/carrymap.cpp)
+        return std::memcmp(a + 12, b + 12, 4) != 0;
     return std::memcmp(a, b, 16) != 0;
 }
 
@@ -110,7 +112,7 @@ int main(int argc, char **argv)
         for (uint32_t q = 0; q < 1024u; ++q)
         {
             uint8_t c[16];
-            if (!(q >= 930u && q < 944u) && vu1pktCarried(sess, q, c) && qwDiff(c, data + q * 16u, q))
+            if (!(q >= 931u && q < 944u) && vu1pktCarried(sess, q, c) && qwDiff(c, data + q * 16u, q))
             {
                 ++carriedPre, ++preQw[q], preBad = true;
                 static int showQ = std::getenv("PKT_SHOWPREQ") ? std::atoi(std::getenv("PKT_SHOWPREQ")) : 0;
@@ -181,9 +183,9 @@ int main(int argc, char **argv)
             for (uint32_t q = 0; q < 1024u; ++q)
             {
                 uint8_t c[16];
-                // 930..943: the prime pass's pipeline outputs (931 +), never read by a later run (PKT_POISON=928-943 on
+                // 931..943: the prime pass's pipeline outputs, never read by a later run (930.w is: gow2-nat20 carrymap; PKT_POISON=928-943 on
                 // vif_f1: no run's packets or memory change); not modelled
-                if (q >= 930u && q < 944u)
+                if (q >= 931u && q < 944u)
                     continue;
                 // 84.x / y / w of a header buffer: dead (reccheck.cpp qwDiffers)
                 if (vu1pktCarried(sess, q, c) && qwDiff(c, mem.get() + q * 16u, q))
