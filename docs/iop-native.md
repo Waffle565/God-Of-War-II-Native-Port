@@ -875,6 +875,30 @@ its static constructors through the list at [0x8e80]); 0x2b24(1) (0x2948: the st
 The thread loops behind 0x6cdc / 0x6d00 / 0xda4 are native already (gow2-iopn9 / 10); 0x4718 (#129) is not. The
 hardware timer and cdvdman 37 stay HLE imports until task 6.
 
+**SMPD's boot 0x3050 natively (gow2-iopn17, ext gow2-iop `iop_native_smpd_boot.cpp`)**. An override at 0x3050 (a stub
+in the compiled SMPD code: `smpd_irx 3050` in tools/iop/native_overrides.txt, iopn_smpd regenerated) runs the routine as
+a resumable sequence of steps. A native step makes its kernel calls through `callImport` with the parameter blocks
+written where the IRX frame holds them; a step still IRX code is entered with `$ra` = 0x3050 and `sp` = the routine's
+frame, so its return comes back through the stub to the handler, which goes on with its result. Native: the argument
+block and its check, the two EE addresses, the memsets, 989snd #97 (two stores into 989snd's 0x1e5ec / 0x1e5f0), the
+three semaphores; **0x4e70** (the four pools through the native 0x3c5c, the constructors 0x4408 / 0x1990 + 0x1824 /
+0x76c8 / 0x2660); **0x6d24** after its first call, 989snd #48 (0x10cbc, 989snd's stream system, still IRX code entered
+the same way); **0xf80** (CD thread, its semaphore, USec2SysClock, hardware timer 1 with the handler 0xf50);
+**0x4c1c** (0x3c5c(0x2020), the loader thread 0x4718, semaphore 9); **0x79b0** (in fact only the 20 vag bank slots
+`0x72b8(i)` = 0x9bf4 + 12 i cleared; the survey's "RPC server / static constructors" was the next function); the
+end: 0x2b24(1) and 0x2a10(1) as `sifSendToEe` (+ the native status block). Still IRX: **0x794** (the TOC: an ISO 9660
+directory walk through 0x1bc sector reads, 0x94 both-endian words, 0x78, 0x3d8 name compares, sprintf of the path,
+then ioman open / lseek / read / close into 0x3c5c's buffer -> 0x8b20 .. 0x8b2c; ~400 instructions + callees) and
+989snd #48.
+- Switches: `GOW_NATIVE_SMPD_BOOT=0` (the IRX routine), `GOW_NATIVE_SMPD_BOOT_IRX=<hex>` (steps as IRX code: bit 0
+  0x794, 1 0x4e70, 2 0x6d24, 3 0xf80, 4 0x4c1c, 5 0x79b0).
+- Check: `GOW_SMPD_BOOT_DUMP=<file>` appends SMPD's whole data / bss (0x8b10-0xb5b0), the arena the routine allocated
+  and 989snd's two #97 words after the routine, in both modes (the IRX routine is observed by entering it with `$ra` =
+  0x3050). Native vs IRX: identical (arena 0xae275..0x11a630). `PS2X_IOP_TRACE` (imports between the two "=====" printfs):
+  the same kernel calls with the same arguments (thread ids 0xa / 0xb, hardware timer id); differences only in
+  registers the callee ignores (a1 / a2 / a3 left over in the IRX code), 989snd #97 (an export call there, two stores
+  here) and the end's SIF DMAs (sifman 7 / 8 + strcpy in the IRX code, `sifSendToEe` here, as fn 02).
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
