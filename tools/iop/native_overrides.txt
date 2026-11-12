@@ -68,6 +68,7 @@ libsd_irx 097c sceSdSetEffectWorkArea
 # GoW II 989NOMID (gow2-snd: GoW1's natiop2 pieces, offsets remapped by instruction alignment, docs/iop-native.md)
 hash 989nomid_irx 5b8eac5fc23fa203
 989nomid_irx 113c snd_cmd5b_stream_voice_nax
+989nomid_irx 1110 snd_cmd5a_stream_upload
 989nomid_irx 118c snd_cmd41_status_word
 989nomid_irx 11b4 snd_cmd42_voices_in_use
 989nomid_irx 1370 snd_cmd4a_sound_ram_used
