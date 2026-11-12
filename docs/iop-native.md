@@ -695,7 +695,16 @@ cycles per basic block (tools/iop/irxblocks.py), one per import stub.
   cycles, mostly the TOC search), 0 declined (before: 6 per run); cmd 0x68 shadow 0 mismatches, its declines 31 -> 26
   (c1) -> 8 (c2, c3: fn 0f 15-16 calls served, the movie one in c3); the 989snd shadow's 20 known tick replay lines as
   before; native `interpreted=0` and `missing_audible=0` in all 38 windows, no `989 ERROR` / OUT OF DATA; trace
-  compare c1 **99.59 % / 3.64 %** (noise 98.58 % / 7.27 %).
+  compare c1 **99.59 % / 3.64 %**, c2 99.38 % / 5.50 %, c3 98.32 % / 8.95 %, c4 98.39 % / 6.87 % (noise 98.58 % /
+  7.27 %; in c3 / c4 the shadow run (the IRX code) made ~40 more stream uploads (cmd 0x5a, LIBSD 17) in the first
+  150 000 lines than in every other run; the native runs' counts equal b10's: run-to-run spread of the oracle run).
+- **fn 0c's stop of the stream class's last user and of the marker class** (ext gow2-iop d66c109): 0x121c's last user
+  -> 0x1f84 (group muted in [0x8e7c] or flags 0x1000) -> **0x1764** inside the Engine (`smpdStreamEnd`, as
+  `SmpdRun::streamEnd`: #29 on +0x12c, the lock "0x81dc", the handle queued for 0x5048, 0x1710's channel stops; an
+  ioman stream or a channel being read declines), else 0x16ec (fade state 0 -> 4, else 3); **0x26ec** (fn 20's
+  marker): its entry 0xa104 + 0x20 * (handle & 0xff) and +0 freed, 0x2a10(1). c4 (bin57): shadows 0 mismatches,
+  989snd's Engine declines only on its lock held by another thread (L140), native `interpreted=0`,
+  `missing_audible=0`.
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
