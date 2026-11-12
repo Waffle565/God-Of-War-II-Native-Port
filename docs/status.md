@@ -1875,6 +1875,38 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: SMPD's boot 0x3050 native (agent gow2-iopn17, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD's boot 0x3050 natively". The console default is the `CURRENT_DEFAULT:`
+line at the top of this file.
+- Native now (ext gow2-iop dc22b56 + e15a75e, `ps2xIOP/src/native/iop_native_smpd_boot.cpp`): 0x3050 as resumable
+  steps: its own part (argument block, EE addresses, memsets, 989snd #97, 3 semaphores), 0x4e70 (pools + constructors),
+  0x6d24 (after 989snd #48), 0xf80 (CD thread + hardware timer), 0x4c1c (loader thread 0x4718), 0x79b0 (vag slots),
+  0x2b24(1) / 0x2a10(1). Still IRX code, entered with `$ra` = SMPD + 0x7f00 (an override there resumes the handler; no
+  stub, any iopn_smpd works): **0x794** (the TOC) and **989snd #48** (0x10cbc). Switches `GOW_NATIVE_SMPD_BOOT=0`,
+  `GOW_NATIVE_SMPD_BOOT_IRX=<hex>` (bit 0 0x794 .. 5 0x79b0); check `GOW_SMPD_BOOT_DUMP=<file>`.
+- PC: boot dumps (SMPD data / bss 0x8b10-0xb5b0, the arena, 989snd's #97 words) native = IRX, also with every step as
+  IRX code (mask 3f); `PS2X_IOP_TRACE` kernel calls equal (only ignored leftover registers, #97 / the DMAs' form differ).
+  sndgp 195 s pairs (`port/iopn17/g1_*` without the 0x6d24 step, `g2_*`, `g3_*` = the committed code):
+  shadows 0 mismatches, `interpreted=0` (native), `missing_audible=0` everywhere, the boot `[smpd-boot] native v0=0`;
+  trace compare g1 99.41 % / 5.10 %, g2 98.77 % / 8.82 %, g3 98.43 % / 8.67 % (baseline 98.58 % / 7.27 %; the boot
+  runs once, the rest is run-to-run timing); effect check g1 / g3 ok, g2 FAILED only because its shadow (all-IRX) run
+  had `989 ERROR 55` twice (fewer reader signals, semaphores 11-14, as iopn16's f1). `989 ERROR 55`: shadow 0 / 2 / 0,
+  native 0 / 0 / 0.
+- Console: not run. The coordinator asked to wait (gow2-nat19's full.sh copies the gow2-switch worktree): when it
+  says the worktree is free, merge gow2-iop into gow2-switch (ext/PS2Recomp-switch), `tools/switch/build_iop_sw.sh
+  update_iopn17` and one handheld check (ACCEPT ok, restore the default).
+- **Next**: 1. 0x794 natively: `[a1bc+0x14]` != 0 -> [0x8b14] = 2, [0x8b1c] = [a1bc+0x18] + 0x10b; memset(0x8f70, 0xed,
+  0x808); 0x1bc([0x8b18] + 0x10, 0x8f70) = a CD sector read (cdvdman 6 / 11 / 8: sceCdRead / sceCdSync / ...; non-zero
+  -> -2); 0x94 = a both-endian ISO 9660 word (root extent +0x9e, size +0xa6; 0xedededed -> -0xb); a directory walk
+  (records by length byte, 0x78 / 0x3d8 name compares, flags & 2 = subdirectories pushed on a 16-byte stack at sp+0x20),
+  then sprintf (sysclib 19) of the TOC path 0x8074 with the found extents, ioman 4 / 8 / 8 / 6 / 5 (open, lseek end,
+  lseek 0, read into 0x3c5c(size), close) -> [0x8b20] buffer, [0x8b24] count, [0x8b28] / [0x8b2c] tables. The CD reads
+  go through `callImport` (HLE cdvdman until CDVD is native). 2. 989snd #48 (0x10cbc: 989snd's stream system, its
+  CreateThread of 0x16c9c = the stream loader thread of task 2). 3. Then the brief's task 2 (0x4718 #129, #9's bank
+  loader, boot commands 0x00 / 0x3b / 0x3c / 0x3e, the RPC servers) and task 3.
+- Scripts (not in git): port/iopn17/ (pair17.sh <bin dir> <tag> / sndgp17.sh with GOW_AUDIO_OUT=0, check.sh <tag>);
+  binaries deleted (rebuild: VS cmake in ext/PS2Recomp-iop, copy the exe to port/iopn17/<dir>/).
+
 ## Native packet path 16: wind / 0x1120 / 0x15d0 / generic loops on the run's named values (agent gow2-nat18, 2026-11-12) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 16". The console default is the `CURRENT_DEFAULT:` line at the top.
 - Done (ext gow2-switch 53c0256, 801a049, a514e49): step 3b part 4. **Every path-A run and every 0x1120 run now keeps one
