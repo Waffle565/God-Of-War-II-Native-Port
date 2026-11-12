@@ -999,54 +999,18 @@ gow2-iop 758c781 (update_def6's IOP work). Every agent restores update_pktt3 aft
 
 ## IOP: 989snd's whole tick native (agent gow2-iopn5, 2026-11-12) - handoff (in progress)
 Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native call", "Remaining".
-- **Console default: update_pktt3** (unchanged until a new default is recorded here). Scripts restore update_pktt3
-  (`port/iopnat/console_snd3.sh` / `console_snd4.sh` default `DEFAULT_UPDATE=update_pktt3`).
+- **Console default: update_gstex4** (set by gow2-gstex; unchanged until a new default is recorded here). Scripts
+  restore update_gstex4 (`port/iopnat/console_snd3.sh` / `console_snd4.sh` default `DEFAULT_UPDATE=update_gstex4`).
 - Native now (ext gow2-iop 4289103): 989snd's tick 0x108c4 as one call (voice loop, sound list, stream ticks incl.
   refill SignalSema and stream end, block-sound end / free); new `IopNativeWrites::signal` +
   `IopNativeServices::signalSemaphore`. Override line `989nomid_irx 108c4 snd_tick` in tools/iop/native_overrides.txt
-  (iopn files regenerated; Switch inputs `/root/g2sw/inputs-iopn5` = inputs with them).
+  (iopn files regenerated; Switch inputs `/root/g2sw/inputs-iopn5` = /root/g2sw/inputs with them).
 - PC shadow (u5_shadow, sndgp 190 s, bin18): tick 45 998 calls **0 mismatches**, 0 unverifiable, 94 declined (99.8 %
   served; 15 054 needed the getter replay); every earlier piece 0 mismatches.
-- Next: native run compare (n5_nat vs u5_shadow, `port/iopnat/cmp5.sh`), Switch build `update_iopn5` from branch
-  gow2-def7 00b298b (= gow2-switch ad32f8f + gow2-iop 4289103; `port/iopnat/build_sw5.sh gow2-def7 update_iopn5`),
-  console check (`port/iopnat/console_snd4.sh`, lock name gow2-iopn5), then the new default.
-
-## Native texture store: no GS memory image, new default update_gstex4 (agent gow2-gstex, 2026-11-12) - handoff
-Details: [gs.md](gs.md) "Native texture store", [switch.md](switch.md) "Native texture store / default update_gstex4".
-- **THE console default now: update_gstex4** (`port/switch/out/update_gstex4/`, **main md5
-  b4bfef3504d94829f1f027be92341a39**, npdm f5ea5ffb..., read back) = ext gow2-gstex 5ef0fb3 = gow2-switch ad32f8f
-  (= update_pktt3) + the native texture store. Every agent restores update_gstex4 after a test. gow2-gstex is merged
-  into gow2-switch (d74f6b5, on top of b720b48).
-- **Native now**: the 4 MiB swizzled GS memory image is gone from the shipped path (`PS2Memory` no longer allocates it,
-  the renderer never reads it). The texture store keeps the game's uploads as records (the bytes as sent, in their own
-  format) and translates reads at use time (same-PSM block cells copied from the record, cross-format cells through the
-  upload format's inverse address math); revalidation fingerprints come from the records. The image survives only as
-  the oracle: `GOW_GS_MEMIMAGE=1` (image instead of records) / `=2` (both, compared).
-- Not changed: textures from render targets were already GPU-only; the CLUT-from-render-target pass still reads its
-  1 KB back, but no CLUT came from a render target in any scene checked (safety path).
-- PC: oracle over title / movie / combat tutorial + fight / save menu after every change, 0 differences (~36 M blocks
-  per round); storecheck 13 seeds 0 differences; title / movie / save-menu shots pixel-identical to a second run of the
-  old build; GS thread tex_ms 90 -> 112 per 5 s in gameplay.
-- Console (handheld, max clocks): title, movie 3750 pictures / 125.5 s with sound, Save Complete, fight **35.9 fps**
-  (update_pktt3 37.4-38.0: ~5 % more GS-thread time, accepted), Load into gameplay.
-- Tools: `tools/gs/storecheck.sh` (WSL), `tools/gs/gstex_runs.sh` + `tools/gs/shotdiff.py` (PC A/B),
-  `tools/switch/build_private.sh <tag> <branch>` (Switch build in copies of a shared source / build folder pair,
-  bind-mounted in a private mount namespace: incremental; copies `/root/src-gstx`, `/root/gstx-switch-build`),
-  `port/switch/logs/gstex/console.sh` / `install.sh` (not in git; console.sh restores exactly the update that was
-  installed before the test, read back by md5).
-- Open: the store's GS-thread cost (upload bookkeeping: a record per upload, its cells in the block lists; a buffer
-  pool or batching small uploads would cut it); the CLUT-from-render-target readback could become a GPU palette pass
-  if a scene ever uses it; overlapping local->local copies read the whole source first (the GS copies in order; none
-  seen). PC worktree `ext/PS2Recomp-gstex` can be removed once nobody needs its build.
-
-## Native packet path 5: clip path typed (agent gow2-clip, 2026-11-12) - handoff (in progress)
-Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **update_pktt3** (main md5 e79e36c6...).
-- Done (ext gow2-switch b720b48): the typed decoders take the **clip path of kinds 3 / 11** (header bit 13 left after the
-  sphere test: tag scan, kCullClip's ADC marks, the callbacks): nmisc::clipPath on the decoder's register file and the
-  carried state through the families' undo log; header bit 14 (strip clip test) and a triangle partly outside (the
-  clipper 0x0940) decline to the family (the log restores the batch first). Typed runs vif_f1 2409 -> 2958, vif_g1 1518
-  -> 2658, vif_g2 2674 -> 3152. Exact: pktcheck on the three streams + `reccheck.sh all`, x86 + aarch64, 0 differ.
-  pktcheck's stats line now lists the typed declines per kind.reason (`t3.25:8` = kind 3, the clipper, 8 runs).
-- Next: kinds 8 / 9 / 10 / 17 (+ 13-16): typed per-vertex forms of posAbLoop, unlitAbLoop, windLoop; then step 2 (lit /
-  skin entries) of the gow2-pktt handoff. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
-  `paths_all.sh` (runLit pc paths of the clip kinds).
+- PC native (n5_nat, same script): `interpreted=0` and `missing_audible=0` in all 37 windows; compiled 989NOMID
+  instructions per 5 s **1.79 M -> 0.44 M** (t6_nat -> n5_nat), hand-written 11.45 M -> 12.58 M cycles.
+  Trace / PCM compare (`port/iopnat/cmp5.sh` -> u5n5_cmp_noget.txt, u5n5_rms.txt): pending.
+- Switch: building `update_iopn5` from branch **gow2-def8 f651a27** (= gow2-switch d74f6b5 + gow2-iop 4289103;
+  `port/iopnat/build_sw5.sh gow2-def8 update_iopn5`, own SRC /root/src-gow2-iop, BUILD_DIR /root/gow2-iop-build).
+  Then the console check (`port/iopnat/console_snd4.sh update_iopn5 <dir>`, lock name gow2-iopn5) and the new default.
+  (gow2-def7 00b298b was the same merge on ad32f8f, superseded.)
