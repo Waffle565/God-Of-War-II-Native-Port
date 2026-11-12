@@ -810,3 +810,15 @@ update_pktt3, read back e79e36c6...):
   (CLUT fixed, tex_ms 996); fixed in gstex4 by packed records and per-record fingerprints.
 - Installed (`port/switch/logs/gstex/install.sh update_gstex4`, main + npdm read back equal). Test env.txt / pnach /
   test card deleted, `lang/` kept, GoW1 untouched, lock removed.
+
+## Default update_iopn5 (2026-11-12, agent gow2-iopn5): installed (replaces update_gstex4)
+update_iopn5 (`port/switch/out/update_iopn5/`, **main md5 6ada03ed0d53822e38ac809979b5a82a**, npdm f5ea5ffb...) = ext
+branch gow2-def10 753ac8d = gow2-switch 49ac341 (update_gstex4's native texture store + gow2-clip's typed decoders up
+to kinds 8-17) + gow2-iop e9f21fb (989snd's whole tick 0x108c4 and cmd 0x5a native: [iop-native.md](iop-native.md)
+"989snd's tick 0x108c4 as one native call"). Build: `port/iopnat/build_sw5.sh gow2-def10 update_iopn5` (SRC
+/root/src-gow2-iop, BUILD_DIR /root/gow2-iop-build, INPUTS /root/g2sw/inputs-iopn5 = inputs with the regenerated iopn
+files; `/root/g2sw/inputs/iopn` now holds the same files). gow2-iop e9f21fb is merged into gow2-switch 02ca8f2.
+Check (`port/iopnat/console_snd4.sh update_iopn5 port/iopnat/con_iopn5 "M 1 2"`, handheld, max clocks, card copy;
+then `port/iopnat/install5.sh update_iopn5`, main + npdm read back equal): movie 3758 pictures with sound, Save
+Complete, fight 38.1 fps avg (31.0-42.2, 34 windows), Load into gameplay, `interpreted=0` and `missing_audible=0` in
+every window. Test files deleted, `lang/` kept, lock removed. Scripts that restore a default restore **update_iopn5**.
