@@ -1184,19 +1184,24 @@ gow2-switch 765992f = this work's 7ebed7f + gow2-iop): the default already conta
   from the GoW1 repo root; a new default must contain 765992f.
 
 ## Native packet path 7: family kernels as typed per-vertex code (agent gow2-nat8, 2026-11-12) - in progress
-Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged: **update_iopn6c** (main md5 7194066c...,
-gow2-switch 765992f).
-- Done (ext gow2-switch 86fffd8, 70f3b2f; `ps2_vu1_pkt_vtx.inl`, namespace `vu1pkt::tv`): litLoopT, skinLoopT,
-  skin28LoopT (the 0x1218 / 0x13f8 prime + main pass) and unlit11Loop (0x2320, both 0x1570 calls) as typed per-vertex
-  code: a set-up struct (named constants), stage A (a vertex's loads) / stage B (its stores), the prime pass's stores and
-  the loop's exit registers reproduced. Every call in the three streams takes the typed form.
-- Exact: `tools/vu1/pkt/fullcheck.sh` (pktcheck, pktcheck + `GOW_VU1PKT_KCHECK=1` = the kernel on copies, every qword and
-  register compared, forced declines, reccheck all): 0 differ, kcheck-bad 0, 0 not restored, x86 + aarch64.
-- x86 speed (pkbench, `port/vu1pktt/tvbench.sh`): kinds 4 / 5 equal or faster, kind 6 (skin28 + unlit11) ~0.5 us / run
-  slower (5.83 vs 5.34 on vif_g1). `GOW_VU1PKT_TV=<mask>` (1 lit, 2 skin, 4 skin28, 8 unlit11; 0 = the kernels) for A / B.
-- Next: console A / B of update_nat8a (70f3b2f); then windLoop (a three-vertex window + MAC flags), the generic
-  `nmisc::loop` kernels, the nwind output loops, d3::vertices* on set-up structs; then the decoders' set-up on named
-  variables (step 3b) and typed per-slot state (step 4).
+Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged by this work: **update_iopn7** (gow2-iopn7).
+- Done (ext gow2-switch 86fffd8 .. 7a968cc; `ps2_vu1_pkt_vtx.inl`, namespace `vu1pkt::tv`): typed per-vertex forms (set-up
+  struct, stage A = a vertex's loads, stage B / C = its stores; prime stores and exit registers reproduced) of litLoopT,
+  skinLoopT, skin28LoopT, unlit11Loop (0x2320), loopAd23 (kind 33's fight bodies), loop0f46, texDivLoop, loop3ee4<Div>;
+  d3::vertices* fed by `d3::VtxSetup`. Every call of these in the three streams takes the typed form.
+- Exact (every commit): `tools/vu1/pkt/fullcheck.sh` (pktcheck, + `GOW_VU1PKT_KCHECK=1` = each kernel on copies with
+  every qword and register compared, forced declines, reccheck all): 0 differ, kcheck-bad 0, 0 not restored, x86 +
+  aarch64.
+- Console (handheld, max clocks, card copy; `port/vu1clip/pair.sh`, logs `port/vu1clip/con_n8_*`): update_nat8b
+  (b984e7f) fight 33.2 fps, vu 11.51 us / run against update_iopn7 37.4 / 35.6 fps, vu 10.37 / 10.44: **slower, not
+  installed**. update_nat8c (72c3be0: the ops by value, the cause of part of it on x86) built (md5 8d5055f8...), its
+  pair did not run (FTP fell back to MTP after each session; pair.sh now forces TRANSFER=ftp; then gow2-iopn8 had the
+  lock). Diagnostics: `GOW_VU1PKT_TV=<mask>` (typed forms per kernel: 1 lit 2 skin 4 skin28 8 unlit11 16 ad23 32 f46
+  64 texdiv 128 3ee4; 0 = the kernels), `GOW_VU1PKT_KTIME=1` (per kernel ns / call in the game's [vu1pkt] line);
+  pair.sh takes `<update>:VAR=a,VAR2=b`.
+- Next: console pair update_nat8c (or nat8d = + KTIME) vs update_iopn7 and TV on / off in one binary; find the A57 cost
+  per kernel with KTIME, fix; then windLoop, the remaining generic kernels (loop7137 17, loop66bf 27, loop541e 11), the
+  nwind output loops, kCullClip; step 3b (decoders' set-up on named variables) and step 4.
 
 ## IOP: grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e (agent gow2-iopn7, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "Grain 4, SMPD fn 0c / 1c / 1d / 1f, cmds 0x0b / 0x64 / 0x4e", "Remaining" item 0
