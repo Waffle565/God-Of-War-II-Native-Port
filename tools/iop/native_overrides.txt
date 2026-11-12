@@ -95,4 +95,3 @@ hash 989nomid_irx 5b8eac5fc23fa203
 hash smpd_irx bf2859e637880967
 smpd_irx 6cdc smpd_reader_thread_entry
 smpd_irx da4 smpd_cd_thread_entry
-smpd_irx 3050 smpd_boot
