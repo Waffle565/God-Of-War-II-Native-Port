@@ -562,6 +562,54 @@ missing, #25 always native), fight 39.5 fps avg (36.0-44.0; update_iopn9's own c
 ERROR OUT OF DATA RH1001C.VPK" with `989 ERROR 55` / `989 ERROR 125 3e7`; the same stream ran dry the same way in
 gow2-clip's console fights with the IRX threads (`port/vu1clip/con_1`, `con_5a`): CD / EE load timing on the console,
 not a native-code difference (the PC shadows are exact); watch it.
+**The IRX code SMPD's native threads called, native (agent gow2-iopn11, ext gow2-iop, iop_native_smpd.cpp /
+iop_native_snd989_set.cpp)**: the reader and CD threads no longer jump into IRX code on their usual paths.
+- 0x1534 (a stream's parameter block, after a fade step in the CD thread's 0x2428): the Engine's `streamApply` (already
+  transcribed for fn 0b's stream class) through `iopSmpdStreamApply`; its stores and LIBSD calls are performed in place
+  (`XMem::apply`), dry: into the shadow's prediction. Not served (a 989snd lock held by another thread ...): the IRX
+  function as before.
+- 0x2a10(0) (the status block every 60th tick of a CD error): `buildStatusR` + one SIF DMA, 373 instructions (0x2a10(1)'s
+  380 without 0x2948's sceSifDmaStat poll).
+- 0x1764 (a stream's end, from the reader's 0x1ea8 and the CD thread's 0x2428): resumable states `EStart` .. `EUnlocked`
+  of the threads' `RRun` (SmpdRun::streamEnd's code cut at its imports): #29 through the Engine (applied), the SMPD lock
+  ("0x81dc"; the CD thread waits for it in the thread), a file stream's ioman close under [0xa1b0] (new `ROp::Import`
+  ioman:5, stub 0x7bac), the queue entry for 0x5048 under [0xa1b8], 0x1710 / 0x1908 per channel (a channel being read:
+  WaitSema [0xa884] in the thread until the reader ends its read), the reset 0x1824, the unlock (SignalSema [0xa1b4] at
+  depth 0). `endStart` hands over to these states in the same piece; `run()` goes on while a state of 0x1764 is
+  running or has just returned (`eJust`). Not served (lock depth, more than 8 channels, #29 not served): the IRX function.
+- The stream callback +0x150 = 0x2080 -> 0x1fac (the reader, once an audio stream has buffered +0x14c bytes), in two
+  pieces. Piece A (`iopSmpdStreamCallbackA` = the Engine's `smpdStreamCallbackA`): +0x150 = 0, **989snd #49 0x115a4** for
+  SMPD's arguments (one channel, no sound to extend, no second descriptor; `streamStart49`: lock 0x50, 0x113a0 = 0x18140
+  the group's first free stream channel (list [0x1efb8], next +0xcc, ranges 0x1ef1c) + voice lock 0x5a + `voiceAlloc`
+  (priority 0x7f) with the voice's state 4, 0x18a0c the type-4 sound record (table [0x1ef5c]), its fields (volume
+  (v * 127) >> 10, 0x7f, pan, paused (+0x16 = 2 for flag 1), group, voice mask), 0x11ef8 the channel's stream state from
+  the descriptor (flag 0x10000) and the reset fields, 0x18af4 the channel into the sound's list, 0x18308 its refill node
+  into [0x1efbc] / [0x1efc0], SignalSema [0x1efe0], 0xe7d8 live); then the piece ends with `ROp::Yield` (the thread's
+  time slice ends, `cpu.yielded`): #49 woke 989snd's stream loader thread (IRX code, higher priority), which takes the
+  refill node and starts the channel's voices before SMPD goes on - the order the IRX code showed in the shadow (its
+  piece ran ~7000 cycles longer, the loader's work in between). Piece B (`CbB`, t.v0 = the handle): +0x12c = it,
+  +0x140 = -1, 0x1534 (`iopSmpdStreamApply`), then **#28 0xd668** (`iopSnd989Resume`, resume) unless the group is muted
+  ([0x8e7c]) or +0x78 & 0x1000: for a stream 0x125e0 (lock 0x53, +0x16 &= ~2; per channel whose voices play (+0 & 4): the
+  voice's pitch bent by +0x14 (0x19724) and the first channel's pair voice +0x38, then +0 &= ~0x10, the voice volumes
+  (0x1c68c of +0x20 / +0x22) and the counter [0x1f008]). A decline in piece A: the IRX callback, nothing applied; in
+  piece B: 0x1534 or #28's stub as an IRX call (`CbB1534Ret` / `CbB28Ret` continue after it).
+- `GOW_NATIVE_SMPD_CALLS=0` runs all of these as IRX code again.
+- Shadow (reader / CD thread, `GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`): a native callee is part of the piece now (its IRX
+  code runs inside it; pcs outside SMPD's code are ignored): its 989snd stores are checked like the others, the LIBSD
+  calls it predicts against the recorded ones (`iopLibsdRecordedGeneration`: a record cleared by another shadow
+  meanwhile is counted as unchecked), and 989snd's data (0x1d300 .. 0x26b00) for unpredicted stores (`iopSnd989SnapDiff`)
+  when the piece was not interrupted. A `Yield` piece is checked when the IRX code reaches its point (0x201c), and the
+  next one is predicted there at once.
+Verification (PC, sndgp 195 s; bin41 = 0x1534 / 0x2a10(0) / 0x1764, runs `port/iopnat/a1_*`; bin44 = + the callback in two
+pieces, `a4_*`; bin45 = bin44's native code with the shadow's "interleaved" class, `a5_shadow`): shadows **0 mismatches**
+(CD thread 22000+ pieces, the native 0x1764s with #29 checked incl. LIBSD and 989snd data; reader 22000+ pieces, the
+callback pieces: LIBSD checked 8, 989snd data 2; 6 interleaved = store differences in interrupted callback pieces where
+the IRX's stream loader thread ran inside the piece (the sound's +0x16 bit 3, the refill list head [0x1efbc]); fn 06 /
+fn 07 / transfer thread 0; the 989snd shadow's 20 known tick replay lines as before); native `interpreted=0`,
+`missing_audible=0` in all 38 windows, no `989 ERROR`, 0x1764 in the threads 2-4 per run native (0 IRX), callbacks 6 / 6
+native (0 IRX), compiled SMPD per 5 s window 0.0166 M (r3, gow2-iopn10) -> 0.0164 M (a1). Trace compare (first 150 000
+lines without the getters): a1 shadow vs native 99.64 % / 3.83 %; a2 (the callback as one piece, the loader after it)
+98.17 % / 8.15 % (just outside the noise: the reason for the two pieces); a4 A4CMP (noise 98.58 % / 7.27 %).
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -631,6 +679,15 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       thread 0xda4, 0x5314, its RPC server.
       Done (gow2-iopn10): the reader 0x5900 ("SMPD's reader thread as a native IOP thread" above); the IRX code it
       still calls: the stream callback 0x2080 -> 0x1fac (989snd #49 0x115a4 / #28 0xd668, SMPD 0x1534) and 0x1764.
+      Done (gow2-iopn11): that IRX code natively ("The IRX code SMPD's native threads called, native" above: the
+      callback with #49 / #28 in two pieces around 989snd's stream loader, 0x1534, 0x1764 inside the threads,
+      0x2a10(0)). Still IRX code from the threads: 0x230 (the CD recovery: only when the drive reports an error, never
+      on the PC) and the fallbacks (a callee not served). Next here: fn 00 (0x2b58, grain 7: 116 per 195 s; all calls
+      in sndgp take the stream path 0x6a18: 0x5e9c finds the stream by name, 0x67e4 opens it (ioman / the CD TOC, SMPD's
+      allocators, the lock and [0xa1b8] waits), 0x20a0 sets it up (0x1fac at once when enough is buffered: #49 / #28 are
+      native now), 0x4cdc): it runs inside 989snd's tick, so a native fn 00 must run in place where the compiled tick's
+      jalr reaches it (an override at 0x2b58 as fn 06 / 07, waits outside a thread or inside the tick thread), then
+      grain 7 can call it from the Engine only as a hand-over.
       Done (gow2-iopn10, after this survey): the CD thread below. Was: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
       hot compiled entries 0x24ac / 0xdd0 are this thread), on the reader's mechanism. Survey (gow2-iopn10, not
       transcribed): loop { WaitSema [0x97b0] (signalled by the alarm handler 0xf50, iSignalSema), sceCdStatus

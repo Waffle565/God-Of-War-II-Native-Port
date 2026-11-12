@@ -1362,3 +1362,30 @@ default in every build from gow2-switch >= 2041679.
   skin / skin28 / generic kinds): the set-up's register writes as Setup fields; (3) step 4; (4) the particle / movie
   programs. A console check of a build with these typed loops (title, movie, gameplay, fight fps paired vs the default)
   before calling any of it a default.
+
+## IOP: the IRX code SMPD's native threads called, native (agent gow2-iopn11, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "The IRX code SMPD's native threads called, native", "Remaining" item 0 a.
+- **The console default is unchanged: update_iopn10b** (main md5 6d3760208f51667e3af70932b1bc6c2a, gow2-switch 40c1b90).
+- Native now (ext gow2-iop 0a7dd40 + 707d665, merged into **gow2-switch 22cd1da**): in SMPD's CD thread 0x1534 (the
+  Engine's streamApply) and 0x2a10(0); 0x1764 (a stream's end) inside the reader / CD thread as resumable states with
+  in-thread waits; the reader's stream callback 0x2080 -> 0x1fac with **989snd #49 0x115a4** (stream start: 0x113a0 /
+  0x18140 / 0x18a0c / 0x11ef8 / 0x18af4 / 0x18308) and **#28 0xd668 / 0x125e0** (resume incl. its LIBSD pitch / volume
+  path), in two pieces with a time-slice end (`ROp::Yield`) after #49 so that 989snd's stream loader thread runs in
+  between as with the IRX code. `GOW_NATIVE_SMPD_CALLS=0` runs them as IRX code. No new override stubs: the iopn files
+  are unchanged.
+- PC (sndgp 195 s; runs `port/iopnat/a1_*`, `a4_*`, `a5_shadow`): shadows 0 mismatches (CD / reader 22000+ pieces each;
+  callback pieces with LIBSD and 989snd data checked; 6 store differences in interrupted callback pieces where the IRX's
+  loader thread ran inside the piece, counted as "interleaved"); native `interpreted=0`, `missing_audible=0`, no `989
+  ERROR`, callbacks 6 / 6 native; trace compare a1 99.64 % / 3.83 % (noise 98.58 % / 7.27 %); a2 (callback as one
+  piece) 98.17 % / 8.15 % (why it is two pieces now); a4: see iop-native.md.
+- **Built, not run on the console: update_iopn11** (`port/switch/out/update_iopn11/`, main md5
+  fba6c7770455a0ae8cc2bac919b96262, gow2-switch 22cd1da; contains 40c1b90). The console was unreachable at 13:00 (bot and
+  FTP time out: off / asleep). It also contains gow2-nat10's typed VU1 loops (on by default since gow2-switch 2041679,
+  never console-checked): its full handheld check must pair the fight fps against update_iopn10b (run phase 1 of
+  `port/iopn11/console_snd11.sh` with both packages) and look at the graphics (wind / cloth, clipped geometry); on a
+  regression bisect with `GOW_VU1PKT_TV` bits 256 .. 16384 (each switches one new form off) and report, do not install.
+- **Next**: the console check above; then fn 00 (iop-native.md "Remaining" 0 a: the stream open 0x6a18, run in place),
+  fn 20, 0x68 fn 0f / 0d; then task 2 (fn 03 / 1e / 21 / 22 with SMPD's allocators 0x430c / 0x4330 / 0x3c5c and 989snd
+  #75 / #79, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3, task 4.
+- Scripts (not in git): port/iopn11/ (build_sw11.sh, console_snd11.sh, install11.sh, check_default.sh = read back the
+  installed main against the recorded default).
