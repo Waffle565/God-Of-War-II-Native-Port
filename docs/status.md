@@ -1209,6 +1209,13 @@ Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged by t
   lit / skin28 +6-7 %, the rest faster. Fixed in fe54f58 / 92f9664 (streaming drivers, no per-tag buffers; exact, x86 +
   aarch64): **update_nat8f** (92f9664, md5 98b2da19..., contains fef0126) built; its console sessions (default, nat8f,
   TV=0, KTIME, ...: `port/vu1clip/con_n8_pair7.log`, sessions 51-57) queued behind gow2-iopn9's lock.
+- update_nat8f (streaming everywhere; sessions 51-57, default **update_iopn9** = 91d3241, which has the buffered typed
+  forms of 72c3be0 / ad6111b): iopn9 38.5 / 37.7 fps (vu 10.99 / 10.21), nat8f 32.6 / 37.9 (11.50 / 11.12), nat8f TV=0
+  38.7 / 37.7 (10.44 / 10.96). KTIME (session 54): streaming fixed unlit11 (7129 -> 4854 ns, kernel 4210) and skin28
+  (2921 = kernel) but per-vertex tests made lit / skin / ad23 / f46 / 3ee4 slower than buffered. d12fbfa: buffered
+  per tag except skin28 (`K::kStream`), unlit11 streaming: **update_nat8g** (md5 2b59e3b9..., contains 91d3241); its
+  sessions 61-65 (TV=0 / typed / KTIME) in `con_n8_pair8.log`. The fight-to-fight spread of one binary (vu 10.2-11.5
+  us / run) is as large as the differences measured: more sessions per side are needed for a verdict.
 - Next: the nat8f result; if typed >= TV=0 and not below the default: full check + install (new default must contain
   the then-current default's source commit). If the default keeps the slower forms meanwhile: `GOW_VU1PKT_TV=0` in its
   env would restore the kernels. Then windLoop, the remaining generic kernels (loop7137 17, loop66bf 27, loop541e 11), the
