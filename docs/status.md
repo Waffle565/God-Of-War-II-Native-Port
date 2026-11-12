@@ -1001,19 +1001,25 @@ gow2-iop 758c781 (update_def6's IOP work). Every agent restores update_pktt3 aft
 Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native call", "Remaining".
 - **Console default: update_gstex4** (set by gow2-gstex; unchanged until a new default is recorded here). Scripts
   restore update_gstex4 (`port/iopnat/console_snd3.sh` / `console_snd4.sh` default `DEFAULT_UPDATE=update_gstex4`).
-- Native now (ext gow2-iop 4289103): 989snd's tick 0x108c4 as one call (voice loop, sound list, stream ticks incl.
-  refill SignalSema and stream end, block-sound end / free); new `IopNativeWrites::signal` +
-  `IopNativeServices::signalSemaphore`. Override line `989nomid_irx 108c4 snd_tick` in tools/iop/native_overrides.txt
-  (iopn files regenerated; Switch inputs `/root/g2sw/inputs-iopn5` = /root/g2sw/inputs with them).
-- PC shadow (u5_shadow, sndgp 190 s, bin18): tick 45 998 calls **0 mismatches**, 0 unverifiable, 94 declined (99.8 %
-  served; 15 054 needed the getter replay); every earlier piece 0 mismatches.
-- PC native (n5_nat, same script): `interpreted=0` and `missing_audible=0` in all 37 windows; compiled 989NOMID
-  instructions per 5 s **1.79 M -> 0.44 M** (t6_nat -> n5_nat), hand-written 11.45 M -> 12.58 M cycles.
-  Trace / PCM compare (`port/iopnat/cmp5.sh` -> u5n5_cmp_noget.txt, u5n5_rms.txt): pending.
-- Switch: building `update_iopn5` from branch **gow2-def8 f651a27** (= gow2-switch d74f6b5 + gow2-iop 4289103;
-  `port/iopnat/build_sw5.sh gow2-def8 update_iopn5`, own SRC /root/src-gow2-iop, BUILD_DIR /root/gow2-iop-build).
-  Then the console check (`port/iopnat/console_snd4.sh update_iopn5 <dir>`, lock name gow2-iopn5) and the new default.
-  (gow2-def7 00b298b was the same merge on ad32f8f, superseded.)
+- Native now (ext gow2-iop 4289103, e9f21fb): 989snd's tick 0x108c4 as one call (voice loop, sound list, stream ticks
+  incl. refill SignalSema and stream end, block-sound end / free); cmd 0x5a (wrapper 0x1110 -> 0xb484: the stream
+  upload VoiceTrans + VoiceTransStatus with all five arguments); new `IopNativeWrites::signal` +
+  `IopNativeServices::signalSemaphore`. Override lines `989nomid_irx 108c4 snd_tick`, `989nomid_irx 1110
+  snd_cmd5a_stream_upload` in tools/iop/native_overrides.txt (iopn files regenerated; Switch inputs
+  `/root/g2sw/inputs-iopn5` = /root/g2sw/inputs with them).
+- PC shadow (u6_shadow, sndgp 190 s, bin19 = e9f21fb): tick 46 113 calls **0 mismatches**, 3 unverifiable (another
+  thread ran inside: 76k-92k cycles vs 5-7k), 82 declined (99.8 % served); 5a 904 calls 0 mismatches; every earlier
+  piece 0 mismatches.
+- PC native (n5_nat, bin18 = 4289103): `interpreted=0` and `missing_audible=0` in all 37 windows; compiled 989NOMID
+  instructions per 5 s **1.79 M -> 0.44 M** (t6_nat -> n5_nat); PCM RMS per 10 s vs the oracle run within the
+  run-to-run spread (iop-native.md). Trace compare without getter lines (`u5n5_cmp_noget.txt`): pending.
+- Switch: building `update_iopn5` from branch **gow2-def10 753ac8d** (= gow2-switch 49ac341 + gow2-iop e9f21fb;
+  `port/iopnat/build_sw5.sh gow2-def10 update_iopn5`, own SRC /root/src-gow2-iop, BUILD_DIR /root/gow2-iop-build,
+  log `port/iopnat/sw5_build.log`). Then the console check (`port/iopnat/console_snd4.sh update_iopn5 <dir>`, lock
+  name gow2-iopn5) and, if it passes, the new default. (gow2-def7 / gow2-def8 were the same merge on older
+  gow2-switch heads, superseded.)
+- Scripts (not in git, port/iopnat/): sndgp.sh (PC run), cmp5.sh (native vs oracle), build_sw5.sh, console_snd4.sh,
+  status_section.py (edits only this section of status.md), cmp_inputs.sh (WSL input snapshot md5s).
 
 ## Native texture store: no GS memory image, new default update_gstex4 (agent gow2-gstex, 2026-11-12) - handoff
 Details: [gs.md](gs.md) "Native texture store", [switch.md](switch.md) "Native texture store / default update_gstex4".
