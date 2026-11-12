@@ -1106,3 +1106,17 @@ Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native cal
   loaders) until 989NOMID and SMPD are not loaded; then task 4 (IOP kernel HLE / run loop / clock out of the shipped
   path, libmc2-level save store with play.mcd migration, movie / SPR / CSR direct calls). Order and pointers:
   iop-native.md "Remaining".
+
+## IOP: 989snd tick fallbacks + RPC side (agent gow2-iopn6, 2026-11-12) - handoff (in progress)
+Details: [iop-native.md](iop-native.md) "989snd / SMPD native pieces", "Remaining". Ext branch gow2-iop (worktree
+`ext/PS2Recomp-iop`); console default unchanged: **update_iopn5** (main md5 6ada03ed...).
+- Merged gow2-iop fccb164 (a child sound's end) into **gow2-switch 22d2e53** (PC-checked by gow2-iopn5, shadow u7).
+- ext gow2-iop 537b3be: tick grain 24 (0x5178: returns -1) and grain 9 (same handler as grain 1) native; a type-4
+  sound waiting to stop (+0x16 & 4) native while the loader still refills it (0x129e8 / 0x1298c). PC shadow (sndgp
+  195 s, `port/iopnat/v1_shadow`, `v2_shadow`): 0 mismatches in every path; tick declines 65 -> 38 (grain 24 gone).
+- In progress: 0xf1d0 general (children recursion, `now`, types 2 / 4 / 5, 0x1af5c voices off at once, 0x12918),
+  0x12a78 (a stopped stream ends: refill lists 0x1847c / 0x183d0, voices off, free, loader signal); then grain 5
+  (0x5d9c -> 0xd8d8 bank lookup, 0x3f94 sound start), the batch 0x177c as one native call.
+- PC builds: `cmake --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:2` in ext/PS2Recomp-iop
+  (copies in `port/iopnat/bin21..`), shadow runs `port/iopnat/sndgp.sh <bin> <run> 195 GOW_NATIVE_SND989=0
+  GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1 PS2X_IOP_NATIVE_STATS=1`.
