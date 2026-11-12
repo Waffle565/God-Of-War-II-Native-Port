@@ -1496,10 +1496,26 @@ later section says otherwise).
 - Also done (ext gow2-switch 8ffbf7a, fast-forwarded from branch gow2-nat12; not in a console-checked build yet): the **movie program**
   (kind 254) on the typed path: the kick of qword 128, no register file (vif_g1's 82 movie runs; planted kick 129 -> 82
   packets differ). fullcheck x86 + aarch64 0 differing. The families run only the particle program now.
-- Next (order of the gow2-nat11 brief): (1) the rest of the clip path typed: clipTail (0x0908-0x0c10: 928 / 929 / the
-  tag's matrix rows as named values, the callbacks), strip1728 (Op form on locals), the clipper (nclip::polyClip /
-  copy0940 / secondPass, Op form) and the copy pass's noDivLoop (kernel on the registers); (2) the particle program as a
-  typed form (runFamily now runs only it); (3) step 3b, (4) step 4; (5) the console check.
+- Console check of the typed movie path: on the coordinator's order gow2-hw1 checks its build of gow2-switch d3c4488
+  (contains 8ffbf7a; movie with sound watched closely); my update_nat12b build was stopped. No default installed by this
+  agent (the default stays update_iopn13 unless a later section says otherwise).
+- **Next** (handoff; order of the brief):
+  1. The rest of the clip path typed: clipTail (`nmisc::clipTail`, 0x0908-0x0c10: 928.z / 929.xyzw, the batch tag and
+     its matrix rows, vf3 = row0 * row0 with its MAC flags, the two callbacks 0x0be0 / 0x0c00 through moduleCall; KCHECK as
+     clipTagsChecked), strip1728 (`Op::strip1728`), the clipper (`nclip::copy0940` / `polyClip` / `restore1540` /
+     `secondPass`, Op form on the decoder's register file) and the copy pass's noDivLoop (kernel, `p15d0` in runUnlit).
+  2. The particle program (kind 255, the only family left: vif_f1 42 / vif_g1 17 / vif_g2 60 runs): `npart::Run`
+     (`ps2_vu1_nat_part.inl` 138-1345, a pc state machine of ~32 blocks on a private register copy; its runs carry
+     registers across runs: entry 0x00, then 0x18 runs on what the run before left, `Session::partRegs`). A typed form
+     needs that carried state as a named struct next to MainState; check with pktcheck (vif_f1 / g2) and reccheck.
+  3. Step 3b: each decoder's set-up into Setup structs from named values (start with runUnlit<K>'s prologue / sphere test /
+     batch switch for the kinds whose loops are all typed), no register-file reads on the shipped path.
+  4. Step 4: typed per-slot carried state replacing the 16 KB data block (block + register file only as the oracle behind
+     an env switch).
+  Tools: `tools/vu1/pkt/fullcheck.sh` (x86, then `ARCH=arm HN=pka` after `ARCH=arm HN=pka sync.sh pktcheck reccheck kself`);
+  `/root/g2pk` is the one harness source copy: never run two syncs at once. Scripts: `port/nat12/` (build_sw.sh,
+  console_nat12.sh, pair.sh, run_all.sh: lock wait + pair + full run; note TaskStop of the Git-bash job does not kill
+  its children: stop a running session by TERM to console_clip.sh's PID, its trap restores the default).
 
 ## IOP: SMPD fn 00's stream path, fn 20, fn 0f native, new default update_iopn13 (agent gow2-iopn13, 2026-11-12) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD fn 00's stream path, fn 20, fn 0f", "Remaining" item 0 a.
