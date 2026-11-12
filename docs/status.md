@@ -1820,3 +1820,26 @@ agent built and installed nothing on the console.
   block). 3. candidate default console check of a gow2-switch HEAD build (ask the coordinator first; paired fight vs
   the CURRENT_DEFAULT line). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~50 min),
   `port/nat17/kc.sh [ENV=...]` (KCHECK kernel line per recording); never a `pgrep -f` wait loop on the script's own name.
+
+## IOP: 0x68 fn 0b's stream end, cmds 0x0e / 0x0f, LIBSD 23's attribute block (agent gow2-iopn16, 2026-11-12) - handoff
+Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x0f". The console default is the
+`CURRENT_DEFAULT:` line at the top of this file.
+- Native now (ext gow2-iop 704486e, merged into gow2-switch 5737cc2): 0x68 fn 0b's stream path with the stream's sound
+  gone (0x2408 -> 0x1764 through the Engine's `smpdStreamEnd`; the last 0x33ec decline: PC 2 per run, console fight
+  18-27), cmd 0x0e (0xde00 / 0xde60: effect mode per core, the work area through 0xfec4 / **0xfd7c**, EEA, LIBSD 23) and
+  cmd 0x0f (0xe1a0 / 0xe21c: the depths), both batch-served; LIBSD 23's attribute block carried in
+  `IopNativeWrites::Sd` (`attr`, applied below sp, compared as a block); the native sceSdSetEffectAttr reads depth R at
+  +0xa. Switches `GOW_NATIVE_SMPD_FN0B_END=0`, `GOW_NATIVE_SND989_FX=0`. The batch stop line also names the Engine's
+  decline line.
+- PC (sndgp 195 s, `port/iopn16/runs/f1_*`, `f2_*`): **batches 8000 / 8000 whole** (f2; was 7994-7996), shadows 0
+  mismatches, `interpreted=0`, `missing_audible=0`, effect check ok (f2), trace compare f1 99.03 % / 7.10 %, f2 98.86 % /
+  7.86 %; 0x0e / 0x0f's LIBSD calls equal the IRX run's (the 989snd shadow does not see them: sent at boot). `989 ERROR
+  55`: f1 shadow 2x (its effect check then flags fewer reader signals on the shadow side), f2 native 1x.
+- Optional item (e3 / e4 aligned only ~4,400 LIBSD calls in sndtrace_cmp): not a native-code effect; check.sh compares
+  the first 150 000 non-getter lines, ~125 000 of them rpc / rep lines, and difflib aligned fewer rpc lines in the
+  sound-busy stretch there (rpc similarity 0.74 vs 0.81, dma similarity 0.25 vs 0.46), so those LIBSD calls fell into
+  unaligned segments. f1 / f2: 33 643 / 32 944.
+- Scripts (not in git): port/iopn16/ (pair16.sh / sndgp16.sh with GOW_AUDIO_OUT=0, check.sh, build_sw16.sh,
+  console_snd16.sh). PC builds: VS BuildTools cmake (`C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/
+  Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
+  ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).

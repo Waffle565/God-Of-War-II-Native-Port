@@ -822,6 +822,37 @@ iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
   3 -> 5 -> 6 -> 9 -> 11, `interpreted=0` / `missing_audible=0`, fight 37.7 fps vs update_hw3 36.1, no `989 ERROR 55`;
   batches whole 11996 / 12000 in the movie run, the fight stops at 0x68 fn 0b 0x33ec 18 times. Not installed (the bug).
 
+**0x68 fn 0b's stream end, cmds 0x0e / 0x0f, LIBSD 23's attribute block (agent gow2-iopn16, ext gow2-iop)**:
+- **fn 0b's stream path when the stream's sound is gone** (`Engine::streamParamsEnd`): 0x21b4 with +0x12c 0 or 989snd
+  #25 finding no sound for it calls 0x1764 (the stream's end) and returns +0 (now 0). Served with the Engine's
+  `smpdStreamEnd` (#29, the handle queued for 0x5048 under SMPD's lock, the channels reset; an ioman stream or a channel
+  being read still declines). This was the last 0x68 / 0x33ec decline of the batches (PC 2 per run, console fight
+  18-27). `GOW_NATIVE_SMPD_FN0B_END=0` declines as before.
+- **cmd 0x0e** (0x610 -> 0xde00(cores, mode) -> 0xde60(core, mode, 0, 0), `Engine::cmd0e` / `effectMode`): the effect
+  mode per core: same mode -> delay / feedback + sceSdSetEffectAttr; a new one -> effect off (sceSdSetCoreAttr(2 +
+  core, 0), EVOL 0) and the old work area back to 989snd's SPU table (0xfec4, `spuFree` without #77's wrapper), the new
+  area from **0xfd7c** (`spuTakeAligned`: best fit below a 128 KB boundary of a free block's end, taken through 0x10044),
+  0x38f4 (the depth ramps off), EEA (sceSdSetAddr 0x1d00 + core), sceSdSetEffectAttr, the mode, [0x1ee20] = -1 (the
+  tick's `effectsTick` then sets the work area). Errors 0x56 / 0x57 / 0x58 decline. **cmd 0x0f** (0x63c -> 0xe1a0 ->
+  0xe21c, `Engine::cmd0f` / `depths`): the depths per core, EVOL L / R at once unless a work area is pending. Batches
+  only (no stub), like 0x0b / 0x4e. `GOW_NATIVE_SND989_FX=0` declines both.
+- **sceSdSetEffectAttr's attribute block in `IopNativeWrites::Sd`** (`attr` / `hasAttr`): the IRX code passes a pointer
+  into its own frame; a native call carries the five words {core, mode, depth L | R << 16, delay, feedback}, and
+  `iopNativeApplyWrites` puts them below the stack pointer (as the IRX frame would be) and passes that pointer. Recorded
+  calls read the block at a1, and `Sd::operator==` compares blocks for ordinal 23. The native LIBSD's sceSdSetEffectAttr
+  now reads depth R at +0xa (it read the delay word at +0xc as EVOL R; GoW II sends 0 for both).
+- Batch statistics: the `[snd989-batch] stops:` line also lists the Engine's decline line per SMPD function
+  (`iopSnd989LastFailLine`).
+- PC (sndgp 195 s, `port/iopn16/runs/f1_*`, `f2_*`): f1 (stream end only): batches whole 9996 / 10000 (the other 4 =
+  0x0e / 0x0f, not served then), no 0x33ec stop; smpd shadow `smpdFn0b stream end` 4, 0 mismatches. f2 (all):
+  **8000 / 8000 batches whole**; the LIBSD calls of 0x0e / 0x0f equal the IRX run's (sd 23 core 0 mode 0, EEA 0x1fffdf
+  + sd 23 core 1 mode 4, then the tick's sd 31). The 989snd shadow does not see these two (sent at boot before its
+  first check), so the trace is their check. f2: shadows 0 mismatches, effect check ok (status DMAs 3350 / 3349),
+  `interpreted=0`, `missing_audible=0`. Trace compare f1 99.03 % / 7.10 %, f2 98.86 % / 7.86 %. `989 ERROR 55`: f1
+  shadow 2x, f2 native 1x (intermittent in both modes, as in iopn15's e1 / e3). f1's effect check flagged semaphores 9 /
+  11-18 because its shadow (IRX) run had `989 ERROR 55` twice (streams stopped: fewer reader signals there); the native
+  run's counts equal e6's.
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
