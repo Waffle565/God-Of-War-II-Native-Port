@@ -1424,6 +1424,8 @@ namespace
         installDirectHardware3(runtime);
         installDirectHardware4(runtime);
         installDirectHardware5(runtime);
+        // acceptance marker: a build without these overrides must not pass a default check (docs/status.md rules)
+        std::fprintf(stderr, "[gow2-hw] direct hardware calls: on\n");
     }
 #endif
 
