@@ -598,7 +598,19 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       thread 0xda4, 0x5314, its RPC server.
       Done (gow2-iopn10): the reader 0x5900 ("SMPD's reader thread as a native IOP thread" above); the IRX code it
       still calls: the stream callback 0x2080 -> 0x1fac (989snd #49 0x115a4 / #28 0xd668, SMPD 0x1534) and 0x1764.
-      Next: the CD thread 0xda4 and the stream thread 0x2428 .. 0x24ac (both on this mechanism), then #49 / #28.
+      Next: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
+      hot compiled entries 0x24ac / 0xdd0 are this thread), on the reader's mechanism. Survey (gow2-iopn10, not
+      transcribed): loop { WaitSema [0x97b0] (signalled by the alarm handler 0xf50, iSignalSema), sceCdStatus
+      (cdvdman:28; the HLE returns 0xa) through the table 0x80c8 (0 -> 0xe0c, 1 -> 0xdfc [0xa19c] = 2, 2 / 6 / 0xa /
+      0x12 -> 0xe24: unless [0xa1bc] & 0x40000000, the status block's +0x5ac in {2, 3} (the EE asks for the drive)
+      -> 0x230 (CD recovery: 0x504, 0x158, sysclib 14 / 23, printf, DelayThread, sceCdDiskReady) then +0x5ac = 3 or
+      0; else 0xe68); [0x8b30] != 0: [0x97b4 + 4 * status]++; [0x8ba8] (a reader CD error) counts [0x8b40], every
+      60th: [0xa19c] = 1, 0x2a10(0); then 0x2428(0x4d3c(i)) for i = 0..5 }. 0x2428(stream): an audio stream
+      (+0x74, +0x78 & 0xf, & 0x8000000, not & 0x4000000, +0x12c != -1, its group not muted in [0x8e7c]) -> 989snd
+      #25 (native: iopSnd989SoundHandle) into +0x12c; 0 -> 0x1764 unless +0x104 == 0xb; else the fade state
+      +0x178 by the table 0x8314 (1: +0x17c += 0x888 up to 0x10000 -> state 2; 3: the fade-out step from +0x134 /
+      +0x136 / +0x144 (and 0x16c for +0x148 == 1 / 9), 0 -> state 4; both then +0x140 |= 0xc01 and 0x1534 = IRX
+      call or the Engine's 0x1534; 4: 0x1764 for a live handle).
       Done (gow2-iopn9): the transfer thread 0x5cb8 ("SMPD's transfer thread as a native IOP thread" above: the
       mechanism below, implemented). Next: the reader 0x5900 (0x5830 / 0x130c pick, 0x1c3c, 0x19cc ioman reads under
       [0xa1b0], 0x1a5c CD reads with DelayThread(40) polls, thbase:43 times, the audio stream callback +0x150 = guest
