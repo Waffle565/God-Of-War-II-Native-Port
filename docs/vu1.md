@@ -1215,3 +1215,40 @@ were not the cost). Console: see status.md.
 
 Still on the register file in the clip path: clipTail (0x0908-0x0c10, Op), strip1728 / the strip-clip output, the clipper
 (declines, family).
+
+## Native packet path 10: the polygon clipper on the typed decoders, fb1e98cc typed (agent gow2-nat12, 2026-11-12; ext gow2-switch fbd6d1a, `ps2_vu1_pkt.inl`, `ps2_vu1_pkt_vtx.inl`)
+
+Task 1 of the gow2-nat11 order, first part: **no typed run declines any more** (the families run only the movie and the
+particle programs: vif_f1 42, vif_g1 99 = 82 movie + 17 particle, vif_g2 60 particle of 5999 runs).
+- **The clipper** (clip path with a triangle partly outside: 929.z bit 1 after the cull loop; kind 3's 8 runs in vif_g1,
+  kind 31's 4 in vif_g2): `runUnlit<K>` now takes the whole flow runLit runs: `clipTail` with the packets (copy0940: the
+  ITOP packet, the batch copied to 0 / 341 / 683 with every vertex's w word | 0xc000, 69.x / 69.z / 928.z / 929.z), then
+  the **copy pass** on the copy (the decoder's q / base / vi13 moved to it, h69x / s928z = what copy0940 stored, vi7 = 0
+  for the lit prologue's kinds: copy0940 puts vi7 into header bit 2): path A for the nmisc / lit kinds, 0x1120 -> 0x15d0 for
+  the unlit entry 7ab32108 (kind 3: no matrix scale, its own loop noDivLoop twice on the registers: prime into 930 +,
+  then in place; the strip test reads what it leaves, vi1 = 1049 = the output routine 0x20c8; no store to 82), then the
+  strip clip test whose 0x1808 exits now run `nclip::polyClip` (the triangle clipped against the guard-band frustum, its
+  polygon packet and kick) and 0x1540's restore, back to 0x1728, as runLit's state machine does. At 0x1318 (69.x bit 1)
+  `nclip::secondPass` (the ITOP packet, the callbacks 0x13b0 / 0x13d0, 0x0110 on the original batch 69.z) and the
+  **second pass** as the same decoder (`Cont`: the register file and MAC state the first pass left; no prologue, no
+  sphere test, no clip path; the callbacks' loop for kinds with one, the lit kinds' own loop checked on vi15).
+- The undo log of the clip path stays active through both passes (the strip block no longer resets it; the copy pass's
+  noDivLoop calls log their store range first); runKind cuts the packets back to the run's start on any decline (the copy
+  pass kicks before the decoder's own pk0). FORCE_DECLINE also forces the second pass of every kind (vif_g1 `t3.27:8`).
+- **fb1e98cc** (nmisc loopKind 26, `nwind::loopFb1e`; kind 31's second pass reaches it through the callbacks, 24 calls in
+  vif_g2) as `tv::tagX<tv::LFb1e>` (Setup: rows vf20-22, vf23 + 0, the colour scale / addend, I = 255.5; Pipe: vertex t
+  loaded, t - 1 converted and transformed, t - 2 stored, in the kernel's load / store order). KCHECK / KTIME id `fb1e`
+  (`GOW_VU1PKT_TV` bit 65536), kself case `fb1e`. With it KCHECK's `generic` list is empty again in all three streams.
+
+Stats line: `clipper N (polyClip M)`: vif_g1 8 (12), vif_g2 4 (52). The copy pass's log fills on polyClip's single
+stores, so these runs take the 16 KB snapshot (strip snapshot 8 / 4).
+
+Checks: fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing (two first attempts showed the checks fail on
+this path: the second pass with vi7 = 1 for kind 31 gave `packets differ 31:4`, the 0x15d0 path's stale store to 82 gave
+`carried qw 328:12`), kcheck-bad 0, forced declines all restored (incl. the 12 clipper runs), reccheck 0 differ, kself
+0 differing incl. `fb1e` (a planted error, I = 0x437f8001, showed in 3989 of 3997 kself `fb1e` cases and as KCHECK `fb1e` bad
+4).
+
+Still on the register file: the clipper code itself (nclip::polyClip / secondPass / copy0940, Op form), the copy pass's
+noDivLoop (kernel, 8 runs), clipTail, strip1728, the decoders' set-up (step 3b), the carried 16 KB block (step 4), the
+particle and movie programs (runFamily).

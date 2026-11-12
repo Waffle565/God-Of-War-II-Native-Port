@@ -1477,3 +1477,16 @@ gow2-gstex branch is merged and untouched), off gow2-switch f1e56ce. Not merged 
   on a loaded PC). Scripts (not in git): port/hw/ (pcbuild.sh, run.sh B|S|C, sumtrace.py).
 - Next: the movie DMA helpers (0x2AAE50 / 0x2AAEC8), the scratchpad copy 0x1901E8 and the FINISH handler 0x18A278 as
   direct native calls; merge; Switch build; console check (save / load on a card copy, migrated copy).
+
+## Native packet path 10: the polygon clipper on the typed decoders (agent gow2-nat12, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 10". The console default stays as recorded above (update_iopn12b unless a
+later section says otherwise).
+- Done (ext gow2-switch fbd6d1a, `ps2_vu1_pkt.inl` / `ps2_vu1_pkt_vtx.inl`): **no typed run declines any more**: the clipper runs
+  (kind 3's 8 in vif_g1, kind 31's 4 in vif_g2) go through `runUnlit<K>`: clipTail with the copy (copy0940), the copy pass
+  (path A or kind 3's 0x1120 -> 0x15d0), the strip clip test with `nclip::polyClip` / restore1540 at its 0x1808 exits,
+  `nclip::secondPass` and the second pass as the same decoder on the carried registers (`Cont`). fb1e98cc (loopKind 26,
+  reached by kind 31's second pass) typed as `tv::tagX<tv::LFb1e>` (KCHECK / KTIME id `fb1e`, TV bit 65536, kself case).
+  The families now run only the movie and particle programs.
+- Exact: fullcheck.sh x86 + aarch64 (0 differing, kcheck-bad 0, KCHECK's generic list empty, forced declines all restored
+  incl. the clipper runs, reccheck 0, kself 100000 cases 0 differing incl. fb1e; planted fb1e error: kself 3989 of 3997
+  fb1e cases differ, KCHECK fb1e bad 4).
