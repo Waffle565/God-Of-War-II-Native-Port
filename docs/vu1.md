@@ -1444,3 +1444,40 @@ unlit loops, p15d0's noDivLoop), the wind loops (`tv::windTag` / `nmisc::windLoo
 (`nmisc::loop` on an Op) and the family kernels behind `tv::checked` there, the clip path's typed pieces (clipTags /
 clipTail on `vc`), the strip clip test and the second pass (Cont holds a whole VU1State), the carried 16 KB block
 (step 4).
+
+## Native packet path 16: the wind loops, 0x1120 and its copy pass, the generic loops on the run's named values (agent gow2-nat18, 2026-11-12; ext gow2-switch, `ps2_vu1_pkt_setup.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_clip.inl`)
+
+Step 3b of the order, fourth part: more runs keep one set of named values (`SetA`, `ra` in runUnlit<K>) from their set-up
+to their end, and more loops run on it instead of the register file.
+
+| piece | named form | oracle / fallback | TV bit / KCHECK id |
+|---|---|---|---|
+| wind / wind-swap loops (one tag) | `tv::windTag<Swap, SetA>` through `tset::windA`: `WindIO<SetA>` names the loop's registers (vf1 tag, vf2 s2, vf3 s3, vf4 / vf5 lc[0] / lc[1], vf7 colLit, vf11 t11, vf20-23 m, vf27 / vf28 lcm[0] / lcm[1], vi1-8, ACC, Q, I); the MAC state in and out through `macOf` / `setMacOf` (SetA's macR / macM) | the two `nmisc::windLoop` calls on a register file from the values (`loopA`), KCHECK id wind "(named)" + the MAC flags | bit 29 (536870912) "rwind" |
+| 0x1120 path (unlit entries K 2 / 3, header sign) | the run's values from the prologue's (`tset::proA`: what putPro writes, the rest zero; vi10 as the code after the prologue left it) while nothing else wrote the registers (no second pass, no clip path, no module callbacks), else from the registers they leave (getA: the clip path / second pass still run on the register file); `tset::p1120A` (p1120 on SetA's values) | KCHECK id r1120: proA against the registers putPro and the code after it left; `p1120CheckedA`: p1120Op on a register file from the values (KCHECK id s1120 "(named)") | bit 28 (268435456) "r1120" (calls = named 0x1120 runs, typed = from proA) |
+| the div / noDiv loops of 0x1120 | `vtxSetupA(ra)` | (pktcheck) | bit 28 |
+| 0x15d0 (the copy pass of the unlit entries) | `tset::p15d0A`: the integer set-up on `ra.i`, both passes through `tclip::noDiv<SetA>` (`NoDivIO<SetA>`: vf1-5 / 7 / 8, ACC, vf20-23) via `noDivA` | `nrun::noDivLoop` on a register file from the values (KCHECK id nodiv "(named)") | bit 28 |
+| generic loops (`nmisc::loop` by its code hash, K 7 / 19-35) | the loop driver's integers on `ra.i`; ad23 / f46 / 3ee4 / 3ee4-div (nmisc kinds 31 / 22 / 32 / 33, one pass deep) as `tv::tagT<K, SetA>` (`OnA<Ad23T<Div>>` / `OnA<Ee4T<Div>>`) through `tset::checkedA` (tv::checked's semantics on SetA: false = the generic call path) | the kernels' two calls on a register file from the values (KCHECK ids ad23 / f46 / 3ee4 "(named)"); every other generic loop (texDiv, 7137 / 66bf / 541e / fb1e, the plain nmisc::loop calls) still runs its register form on a register file built from the values (`onRegs`) until it has a named form | bit 30 (1073741824) "rgen" |
+
+`windTag` and `tclip::noDiv` are now templates over where the state lives (`WindIO<St>` / `NoDivIO<St>`: VU1State or
+SetA); the vertex code is one. The strip clip test stays the one reader of the registers (one putA before it, also
+after 0x15d0).
+
+With this every path-A run is a named run (KCHECK runa = seta: 5063 / 3572 / 4235 on f1 / g1 / g2; before 4561 / 2633 /
+3773), and every 0x1120 run (r1120 294 / 25 / 780 of 318 / 56 / 800 from the prologue's values, the rest after the clip
+path / a second pass from the registers). The register flows stay as the oracle (TV bits 27-30 clear).
+
+Checks: fullcheck.sh x86 + aarch64 (0 packets / carried qwords differing, kcheck-bad 0, forced declines restored,
+reccheck 0 differ, kself 100000 cases 0 differing); new kself cases rwind (windTag<Swap, SetA> vs the windLoop calls),
+rnodiv (noDiv<SetA> vs nrun::noDivLoop), r1120 (proA vs putPro on random prologue inputs; p1120A vs p1120Op), rgen
+(tagT<Ad23 / F46 / Ee4T<Div>, SetA> vs the kernels' two calls), random register files and memory incl. denormal / Inf /
+NaN. Planted errors: WindIO<SetA>::exit vf11 from the edge, NoDivIO<SetA>::entry vf4 / vf5 swapped, proA's vf6 from 67,
+p1120A's vf6 written to vf5, p15d0A's vi14 from 928.y: KCHECK wind bad 192 / - / 96, nodiv 16 (g1), r1120 294 / 25 /
+780, s1120 318 / 56 / 800, pktcheck g1 15 carried qwords differ, kself 2302 of 20000 differ; OnA<Ad23T>::exit vf6 from
+vf5, OnA<Ee4T>::setup vf27 from vf28: KCHECK ad23 2134 (f1), f46 2415 (g2), 3ee4 18 / 24, kself 682 of 20000 differ.
+With TV bits 28-30 clear: pktcheck / KCHECK unchanged.
+
+What still reads the register file (next): the generic loops without a named form (texDiv: `texDivTag`, the tagX
+kinds 7137 / 66bf / 541e / fb1e, the plain `nmisc::loop` calls on an Op), the clip path's typed pieces (clipTags /
+clipTail on `vc`: then proA can be the source of every run and path A's getA goes), the second pass (Cont holds a whole
+VU1State), the strip clip test and its output pass (`vm` on `r`), the hand-offs putPro / putA (pathAChecked's typed form
+still starts from getA of the registers putPro wrote), the carried 16 KB block (step 4).
