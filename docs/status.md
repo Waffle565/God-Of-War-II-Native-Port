@@ -1094,3 +1094,8 @@ Details: [iop-native.md](iop-native.md) "989snd's tick 0x108c4 as one native cal
   65 declined).
 - Scripts (not in git, port/iopnat/): sndgp.sh (PC run), cmp5.sh (native vs oracle), build_sw5.sh, console_snd4.sh,
   status_section.py (edits only this section of status.md), cmp_inputs.sh (WSL input snapshot md5s).
+- **Next (task order unchanged)**: merge fccb164 into gow2-switch with the next default; the tick's last declines and
+  the RPC side (989snd batch 0x177c as one native call, the remaining commands, SMPD's stream thread / RPC server /
+  loaders) until 989NOMID and SMPD are not loaded; then task 4 (IOP kernel HLE / run loop / clock out of the shipped
+  path, libmc2-level save store with play.mcd migration, movie / SPR / CSR direct calls). Order and pointers:
+  iop-native.md "Remaining".
