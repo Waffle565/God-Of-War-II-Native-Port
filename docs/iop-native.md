@@ -529,6 +529,30 @@ that fills the stream rings from the disc (entry 0x6cdc -> 0x5900(0xa874)), on t
   got it and checked at the stub or the called function's entry it ends at: kind, semaphore id or import arguments
   (sceCdRead's LSN / sectors / destination / mode block address), return address, cycles, stores, no unpredicted store
   in SMPD's data or the stream objects. While the called IRX function runs, the thread is not followed.
+**SMPD's CD thread as a native IOP thread (agent gow2-iopn10, ext gow2-iop d705ba9, iop_native_smpd.cpp)**: the thread
+0xda4 (a thread entry, no wrapper) is also SMPD's "stream thread": per tick it runs 0x2428 for the six streams (the hot
+compiled entries 0x24ac / 0xdd0 were this thread). It runs on the reader's `RRun` (states `CStart` ..; the shared
+`runNativeThread` makes one handler call for either thread).
+- loop { WaitSema [0x97b0] (the alarm handler 0xf50 signals it), sceCdStatus (cdvdman:28 through `callImport`) by the
+  table 0x80c8 (1: [0xa19c] = 2; 0 unless [0xa1bc] & 0x40000000, 2 / 6 / 0xa / 0x12: the status block's +0x5ac in
+  {2, 3} -> 0x230 (CD recovery, IRX call) then +0x5ac = 3 / 0, else +0x5ac = 0), [0x8b30] -> [0x97b4 + 4 * status]++,
+  [0x8ba8] counts [0x8b40] (every 60th tick [0xa19c] = 1 and 0x2a10(0), IRX call), 0x2428 per stream }.
+- 0x2428(stream): an audio stream that plays (+0x74, +0x78 & 0xf, & 0x8000000, not & 0x4000000, +0x12c != -1, its
+  group bit in [0x8e7c] clear) -> 989snd #25 natively (`iopSnd989SoundHandle`; its error path = an IRX call of the
+  stub) into +0x12c; 0 -> 0x1764 (IRX call) unless +0x104 == 0xb; else the fade state +0x178 (table 0x8314: 1 fade-in
+  +0x17c += 0x888 up to 0x10000 -> 2; 3 fade-out by max(+0x134, +0x136) * +0x144 / 127 and 0x888 / 0x16c << 10; both
+  then +0x140 |= 0xc01 and 0x1534 (IRX call); the fade's end and state 4: 0x1764 for a live handle).
+- `GOW_NATIVE_SMPD_CDT=0` runs the IRX thread; the shadow is the reader's (`g_shc`), `GOW_SMPD_SHADOW_LONGER=<n>` lists
+  the first n pieces that took longer than predicted (an interrupt or a cycle miscount: a constant excess on one state
+  is a miscount; this found 0xe68's instruction missing after the +0x5ac paths).
+- tools/iop/native_overrides.txt: `smpd_irx da4` (the IRX calls return to the entry).
+Verification (PC, sndgp 195 s; bin36 / bin37: the reader, bin38 / bin40: + the CD thread; runs `port/iopnat/r1_*`,
+`r2_shadow`, `r3_*`, `r5_shadow`): shadow **0 mismatches** (reader 22000+ pieces, 6 IRX calls; CD thread 24000+ pieces,
+3 IRX calls; transfer thread / fn 06 / fn 07 0; the 989snd shadow's 20 known tick replay lines as before); native
+`interpreted=0`, `missing_audible=0` in all 38 windows, no `989 ERROR`, 0 imports missing, #25 always native; compiled
+SMPD per 5 s window (average after the boot) 0.152 M (z1_nat, gow2-iopn9) -> 0.114 M (reader) -> **0.017 M** (+ CD
+thread); trace compare (first 150 000 lines without the getters) r1 shadow vs native 99.65 % / 3.44 % (noise 98.58 % /
+7.27 %).
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
@@ -598,7 +622,7 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
       thread 0xda4, 0x5314, its RPC server.
       Done (gow2-iopn10): the reader 0x5900 ("SMPD's reader thread as a native IOP thread" above); the IRX code it
       still calls: the stream callback 0x2080 -> 0x1fac (989snd #49 0x115a4 / #28 0xd668, SMPD 0x1534) and 0x1764.
-      Next: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
+      Done (gow2-iopn10, after this survey): the CD thread below. Was: the CD thread 0xda4, which is also "the stream thread" (it calls 0x2428 for each of the six streams: the
       hot compiled entries 0x24ac / 0xdd0 are this thread), on the reader's mechanism. Survey (gow2-iopn10, not
       transcribed): loop { WaitSema [0x97b0] (signalled by the alarm handler 0xf50, iSignalSema), sceCdStatus
       (cdvdman:28; the HLE returns 0xa) through the table 0x80c8 (0 -> 0xe0c, 1 -> 0xdfc [0xa19c] = 2, 2 / 6 / 0xa /
