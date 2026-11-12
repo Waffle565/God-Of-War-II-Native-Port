@@ -14,4 +14,4 @@ SRC_COPY="/root/src-$TAG"; BUILD_COPY="/root/$TAG-switch-build"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 exec unshare -m bash -c "mount --make-rprivate / && mount --bind '$SRC_COPY' '$BASE_SRC' && mount --bind '$BUILD_COPY' '$BASE_BUILD' && \
   SRC='$BASE_SRC' BUILD_DIR='$BASE_BUILD' INPUTS='${INPUTS:-/root/g2sw/inputs}' JOBS='${JOBS:-2}' BRANCH='$BRANCH' bash '$HERE/build_switch.sh' && \
-  cp '$BASE_BUILD/ps2xRuntime/ps2EntryRunner.elf' '/root/elf_$TAG.elf'"
+  cp '$BASE_BUILD/ps2xRuntime/ps2EntryRunner.elf' '/root/elf_$TAG.elf' && bash '$HERE/prune_elf.sh'"

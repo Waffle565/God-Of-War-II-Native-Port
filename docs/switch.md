@@ -124,6 +124,11 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
 - First full build: ~36 min at JOBS=10 (WSL peak ~6.5 GB; 24 jobs reached 14 GB and was stopped). An unchanged rerun
   is a no-op ("ninja: no work to do"). ELF `/root/gow2-switch-build/ps2xRuntime/ps2EntryRunner.elf` (1.2 GB with
   symbols, for addr2line on crash offsets), NRO next to it (100 MB; GoW1 ~70 MB).
+- Disk space: the WSL disk image (`%LOCALAPPDATA%\wsl\{...}\ext4.vhdx`) lives on C: and only grows. Every build copies its
+  ELF to `/root/elf_<tag>.elf` (~1 GB); `tools/switch/prune_elf.sh` (run by build_private.sh; agents' own build scripts
+  must call it too) keeps the newest 4. On 2026-11-12 225 ELFs (211 GB) and 136 old GoW1 build trees (45 GB) filled C:,
+  the WSL root fs went read-only and every build failed. The image is sparse since then (`wsl --manage Ubuntu
+  --set-sparse true`); space freed inside WSL is reused before the image grows. Keep C: above ~10 GB free.
 
 ## Built packages (2026-11-09, not installed)
 From ext `gow2-switch` ae99160, runner snapshot of 2026-11-09 00:30
