@@ -1,5 +1,12 @@
 # Status
 
+## CURRENT CONSOLE DEFAULT (single source of truth)
+CURRENT_DEFAULT: update_hw3 main_md5=710afe5923064333c7e8251edd909e4d source=gow2-switch 3294847
+
+Restore scripts read ONLY this line (`grep '^CURRENT_DEFAULT:' docs/status.md`). The agent that installs a new
+default replaces this line (and commits it) before installing. The older "THE console default now" lines in agent
+sections are history, not chronological; never pick the default from them.
+
 ## Where it stands (2026-11-08, setup agent gow2-setup)
 GoW II is the main focus now (GoW1 paused). The Switch console is **not** available until the user says so: PC and
 WSL only.
