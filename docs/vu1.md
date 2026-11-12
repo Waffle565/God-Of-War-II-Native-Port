@@ -1019,3 +1019,10 @@ x86 timing with every kind typed (pkbench, ext 7caaffd, the typed runs against t
 typed 11.3 ms vs family 13.3 ms (kind 6 5.29 / 5.63 us, 4 1.25 / 1.48, 11 1.72 / 2.44, 33 4.71 / 4.95), vif_g1 9.8 vs
 10.6 ms; the windLoop kinds 8 / 9 and kind 7 (generic kernels) about equal. The typed decoders save runLit's pc switch,
 its undo logging and the per-op register-file round trips of the set-up; the loops are the same kernels.
+
+**0x13f8** (ext afe1098): on the second-matrix path (0x0838) and on 0x11d0 a tag whose stride word has bit 13 runs its
+loop with the stride doubled (0x13f8 `iadd vi4, vi4, vi4`), then 0x1440 restores the stride from the tag word and
+0x1468 starts the next tag's vertices at vi3 - stride, or (stride-word bit 12) at this tag's first vertex + stride: the
+two tags' vertices interleaved. The typed decoders take it per tag (`after1218`). With it the families run only the
+movie program, the particle program and the runs whose triangles need the polygon clipper (vif_f1: 42 of 5999 runs,
+vif_g1: 107, vif_g2: 64). Exact (pktcheck on the three streams, `reccheck.sh all`), x86.

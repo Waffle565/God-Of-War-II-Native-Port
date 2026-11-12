@@ -1075,7 +1075,9 @@ Details: [vu1.md](vu1.md) "Native packet path 5". Console default unchanged: **u
   Not installed: update_clip2 (ext 7caaffd, kind 6 + the strip clip test + every nmisc kind) is being built for the same
   check.
 - Done (ext 7caaffd): kind 6 (skin28) and the strip clip test of the lit / generic kinds typed; every main-program kind
-  goes through a typed decoder (families left: movie, particle, 0x13f8, the clipper).
+  goes through a typed decoder. ext afe1098: 0x13f8 too; families left: movie, particle, the clipper runs (vif_f1 42 /
+  5999). update_clip2 (7caaffd, md5 aca05fd7...) built, not console-run (console was locked by gow2-iopn5);
+  update_clip3 (afe1098) being built for the console check instead.
 - Next: kind 6 / 33 / 35 (0x11d0 path, 0x12b0 -> 0x16a8 strip clip test `Op::strip1728`, 0x1bb0 output pass 0x2320 via
   `nlit::unlit11Loop` / the nwind output loops, the clipper 0x1808 declined with the undo log), kind 5's 0x13f8 (stride
   doubled, vi2 per tag from tag.y bit 12); then step 3 (named locals instead of the register file) per decoder. Scripts (not in git): `port/vu1clip/chk.sh [rec]` (x86 build + checks),
