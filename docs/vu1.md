@@ -1293,3 +1293,53 @@ qwords differing, kcheck-bad 0, forced declines all restored, reccheck 0 differ,
 
 Still on the register file: the decoders' set-up (step 3b), the carried 16 KB block (step 4), the particle program
 (`npart::Run`, kind 255: a pc state machine on a private register copy carried across runs, `Session::partRegs`).
+
+## Native packet path 12: the particle program typed, its carried state named (agent gow2-nat14, 2026-11-12; ext gow2-switch 5e30b77, `ps2_vu1_pkt_part.inl`)
+
+Task 1 of the gow2-nat13 order. The particle program (kind 255, the MPG'd second microprogram, entries 0x00 / 0x18) ran
+as `vu1nat::npart::Run`: hand-written native blocks, but on a private copy of the whole register file (`rf[32]`,
+`rvi[16]`, ACC / I / Q / P / clip), loaded from and stored back to a `VU1State` that the packet path carried from one
+particle run to the next (`Session::partRegs`, `Game::partRegs`). New file `ps2_vu1_pkt_part.inl`
+(`vu1pkt::tv::tpart`, included by `ps2_vu1_pkt.inl` after `ps2_vu1_pkt_clip.inl`) runs it on named values.
+
+**What carries between runs** (`tpart::Carry`): only the GIF packet double buffer, `buf` (vi13: the buffer the next
+element builds into, 563 <-> 793), `wr` (vi11: its write pointer) and `tag` (vi7: the last tag, EOP set on it before
+the kick). Entry 0x00 sets all three to 563; 0x18 continues on the run before's. Every other value the program reads it
+computes in the same run before reading it (checked: reccheck feeds the typed form only vi13 / vi11 / vi7 of the
+recorded register files; kself runs the oracle on fully random register files):
+
+| typed value | was | what it holds | set |
+|---|---|---|---|
+| `mat0`-`mat3` | vf24-27 | the world matrix rows (0-3(TOP)), scaled by `scale` for all but 0x16d8 / 0x19f8 | set-up |
+| `proj`, `projOff` | vf28, vf29 | projection (4(TOP)), its offset row (5(TOP); w cleared by the elements) | set-up |
+| `scale` | vf19 | the size row (6(TOP); zw cleared by the elements) | set-up |
+| `c14`-`c18` | vf14-18 | builder constants (22.z(TOP) + 0..4; 0x13d0 computes c15.xyz, 0x1ed0 / 0x1d08 c18.xy; snippet 0x0d10 reloads c17 / c18) | set-up |
+| `seed` | vf30 | the random generator's state (20(TOP), advanced per random key) | run |
+| `el`, `end`, `stride`, `drawn` | vi10, vi9, vi8, vi6 | element pointer / end (21.xy + TOP), element size (22.w), elements built | run |
+| `age`, `p` | vf31, P | the element's age terms (t, t^2/2 ..; age.w = P for snippet 0x07d8), EEXP of age.z | element |
+| `kp`, `op` | vi2, vi3 | key / track data pointer, track output pointer (265+) | element |
+| `elemPc` | vi14 | the builder's element routine (stored to 22.x, read back per element) | set-up |
+
+Everything else (vf1-13, ACC, I, Q, the clip flags, the MAC flag of the age test) is a local of the block that uses it:
+the key lists (`keyCopy` / `keyRandom` / `random`), the tracks and their twelve snippets, the eight set-ups and the
+eight element routines (`point` 0x1128, `sprite` 0x1488, `facing` 0x1748, `axes` 0x1a68 with `quadFrom` /
+`quadCorners`, `dot` 0x0ea0, `streak` 0x0f88, `strip2` 0x1f78, `strip1` 0x1db0). The operations and their order are the
+oracle's (operands normalised, results clamped, RZ + FTZ by the caller), so the result is the same bit for bit.
+
+The packet path (`vu1pkt::runFamily`) takes kind 255 through `runPartTyped` (as runNative around npart::run: the tls
+undo log, `GOW_VU1NAT_PART_DECLINE` / `GOW_VU1NAT_FORCE_DECLINE`, the Carry written only when the run is kept) on
+`PartState::carry`; `PartState::regs` (the register file) is kept only for the oracle: `GOW_VU1PKT_TV` bit 22
+(4194304, KId `part`) clear runs `npart::Run` on it as before, KCHECK runs it on copies first (block, packets,
+registers) and compares the result / decline reason, every qword, the packets and the Carry against its vi13 / vi11 /
+vi7 (the oracle's result kept). `vu1pktRunRec` (reccheck) builds the PartState from the record: regs = the recorded
+registers, Carry = their vi13 / vi11 / vi7.
+
+Checks: KCHECK id `part` 42 / 17 / 60 runs (vif_f1 / g1 / g2), 0 bad; reccheck kind 255
+(GOW_VU1PKT_FAMILY=1: the typed form on the Carry of the recorded register files against the old path on the whole file):
+396 records in the nine recordings, 0 packets / carried qwords differing; pktcheck with bit 22 clear (the oracle path,
+`GOW_VU1PKT_TV=0x3FFFFF`) unchanged; kself case `part` (the program's header, key lists, tracks, set-ups and snippets
+from its own addresses or random ones, random register file / memory incl. denormal / Inf / NaN, gates and GoW1 / GoW II
+constants random, the double buffer real or random): 4711 of 100000 cases compared, 0 differing. Planted errors: the
+Carry (tag + 1) shows in every KCHECK run; the sprite's LOI constant, snippet 0x0668's age lane and strip1's track
+pointer give KCHECK part bad 42 / 12 / 60; kself with all four planted: 885 of 20000 cases differ. fullcheck.sh x86
+and aarch64: both 0 packets / carried qwords differing, kcheck-bad 0, forced declines all restored, reccheck 0 differ, kself 0 differing.

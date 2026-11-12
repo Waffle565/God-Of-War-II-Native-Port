@@ -1608,3 +1608,28 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 0d, the SPU RAM allocators, fn 
   84000003 / 84010003, STREAMER ERROR OUT OF DATA RH1001C.VPK, 989 ERROR 125 3e7): first time on the PC; d2: none.
 - Scripts (not in git): port/iopn14/ (pair14.sh, sndgp14.sh, check.sh; smpd.lst / 989.lst = full listings from
   tools/iop/irxlist.py, irxexp.py = an IRX's export table).
+
+## Native packet path 12: the particle program typed (agent gow2-nat14, 2026-11-12) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 12". The console default stays as recorded above (update_iopn13 unless a
+later section says otherwise); this agent built and installed nothing on the console.
+- Done (ext gow2-switch 5e30b77, new file `ps2_vu1_pkt_part.inl`, `vu1pkt::tv::tpart`): task 1 of the gow2-nat13 order,
+  **the particle program (kind 255) typed**: `npart::Run`'s register file (rf[32] / rvi[16] / ACC / I / Q / P / clip,
+  carried between runs in a whole VU1State) replaced on the packet path by named values: per run the matrix rows,
+  projection, size row, builder constants, seed and element range; per element the age, its EEXP and the key / track
+  pointers; everything else locals of the block that uses it. **Carried between runs: only `tpart::Carry`** (the GIF
+  double buffer vi13 / vi11 / vi7), in `PartState::carry` (Session / Game); `PartState::regs` is the oracle's only.
+  The register-file form stays as the oracle (KCHECK id `part`, `GOW_VU1PKT_TV` bit 22 = 4194304 switches the typed
+  form off).
+- Exact: fullcheck.sh x86 + aarch64: 0 packets / carried qwords differing, kcheck-bad 0 (part 42 / 17 / 60), forced
+  declines all restored, reccheck 0 differ (kind 255: 396 records whose real register files the typed form sees only
+  as vi13 / vi11 / vi7), kself 100000 cases 0 differing (new case `part`: 4711 compared, random register files /
+  memory incl. denormal / Inf / NaN, the program's header / key lists / tracks / set-ups / snippets). Planted errors:
+  KCHECK part bad 42 / 12 / 60 (sprite constant, snippet lane, strip pointer), the Carry plant in every run; kself 885
+  of 20000 differ. TV bit 22 clear (the oracle path): pktcheck unchanged.
+- Not console-checked (no Switch build; the same operations in the same order, no speed change expected).
+- **Next** (order of the brief, unchanged): 2. step 3b (each typed decoder's set-up from named values: runUnlit<K>'s
+  prologue / sphere test / batch switch, the 0x1120 / 0x15d0 set-up; then the tclip pieces from those structs);
+  3. step 4 (typed per-slot carried state replacing the 16 KB block); 4. candidate default console check (ask the
+  coordinator first: gow2-hw1 was checking d3c4488). Tools as gow2-nat13's (`port/nat13/quick.sh`, `full.sh`); kself
+  ~5 min x86 for 100000 (the part case keeps key targets off the key lists: a store there can make the next element's
+  list endless in both forms).
