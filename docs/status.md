@@ -1505,7 +1505,7 @@ later section says otherwise).
   update_nat12a (`port/switch/out/update_nat12a/`, main 24764e7869a7cba608239081506e10f7) was built from the same ea9f73b; its
   own pair run was stopped in its first session (the WSL disk compaction pause), update_iopn13 installed and read back
   (4c6f04bb...).
-- Also done (ext branch **gow2-nat12** 8ffbf7a, child of ea9f73b, not yet merged into gow2-switch): the **movie program**
+- Also done (ext gow2-switch 8ffbf7a, fast-forwarded from branch gow2-nat12; not in a console-checked build yet): the **movie program**
   (kind 254) on the typed path: the kick of qword 128, no register file (vif_g1's 82 movie runs; planted kick 129 -> 82
   packets differ). fullcheck x86 + aarch64 0 differing. The families run only the particle program now.
 - Next (order of the gow2-nat11 brief): (1) the rest of the clip path typed: clipTail (0x0908-0x0c10: 928 / 929 / the
