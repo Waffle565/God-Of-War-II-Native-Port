@@ -1182,3 +1182,18 @@ gow2-switch 765992f = this work's 7ebed7f + gow2-iop): the default already conta
   register file only as a reference behind a flag. Checks as above (pktcheck, reccheck all, forced declines, x86 +
   aarch64); console runs: `DEFAULT_UPDATE=update_iopn6c bash port/vu1clip/console_clip.sh <update> <dir> [phases]`
   from the GoW1 repo root; a new default must contain 765992f.
+
+## Native packet path 7: family kernels as typed per-vertex code (agent gow2-nat8, 2026-11-12) - in progress
+Details: [vu1.md](vu1.md) "Native packet path 7". Console default unchanged: **update_iopn6c** (main md5 7194066c...,
+gow2-switch 765992f).
+- Done (ext gow2-switch 86fffd8, 70f3b2f; `ps2_vu1_pkt_vtx.inl`, namespace `vu1pkt::tv`): litLoopT, skinLoopT,
+  skin28LoopT (the 0x1218 / 0x13f8 prime + main pass) and unlit11Loop (0x2320, both 0x1570 calls) as typed per-vertex
+  code: a set-up struct (named constants), stage A (a vertex's loads) / stage B (its stores), the prime pass's stores and
+  the loop's exit registers reproduced. Every call in the three streams takes the typed form.
+- Exact: `tools/vu1/pkt/fullcheck.sh` (pktcheck, pktcheck + `GOW_VU1PKT_KCHECK=1` = the kernel on copies, every qword and
+  register compared, forced declines, reccheck all): 0 differ, kcheck-bad 0, 0 not restored, x86 + aarch64.
+- x86 speed (pkbench, `port/vu1pktt/tvbench.sh`): kinds 4 / 5 equal or faster, kind 6 (skin28 + unlit11) ~0.5 us / run
+  slower (5.83 vs 5.34 on vif_g1). `GOW_VU1PKT_TV=<mask>` (1 lit, 2 skin, 4 skin28, 8 unlit11; 0 = the kernels) for A / B.
+- Next: console A / B of update_nat8a (70f3b2f); then windLoop (a three-vertex window + MAC flags), the generic
+  `nmisc::loop` kernels, the nwind output loops, d3::vertices* on set-up structs; then the decoders' set-up on named
+  variables (step 3b) and typed per-slot state (step 4).
