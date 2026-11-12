@@ -810,6 +810,17 @@ iop_native_snd989_set.cpp)**: inside 989snd's Engine like fn 0f.
   the batch does not serve at all, not at a declined one); native `interpreted=0`, `missing_audible=0`; trace compare
   e1 99.17 % / 6.85 % (noise 98.58 % / 7.27 %). Watch item: `989 ERROR 55` in e1 / e3 shadow (IRX) runs and in e3's
   native run (three streams at t = 240 s), none in e2 / e4: intermittent in both modes, as before.
+- **Double effects the shadow cannot see**: until ext 3ef7261 `applyServed` also ran the in-place fn 06 override for
+  every 0x4c fn 06 the Engine had served (a second status-block SIF DMA and SignalSema per call; native mode only,
+  where no shadow runs). Since then in-place functions run only for results marked `inPlace`
+  (`iopNativeSmpdRunInPlace`), and every PC pair is checked by **`tools/iop/effcheck.py <shadow run> <native run>`**:
+  SIF DMAs by size counted up to the same RPC line of both LIBSD traces (equal within 2 %) and SignalSema per
+  semaphore id (`[iop-sema]` lines of `PS2X_IOP_NATIVE_STATS=1`; the native run must not signal more). e5 (with the
+  bug): status DMAs 3269 / 3807 FAILED; e6 (fixed): 3349 / 3347 ok.
+- Console (handheld, max clocks, test card copy, paired in one session, `port/iopn15/console_snd15.sh`): update_iopn15
+  (gow2-switch cbed4c4, with the double fn 06) movie 3758 pictures served and ended, Save 17 -> 19 -> 20 -> 11, Load
+  3 -> 5 -> 6 -> 9 -> 11, `interpreted=0` / `missing_audible=0`, fight 37.7 fps vs update_hw3 36.1, no `989 ERROR 55`;
+  batches whole 11996 / 12000 in the movie run, the fight stops at 0x68 fn 0b 0x33ec 18 times. Not installed (the bug).
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
