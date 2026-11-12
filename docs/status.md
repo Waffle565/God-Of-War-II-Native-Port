@@ -1460,3 +1460,20 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
 - Debug technique that found the #49 miscount (not in the code any more): in the fn 00 shadow, log every dispatcher
   step's pc with the cycles since the entry (import stubs and returns are step points in compiled code) and compare with
   Engine-side marks; the gap localises a miscounted block.
+
+## Native save store + direct hardware calls (agent gow2-hw1, 2026-11-12) - in progress
+Details: [saves.md](saves.md). Ext branch **gow2-hw** (worktree `ext/PS2Recomp-gstex`, its build dir reused; the old
+gow2-gstex branch is merged and untouched), off gow2-switch f1e56ce. Not merged into gow2-switch yet; no console run yet.
+- **Native now (PC-verified)**: the game's libmc2 calls (sceMc2Init, socket, GetInfo / Format / Read / Write / Create /
+  Delete / GetDir / Mkdir, the completion check) answered by C++ on a host save store `<card>.saves/` (plain files +
+  `entries.txt`), per account on the Switch (`users/<uid>/play.saves/`). An existing card image is migrated once at
+  start (read back + compared, image never changed). `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle),
+  `GOW_MC2_TRACE=1` traces both paths. Ext a17d73a + 20ce050; master: gow2_overrides.cpp binding (guarded by
+  `__has_include("ps2_native_mc2.h")`, so other branches still build), tools/mc2store.py.
+- PC result: format + first save, load of the oracle's card through the migration, a second save on it: same calls and
+  results as the oracle (trace), the store's files byte-equal to the card's after the same save; loads into gameplay.
+- Test tooling (master gow2_overrides.cpp): `GOW_DEBUG_SAVE=<s1>,<s2>,...` (several save-menu requests) and pad-script
+  items `r<k>+<s>:button` (s seconds after the k-th request): menu input independent of the level's load time (65-160 s
+  on a loaded PC). Scripts (not in git): port/hw/ (pcbuild.sh, run.sh B|S|C, sumtrace.py).
+- Next: the movie DMA helpers (0x2AAE50 / 0x2AAEC8), the scratchpad copy 0x1901E8 and the FINISH handler 0x18A278 as
+  direct native calls; merge; Switch build; console check (save / load on a card copy, migrated copy).

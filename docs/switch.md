@@ -19,7 +19,7 @@ Switch threading / audio / per-account saves / env.txt / log ring. Only what GoW
 | title ID | 0100D0D0600A0000 | **0100D0D0600C0000** (`port/switch/nsp/gow2.json`, npdm name GodOfWar2) |
 | NSP name / home menu | God of War | **God of War II** (`port/switch/out/God of War II.nsp`) |
 | SD folder (log, env.txt, saves) | `sdmc:/switch/gow/` | **`sdmc:/switch/gow2/`** |
-| saves | `sdmc:/switch/gow/users/<uid>/play.mcd` | **`sdmc:/switch/gow2/users/<uid>/play.mcd`** (same per-account logic, GoW1 docs/saves.md) |
+| saves | `sdmc:/switch/gow/users/<uid>/play.mcd` | **`sdmc:/switch/gow2/users/<uid>/play.saves/`** (native save store, from gow2-hw1; an existing `play.mcd` there is migrated once and kept: [saves.md](saves.md)); same per-account logic, GoW1 docs/saves.md |
 | boot ELF | `romfs:/disc-usa/SCUS_973.99` (else SD) | `romfs:/disc-usa/SCUS_974.81` (else `sdmc:/switch/gow2/disc-usa/`) |
 | code-only update | `atmosphere/contents/0100D0D0600A0000/exefs` | `atmosphere/contents/0100D0D0600C0000/exefs` |
 | languages | `lang/` overlays in the RomFS | none (USA disc, English only; the runtime logs "missing: plain USA disc") |

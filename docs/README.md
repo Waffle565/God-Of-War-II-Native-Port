@@ -24,6 +24,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [gs.md](gs.md) | GS renderer: GoW II's gameplay frame (shadow pass, shuffles, fog, bloom chain), the green-layer and sky-polygon fixes, PCSX2's GoW II GS fixes checked (2x fog outlines and bloom fixed, sea band explained), the native texture store (upload records instead of the GS memory image), GS diagnostics. |
 | [prior-work.md](prior-work.md) | Existing GoW II projects (ps2-web-recomp, PS3 HD recomp), symbols/prototypes, PCSX2 fixes/patches, format tools, takeaways. |
 | [patches.md](patches.md) | PCSX2 pnach files at run time (`GOW_PNACH`): which GoW II patches apply, why code patches need a recompile. |
+| [saves.md](saves.md) | Saves: the native save store (libmc2 calls on plain host files per account, `play.saves/`), its layout, the automatic read-only migration from `play.mcd`, safety (tmp + rename, session `.bak`), `GOW_NATIVE_MC2=0` oracle, PC verification, `tools/mc2store.py`. |
 | [switch.md](switch.md) | Nintendo Switch build: how GoW II joins GoW1's Switch pipeline (own tree, title ID, SD/save folder), build and packaging, first console test plan (handheld only), emulator test result, Switch button icons (A/B/X/Y prompts via a disc overlay), risks. |
 | [credits.md](credits.md) | Outside work used (ps2-web-recomp, PCSX2 patches) and what was taken from it. |
 | [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
@@ -36,7 +37,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
       port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)
       port/recomp.toml recompiler config (recomp-analyzer.toml = raw analyzer output); port/output/ generated C++
       port/overrides/  gow2_overrides.cpp: the GoW II game hooks (copied into the runner by sync_runner)
-      tools/           switch/ (Switch build + deko3d shaders), pad_icons/ (Switch button icons: FLP patch + disc overlay), vu1/ (VU1 tools; harness/: replay harness, x86 + aarch64/qemu; pkt/: native packet path checks), iso_extract.py, find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
+      tools/           switch/ (Switch build + deko3d shaders), pad_icons/ (Switch button icons: FLP patch + disc overlay), vu1/ (VU1 tools; harness/: replay harness, x86 + aarch64/qemu; pkt/: native packet path checks), iso_extract.py, mc2store.py (save store / card image list + compare), find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
                        native generator), all from GoW1; survey/ (ELF survey scripts, sigfind.py: GoW1 -> GoW II)
       ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md)
 

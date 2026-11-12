@@ -53,6 +53,8 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
   double-jump pose with the camera tilted up after him, 41.21 s landing crouch. Kratos leaves the ground.
 
 ## Where the card lives (PC and Switch)
+Since gow2-hw1 the saves themselves are in the native save store next to the card path (`<card>.saves/`, the card
+image only migrated from and kept): [saves.md](saves.md).
 - PC: slot 1 = `GOW_MC0=<file>`, else `Mcd001.ps2` next to the ELF: `God Of War II/disc/Mcd001.ps2` (GoW1's play.cmd
   uses `God Of War/disc-usa/play.mcd`, its PC release `saves/GodOfWar.sav`). Separate files, so the games never share
   a card by default. Even one shared card would be safe, as on a PS2: each game keeps its own directory (GoW II

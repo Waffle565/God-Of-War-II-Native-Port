@@ -8,6 +8,10 @@
 #include "ps2_runtime_macros.h"
 #include "ps2_host_backend.h"
 #include "gow_pad2_packet.h"
+#if __has_include("ps2_native_mc2.h")
+#include "ps2_native_mc2.h" // native libmc2 on a host save store (ext gow2-hw)
+#define GOW2_NATIVE_MC2 1
+#endif
 
 #include <algorithm>
 #include <array>
@@ -166,10 +170,15 @@ namespace
     //   held 0.7 s or "*<s>". Buttons: start select up down left right x circle square triangle l1 r1 l2 r2 (GoW1's
     //   Spanish names arriba abajo izquierda derecha circulo cuadrado triangulo also work); sticks lup ldown lleft
     //   lright rup rdown rleft rright.
+    //   "r<k>+<s>:button": s seconds after the k-th GOW_DEBUG_SAVE request (k from 1), so menu inputs do not depend
+    //   on how long the level took to load.
     // GOW_PAD_CAPTURAS="t1,t2,...": the presented frame is written to gow_pad_test_<n>.ppm (cwd) at those seconds.
     // GOW_FPS_LOG=<s>: every s seconds "[gow2-fps]" with game frames per second (calls of the vid VSync wait
     //   0x186D38, one per game frame) and pad reads per second.
     unsigned g_padReads = 0;
+    // steady-clock times of the GOW_DEBUG_SAVE requests (anchors of the "r<k>+<s>:button" pad script items)
+    std::array<std::chrono::steady_clock::time_point, 8> g_saveRequestAt{};
+    unsigned g_saveRequests = 0;
     PS2Runtime::RecompiledFunction g_vsyncWaitOriginal = nullptr;
 
     // GOW_PNACH=<file.pnach> [GOW_PNACH_SECTIONS="Skip Cutscenes,Widescreen 16:9"]: PCSX2 patch files, applied the way
@@ -301,13 +310,15 @@ namespace
         // in gameplay (state 0x2D8EC0 = 0xB / 0xF / 0x10, the states 0x25AA00 accepts), ask for the save-game menu as a
         // save altar's script does: the main loop 0x1DD6E0 calls 0x25AA00(*0x2D84C4) when the word is non-zero and
         // clears it (mode 1 = the save altar's "Save game?" menu; the save point name is then "* Not A Save Point *").
-        // Once per run.
+        // Once per listed time.
         static const char *debugSave = std::getenv("GOW_DEBUG_SAVE");
         if (debugSave)
         {
-            static const double at = std::atof(debugSave);
+            // several requests: GOW_DEBUG_SAVE=<s1>,<s2>,... (each once, in order; the mode applies to all)
             static const uint32_t mode = std::strchr(debugSave, ':') ? std::strtoul(std::strchr(debugSave, ':') + 1, nullptr, 0) : 1u;
-            static bool done = false;
+            static const char *next = debugSave;
+            const double at = next ? std::atof(next) : 0.0;
+            const bool done = next == nullptr;
             static uint32_t lastState = ~0u;
             const uint32_t state = FAST_READ32(0x2D8EC0u);
             if (state != lastState)
@@ -319,7 +330,10 @@ namespace
             {
                 FAST_WRITE32(0x2D84C4u, mode);
                 std::fprintf(stderr, "[gow2-save] t=%.1f save menu requested (mode %u)\n", seconds, mode);
-                done = true;
+                if (g_saveRequests < g_saveRequestAt.size())
+                    g_saveRequestAt[g_saveRequests++] = std::chrono::steady_clock::now();
+                const char *comma = std::strchr(next, ',');
+                next = comma ? comma + 1 : nullptr;
             }
         }
         applyPnach(rdram);
@@ -960,7 +974,7 @@ namespace
         state[4] = state[5] = state[6] = state[7] = 128;
         for (size_t i = 8; i < 32; ++i)
             state[i] = 0;
-        struct Press { double at; uint8_t byte; uint8_t mask; double hold; bool axis; };
+        struct Press { double at; uint8_t byte; uint8_t mask; double hold; bool axis; unsigned anchor; };
         static const std::vector<Press> script = [] {
             std::vector<Press> presses;
             const char *text = std::getenv("GOW_PAD_GUION");
@@ -990,24 +1004,42 @@ namespace
                     hold = std::strtod(name.c_str() + star + 1, nullptr);
                     name.resize(star);
                 }
-                const double at = std::strtod(item.c_str(), nullptr);
+                unsigned anchor = 0;
+                double at = 0.0;
+                if (item[0] == 'r')
+                {
+                    char *plus = nullptr;
+                    anchor = static_cast<unsigned>(std::strtoul(item.c_str() + 1, &plus, 10));
+                    at = (plus && *plus == '+') ? std::strtod(plus + 1, nullptr) : 0.0;
+                }
+                else
+                    at = std::strtod(item.c_str(), nullptr);
                 for (const auto &[button, bit] : buttons)
                     if (name == button)
-                        presses.push_back({at, bit.first, bit.second, hold, false});
+                        presses.push_back({at, bit.first, bit.second, hold, false, anchor});
                 for (const auto &[stick, axis] : sticks)
                     if (name == stick)
-                        presses.push_back({at, axis.first, axis.second, hold, true});
+                        presses.push_back({at, axis.first, axis.second, hold, true, anchor});
             }
             return presses;
         }();
         for (const Press &press : script)
-            if (seconds >= press.at && seconds < press.at + press.hold)
+        {
+            double at = press.at;
+            if (press.anchor)
+            {
+                if (press.anchor > g_saveRequests)
+                    continue;
+                at += std::chrono::duration<double>(g_saveRequestAt[press.anchor - 1u] - testStart).count();
+            }
+            if (seconds >= at && seconds < at + press.hold)
             {
                 if (press.axis)
                     state[press.byte] = press.mask;
                 else
                     state[press.byte] &= static_cast<uint8_t>(~press.mask);
             }
+        }
         static const std::vector<double> captures = [] {
             std::vector<double> times;
             if (const char *text = std::getenv("GOW_PAD_CAPTURAS"))
@@ -1168,6 +1200,25 @@ namespace
         runtime.replaceFunction(0x002B7C88u, gow2Pad2GetState);
         runtime.replaceFunction(0x002B8080u, gow2VibGetProfile);
         runtime.replaceFunction(0x002B8100u, gow2VibSetActParam);
+#ifdef GOW2_NATIVE_MC2
+        // libmc2 3.0.1 (docs/saves.md): the entry points the game calls (0x26CBF0-0x26DF20, 0x1886B0)
+        {
+            ps2_native_mc2::Addresses mc2;
+            mc2.init = 0x002B81F0u;
+            mc2.createSocket = 0x002B8470u;
+            mc2.format = 0x002B8500u;
+            mc2.getInfo = 0x002B85B0u;
+            mc2.readFile = 0x002B8670u;
+            mc2.writeFile = 0x002B8790u;
+            mc2.createFile = 0x002B88B0u;
+            mc2.deleteEntry = 0x002B89A8u;
+            mc2.getDir = 0x002B8A90u;
+            mc2.mkdir = 0x002B8BC0u;
+            mc2.checkCore = 0x002B8F80u;
+            mc2.initFlag = 0x002DB250u;
+            ps2_native_mc2::install(runtime, mc2);
+        }
+#endif
         if (std::getenv("GOW_DL_DIAG") && (g_closeTagOriginal = runtime.lookupFunction(0x0014D000u)) != nullptr)
             runtime.replaceFunction(0x0014D000u, gow2CloseTagDiag);
         if (std::getenv("GOW_DL_DIAG") && (g_flipKickOriginal = runtime.lookupFunction(0x0014E380u)) != nullptr)

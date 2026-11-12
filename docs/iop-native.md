@@ -16,7 +16,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 | 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call, since gow2-iopn7 grain 4, SMPD fn 0c / 1c / 1d / 1f and cmds 0x0b / 0x64 / 0x4e: see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
-| Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image (format unchanged: no migration needed) |
+| Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image; **since gow2-hw1 (ext gow2-hw) the EE's libmc2 calls are native on a host save store `play.saves/` (plain files), the image migrated once and kept: [saves.md](saves.md)**; `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle) |
 | EE timers / IPU / DMA / GS privileged | native register services | unchanged; inventory below |
 
 `GOW_NATIVE_PADMC=0` loads the pad / card IRX again, `GOW_NATIVE_LIBSD=0` loads LIBSD again (the oracles).
@@ -819,8 +819,7 @@ fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
 2. With no IRX code left: the IOP kernel HLE, run loop and IOP clock go (GoW1 docs/native-port.md "Plan: the IOP OS HLE
    and the guest IOP clock"); the tick and stream refills are driven by the audio output (the audio clock's floor,
    "Audio clock" above, becomes the only clock: no EE grants, no IopRun batches, no watchdog).
-3. Memory card at the libmc2 level (sceMc2* on the EE to a host save store): today the EE's libmc2 (Sony library code,
-   recompiled with the game) builds the PS2 card file system over the native MC2_D page service. A host store needs a
-   lossless play.mcd -> host-files migration (tools/mcls.py already walks the card).
+3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
+   automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store (inventory above) as direct
    native calls instead of the generic register path.
