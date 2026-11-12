@@ -1490,3 +1490,10 @@ later section says otherwise).
 - Exact: fullcheck.sh x86 + aarch64 (0 differing, kcheck-bad 0, KCHECK's generic list empty, forced declines all restored
   incl. the clipper runs, reccheck 0, kself 100000 cases 0 differing incl. fb1e; planted fb1e error: kself 3989 of 3997
   fb1e cases differ, KCHECK fb1e bad 4).
+- Not done yet: the console check of a build from this HEAD (update_nat12a: the build was cut by a WSL restart at 16:09,
+  then stopped on the coordinator's order when drive C: ran full); scripts ready in `port/nat12/` (build_sw.sh = build_private
+  clip -> /root/clip-switch-build, console_nat12.sh, pair.sh).
+- Next (order of the gow2-nat11 brief): (1) the rest of the clip path typed: clipTail (0x0908-0x0c10: 928 / 929 / the
+  tag's matrix rows as named values, the callbacks), strip1728 (Op form on locals), the clipper (nclip::polyClip /
+  copy0940 / secondPass, Op form) and the copy pass's noDivLoop (kernel on the registers); (2) the particle and movie
+  programs as typed forms (runFamily now runs only these); (3) step 3b, (4) step 4; (5) the console check.
