@@ -78,3 +78,8 @@ Out of scope (listed only):
 - Save / load (`port/hw4/run.sh B` with the menu driven relative to the save request, then `C` on that store): format +
   first save (game states 17 -> 19 -> 20 -> 11, the store created with its 14 files), then Load
   from the title menu into gameplay.
+
+## Console (handheld, 2026-11-12, update_hw4a / update_hw4b = gow2-switch 801a049, now the default)
+Intro movie 3758 pictures + ended, `missing_audible=0` in all 36 windows, all 26 870 movie scratchpad copies
+byte-equal to the PC oracle; save into slot 2 of a migrated card copy and Load into gameplay; fight 39.5 fps vs 37.2
+on update_iopn15b in the same session. Details in status.md (gow2-hw4 section).
