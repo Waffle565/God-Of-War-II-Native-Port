@@ -1449,3 +1449,14 @@ Details: [iop-native.md](iop-native.md) "SMPD fn 00", "Remaining" item 0 a.
   4.20 %** (noise 98.58 % / 7.27 %).
 - Scripts (not in git): port/iopn12/ (build_sw12.sh, console_snd12.sh, install12.sh, check_default.sh); PC binaries
   port/iopnat/bin46 .. bin53.
+- Installed update_iopn12b ~15:35, main / npdm read back (cb1e0013... / f5ea5ffb...); switch/gow2 holds only logs,
+  users/, lang/.
+- **Next** (iop-native.md "SMPD fn 00" "Next" and "Remaining" 0 a-d): fn 00's stream path 0x6a18 (6 calls per 195 s;
+  survey in iop-native.md: 0x5e9c, 0x67e4 with 0x65f8 / 0x6684 / 0x5584 / 0x632c (CD TOC 0x504 / 0x46c, 913 entries),
+  the SMPD lock "0x8998", 0x20a0, 0x4cdc kind 1; decline when 0x5584 must evict), then fn 20 (0x2d6c), 0x68 fn 0f / 0d,
+  task 2 (fn 21 / 22 with 989snd #76 / #77, fn 03, fn 1e, cmds 0x0e / 0x0f, fn 10 = #67 / #68), task 3 (boot commands,
+  bank loader, RPC servers until 989NOMID / SMPD need not load). Task 4 for this line of work is now only the IOP kernel
+  HLE / run loop / clock: gow2-hw1 owns the save store (play.mcd) and the movie / scratchpad DMA / GS FINISH direct calls.
+- Debug technique that found the #49 miscount (not in the code any more): in the fn 00 shadow, log every dispatcher
+  step's pc with the cycles since the entry (import stubs and returns are step points in compiled code) and compare with
+  Engine-side marks; the gap localises a miscounted block.
