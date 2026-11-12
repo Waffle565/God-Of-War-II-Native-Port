@@ -907,3 +907,27 @@ on the A57 (vu per run within the fight-to-fight spread). Logs `port/vu1pktt/con
 (the VIF writes its UNPACKs by address, and runs read what earlier runs or UNPACKs left at an address); the typed
 decoders' set-up still runs on a run-local `VU1State` as its register file; every kind other than 2 / 3 / 12 and
 11 / 3 outside the clip path runs its family code on that state.
+
+## Native packet path 5: the clip path typed (agent gow2-clip, 2026-11-12; ext gow2-switch b720b48)
+**Clip path of kinds 3 / 11** (header bit 13 still set after the sphere test, bit 14 clear: 0x0358 -> 0x0858). The
+typed decoder (`runUnlit`) runs `nmisc::clipPath` on its own register file and the carried state: the tag scan (69.w =
+NLOOP sum, 69.z = first vertex), per tag the cull_clip loop `vu1hle::kCullClip` (the ADC words of the triangles outside
+into the vertices' XYZ.w), 929.x..w (vi8 = the entry's prime count, vi9, vi10, vi11 = tag.w + ITOP), the batch switch's
+set-up again and the module callbacks (the same as the second pair's: `secondPairLoop` checks them first). The decoder
+fills in what its own set-up leaves out (vi14 / vi15 / vi8 of the prologue, vi11 + ITOP, 69.x / 928.z stored before,
+0x0908 reads 928.z back), then goes on as without the clip path with the callbacks' loop (kUnlitSt for 3, colDivLoop for
+11). Its stores go through the families' undo log (`nrun::undo()`): any later decline restores the batch (`runKind`).
+Declined to the family: header bit 14 too (`kStripClip` 23: 0x12b0's strip clip test 0x16a8 + output pass 0x2320), the
+clip code's hash differing (`kClipCode` 24), a triangle partly outside (`kClipper` 25: 929.z bit 1, the copy 0x0940 and
+the polygon clipper; 8 runs in vif_g1, none in the fight), clipPath's other declines (`kClipDecl` 26). The runLit pc paths
+(`port/vu1clip/paths_all.sh`) show that the clip kinds' path-A runs never reach the clipper in the nine recordings; it
+appears only on kind 3's 0x1120 path (header 0xb100 / 0xb106, rec_g1 / rec_hw: 1120 -> 12b0 -> 16a8 -> 1808 -> 1350).
+
+| stream | typed runs before / after | clip path typed |
+|---|---|---|
+| vif_f1 | 2409 / 2958 | 549 |
+| vif_g1 | 1518 / 2658 | 1140 (8 declined: the clipper) |
+| vif_g2 | 2674 / 3152 | 478 |
+
+Exact: pktcheck (GIF packets, carried state before / after every run, micro program) and `reccheck.sh all` 0 differ,
+x86 and aarch64 (qemu). pktcheck's stats line lists the typed declines as `t<kind>.<reason>:<runs>`.
