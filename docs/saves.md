@@ -79,3 +79,16 @@ depend on the level's load time):
   and read hashes; both reach gameplay. The native-made store loads into gameplay too (c_nat_store).
 - Second save into slot 2 on that card (s_ora / s_nat): identical trace; afterwards the card's files and the store's
   are byte-equal, same slots and times (`mc2store.py cmp`); the image md5 unchanged; `.bak` = the store before.
+
+## Console check (handheld, 2026-11-12, update_hw1 = gow2-switch d3c4488; logs port/hw/con1, con2, not in git)
+Test card copies only (`GOW_MC0=sdmc:/switch/gow2/hw_test.mcd` = a PC card with one save, `hw_mig.mcd` = a
+console-written card with two); the users' folders hold no GoW II saves yet (only `user.txt`; backed up read only to
+port/hw/user_saves_backup/2026-11-12/).
+- hw_test.mcd migrated at start (`2 folders, 14 files, 529056 bytes`), save into slot 2 -> Save Complete (states
+  17 -> 19 -> 20 -> 11), the slot read back on a fresh boot into gameplay (same FNV as written).
+- hw_mig.mcd migrated at start, Load slot 1 -> gameplay.
+- Found there: the session backup failed on the console (`fs::copy` recursive: "Function not implemented" in the
+  Switch's newlib) and left `<store>.bak.tmp`; now copied file by file and a failed copy removes its `.tmp`
+  (ext 9a358c6, gow2-switch a54fb81).
+- The menus for scripted console saves are driven by the guest pad script (`GOW_PAD_TEST=1`, items `r1+<s>`) instead of
+  the bot's timed clicks: the time from the save request to an interactive menu varies by 10-20 s on the console.
