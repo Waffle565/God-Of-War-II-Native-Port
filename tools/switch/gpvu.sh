@@ -6,7 +6,7 @@
 T="$(cd "$(dirname "$0")" && pwd)"
 for d in "$@"; do
   p=$(python -I "$T/profsum.py" "$d/log.txt")
-  seg() { echo "$p" | grep -A2 "## $1" | awk -v n="$2" '/GSWorker/{for(i=1;i<=NF;i++){if($i=="job")j=$(i+1); if($i=="vu")vu=$(i+1); if($i=="vif")vf=$(i+1); if($i=="runs/f")rf=$(i+1)}; if(rf>0) printf "%s vu %.3f vif %.3f us/run, worker %.2f ms/f (runs/f %s)", n, vu*1000/rf, vf*1000/rf, j, rf}'; }
+  seg() { echo "$p" | grep -A2 "## $1" | awk -v n="$2" '/GSWorker/{for(i=1;i<=NF;i++){if($i=="job")j=$(i+1); if($i=="vu")vu=$(i+1); if($i=="vif")vf=$(i+1); if($i=="runs/f")rf=$(i+1)+0; if($i=="stream_wait")sw=$(i+1)}; if(rf>0) printf "%s vu %.3f vif %.3f us/run, worker %.2f ms/f (stream wait %.2f, runs/f %d)", n, vu*1000/rf, vf*1000/rf, j, sw, rf}'; }
   g=$(seg gameplay gameplay); fw=$(seg fight fightw)
   f=$(python -I "$T/fightsum.py" "$d/log.txt" | head -2 | tr '\n' ' ' | grep -o "fps avg [0-9.]*\|vu [0-9.]* us\|runs/frame [0-9]*" | tr '\n' ' ')
   echo "$d: $g | fight $f | $fw"
