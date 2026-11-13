@@ -18,6 +18,7 @@ def opn(p):
     return gzip.open(p, 'rt', errors='replace') if p.endswith('.gz') else open(p, errors='replace')
 
 GROUPS = [  # first match wins; order matters
+    ('WAIT: in a system call (svc*)', r'^svc[A-Z]'),
     ('vu1 native/packet', r'vu1nat|vu1pkt|Vu1Pkt|VU1Native|^vu1|ps2_vu1|VU1Interp|vu1::|Vu1|VU1'),
     ('vif / dma chain', r'[Vv]if|VIF|DmaChain|sendDmaChain|appendGuestBytes|ChainCopier|chain'),
     ('gs frontend / backend', r'^gs|Gs[A-Z]|GS[A-Z]|gs_|GSStage|GsHw|GsThreaded|deko|dk[A-Z]|^dk|Dk'),
@@ -81,7 +82,7 @@ def main():
     ms = lambda n: (span_ms * n / tot / frames) if frames else None
     print(f'# {pcs}: windows={windows} span={span_ms/1000:.1f}s samples={samples} counted={tot} '
           f'in_svc={wait} ({100*wait/tot:.1f} %)' + (f' frames={frames:.0f}' if frames else ''))
-    print('## groups (share of all samples; svc samples are inside the locks / libnx group)')
+    print('## groups (share of all samples)')
     for g, n in by_grp.most_common():
         print(f'{100*n/tot:6.2f}%' + (f' {ms(n):6.2f} ms/f' if frames else '') + f'  {g}')
     print('## system calls (waits) by svc')
@@ -100,7 +101,7 @@ def main():
         print(f'{k:3d} {100*n/tot:6.2f}% {100*n/busy:6.2f}% {100*n/eetot:6.2f}%' +
               (f' {ms(n):6.3f} ms/f' if frames else '') + f'  {f}')
     cum = sum(n for _, _, n in rows)
-    print(f'   top {top} together: {100*cum/tot:.2f} % of samples, {100*cum/eetot:.1f} % of EE code')
+    print(f'   top {top} together: {100*cum/tot:.2f} % of samples, {100*cum/max(1,eetot):.1f} % of EE code')
     print('## top 40 symbols overall')
     for s, n in by_fn.most_common(40):
         print(f'{100*n/tot:6.2f}%' + (f' {ms(n):6.3f} ms/f' if frames else '') + f'  {s[:130]}')
