@@ -2650,3 +2650,25 @@ this session). Commits 2fa190c, 4e31be3, c20327b, 2e70ef4, 22cfe81, 0708b45 (= u
   only) into **gow2-switch b1a9550** (was a5b99e4 = gow2-iop's iopn27 merge; no conflicts). Worktree **ext/PS2Recomp-nat28,
   branch `gow2-nat28`** from b1a9550. Tools port/nat28/ (copies of nat27's, names nat28; syms_nat27c.txt.gz = the
   default's symbols for eeprof.py).
+
+## IOP: cmd 0x00 merged, cmd 0x68 glue + cmd 0x3c native (agent gow2-iopn28, 2026-11-13) - handoff
+The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- **cmd 0x00 soak + merge**: PC soak of c6b611c (port/iopn28/soakab.sh: alternating rounds, 15 runs native + 15 runs
+  `GOW_NATIVE_SND_INIT=0`, 150 s, 3 parallel, silent, minimized, no other load): 0 989 ERROR / OUT OF DATA,
+  missing_audible 0, interpreted 0, preempted_off 0 in all 30, fps 50-56 in both arms. iopn27's two gaps did not come
+  back: host load, not the init. **Merged** gow2-iop c6b611c into gow2-switch = a5b99e4 (IOP files only).
+- **cmd 0x68's glue around SMPD's boot + cmd 0x3c native** (ext gow2-iop 196dd91; stub line `989nomid_irx 1044
+  snd_cmd3c_stop since=196dd91`): [iop-native.md](iop-native.md) "cmd 0x68's glue around SMPD's boot, cmd 0x3c".
+  Checks (PC, b3): IOP cycles native = IRX (0x68 boot 10028, 0x3c 1721), RAM equal except dead stack (0x3c: also
+  run-to-run tick variance, same as between two IRX runs), effcheck.py ok (e3i / e3n), soak 30 runs x 150 s (g1..g10):
+  0 989 ERROR, missing_audible 0, interpreted 0, preempted_off 0, fps 51-56. New diagnostic `PS2X_IOP_CMD_DUMP`.
+  **Merged** into gow2-switch = 29c4089 (on b1a9550 = nat27's merge; IOP files only); gow2-iop fast-forwarded to it.
+- port/hw/console_hw.sh: a repeated phase gets its own run dir (runPb, runPb_2, ...) (61cedd9).
+- Switch package update_iopn28 (gow2-switch 29c4089, tools/switch/build_iop_sw.sh): see below for the console check.
+- **Next** (boot list): cmd 0x3b (0xffc -> 0xafb8: SMPD 0x381c kind 6 alloc, voice allocation 0x19abc..0x19ea4, the
+  SPU allocation 0xfbb4..0xfc74, 0xae34 / 0xb3dc..0xb404) and cmd 0x3e (0x1084 -> 0xb878, mode 3: 0xba2c..0xbdf0, pan /
+  volume 0x1c3d8 / 0x1c68c, 0x1b930); the fill-done thread's boot IRX iterations (t7: 0x157a0 -> 0x150c4 ..); loader
+  server 0x1964 (never called by GoW II: a decline-free stub may suffice); coverage run; IRX unload, HLE / run loop /
+  clock removal. The cmd 0x3c pattern (Stop : Init in iop_native_snd989_boot.cpp, Engine piece computed first,
+  PS2X_IOP_CMD_DUMP=<cmd>:<prefix> + port/iopn28/ramcmp.py for the check) fits 0x3b / 0x3e.
+- Scripts (not in git): port/iopn28/ (pcbuild.sh, run1.sh, soak.sh, soakab.sh, sum.sh, ramcmp.py, runcon.sh, csum.sh).
