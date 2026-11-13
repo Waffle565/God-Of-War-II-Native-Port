@@ -1916,9 +1916,10 @@ from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line a
   native request thread runs; covbootsmpd.txt). Functions: 0x1ba8 is in 989snd's start 0x1ad4 (fills its 0x1000-byte
   block with 0xab, SIF / RPC / thread set-up); 0x1c740 (0x1c68c curve, LIBSD 5: voice volumes, from 0x1ba6c), 0xfec4,
   0xe2c8 (LIBSD 31 / 19 / 5 / 11), 0x1b770.
-- **Next**: 1. coordinator's OK: merge gow2-iop 8ce6ada into gow2-switch (fast-forward: gow2-switch dd287f3 is its
-  parent), update_iopn24b (or a rebuild from the merge) as the new default.
-  2. The boot list (iopn19's: 0x4860, boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 + RPC
+- **Merged** (coordinator's OK): gow2-switch fast-forwarded dd287f3 -> **8ce6ada** (IOP files only: the two snd989
+  files). **New console default update_iopn24b** (CURRENT_DEFAULT line committed first, ef7b3d6; installed with
+  port/hw4/install_default.sh, main + npdm read back equal).
+- **Next (fresh agent)**: perf check = gpvu.sh gameplay VU cost per run + alternated fight pairs. 1. The boot list (iopn19's: 0x4860, boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 + RPC
   threads), starting from covboot989.txt's ranges (map them to functions with port/iopn23/989.lst). 3. IRX unload +
   IOP kernel HLE / run loop / clock removal (interrupts-off invariant).
 - Scripts (not in git): port/iopn24/ (runcon.sh, seq1.sh, seq2.sh, seq3.sh, consum.sh, run1.sh, pair24.sh, check.sh, soak.sh, sum.sh,
