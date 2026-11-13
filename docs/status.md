@@ -1877,6 +1877,38 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: 989snd stream system threads 0x170e8 / 0x16c9c + interrupt 0x7974 native (agent gow2-iopn20, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "989snd's stream system threads". The console default is the `CURRENT_DEFAULT:`
+line at the top of this file.
+- Merged gow2-iop (iopn19's 2a5a21c / 8d0a5de) into gow2-switch: **554bdd3** (IOP files only, no conflicts); gow2-iop
+  fast-forwarded to it.
+- New diagnostic (ext 46b2720): `PS2X_IOP_COVER=<file>` = compiled IRX code off (interpreter oracle), per-PC counts of
+  each stats window appended to the file: the coverage of the IRX code still running (17 gameplay windows: 989NOMID
+  ~52 k / 5 s, all of it 989snd's stream system + its lock and 0x178e8's voice set-up; SMPD ~6.2 k = its plugin
+  callbacks 0x1db8 / 0x4d3c / 0x5314 .. 0x5580).
+- Native now (ext **9487861**, `iop_native_snd989_stream.cpp`): the voice-transfer thread **0x170e8** with 0x174ec /
+  0x18308, the stream loader thread **0x16c9c** with 0x16fe4, the transfer interrupt handler **0x7974**. Switches
+  `GOW_NATIVE_SND_XFERTHREAD`, `GOW_NATIVE_SND_LOADTHREAD`, `GOW_NATIVE_SND_XFERINTR` (=0: IRX code);
+  `GOW_SND_XFER_LOG=1`. Rare paths still call IRX code (0x2018, 0x171c0, 0x178e8, 0x18308-already-queued) with `$ra`
+  = 989snd + 0x1d360 / 0x1d364.
+- PC: pair x3 (shadow = all IRX): shadows 0 mismatches, `interpreted=0`, `missing_audible=0`, effect check ok, trace
+  99.47 % / 4.35 % (baseline 98.58 % / 7.27 %), no 989 ERROR. **Progress metric** (compiled IRX instructions per 5 s
+  of gameplay): 989NOMID ~55 k -> **~36 k**, SMPD ~6.3 k (unchanged). Pair x1 (only 0x170e8 native) once had 989
+  ERROR 55 x2 + EE-stream error 125 and a dead stream system in the native run; not seen in x2 / x3 (watch it).
+- Console: not run (the coordinator's combined check does that). These commits are on gow2-iop only.
+- **Next** (by the coverage, per 5 s): 1. the request thread **0x13ae8** (WaitSema [0x1efe0]; 0x16c24, 0x1486c(0) the
+  request dispatcher by flags: 0x800 -> 0x14a58 IOP RAM, 0x2000 -> 0x14eec sifcmd, 0x1c000 -> **0x15158** the EE /
+  plugin fill (with **0x15020**: jalr to the plugin callbacks = SMPD 0x1db8 / 0x536c, under 989snd's lock 0x105c0 /
+  0x10744), else 0x1554c CD; 0x144d4 / cdvdman:10 paths) ~21 k; 2. the CD / EE thread **0x1573c** (1336 words,
+  covered: 0x15778 .. 0x158ec, 0x15aec .. 0x15cdc, 0x15e1c .. 0x15eb8, 0x16578 .. 0x169f4) ~6.5 k; 3. 0x178e8 (the
+  stream end, 63 calls / 150 s) and 0x171c0; 4. SMPD's plugin callbacks 0x1db8 / 0x536c / 0x4d3c; then (handoff of
+  iopn19) 0x4860 (#9), boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 and the RPC threads
+  0x18e0 / SMPD's; then 989NOMID / SMPD IRX code unloaded and the IOP kernel HLE / run loop / clock removed.
+  Coverage tools: port/iopn20/cov.py <cover file> <module> [skip windows] (covered ranges), ann.py <cover> <module>
+  <listing> <lo> <hi> (the listing annotated with counts).
+- Scripts (not in git): port/iopn20/ (sndgp20.sh, pair20.sh <bin dir> <tag> [secs], check.sh <tag>, boot20.sh,
+  cov1.txt the coverage run). Binary port/iopn20/b2 (= 9487861; delete when done). iopn19's b3 deleted.
+
 ## IOP: loader thread 0x4718 + 989snd #129, tick thread, timer handlers, RPC function native (agent gow2-iopn19, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD's loader thread 0x4718 and 989snd #129 natively" and "The tick thread and
 the two timer handlers". The console default is the `CURRENT_DEFAULT:` line at the top of this file.

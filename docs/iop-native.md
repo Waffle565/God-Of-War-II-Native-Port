@@ -980,6 +980,42 @@ Verification (PC, ext gow2-iop 8d0a5de): sndgp 195 s pairs (shadow = all IRX) `p
 check ok, trace compare p2 99.93 % / 3.26 % (its sound-heavy segments aligned less: 5776 LIBSD calls compared), p3
 99.32 % / 5.76 % (baseline 98.58 % / 7.27 %); `989 ERROR 55` once in p2's shadow (IRX) run only; the banks equal.
 
+**989snd's stream system threads (gow2-iopn20, ext gow2-iop `iop_native_snd989_stream.cpp`)**: the four threads 989snd
+#48 creates run its stream system (the EE / plugin / CD streams: 0x13ae8 the request thread, 0x1573c the CD / EE
+fill thread, 0x16c9c the loader, 0x170e8 the voice-transfer thread). Coverage (`PS2X_IOP_COVER=<file>`, an
+oracle-only diagnostic: compiled IRX code off, the interpreter's per-PC counts appended per stats window; 17 gameplay
+windows of sndgp) showed them as nearly all of the IRX code still running: 989NOMID ~52 k instructions per 5 s
+(0x13ae8 + 0x1486c ~9 k, 0x15020 / 0x15158 (the EE stream fill through the plugin callbacks, SMPD 0x1db8 / 0x536c)
+~12 k, 0x1573c ~6.5 k, 0x16c9c + 0x16fe4 ~7 k, 0x170e8 + 0x174ec ~9 k, 989snd's lock 0x105c0 / 0x10744 ~3.4 k,
+0x178e8's voice set-up ~4 k), SMPD ~6.2 k (0x1db8, 0x4d3c, 0x5314 .. 0x5580: the plugin side).
+Native now:
+- **0x170e8**, the voice-transfer thread: loop { [0x1e5ac] == 0 && [0x1e5b0] == 0 -> WaitSema [0x1e5b4]; a channel's
+  done flag -> cleared, **0x174ec(ch)**; [0x1efc4] (a queued request) -> SignalSema [0x1efe4] }. 0x174ec: the
+  channel's request [0x1efd4 + 4 ch] keeps its flags & 0xf00; a stream not stopped: flags 4 / 0x1000 -> +0x16 |= 8 and
+  0x178e8(.., 1) (the stream end: IRX code); else (not flag 1) the next buffer's start address to each voice of the
+  stream (sceSdSetAddr SSA twice per voice, list +0xc8; flag 0x100 picks the buffer half); a stream still playing goes
+  back into the read queue (**0x18308**: [0x1efbc] / [0x1efc0], link +0xc); +0x14 -> stream |= 0x40; then the slot = 0,
+  SignalSema [0x1efe4] and [0x1efe0]. IRX code only on rare paths (0x2018 error report, 0x171c0 IOP-RAM stream copy,
+  0x178e8, 0x18308 when the request is already queued), entered with `$ra` = 989snd + 0x1d360 (past the text; its
+  override resumes the thread). `GOW_NATIVE_SND_XFERTHREAD=0`; `GOW_SND_XFER_LOG=1` logs each transfer.
+- **0x16c9c**, the stream loader thread: waits on [0x1efe4] unless the queue [0x1efc4] has a request and a channel
+  (status [0x1e5a4 + 4 ch] <= 0, no request) is free; per free channel: status 2, the first queued request whose stream
+  is not stopped becomes the channel's ([0x1efc8] = 0 when the queue empties; none -> status -3), then
+  sceSdSetTransIntrHandler(ch, 0x7974, 0) and **0x16fe4(ch)** = sceSdVoiceTrans(ch, 0, +4, +8, [strm + 0xc] / 2, times
+  [[strm + 0xd0] + 0x34] for flag 0x100). `GOW_NATIVE_SND_LOADTHREAD=0`; resume address 989snd + 0x1d364.
+- **0x7974(ch)**, the transfer's interrupt handler: status -1, the done flag [0x1e5ac + 4 ch] = 1, iSignalSema
+  [0x1e5b4]. `GOW_NATIVE_SND_XFERINTR=0`.
+CpuSuspendIntr / CpuResumeIntr of the IRX code are not called (the native code runs without interruption); cycles =
+the IRX code's instructions as with interrupts enabled (+1 per import stub).
+Per 5 s of gameplay the compiled 989NOMID code entered falls from ~55 k to ~36 k instructions (SMPD unchanged ~6.2 k).
+Verification (PC, ext gow2-iop 9487861): sndgp 195 s pair `x3_*` (shadow = all IRX): shadows 0 mismatches, native
+`interpreted=0`, `missing_audible=0`, effect check ok, trace compare 99.47 % / 4.35 % (baseline 98.58 % / 7.27 %), no
+989 ERROR; the voice-transfer thread served ~1500 transfers per 195 s (~100 IRX calls, all 0x178e8). One earlier pair
+(x1, only 0x170e8 native, both runs in parallel at 36 / 51 fps) had `989 ERROR 55` twice and an EE-stream error 125
+(0x15304: the plugin source returned -999) in the native run, after which the stream system stopped; not reproduced
+in x2 / x3: watch it (the known intermittent ERROR 55).
+
+
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
 load with **all IRX loaded** (run gp_o, previous session: `[audio-stats] missing=10789` in the 40-45 s window, fps
