@@ -2594,7 +2594,8 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   reuses the run dir per phase, so "Pb 1b 1b Pb" keeps only the last two). Pairs vs update_nat25d: p1 (1b, Pb) fight
   36.2 / 39.4 fps (runs/f 2106 / 1913), p2 (Pb, 1b) 41.5 / 37.3 (1878 / 1972); content-matched gameplay VU us/run
   9.42 / 9.51 vs 9.46 / 9.47, worker 16.89 / 16.65 vs 16.51 / 16.76 ms/f: equal (the IOP code is not on the worker).
-  **Installed as default** (CURRENT_DEFAULT committed first, md5 read back: port/iopn27/inst.log).
+  **Installed as default**: CURRENT_DEFAULT committed first (afb15a9); the console was then held by gow2-nat27, whose
+  restore installed it (port/nat27/a2.log: readback md5 a5a82102... = default). nat27's pairs after 20:50 ran against it.
 - **cmd 0x00 (the init 0x72a8) native** (ext gow2-iop 86ea6d7 .. c6b611c, NOT merged; stub line since=86ea6d7):
   [iop-native.md](iop-native.md) "989snd's cmd 0x00 init". Check (PC, b2 = c6b611c): `PS2X_IOP_CMD0_DUMP` native vs
   IRX: IOP RAM equal except 35 dead stack bytes, IOP cycles 20627 = 20627; effcheck.py (e1n / e1i, 90 s) ok; soak
