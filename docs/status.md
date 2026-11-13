@@ -1896,14 +1896,21 @@ from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line a
   ERROR-55 soak (soak.sh, 6 rounds x 5 parallel, 150 s): **30 runs, 0 989 ERROR / OUT OF DATA**, interpreted=0,
   missing_audible=0, preempted_off=0.
 - Switch build **update_iopn24a** = gow2-iop ceab843 (build_iop_sw.sh BRANCH=gow2-iop), main md5
-  db8a13434aa3e8e1f1d22e0d6e8ce719. Console check: see below.
+  db8a13434aa3e8e1f1d22e0d6e8ce719. Console c1 (`M 1 2 3 Pb 1b`): ACCEPT ok in every run, movie 3758 / ended=1, 0 989
+  ERROR / OUT OF DATA; but the default had meanwhile become update_nat24b (VU1 optimization 1), which iopn24a lacks
+  (gameplay VU 10.25 vs 9.52 us/run), so its pair says nothing about the IOP code; c2 dropped.
+- gow2-iop merged gow2-switch dd287f3 (nat24's VU1 work): **8ce6ada**; Switch build **update_iopn24b**, main md5
+  0a92ec8e5b119fcea98ebfd4053f885a = the candidate (contains the default's ca6ea3c). Console: port/iopn24/seq3.sh
+  (d1 `M 1 2 3 Pb 1b`, d2 `1b Pb`, d3 `Pb 1b`).
 - Coverage (ceab843, `PS2X_IOP_COVER`, 200 s sndgp, port/iopn24/cov1.txt): after the first 60 s (12 windows)
   **0** compiled 989NOMID / SMPD instructions; all that is left runs at boot (windows 0-11): 989NOMID ~50 k
   instructions (0x1ba8-0x1c04 ~20 k, 0x1c7b4 / 0x1c734 / 0x1c874 ~13 k, 0xffa8 / 0xff1c, 0xe490, 0x1b82c ...;
   covboot989.txt), SMPD ~1.2 k (0x3648-0x3cf4, its lock 0x5314 / 0x53d8, 0x1db8 / 0x54d8 / 0x4d3c before the
-  native request thread runs; covbootsmpd.txt).
-- **Next**: 1. the console check of update_iopn24a vs nat23b (port/iopn24/seq2.sh: c1 `M 1 2 3 Pb 1b`, c2 `1b Pb`;
-  judge with gpvu.sh, not fight fps alone), then ask the coordinator to merge gow2-iop ceab843 into gow2-switch.
+  native request thread runs; covbootsmpd.txt). Functions: 0x1ba8 is in 989snd's start 0x1ad4 (fills its 0x1000-byte
+  block with 0xab, SIF / RPC / thread set-up); 0x1c740 (0x1c68c curve, LIBSD 5: voice volumes, from 0x1ba6c), 0xfec4,
+  0xe2c8 (LIBSD 31 / 19 / 5 / 11), 0x1b770.
+- **Next**: 1. the console check of update_iopn24b vs the default (seq3.sh; judge with gpvu.sh, not fight fps
+  alone), then ask the coordinator to merge gow2-iop 8ce6ada into gow2-switch.
   2. The boot list (iopn19's: 0x4860, boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 + RPC
   threads), starting from covboot989.txt's ranges (map them to functions with port/iopn23/989.lst). 3. IRX unload +
   IOP kernel HLE / run loop / clock removal (interrupts-off invariant).
