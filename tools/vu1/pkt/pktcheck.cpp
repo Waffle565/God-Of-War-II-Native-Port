@@ -15,6 +15,83 @@
 #include <map>
 #include <memory>
 #include <vector>
+// gow2-gpu1 (docs/gpu-vertex.md): with GOW_GPU_VTX=1 the typed path leaves GPU vertices raw + marked in its packets;
+// gpuResolve runs the vertex stage's model (gs_vu1pos_model.h) on them, compares with the family's packet at the same
+// offsets (XYZ ints, STQ bits, colour bytes, XYZ w) and then puts the family's qwords in, so the packet compare below
+// still checks everything else
+#if __has_include("runtime/gs/gs_vu1pos_model.h")
+#include "runtime/gs/gs_vu1pos_model.h"
+#include "runtime/gs/gs_vu1ref.h"
+void vu1pktGpuStats(unsigned long long o[10]);
+static unsigned long long g_gpuVerts = 0, g_gpuBad = 0;
+static void gpuResolve(std::vector<uint8_t> &pn, const std::vector<uint8_t> &po)
+{
+    if (!gs_vu1ref::familyMask() || pn.size() != po.size())
+        return;
+    uint8_t *fp = pn.data();
+    const uint8_t *ep = po.data();
+    const size_t sz = pn.size();
+    for (size_t off = 0; off + 16u <= sz;)
+    {
+        uint64_t tlo, thi;
+        std::memcpy(&tlo, fp + off, 8), std::memcpy(&thi, fp + off + 8, 8);
+        const uint32_t nloop = static_cast<uint32_t>(tlo & 0x7FFFu), flg = static_cast<uint32_t>((tlo >> 58) & 3u);
+        uint32_t nreg = static_cast<uint32_t>((tlo >> 60) & 0xFu);
+        nreg = nreg ? nreg : 16u;
+        const uint32_t n = flg == 0u ? nloop * nreg : flg == 1u ? (nloop * nreg + 1u) / 2u : nloop;
+        if (flg == 0u && nreg == 4u && ((thi & 0xFFFFu) == 0x51F2u))
+            for (uint32_t v = 0; v < nloop && off + 16u + 64u * (v + 1u) <= sz; ++v)
+            {
+                const size_t q = off + 16u + 64u * v; // ST, NOP, RGBAQ, XYZ2
+                uint32_t nw;
+                std::memcpy(&nw, fp + q + 16 + 12, 4);
+                if ((nw >> 20) != gs_vu1ref::kPosMagic)
+                    continue;
+                int32_t rst[4], rn[4], rc[4], rx[4];
+                std::memcpy(rst, fp + q, 16), std::memcpy(rn, fp + q + 16, 16), std::memcpy(rc, fp + q + 32, 16), std::memcpy(rx, fp + q + 48, 16);
+                const uint32_t code = nw & 0xFFFFFu;
+                ++g_gpuVerts;
+                bool bad = true;
+                if (!(code & gs_vu1ref::kPosCheckBit))
+                {
+                    alignas(16) float cf[gs_vu1pos::kConsts * 4];
+                    std::memcpy(cf, reinterpret_cast<const float *>(gs_vu1ref::rec(code & gs_vu1ref::kMask).w) + 4, sizeof cf);
+                    const int32_t nrm[3] = {static_cast<int16_t>(rn[0]), static_cast<int16_t>(rn[1]), static_cast<int16_t>(rn[2])};
+                    const int32_t rgba[4] = {rc[0] & 0xFF, rc[1] & 0xFF, rc[2] & 0xFF, rc[3] & 0xFF};
+                    const gs_vu1pos::Out o = gs_vu1pos::skin(cf, rx, static_cast<uint32_t>(rx[3]), rst, nrm, rgba);
+                    uint32_t ex[4], es[4], ec[4];
+                    std::memcpy(ex, ep + q + 48, 16), std::memcpy(es, ep + q, 16), std::memcpy(ec, ep + q + 32, 16);
+                    const uint32_t eb = (ec[0] & 0xFFu) | (ec[1] & 0xFFu) << 8 | (ec[2] & 0xFFu) << 16 | (ec[3] & 0xFFu) << 24;
+                    bad = static_cast<uint32_t>(o.xyz[0]) != ex[0] || static_cast<uint32_t>(o.xyz[1]) != ex[1] ||
+                          static_cast<uint32_t>(o.xyz[2]) != ex[2] || o.stq[0] != es[0] || o.stq[1] != es[1] || o.stq[2] != es[2] ||
+                          o.rgba != eb || static_cast<uint32_t>(rx[3]) != ex[3];
+                    if (bad && g_gpuBad < 16u)
+                        std::printf("[gpu-vtx-pk] off %zu: model %d %d %d col %08x / family %d %d %d col %08x w %08x / %08x\n", q,
+                                    o.xyz[0], o.xyz[1], o.xyz[2], o.rgba, static_cast<int>(ex[0]), static_cast<int>(ex[1]),
+                                    static_cast<int>(ex[2]), eb, static_cast<uint32_t>(rx[3]), ex[3]);
+                }
+                g_gpuBad += bad;
+                std::memcpy(fp + q, ep + q, 64);
+            }
+        off += 16u + 16u * n;
+    }
+}
+static struct GpuReport
+{
+    ~GpuReport()
+    {
+        if (gs_vu1ref::familyMask())
+        {
+            unsigned long long o[10];
+            vu1pktGpuStats(o);
+            std::printf("[gpu-vtx-pk] GPU vertices %llu, mismatching %llu; calls %llu gpu %llu cpu %llu blocks %llu materialized %llu dead %llu; skin tag verts: run excluded %llu short %llu layout %llu taken %llu\n",
+                        g_gpuVerts, g_gpuBad, o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9]);
+        }
+    }
+} g_gpuReport;
+#else
+static void gpuResolve(std::vector<uint8_t> &, const std::vector<uint8_t> &) {}
+#endif
 
 bool vu1natRunFamily(VU1State &s, uint8_t *mem, const uint8_t *code, std::vector<uint8_t> &packets, int &kind);
 void *vu1pktCreate(const uint32_t *vifRegs23, const uint8_t *mem16k, const uint8_t *code16k);
@@ -174,6 +251,7 @@ int main(int argc, char **argv)
         (void)entryN;
         if (r == 1)
         {
+            gpuResolve(pkN, pkO); // gow2-gpu1
             ++natRuns, ++byKind[kind].second;
             const bool pkBad = pkN != pkO;
             natDiffer += pkBad;

@@ -109,7 +109,7 @@ The VU1 side only writes into the kicked GIF packet and the `gs_vu1ref` ring; ev
 ## 4. Steps (each behind `GOW_GPU_VTX`, 0 = CPU path; console A/B in one run with `GOW_GPU_VTX_AB=1`)
 | step | what | state |
 |---|---|---|
-| 1 | Skin (39f38df4, `tv::Skin`) on the typed tag; gpu4's frontend / backend / vertex stage ported (ext gow2-gpu) | in work |
+| 1 | Skin (39f38df4, `tv::Skin`) on the typed tag; gpu4's frontend / backend / vertex stage ported (ext gow2-gpu 6729ada) | built (PC harness), exact; console not measured yet |
 | 2 | Lit (`tv::Lit`; keep CPU XYZ for the particle-read slots, gpu-vu1.md Step 2), Skin28, Ad23 | |
 | 3 | d3 colDiv / vertices / unlitAb, wind (ADC by winding in the shader) | |
 | 4 | GS side: one marker per call, bulk raw copy (frontend + backend) | |
@@ -118,3 +118,29 @@ The VU1 side only writes into the kicked GIF packet and the `gs_vu1ref` ring; ev
 Env: `GOW_GPU_VTX=1` all implemented families (or a gs_vu1ref mask), `GOW_GPU_VTX_AB=1` alternates per 5 s window,
 `GOW_GPU_VU1_CHECK=1` the check mode. Log: `[gpu-vtx] mask .. on .. calls .. gpu verts .. cpu verts .. blocks ..`
 every 5 s, `[gpuvu1-gs]` / `[gpuvu1-check]` from the GS side.
+
+## 5. Step 1 results (ext gow2-gpu 6729ada, PC x86 harness; console pending)
+- **Exactness** (`tools/vu1/pkt/pktcheck.cpp` with `GOW_GPU_VTX=1`: every marked vertex of the typed path's packets run
+  through `gs_vu1pos::skin` and compared with the family oracle's packet at the same offsets): vif_f1 **0 of 16 377**,
+  vif_g2 **0 of 50 594** GPU vertices differ (XYZ ints, STQ bits, colour bytes, XYZ w); vif_g1 has no Skin tags. With
+  `PKT_SYNC_ALL=1` (state synced after every run) 0 packets differ.
+- **Deferred outputs (new, needed)**: without them ~120 / ~365 later packets differed. The second MSCAL over the same
+  buffer (kind 5, pc 0x18, same TOP) reads the first run's in-place outputs (STQ, RGBA, XYZ), and so does the
+  particle program. So every GPU vertex is remembered (raw qwords + block, `gpuv::Def`, per output lane) until UNPACKs
+  rewrite its output lanes (`gpuv::unpacked`, hooked into `unpackInto`; V3 keeps w, masks keep protected lanes), or it
+  is computed on the CPU (`materializeOne`) before a run that can read it (runKind / runFamily start: the run's TOP
+  buffer, 341 qwords; every buffer for the particle program). Result: 0 differing qwords in any x / y / z lane; 69
+  (f1) / 410 (g2) qwords differ only in the w lane of a NOP (normal) qword (a V3 normal unpack over an older RGBA output
+  keeps its alpha on the PS2; the GS ignores NOP data and the marker test cannot match it). Root cause of the
+  missed w lanes not found yet.
+- **Coverage** (vif_f1 / vif_g2, Skin tag vertices): taken 17 451 / 53 756 (85 % / 91 %), short calls (n < 3)
+  1 947 / 3 961, layout V != 4 1 044 / 1 080, run excluded (undo log) 0. Of the taken, 1 per call stays CPU (the
+  last), and **37 % are materialized later on the CPU** (6 132 / 18 478: the pc 0x18 second pass).
+- **Estimate for the console** (vif_f1 ~ 2.9 fight frames): ~7 k Skin vertices per frame (~1.1 ms at KTIME's 1155 ns
+  per call), ~5.7 k on the GPU, ~2.1 k of them materialized: the worker saves roughly **0.4-0.6 ms per frame**, the
+  same as gpu4 (0.6). Below the 1 ms rule unless the second pass stops reading CPU outputs: next step for Skin is to
+  make the pc 0x18 run's vertices GPU vertices as well (its re-kick of the deferred block marked again instead of
+  materialized), which would take the 37 % back.
+- Tools: `port/gpu1/sync.sh` (harness pkxgpu, own copy /root/g2pkgpu), `pk.sh` (pktcheck CPU / GPU on f1 g1 g2),
+  `pk2.sh <rec> VAR=..` (one run), `pk3.sh <rec> <run>` (a run's differing qwords), `pk4.sh <rec>` (w-only vs xyz
+  differences).
