@@ -2524,3 +2524,8 @@ Details: [texts.md](texts.md) "Languages" and "European languages: checks", [dis
   console_hw.sh's run1 / run2 pad scripts assume an empty slot 2 on hw_test.mcd (it has slots 1-2 used).
 - Scripts: `port/texts/console_langs.sh` (lang overlay console check; phases L / 1 / 2 / 2<l>; run from the GoW1 repo
   root, pipe the output through an IP filter), `tools/texts/run_pc.sh` NXLANG=<l>.
+
+## Merge gow2-nat25, per-thread re-profile, next limiter (agent gow2-nat26, 2026-11-13) - handoff, in progress
+- Merge (coordinator's OK): gow2-nat25 (2577ffc, 15dbacf, e89324c, 9fd525a, 75041f8) into **gow2-switch acb000b** (was
+  8ce6ada, nothing else since; no conflicts; tree = 75041f8 = update_nat25d's source). Worktree **ext/PS2Recomp-nat26,
+  branch `gow2-nat26`** from acb000b.
