@@ -2169,7 +2169,12 @@ Details: [texts.md](texts.md).
 - **Console** (2026-11-13, default update_nat19b untouched, both runs ACCEPT ok): language fallback logged (system it
   -> en_en_nx), overlay read, Load + loading + save prompt + Options / Controller Display seen; new lang files kept
   (LANG_OVERLAY line at the top). Save screens after the prompt seen on the PC only (shots ran out; script now 60).
-- **Open**: the Options "Controller Display" picture is still the PS2 pad (FLP meshes); languages need a PAL dump.
+- **Open** (agent stopped 2026-11-13 by the coordinator): (1) console re-run of phase "1" only
+  (`CARD_SRC=port/hw/card_console.mcd KEEP_LANG=1 port/texts/console_texts.sh port/switch/out/lang_nx_texts1 <out> 1`,
+  from the GoW1 repo root, ~10 min, ask main) to see the save screens up to Save Complete on the console; (2) the
+  Options "Controller Display" picture is still the PS2 pad (FLP meshes: new artwork + moved leader lines);
+  (3) translations need a PAL GoW II dump (SCES-54206) from the user (texts.md); (4) the + / - tutorial lines were
+  checked as text only. Note: console_texts.sh's FTP error lines can print the console address: filter them.
 
 ## Vertex work on the GPU, step 1b + console A/B (agent gow2-gpu2, 2026-11-13) - handoff, STOPPED
 Details: [gpu-vertex.md](gpu-vertex.md) sections 6-7. The console default is the `CURRENT_DEFAULT:` line at the top.
