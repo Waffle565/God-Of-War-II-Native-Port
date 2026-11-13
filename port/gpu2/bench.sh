@@ -79,7 +79,7 @@ for run in "$@"; do
   cp "$G2/port/iopnat/b3/card.ps2" "$R/gpu2_test.mcd"; F put "$R/gpu2_test.mcd" switch/gow2 >/dev/null || exit 1; rm -f "$R/gpu2_test.mcd"
   for t in $PCS; do F rm switch/gow2/pcs_$t.txt >/dev/null 2>&1; done
   { [ "$clk" = m ] && printf '%s\n' GOW_EMC_MHZ=max GOW_GPU_MHZ=max
-    printf '%s\n' GOW_PERF_DIAG=1 "GOW_MC0=sdmc:/$CARD" PS2X_IOP_NATIVE_STATS=1 GOW_AUDIO_STATS=1 GOW_DEBUG_SAVE=60 \
+    printf '%s\n' GOW_PERF_DIAG=1 GOW_DK_GPU_TIME=1 "GOW_MC0=sdmc:/$CARD" PS2X_IOP_NATIVE_STATS=1 GOW_AUDIO_STATS=1 GOW_DEBUG_SAVE=60 \
       GOW_PNACH=sdmc:/switch/gow2/gow2.pnach "GOW_PNACH_SECTIONS=Skip Cutscenes" GOW_PAD_TEST=1 "GOW_PAD_GUION=$g"
     [ -n "$extra" ] && echo "$extra" | tr ';' '\n'; } > "$S/env.txt"
   sw_ready "$S"; F put "$S/env.txt" switch/gow2 >/dev/null || exit 1

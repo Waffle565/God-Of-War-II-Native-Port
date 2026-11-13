@@ -2171,12 +2171,19 @@ Details: [texts.md](texts.md).
   (LANG_OVERLAY line at the top). Save screens after the prompt seen on the PC only (shots ran out; script now 60).
 - **Open**: the Options "Controller Display" picture is still the PS2 pad (FLP meshes); languages need a PAL dump.
 
-## Vertex work on the GPU, step 1b + console A/B (agent gow2-gpu2, 2026-11-13) - handoff
+## Vertex work on the GPU, step 1b + console A/B (agent gow2-gpu2, 2026-11-13) - handoff, STOPPED
 Details: [gpu-vertex.md](gpu-vertex.md) sections 6-7. The console default is the `CURRENT_DEFAULT:` line at the top.
 - Worktree **ext/PS2Recomp-gpu, branch gow2-gpu**, rebased on gow2-switch cf19781 (nat21's stream views: the Skin GPU
-  code uses `sv::Vtx::flat`); commits 5655a0b (gpu1's step 1, rebased) + 4c6cb5d. Not merged.
-- Done: materialization window = the run's own slot (TOP + 0 / 341 / 683; was TOP: 37 % -> 26 % materialized), and the
-  RGBA.w-only deferrals (86 % of those) by `Skin::alphaW`: full materialize 4.8 % (f1) / 3.6 % (g2). pktcheck x86:
-  0 GPU vertices mismatching, 0 x / y / z lanes differ, w-only NOP lanes 3 / 28 (was 69 / 410); CPU path 0.
-- Switch build update_gpu2a (port/gpu2/build_sw.sh, private /root/src-gpu2 + /root/gpu2-switch-build): in progress.
-  Console A/B (port/gpu2/bench.sh): pending (coordinator queue).
+  code uses `sv::Vtx::flat`): 5655a0b (gpu1's step 1), 4c6cb5d (slot window + `Skin::alphaW`), 73b02f6 (Track +
+  bitmap bookkeeping, GOW_GPU_VTX_TIME). Not merged; default off (GOW_GPU_VTX=0 is the CPU path).
+- Exact: pktcheck x86 0 GPU vertices mismatching, 0 x / y / z lanes, w-only NOP lanes 3 / 28 (was 69 / 410); console
+  check run 0 mismatching. Materialized 37 % -> 26 % (86 % of those RGBA.w only, full 4 %).
+- **Console A/B (update_gpu2a = 4c6cb5d, fight, handheld, default clocks): VTX=1 loses 6 fps** (38.1 -> 32.1 avg of two
+  pairs), GSWorker +5.0 ms/f (vu +3.8, vif +1.2), GPU +2.3 ms/f, GSThread +0.5. Cause: the deferred-output
+  bookkeeping costs more than Skin's arithmetic. 73b02f6 cuts the bookkeeping (bitmap) but the x86 bench
+  (tools/vu1/pkt/gpubench.cpp) is still net negative (14.3 -> 15.9 ms per 6000 runs). Stopped per the coordinator rule;
+  73b02f6 not measured on the console. Lit / Skin28 / Ad23 / colDiv not started.
+- Running table (fight, ms/f): GSWorker saved -5.0 (i.e. +5.0 cost), GPU added +2.3.
+- Tools: port/gpu2/ (build_sw.sh, bench.sh, gb.sh, dbg.sh / t.sh / w.sh harness probes). Console logs port/gpu2/con1
+  (not in git). WSL: /root/src-gpu2 + /root/gpu2-switch-build (5.5 GB, private build copy), /root/g2sw/inputs-gpu2,
+  harness /root/g2pkgpu + /root/vu1h/*_pkxgpu (ELF deleted; update in port/switch/out/update_gpu2a).

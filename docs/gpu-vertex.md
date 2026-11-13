@@ -109,7 +109,7 @@ The VU1 side only writes into the kicked GIF packet and the `gs_vu1ref` ring; ev
 ## 4. Steps (each behind `GOW_GPU_VTX`, 0 = CPU path; console A/B in one run with `GOW_GPU_VTX_AB=1`)
 | step | what | state |
 |---|---|---|
-| 1 | Skin (39f38df4, `tv::Skin`) on the typed tag; gpu4's frontend / backend / vertex stage ported (ext gow2-gpu 6729ada) | built (PC harness), exact; console not measured yet |
+| 1 | Skin (39f38df4, `tv::Skin`) on the typed tag; gpu4's frontend / backend / vertex stage ported (ext gow2-gpu 6729ada; 1b: 4c6cb5d / 73b02f6) | exact (PC and console check); console A/B **-6 fps** (worker +5 ms, GPU +2.3 ms): stopped, section 7 |
 | 2 | Lit (`tv::Lit`; keep CPU XYZ for the particle-read slots, gpu-vu1.md Step 2), Skin28, Ad23 | |
 | 3 | d3 colDiv / vertices / unlitAb, wind (ADC by winding in the shader) | |
 | 4 | GS side: one marker per call, bulk raw copy (frontend + backend) | |
@@ -166,3 +166,45 @@ every 5 s, `[gpuvu1-gs]` / `[gpuvu1-check]` from the GS side.
 - Code: `ps2_vu1_pkt_vtx.inl` (`gpuv::beforeRun(d, top, pc, all)`, `Skin::alphaW`, `g_matA`), the Skin GPU code on
   nat21's stream views (`sv::Vtx::flat(d, b, V, Skin::kLayout)`). Log: `[gpu-vtx] ... materialized N (alpha M)`.
   Tools: `port/gpu2/` (dbg.sh / t.sh / w.sh harness probes, build_sw.sh, bench.sh console A/B).
+
+## 7. Console A/B of step 1b (agent gow2-gpu2, update_gpu2a = ext gow2-gpu 4c6cb5d): the approach does not pay
+Handheld, default clocks (CPU 1785 / EMC 1331 / GPU 307 MHz), `port/gpu2/bench.sh` (prof.sh scenario, fight t 105-330
+s, GOW_PERF_DIAG + GOW_DK_GPU_TIME), runs in the order chk, off, on, off2, on2; every run reached the fight (31-39 fps,
+not the ~57 of the pause menu). Logs `port/gpu2/con1/` (not in git), `tools/switch/profsum.py`.
+
+| fight, ms per frame | VTX=0 (off / off2) | VTX=1 (on / on2) | change |
+|---|---|---|---|
+| fps | 38.8 / 37.4 | 31.2 / 32.9 | **-6.1 fps** |
+| GSWorker job (vu + vif) | 24.61 (19.98 + 4.63) / 25.66 (20.95 + 4.70) | 31.03 (25.09 + 5.93) / 29.32 (23.48 + 5.84) | **+5.0** (vu +3.8, vif +1.2) |
+| GSThread busy | 18.01 / 18.55 | 19.25 / 18.39 | +0.5 |
+| GameThread busy | 19.91 / 20.59 | 20.98 / 20.85 | +0.7 (waits more) |
+| GPU busy | 14.55 / 14.75 | 16.90 / 17.03 | **+2.3** |
+
+Check run (`GOW_GPU_VU1_CHECK=1`): `[gpuvu1-check] mismatching 0 of 189 250`, `[gpuvu1-cpu] 0 mismatching of 83 M`:
+exact on the console. Per 5 s of fight ~1.8-2.9 M GPU vertices (~12-18 k per frame, more than the 7 k estimated from
+vif_f1), 26 % materialized (86 % of them RGBA.w only), as on the PC.
+
+**Why it loses**: the CPU work that replaces Skin's arithmetic costs more than the arithmetic. The deferred-output
+bookkeeping of 4c6cb5d visited every unpacked qword (`unpacked`, the vif +1.2 ms) and the run's 341 slot qwords
+(`beforeRun`) whenever any deferral was live, which is nearly always (RGBA.w lanes stay live until the slot's next
+run), through thread_local accesses. 73b02f6 replaces that by one `Track` (reached once per call) and a bitmap of
+tracked qwords (exact, same pktcheck results). Measured on x86 with `tools/vu1/pkt/gpubench.cpp` (`port/gpu2/gb.sh`:
+the stream replayed as the game does, feed = parser + UNPACKs, run = typed path), vif_g2, 6000 runs (~3 fight frames):
+
+| x86, ms per 6000 runs (best of 5) | feed | run | total |
+|---|---|---|---|
+| VTX=0 | 4.14 | 10.19 | 14.32 |
+| VTX=1 (73b02f6) | 5.23 | 10.65 | **15.88** |
+| of which (GOW_GPU_VTX_TIME=1) | unpack tracking 1.0 | run starts 0.35, GPU tags 0.69 | |
+
+Even with the bitmap the GPU path is slower than the CPU path on x86: Skin's arithmetic is ~12 ns per vertex there,
+the GPU tag alone (raw copy for the deferral, 3 tracked qwords, marker + undo, block compare) ~14 ns, plus the
+tracking. On the A57 the arithmetic is relatively dearer (the profile's 2.18 ms for Skin), so 73b02f6 may come out
+near even there, but not with a margin that pays for +2.3 ms of GPU time (GPU 14.6 -> 16.9 of the 20 ms budget at
+50 fps, with only one family moved).
+
+**Status**: stopped here per the coordinator rule (console numbers say it does not pay). Not measured on the console:
+73b02f6. What would have to change for a retry: no per-qword tracking at all (e.g. poison the output lanes after the
+kick so later UNPACKs clear them for free, and check only the slot's poisoned qwords at the run start), no 64-byte raw
+copy per vertex, one marker per call (design item 5) instead of per vertex; and a GPU-side cost below ~1 ms for all
+transform families, which the exact rounding emulation in the vertex stage does not reach today (+2.3 ms for Skin).
