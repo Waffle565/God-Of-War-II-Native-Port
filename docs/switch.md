@@ -869,3 +869,14 @@ files with the 989nomid stubs 04ec / 0518 / 177c; old ones in `inputs/iopn.pre-g
 fight 39.0 fps avg (33.0-58.0, 34 windows; update_iopn5 39.0 by the same measure), Load into gameplay,
 `interpreted=0` and `missing_audible=0` in every window. Test files deleted, `lang/` kept, lock removed. Scripts that
 restore a default restore **update_iopn6c**.
+
+## Paired fight fps: alternate the order (ABBA)
+`port/hw/console_hw.sh` always runs `Pb` (the installed default) before `1b` (the test update). To get the other order
+without changing the script, install the candidate as the default (CURRENT_DEFAULT line first, `port/hw4/install_default.sh`),
+then run `Pb 1b` with the old default as the test update (`UPD=<old default>`); restore the default afterwards. Compare
+over at least two pairs in each order (ABBA), with `tools/switch/fightsum.py`. Look at VU us per run as well as fps:
+the fps also depends on how busy the fight is (runs per frame varies by about 10 % between runs), while us per run
+shows CPU contention on the GSWorker core.
+Example (gow2-iopn23, 2026-11-13, update_iopn23 = native IOP pieces vs update_nat23b, 4 pairs, both orders): fps 35.0 /
+36.6 / 38.5 / 36.0 vs 38.9 / 38.8 / 40.5 / 36.6. The candidate was lower in all four, by 2.2 fps on average, and its VU us
+per run was +4.5 % (11.19 vs 10.71). That points to contention, not to the order. The default was rolled back.

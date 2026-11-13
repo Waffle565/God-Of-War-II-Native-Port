@@ -1921,6 +1921,20 @@ the top of this file.
   is VU-bound: 1962 runs/frame vs 1878-1907, VU 11.1-11.8 vs 10.7-10.9 us per run. nat23's same-order pairs showed the
   same pattern (its 1b 30.1 / 37.1 / 37.9 vs Pb 35.3-40.8). I read this as within the spread / order effect, not as a
   cost of the IOP code. A 1b-before-Pb order is not possible with console_hw.sh (Pb needs the default installed).
+- **Reversed-order pairs (coordinator's request):** update_iopn23 was installed as the default, then `Pb 1b` with
+  UPD=update_nat23b (con3 / con4). Results: iopn23 first 38.5 / 36.0, nat23b second 40.5 / 36.6. Over all 4 pairs
+  iopn23 averages 36.5 fps and nat23b 38.7. VU us per run is 11.19 vs 10.71 (+4.5 %), while iopn23's IOP ms per window
+  is lower. That suggests contention on the GSWorker core, not the order. **Rolled back: CURRENT_DEFAULT =
+  update_nat23b again** (committed first, installed, md5 read back). **gow2-switch (7f0af12) now carries the IOP
+  pieces**, so any default built from it should wait for this check. Investigate first: on the console, which thread
+  runs the native IOP code (inline on the EE thread / the audio watchdog thread) and on which core. Then bisect: switch
+  off GOW_NATIVE_SND_FILLTHREAD / _VOICESTART / SMPD_CDCB with env.txt EXTRA_ENV on update_iopn23 (1b) vs nat23b.
+  docs/switch.md "Paired fight fps: alternate the order".
+- **Next (fresh agent)**: the fps bisect above first. Then 0x1486c(0) from the fill-done thread. The request thread's
+  `Run::dispatch()` (iop_native_snd989_request.cpp) needs a caller-neutral form: its error paths (0x2018 reports in
+  0x15020 / 0x15158, ReportedA / B states) resume into the request thread's loop. Either decline before any store when
+  an error is possible, or give the fill thread its own resume state. Then iopn19's boot list, then IRX unload + HLE
+  removal.
 
 ## IOP: merge e5e488d, fill-done thread 0x1573c native (agent gow2-iopn22, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's fill-done thread 0x1573c". The console default is the `CURRENT_DEFAULT:`
