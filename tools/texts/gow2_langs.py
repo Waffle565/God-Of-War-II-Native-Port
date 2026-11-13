@@ -245,7 +245,10 @@ def reword(msgs, lang):
         if len(new) != len(out[i][1]):
             raise ValueError(f'{lang} {mid}: {len(new)} lines, the table has {len(out[i][1])}')
         out[i] = (out[i][0], list(new))
-    subs = [(re.compile(a), b) for a, b in SUBS[lang]]
+    # 4534, the save count label of the Load / Save screen: the European executable prints "<word>: [/:mcSave]/10"
+    # from the table, the USA one only "<word>:" and draws the count and "/10" itself (FLP_ShellA's static label)
+    subs = [(re.compile(r'\s*\[/:mcSave\]/10'), '')]
+    subs += [(re.compile(a), b) for a, b in SUBS[lang]]
     for k, lines in out:
         if DISC_MSGS.fullmatch(k):
             continue
