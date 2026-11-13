@@ -2000,7 +2000,19 @@ Scope (coordinator, 2026-11-13): step 3b + the console check only; step 4 (the 1
 - Exact: fullcheck.sh x86 + aarch64 after each commit (0 packets / carried qwords, kcheck-bad 0, forced declines restored,
   reccheck 181 lines 0 differ, kself 100000 cases 0 differing incl. the new cases rpro / rclip); plain pktcheck (no
   KCHECK: the shipped flow) 0; TV bits 31 / 32 clear: unchanged. Planted errors caught (list in vu1.md).
-- Console: not yet (one Switch build from gow2-switch HEAD after nat20's / iopn18's merges + the console check: coordinator).
+- Console (handheld, max clocks, FTP; logs port/nat19/con1-con4, not in git): **new console default update_nat19b**
+  (`port/switch/out/update_nat19b/`, main md5 6cfcde59bed16aafdcb9ec409c314519) = **gow2-switch 51cbd17** (contains
+  update_hw4b's 801a049, nat19's 56e49df / 5a8c1ad, the IOP merge 4239a4b with the native SMPD boot, gow2-nat20's
+  carried-block / HdrBuf commits; built with port/nat19/build_sw.sh, overrides diffed in). Before: update_hw4b.
+  `ACCEPT ok` in every test run (M, 1, 1b x3, 2, 3); intro movie 3758 pictures, ended=1, `missing_audible=0` and
+  `interpreted=0` in all 36 windows, no OUT OF DATA; save into slot 2 of the card copy Save Complete (17 -> 19 -> 20 ->
+  11); fresh boot -> Load slot 2 -> gameplay; migrated card copy -> Load slot 1 -> gameplay. Paired fight fps (pad
+  script, default Pb then candidate 1b): con2 38.3 / 38.2, con4 41.2 / 41.2 (VU 10.3-10.7 vs 10.6-11.1 us per run);
+  unpaired con1 1b 32.3 (an outlier), con3 Pb 41.2. Installed with md5 read-back; switch/gow2 left with logs, users,
+  lang (+ gow2-prof1's prof_test.saves.bak / .tmp, not this agent's).
+  port/hw/console_hw.sh fixes (not in git): Pb starts from a clean store (cleanup_tests), the store cleanup retries
+  until the folder is gone (an FTP 451 had left the previous run's store: the save menu then asks more and the pad
+  script toggles it, no fight), EXTRA_ENV for 1b (e.g. GOW_VU1PKT_TV bits for an A/B run).
 - **Next** (what still reads the register file in the shipped path): 1. the strip clip test + output pass (putA, then the
   0x12b0 / 0x16a8 / 0x1bb0 / 0x1570 Op code on `vm`, stripChecked / polyClipChecked / outTag / unlit11Tag on VU1State):
   template them over the state like clipTagsT<St> (rv / wv / tvi), the inline Op code as typed code on SetA; 2. the second
