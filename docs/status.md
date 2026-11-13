@@ -1875,6 +1875,32 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: loader thread 0x4718 + 989snd #129, tick thread, timer handlers, RPC function native (agent gow2-iopn19, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD's loader thread 0x4718 and 989snd #129 natively" and "The tick thread and
+the two timer handlers". The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- Merged gow2-iop (iopn17/18: SMPD boot 0x3050 native) into gow2-switch: **4239a4b** (coordinator: gow2-nat19 builds
+  and console-checks the combined candidate). gow2-iop then fast-forwarded to it; gow2-switch is merge-only now.
+- Native now (ext gow2-iop): **2a5a21c** the loader thread 0x4718 as a native IOP thread with **989snd #129** (0x83bc,
+  the incremental bank parser: 0x99fc upload, 0x9e28 link, 0x8208, SMPD 0x381c kind 1; resumable across its channel /
+  transfer waits) and 989snd's transfer-done handler 0x789c; then (`iop_native_snd989_tick.cpp`) 989snd's tick thread
+  0x7810, its alarm 0x7844, SMPD's timer handler 0xf50 and 989snd's RPC function 0x1878 (the wrapper entered with
+  `$ra` = 989snd + 0x1d35c, the end of its text, where the same handler finishes it). Switches `GOW_NATIVE_SMPD_LOADER`,
+  `GOW_NATIVE_SND129`, `GOW_NATIVE_SND_XFERDONE`, `GOW_NATIVE_SND_TICKTHREAD`, `GOW_NATIVE_SND_ALARM`,
+  `GOW_NATIVE_SMPD_ALARM`, `GOW_NATIVE_SND_RPC` (=0: IRX code); `GOW_SMPD_LOADER_LOG=1` per-bank hashes.
+- PC: the 6 banks of sndgp load with equal header / SPU RAM hashes native vs IRX #129; pairs (shadow = all IRX):
+  2a5a21c pair p1 99.56 % / 4.22 %, 8d0a5de pairs p2 99.93 % / 3.26 %, p3 99.32 % / 5.76 % (baseline 98.58 % / 7.27 %);
+  shadows 0 mismatches, `interpreted=0`, `missing_audible=0`, effect check ok, no native 989 ERROR. Per 5 s of gameplay compiled IRX code entered: 989NOMID ~97 k -> ~55 k instructions, SMPD ~10 k -> ~6.4 k.
+- Console: not run (nat19 does the combined candidate; these commits are not in gow2-switch yet: merge when the
+  coordinator says the worktree is free).
+- **Next** (the compiled IRX code that still runs, by entries per 130 s): 989snd's stream system threads from #48:
+  0x1573c (0x15784 / 0x152b8), 0x13ae8 (0x13ce4 / 0x13bf8 / 0x13b58), 0x170e8 (0x17144 / 0x17640 / 0x176ec), the stream
+  loader 0x16c9c (0x16d44 / 0x16d9c / 0x16e98), 989snd 0x10810; SMPD 0x536c and 0x1db8; then 0x4860 (#9's bank load
+  from a file: not seen in sndgp), boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 (0x123457)
+  and the RPC threads 0x18e0 / SMPD's; then 989NOMID / SMPD IRX code unloaded and the IOP kernel HLE / run loop /
+  clock removed.
+- Scripts (not in git): port/iopn19/ (sndgp19.sh, pair19.sh <bin dir> <tag> [secs], check.sh <tag>, boot19.sh;
+  989.lst / smpd.lst full listings by tools/iop/irxlist.py). Binary port/iopn19/b3 (= 8d0a5de, delete when done).
+
 ## IOP: SMPD boot 0x794 (TOC) + 989snd #48 native (agent gow2-iopn18, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD's boot 0x3050 natively". The console default is the `CURRENT_DEFAULT:`
 line at the top of this file.

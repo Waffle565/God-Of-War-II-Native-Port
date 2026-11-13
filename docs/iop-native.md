@@ -13,7 +13,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 |---|---|---|
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
-| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call, since gow2-iopn7 grain 4, SMPD fn 0c / 1c / 1d / 1f and cmds 0x0b / 0x64 / 0x4e: see "989snd / SMPD native pieces" |
+| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call, since gow2-iopn7 grain 4, SMPD fn 0c / 1c / 1d / 1f and cmds 0x0b / 0x64 / 0x4e; since gow2-iopn17..19 SMPD's boot 0x3050, the loader thread 0x4718 with 989snd #129, the tick thread 0x7810 / alarms 0x7844 / 0xf50 and 989snd's RPC function 0x1878: see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image; **since gow2-hw1 (ext gow2-hw) the EE's libmc2 calls are native on a host save store `play.saves/` (plain files), the image migrated once and kept: [saves.md](saves.md)**; `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle) |
@@ -926,6 +926,59 @@ runs without IRX code.
   the same kernel calls with the same arguments (thread ids 0xa / 0xb, hardware timer id); differences only in
   registers the callee ignores (a1 / a2 / a3 left over in the IRX code), 989snd #97 (an export call there, two stores
   here) and the end's SIF DMAs (sifman 7 / 8 + strcpy in the IRX code, `sifSendToEe` here, as fn 02).
+
+**SMPD's loader thread 0x4718 and 989snd #129 natively (gow2-iopn19, ext gow2-iop `iop_native_smpd_loader.cpp`)**.
+The thread that loads a sound bank the EE holds in its memory (SMPD fn 0x0d: [0x8cb8] the slot handle, [0x8cbc] the
+EE address, SignalSema [0xa670]) runs as a native IOP thread on the reader's mechanism (pieces between the blocking
+kernel calls; re-entered at its entry 0x4718 when a wait / delay ends or an IRX call returns). Per request: the slot
+0x9ce4 + 0x24 ([0x8cb8] & 0xf), then per 0x2000-byte chunk sceSifGetOtherData (HLE, at once), DelayThread(1000),
+**989snd #129** (0x83bc(src, 0x2000, 0, 0, 0)), [0x8cbc] += 0x2000, DelayThread(1000) while #129 returns 1; then #15
+(0xa3a0: every 'SBv2' bank's entries of kind 4 / 5 get the named object [0x1e600] list entry they refer to, every
+bank +8 |= 2), slot[0] = the bank, +0x20 |= 0x2000, 0x2a10(1). #129 is transcribed as a resumable machine (its state
+between the waits in `Parse`, the rest in IOP RAM as the IRX keeps it): the parser context 0x1f398 (+0 bank, +4
+state, +8 file offset, +0x10 / +0x14 header size / left, +0x18 data offset, +0x1c / +0x20 data size / left, +0x34
+flags); state 0 = the file header {version 1 / 3, +4 < 3, +8 header offset, +0xc size, +0x10 data offset, +0x14 data
+size}, the bank's IOP memory through 989snd's allocator hook = SMPD 0x381c kind 1 (one of 19 blocks of 0x1d00 at
+[0x8c90], used bytes 0xa1fc, else AllocSysMemory(0, size, 0)); state 1 = the header copied; state 2 = up to the data,
+the 16-byte stash 0x1f3d8 ([0x1e608] bytes) completed and uploaded as its own entry, the chunk's 16-byte multiple
+uploaded by 0x99fc (first piece: SPU RAM by 0xfc84 (flag 4) or 0x10044 (unless flag 0x10), the header relocated
+(+0x1c / +0x20 (/ +0x24 for 'SBv2') += bank, +8 |= 1); a sound-DMA channel 0xae34 (DelayThread(0x80e8) while both
+are busy), PollSema drain of [0x1e58c], sceSdSetTransIntrHandler(ch, 0x789c, 0), sceSdVoiceTrans(ch, 0, src, spu +
+offset, size)) and 0x9dd8(1) = WaitSema [0x1e58c] in the thread; all data in: 0x8208 for a bank without data, 0x9e28
+(the tables relocated by the bank / its SPU address, the bank appended to [0x1e5f8] ('SBv2') or [0x1e5fc]), the bank
+returned. **0x789c** (the transfer-done handler the native LIBSD calls after the transfer) is native too: [0x1e584]
+= ch + 1 -> 0xaefc (channel free, SignalSema of the stream loader when a refill is queued), iSignalSema [0x1e58c].
+IRX code only on paths the game has not shown: an entry in another state / version (the whole entry as an IRX tail
+call), the error report 0x2018 and the free hook 0x3a40 (error paths), 0xfc84 / 0x10044 while another thread holds
+989snd's SPU lock, the abort #129(0) and 0x4330 (after an error), #15 when a reference is missing.
+- Switches: `GOW_NATIVE_SMPD_LOADER=0` (the IRX thread), `GOW_NATIVE_SND129=0` (the native thread calls #129 as IRX
+  code: the parser's oracle), `GOW_NATIVE_SND_XFERDONE=0` (the IRX handler 0x789c). Check: `GOW_SMPD_LOADER_LOG=1`
+  prints one line per bank (slot, bank address, chunks, header size and FNV hash of the whole bank header, its SPU RAM and hash,
+  the context flags); `PS2X_IOP_NATIVE_STATS=1` the counters (`[smpd-loader]`).
+- Verification (PC, ext gow2-iop 2a5a21c): sndgp 130 s, native vs `GOW_NATIVE_SND129=0`: the same 6 banks (141 / 1 /
+  13 / 38 / 6 / 46 chunks; 243 uploads, 0 channel waits, no IRX call) with equal hashes of the whole bank header and
+  of its SPU RAM; the compiled entries 0x83bc / 0x88ac / 0x8974 / 0x9df4 / 0x9f58 / 0x789c are gone. sndgp 195 s pair
+  (`port/iopn19/runs/p1_*`, shadow = all IRX): shadows 0 mismatches, native `interpreted=0`, `missing_audible=0`, no 989
+  ERROR, trace compare 99.56 % / 4.22 % (baseline 98.58 % / 7.27 %), effect check ok.
+
+**The tick thread and the two timer handlers (gow2-iopn19, ext gow2-iop `iop_native_snd989_tick.cpp`)**: 989snd's
+tick thread **0x7810** (loop { SleepThread; the tick 0x108c4; SignalSema [0x1e554] }) as a native IOP thread that
+sleeps through the kernel and calls the tick through the dispatcher (jump to 0x108c4 with `$ra` = the entry: the
+tick's override serves it, the compiled tick only when the override declines); its alarm **0x7844(arg)** ([0x1e580] >
+0 -> [0x1e580] = 2, 0; else iWakeupThread([[arg]]) and arg[1], the next interval); SMPD's hardware timer handler
+**0xf50** (iSignalSema [0x97b0] for the CD thread, [0x8b38] the next compare). Switches `GOW_NATIVE_SND_TICKTHREAD=0`,
+`GOW_NATIVE_SND_ALARM=0`, `GOW_NATIVE_SMPD_ALARM=0`. Per 5 s of gameplay the compiled IRX code entered falls from
+~97 k to ~54 k instructions (989NOMID) and ~10 k to ~6.3 k (SMPD); the banks load the same. In the same file
+989snd's **RPC function 0x1878(cmd, buf)** (server 0x123456: [0x1dea0] = [0x1de9c] + 4, the command's wrapper
+[0x1dea8 + 4 cmd](buf), the reply word [[0x1dea0] + 4] = -1, returns [0x1de9c]): the handler enters the wrapper (its
+native override for the served commands) with `$ra` = 989snd + 0x1d35c (the first address after 989snd's text,
+registered to the same handler, as SMPD's 0x7f00 for the boot steps), which then finishes the function and returns to
+the caller's `$ra` (a per-thread stack of {ra, sp}). `GOW_NATIVE_SND_RPC=0`: the IRX function. Its compiled entries
+0x1878 / 0x18bc (1.9 M per 195 s, the most frequent ones) are gone.
+Verification (PC, ext gow2-iop 8d0a5de): sndgp 195 s pairs (shadow = all IRX) `p2_*` (tick thread + alarms) and
+`p3_*` (+ the RPC function): shadows 0 mismatches, native `interpreted=0`, `missing_audible=0` everywhere, effect
+check ok, trace compare p2 99.93 % / 3.26 % (its sound-heavy segments aligned less: 5776 LIBSD calls compared), p3
+99.32 % / 5.76 % (baseline 98.58 % / 7.27 %); `989 ERROR 55` once in p2's shadow (IRX) run only; the banks equal.
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
