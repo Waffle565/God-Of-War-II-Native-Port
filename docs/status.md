@@ -2308,3 +2308,33 @@ Details: [vu1.md](vu1.md) "Native packet path 20". The console default is the `C
   gow2-nat22 into gow2-switch (coordinator) and a console A / B with TV bits 34 / 35. Tools: `port/nat22/` (chk.sh, full.sh,
   plant*.sh, ab.sh / tvab.sh / kinds.sh / kinds2.sh (time), icount.sh / icount2.sh (perf instruction counts),
   syms.sh, itop.sh).
+
+## Merge gow2-nat22, new default update_nat23b, TV 34 / 35 console A/B (agent gow2-nat23, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 20" (console A/B added). The console default is the `CURRENT_DEFAULT:` line at the top.
+- Merge: gow2-nat22 (e7459a9..dfdb115) into **gow2-switch c748157** (no conflicts: VU1 files vs iopn21's IOP files). main then
+  merged iopn21's stall fix: **e5e488d**. Worktree ext/PS2Recomp-nat19 now on branch `gow2-nat23` (= c748157, nothing new
+  committed; rebase on gow2-switch, now 7f0af12 from iopn23, before more work).
+- **New console default update_nat23b** (`port/switch/out/update_nat23b/`, main md5 4f7af361e56fd6888bd68728208f37ab) =
+  gow2-switch e5e488d (contains 51cbd17), built with `port/nat23/build_sw.sh` (overrides diffed into /root/g2sw/inputs-nat23).
+  Installed with md5 read-back (main + npdm); switch/gow2 left with logs, users, lang. update_nat23 (c748157, md5 cd13f03b...)
+  only ran in con1.
+- Check (handheld, FTP, logs port/nat23/con1-con8, not in git): `ACCEPT ok` in every test run; intro movie 3758 pictures,
+  ended=1, missing_audible=0 in all windows; **989 ERROR 55 / OUT OF DATA: 0 in all 17 runs** (con1-con8); 1b's save into
+  slot 2 Save Complete (17 -> 19 -> 20 -> 11, con2 / con3); Load slot 2 (run2) and the migrated card's slot 1 (run3) ->
+  gameplay. (con2's phase "1" ran after 1b: slot 2 was taken, Overwrite defaults to No: no save there; run phase 1 before 1b.)
+- Paired fight fps (fightsum.py, default Pb / candidate 1b): con2 38.9 / 30.1 (1b: 2277 runs per frame, VU 11.85 us per run: the
+  outlier kind nat19 also saw), con3 35.3 / 37.1, con8 40.8 / 37.9. VU us per run Pb 10.13 / 10.53 / 10.53, 1b 11.85 / 10.36 /
+  10.37 (A/B runs 10.12-10.96): no build-dependent difference beyond the spread.
+- **TV 34 / 35 A/B** (1b, EXTRA_ENV `GOW_VU1PKT_TV=0xFFFFFFF3FFFFFFFF` = register strip flow): cleared con4 36.1 / con6 37.7 fps
+  (VU 10.96 / 10.76 us per run), set con5 35.9 / con7 39.0 (10.53 / 10.12). The named strip / second-pass forms are not slower on
+  the A57 (VU ~0.5 us per run faster): shipped as they are (bits set = default).
+- Harness fixes (port/hw/console_hw.sh, now in git): restore() exits (a TERM used to restore and then go on with the next phases
+  without the lock: two scripts drove the console once, recovered: default read back, SD clean); a test store counts as removed
+  only on a listing that worked (`STORE NOT VERIFIED GONE` otherwise). `port/nat23/runcon.sh` forces TRANSFER=ftp (a flaky FTP
+  check had picked MTP) and uses the card copy `port/hw/con1/hw_test.mcd` (`port/hw/card_console.mcd` has slot 2 taken: the pad
+  script stops at "Overwrite?" No, ~57 fps menu, no fight). Sequence: `port/nat23/seq.sh`; summary `port/nat23/sum.sh`.
+- Step 4 (loops onto stream views), first look: the 0x15d0 copy pass (tclip::noDiv) runs 0 / 16 / 0 times in vif_f1 / g1 / g2
+  (KCHECK nodiv): not worth a view form (written, exact, reverted). The cull loop has 2 VU-address loads + the ISW per vertex
+  against ~40 arithmetic ops: little to win. Not done: strip test loop / polygon clipper, 0x1120, particle program.
+- Tools: port/nat23/ (build_sw.sh, runcon.sh, seq.sh, sum.sh; harness copies of nat22's scripts on /root/g2pk23, pkx23 / pka23:
+  sync.sh, chk.sh, full.sh, quick.sh, icount*.sh, tvab.sh, ...). pkbench_pkx23base = c748157.
