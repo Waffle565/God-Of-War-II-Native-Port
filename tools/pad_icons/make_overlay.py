@@ -1,6 +1,7 @@
 """Disc overlay with the Switch button icons (docs/switch.md "Button icons").
 
-Writes into <out>: R_PERMA_nx.WAD and R_SHELLA_nx.WAD (tools/pad_icons/gow2_pad_icons.py), GODOFWAR_nx.toc (the
+Writes into <out>: R_PERMA_nx.WAD and R_SHELLA_nx.WAD (tools/pad_icons/gow2_pad_icons.py; R_PERMA also gets the
+Switch wording of the message table, tools/texts/gow2_texts.py, docs/texts.md), GODOFWAR_nx.toc (the
 disc TOC with both files moved) and en_en_nx.layout, the overlay ps2xIOP disc_source.cpp reads through
 PS2X_DISC_OVERLAY (the Switch runtime picks lang/en_en_nx.layout unless env.txt GOW_PAD_ICONS=ps).
 
@@ -18,6 +19,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gow2_pad_icons  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'texts'))
+import gow2_texts  # noqa: E402  (the Switch wording of the message table, docs/texts.md)
 
 SECTOR = 2048
 SPLIT = 10_000_000
@@ -55,6 +59,8 @@ def main(disc, out):
             f.seek(sector * SECTOR)
             wad = f.read(size)
         new = gow2_pad_icons.apply(wad, verbose=True)
+        if name == 'R_PERMA.WAD':
+            new = gow2_texts.apply(new, verbose=True)
         outname = name.replace('.WAD', '_nx.WAD')
         open(os.path.join(out, outname), 'wb').write(new)
         offset = next_lsn - paks[1][0]
