@@ -30,7 +30,7 @@ def main():
         if 'clocks (Hz' in l and not clocks: clocks = l.strip()
         tag = l.split(' ', 1)[0]
         if tag == '[gs-hw-present]': cur['frames'] = kv(l).get('full', 0)
-        elif tag == '[gsw-split]': f = kv(l); cur.update(job=f['job_ms'], vu=f['vu_ms'], vif=f['vif_ms'], runs=f['runs'])
+        elif tag == '[gsw-split]': f = kv(l); cur.update(job=f['job_ms'], vu=f['vu_ms'], vif=f['vif_ms'], runs=f['runs'], swait=f.get('stream_wait_ms', 0))
         elif tag == '[gsw-idle]': cur['wk_idle'] = kv(l)['idle_ms']
         elif tag == '[gs-gl]': cur['gl'] = kv(l)['busy_ms']
         elif tag == '[gs-stage-run]': cur['stage_q'] = kv(l).get('queue_ms', 0)
@@ -58,7 +58,7 @@ def main():
         print(f'  GameThread core1: ee {s("ee")/fr:.2f} + iop {s("iop")/fr:.2f} = {(s("ee")+s("iop"))/fr:.2f} ms/f busy '
               f'({100*(s("ee")+s("iop"))/T:.0f} %), guest_wait {s("gw")/fr:.2f} ms/f, gs_ms {s("gs")/fr:.2f}, gsq_wait {s("gsq")/fr:.2f}')
         print(f'  GSWorker  core2: job {s("job")/fr:.2f} ms/f ({100*s("job")/T:.0f} %) = vu {s("vu")/fr:.2f} + vif {s("vif")/fr:.2f}; '
-              f'idle {s("wk_idle")/fr:.2f}; runs/f {s("runs")/fr:.0f}')
+              f'idle {s("wk_idle")/fr:.2f}; runs/f {s("runs")/fr:.0f}; stream_wait {s("swait")/fr:.2f} (in vif)')
         print(f'  GSThread  core0: busy {s("gl")/fr:.2f} ms/f ({100*s("gl")/T:.0f} %)   GSStage core3 queue {s("stage_q")/fr:.2f} ms/f')
         g = [w for w in W if w.get('gpu') is not None]
         if g:

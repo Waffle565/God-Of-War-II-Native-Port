@@ -881,6 +881,10 @@ orders without touching the default. Compare over at least two pairs in each ord
 content-matched segment: profsum.py's `## gameplay t=35-60s` (the same menu-to-gameplay path every run, runs/f
 1450-1480), VU us per run = `vu` ms/f * 1000 / `runs/f` (`tools/switch/gpvu.sh <run dirs>`); its run-to-run spread is
 about +-0.5 %.
+gpvu.sh (gow2-nat25) prints, per run dir, the gameplay segment's VU and VIF us per run and the GSWorker job ms per frame, the
+fight's fps / VU us (fightsum.py), and the fight segment's (profsum t=105-330 s) VU / VIF us per run and worker ms/f; `stream
+wait` = the worker waiting inside a job for the EE / chain copier to publish more of a streamed chain (`stream_wait_ms` in
+`[gsw-split]`, builds from gow2-nat25 on; part of `vif`).
 Example (gow2-iopn23 / iopn24, 2026-11-13, update_iopn23 = native IOP pieces vs update_nat23b): 4 fight pairs 35.0 /
 36.6 / 38.5 / 36.0 vs 38.9 / 38.8 / 40.5 / 36.6 (VU us per run +4.5 %) looked like contention, but two more pairs with
 all three new IOP natives switched off (env.txt EXTRA_ENV, so the IOP code is the default's) gave 36.4 / 34.2 vs 35.4
