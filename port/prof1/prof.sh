@@ -46,7 +46,13 @@ restore() {
     rm -f "$R/readback_main"
   else echo "DEFAULT $d missing or md5 != CURRENT_DEFAULT: not reinstalled"; fi
   cleanup_tests
+  # coordinator rule 2026-11-13: logs copied to the PC are deleted from the SD; report the space
+  for f in log.txt log_prev.txt; do F get switch/gow2/$f "$R/end_$f" >/dev/null 2>&1 && gzip -f "$R/end_$f" && F rm switch/gow2/$f >/dev/null 2>&1; done
   F ls switch/gow2 > "$R/final_ls.txt" 2>&1
+  python -I "$G2/port/prof1/sdspace.py" 2>&1 | sed 's/^/sd end: /'
+  extra=$(awk '{print $NF}' "$R/final_ls.txt" | tr -d '' | grep -v -x -E 'users|lang|logs' | tr '
+' ' ')
+  [ -n "$extra" ] && echo "SD switch/gow2 still has: $extra" || echo "SD switch/gow2: only users / lang / logs"
   rm -f "$LOCK"
   echo "restored"
 }
@@ -55,6 +61,7 @@ sw_transfer
 F get $EX/main "$R/pre_main" >/dev/null
 pre=$(md5sum "$R/pre_main" | cut -d' ' -f1); rm -f "$R/pre_main"
 echo "installed $pre, CURRENT_DEFAULT $(def_now) $(def_md5)"
+python -I "$G2/port/prof1/sdspace.py" 2>&1 | sed 's/^/sd start: /'
 [ "$pre" = "$(def_md5)" ] || { echo "installed main is not the default: stop"; exit 1; }
 cleanup_tests   # leftovers of an earlier session
 F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
