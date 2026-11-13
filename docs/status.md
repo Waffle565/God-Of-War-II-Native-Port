@@ -1877,6 +1877,39 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: build safety (iopn files), 0x178e8 + SMPD 0x5540 native (agent gow2-iopn23, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "989snd's stream voice set-up 0x178e8 and SMPD's CD callback 0x5540",
+[switch.md](switch.md) "Generated IOP code is always regenerated". The console default is the `CURRENT_DEFAULT:` line at
+the top of this file.
+- **Build safety** (master 2b58bc0 + fd595ae): every Switch build (tools/switch/build_switch.sh, so build_iop_sw.sh,
+  port/hw, port/nat* via build_private.sh) now regenerates the gitignored `iopn_*.cpp` with
+  `tools/iop/iopn_sync.sh copy <stage>` (iopn_gen.py + native_overrides.txt + port/iop_mods; cache /root/g2sw/iopn-gen).
+  It stops the build on any difference, missing file or extra file, and refreshes `$INPUTS/iopn`. Every
+  /root/g2sw/inputs*/iopn lacked the 15778 stub. Stubs follow the built branch: a native_overrides.txt line with
+  `since=<ext commit>` is generated only when `$BRANCH` contains that commit, so gow2-switch gets the same files as
+  before (checked byte-equal against inputs-nat23 / inputs-iop). **Every new stub line needs `since=`.** PC builds run
+  `bash tools/iop/iopn_sync.sh copy ext/<worktree>/ps2xIOP/src/native`. In WSL, set `IOPN_GIT=ext/PS2Recomp
+  IOPN_REV=<branch>`, because git there cannot read a Windows worktree.
+- Native now (ext gow2-iop, not merged into gow2-switch): **623db93**, 0x178e8 the stream voice set-up
+  (`Engine::streamVoiceStart`, mono path; the stereo path declines to IRX), new stub `989nomid_irx 178e8
+  since=623db93`, shadow `vstart`, `GOW_NATIVE_SND_VOICESTART=0` = IRX. **7f0af12**, SMPD's CD callback 0x5540,
+  `GOW_NATIVE_SMPD_CDCB=0` = IRX.
+- PC pair v1 (shadow + 3 native, 195 s): shadows 0 mismatches (vstart 107/0, cycles exact), interpreted=0,
+  missing_audible=0, no 989 ERROR, preempted_off=0, trace 99.65 % / 4.22 %. Pair v2 (shadow + 1 native): vstart 114/0, effect check ok, trace 99.83 % / 2.50 %.
+  Metric (compiled IRX instructions per 5 s): 989NOMID ~0.8-4.8 k -> **~0.3-2.4 k**, SMPD -> **0**.
+- ERROR-55 soak: 30 runs (soak.sh, 6 rounds of 5 parallel all-native runs, 150 s each) + v1 / v2's 4 native runs:
+  **0** 989 ERROR, 0 OUT OF DATA, interpreted=0, missing_audible=0, preempted_off=0 in every run.
+- **Next**: 1. 0x1486c(0) called as IRX code by the fill-done thread's header path (0x15b70, fillthread.cpp:305).
+  Serve it with the request thread's native dispatcher (iop_native_snd989_request.cpp); that takes the rest of the
+  compiled 989NOMID code (entries 0x1486c / 0x149c0 / 0x151fc / 0x152b8 / 0x15518). 2. iopn19's list: 0x4860 (#9),
+  boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 + RPC threads (boot only, not in the gameplay
+  coverage). 3. Unload 989NOMID / SMPD IRX code, then remove the IOP kernel HLE / run loop / clock (keep the
+  interrupts-off invariant). Merge request for gow2-iop 7f0af12 is with main.
+- Scripts (not in git): port/iopn23/ (run1.sh, pair23.sh <bin> <tag> [secs] [extra natives], check.sh <tag> (deletes
+  the traces at its end; run it once), sum.sh, soak.sh <secs> <rounds..>, cov1.txt + cov989.txt / covsmpd.txt the
+  coverage of 938215f, t178e8.txt). Binary port/iopn23/b1 (= 7f0af12 + regenerated iopn; delete when unused).
+  iopn22's b1 deleted.
+
 ## IOP: merge e5e488d, fill-done thread 0x1573c native (agent gow2-iopn22, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's fill-done thread 0x1573c". The console default is the `CURRENT_DEFAULT:`
 line at the top of this file.

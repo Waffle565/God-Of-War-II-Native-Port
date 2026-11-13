@@ -1106,7 +1106,8 @@ iopn21 called it "the CD / EE fill thread").
   99.65 % / 4.22 % (iopn22 q2: 99.44 % / 6.07 %). Metric (compiled IRX instructions per 5 s of gameplay): 989NOMID
   ~0.8-4.8 k -> **~0.3-2.4 k** (mostly ~0.8-1.3 k), SMPD ~0.1-1.1 k -> **0**. What remains compiled is entered at
   0x1486c / 0x149c0 / 0x151fc / 0x152b8 / 0x15518, the request dispatcher 0x1486c and the fill 0x15158 / 0x15020
-  reached as IRX calls (the fill-done thread calls 0x1486c as an IRX call; the other callers are not identified yet).
+  reached as IRX calls: the fill-done thread's header path (0x15b70) calls 0x1486c(0) as IRX code (the request
+  thread's native 0x1486c / 0x15158 / 0x15020, iop_native_snd989_request.cpp, is not used there yet).
 
 **Stream supply event log (`GOW_SND_EVLOG=1`, diagnostic, `iop_native_sndlog.h`)**: a ring of the last 8192 stream
 events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half, tick), `H` / `h` a half change
