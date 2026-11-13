@@ -1832,3 +1832,59 @@ inputs come back often: a 32-entry direct-mapped memo per thread (inputs compare
   (one TLS-free access, miss path out of line: still not faster) make the gain doubtful.
 - Tools: `port/nat26/memost.sh` (hit counts, needed the reverted stats line), `port/nat26/tp.sh` (TLS calls per hot worker
   function of an ELF: none in the shipped kernels; vu1pktGameRun 5, tpart::run 1), `port/nat26/ab.sh` / `ab3.sh`.
+
+## Optimization 4: bound proofs instead of per-result overflow tracking (agent gow2-nat27, 2026-11-13; ext gow2-nat27, `ps2_vu1_nat_lit.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt.inl`)
+**TLS first (the brief's step 1): not a systemic cost.** On the Switch (devkitA64 GCC 16, `-mtp=soft`) every
+`thread_local` access is a call to `__aarch64_read_tp` (libnx: `mrs tpidrro_el0; ldr x0, [x0, #504]; ret`). GCC
+models that call as clobbering only x0 / x30: a test function with live NEON values around a TLS read compiles to
+`stp x29, x30` + `bl` + `ldp`, no vector spills (nat26's "spills the NEON registers" was wrong). In update_nat25d's ELF
+the shipped kernels have no TLS call at all (port/nat26/tp.sh); over the whole fight profile `__aarch64_read_tp` itself
+is 0.18 % of GSWorker's samples (0.07 % GameThread, 0.04 % GSThread), i.e. ~8 calls per VU run. nat26's memo was slower
+for its doubled code and its hash / compare / copies, not for TLS. Nothing to fix there.
+
+**The lever: FastOps / FastOpsF track every result** (`hot = max(hot, |r|)`: an AND and a UMAX per FMAC, half of each
+FMAC's NEON operations, and one serial UMAX chain through the whole tag). **x::BoundOps** is FastOpsF without that
+tracking, for code with a written bound proof: when every FMAC factor is an ITOF result (|ITOFk(int32)| <= 2^(31-k)), a
+run invariant checked once (`x::within<E>`: factors <= 2^28 = `kBoundF`, ADDA addends <= 2^100 = `kBoundA`), or an
+earlier result of the same pass, every result's magnitude follows from those bounds; the kernels' comments derive it
+(largest: Skin's colour FMAC < 2^122). Below FastOps' threshold 2^126, the tracked `hot` of FastOpsF could never fail on
+those results, and the operations are the same, so BoundOps' results and its pass / fail are FastOpsF's, bit for bit.
+Results with an unbounded factor (the products by Q = 1 / w) stay tracked (`mulT`: a plain `mul` in the other op
+structs). The factor test (`fac` / `lo`, FastOpsF's 2^-32 rule) and maddOne's cancellation test are unchanged.
+- Users: the Lit, Skin and ad23 / f46 tags (`K::kBound`, `K::bounded(k)`; tagT's buffered form picks BoundOps when
+  facOk and bounded hold, else FastOpsF / FastOps as before; ad23 needs nrmBW <= 2^60, it reaches the light FMACs'
+  factor), verticesColDiv, and the set-up groups lightRows3V / scaleRows4V / secondMatrixV (`x::bigWithin<E>(...)`: the
+  bigOrZero test and the 2^28 bound of all inputs in one pass: one magnitude max / min-1 per vector and one test,
+  instead of a movemask per input plus the tracking).
+- cull::strip<true> (the strip cull, same idea): of its per-vertex bound tests, posB's (w = clampv(depth): cannot fail)
+  and vf31's (xyz = ITOF4 results < M, w untested) went; posA.w and ACC (B1 sets them from invariants every pass, w the
+  entry's) are tested in the first pass only; the front path's three Inf / NaN tests are one test of posB + negA + negB
+  (an Inf / NaN lane in any input makes the sum's lane Inf / NaN; a finite sum that rounds to Inf only makes the strip
+  exact).
+- Per-tag set-up tests (OnA<Skin>::setup alone was 0.32 ms/f in fights): `x::bigOrZeroAll(...)` / `x::withinAll<E>(...)`
+  = the AND of bigOrZero / within<E> over all the vectors as one magnitude min / max and one test (each separate test
+  was a compare, sse2neon's movemask and a branch), in the lit / skin / skin28 / ad23 set-ups, bounded() and ColDiv.
+- **Q four vertices at a time**: the scalar FDIV of `rcpw` was 51 % of d3::vertices' samples (17 % of ColDiv's, 10 %
+  of Lit's). `vu1hle::rcpw4` / `x::rcpw4`: the w lanes of four vectors, one FDIV .4S; per lane the same IEEE quotient
+  (same FPCR / MXCSR), the zero test the same compare (hle form), and for the rcpv form a lane outside [2^-126, 2^126]
+  (or NaN) sends all four through the scalar rcpv. d3::vertices and verticesColDiv (BoundOps path) run four vertices
+  per step (a vertex's qwords are its own, so the four loads before the stores give the kernel's values; ColDiv's
+  failed test redoes the four exactly). ColDiv also lost N(Q) (Q = rcpv is always finite), N(f9) (ITOF lanes; vf8
+  normalised once) and the precise MINI (x::minPosC on a non-NaN value). Lit and Skin split `b()` around Q
+  (`K::kSplitQ`: `b1` = all but the products by Q, `b2` = those); tagT's buffered loop runs four vertices' b1, one
+  rcpw4, then their b2 (the ops objects only accumulate max / min / or, so the order of the operations does not
+  change the test).
+- The batch kick (multi-tag runs, `bi.kick()`) appends to the GS stage's packet buffer after `ps2_zva::prepareAppend`
+  (DC ZVA of the destination lines, as nrun::kick already did: no read of lines the copy overwrites).
+- Proof check: `kself <n> <seed> bound` (`vu1pktBoundTest`): random register files with lanes at and just below the
+  bounds and vertex words at the int32 extremes; each vertex runs FastOpsF's operations with the Q products untracked,
+  and a tracked result above 2^126 with bounded() true counts as a failure: 20000 x (Lit, Skin, ad23, f46) x 32
+  vertices, 0. Planted: kBoundF = 60 -> 952363 lanes over (caught).
+- Exact: full.sh both CARRYPOISON (x86 + aarch64): pktcheck plain / KCHECK / FORCE_DECLINE 0 packets / carried
+  qwords differing, reccheck 181, kself 100000 / 0. Planted error in BoundOps::madd (product * (1 + 2^-23)): KCHECK
+  differs in kinds 2-14 / 24 / 31 on all three recordings (the BoundOps paths run on the recordings).
+  Planted lane swaps in rcpw4 (w4's shuffle) and in the split loop (vertex 0 given lane 1's Q): caught (KCHECK
+  kinds 2 / 3 / 11 / 255, kcheck-bad lit / skin in the thousands).
+- x86 pkbench (pinned; noisy, a wide core hides the tracking): typed ms per 6000 runs 16.9 / 17.6 / 14.1 -> 16.5 / 17.1 /
+  13.3 for the tags + cull; the set-up groups within the noise.
+- Console: CONSOLE_PLACEHOLDER
