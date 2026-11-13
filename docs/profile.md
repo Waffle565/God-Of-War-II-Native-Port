@@ -1,6 +1,8 @@
 # GoW II Switch profile (handheld, console default update_hw4b)
 
-Agent gow2-prof1, 2026-11-13. Profiling only: no optimization code was changed. Purpose: the input for the
+Agent gow2-prof1, 2026-11-13. Profiling only: no optimization code was changed. Session 1 on update_hw4b, session 2
+(GPU at default clocks, KTIME, copy / allocation callers) on update_nat19b (gow2-switch 51cbd17, symbols
+`port/prof1/syms_nat19b.txt.gz`, ELF WSL `/root/prof1_nat19b.elf`); fight fps of the two builds is in the same range. Purpose: the input for the
 optimization phase (per-thread picture, critical path, EE hot list, VU1 / GPU / audio cost, ranked candidates).
 
 ## Method
@@ -39,7 +41,7 @@ pnach, the test card and its stores and the pcs files. Logs: `port/prof1/con1/` 
 | GameThread (1) | recompiled EE + inline IOP (989snd, SMPD, sound engine) | 21.1 (78 %) = EE 17.3 + IOP 3.8 | 6.0 (guest_wait: sleeps to the next scheduler deadline) | second; would limit at ~47 fps |
 | GSThread (0) | deko3d backend: vertex conversion, draws, CLUT / texture records, present | 19.5 (72 %) | 7.6 | third; limits at ~51 fps |
 | GSStage (3) | GS frontend (GIF packets -> draw batches) | ~14.6 work (`gs_ms`) | the rest polls (100 us spin, by design) | sampler: 7 ms/f of the loop's own spin |
-| GPU | deko3d command lists | 10.2 ms/f at 460 MHz (k2, 41 %) | | at 307 MHz: gameplay 13.6 ms/f (63 %); fight estimated ~15 ms/f (to be measured) |
+| GPU | deko3d command lists | 10.2 ms/f at 460 MHz (k2, 41 %) | | at the default 307 MHz: 15.2 ms/f in fights (50 %, session 2) |
 
 Gameplay (t 35-60 s, b1, 46.6 fps, frame 21.4 ms): GSWorker 18.2 ms/f (85 %), GameThread 16.6 (EE 14.1 + IOP 2.5,
 77 %), GSThread 13.9 (65 %), GSStage 11.3. All three CPU threads are within ~25 % of each other; the worker leads.
@@ -112,16 +114,21 @@ Skin typed tag 2.18, cull strip 1.72, d3::verticesColDiv 1.70, tset::tagT 1.52, 
 memmove 1.28, processVIF1Data 1.08, tset::pathA 0.88, d3::vertices 0.84, Ad23T tag 0.63, tset::pro 0.57, unpackFastT
 <1,1> 0.56 / <3,2> 0.55 / <3,1> 0.44 / <2,2> 0.34, tclip::strip 0.47, Skin28 0.46, windTag 0.42 + 0.41,
 vu1pktGameRun 0.37, OnA<Skin>::setup 0.31, verticesUnlitAb 0.26; waiting 1.5 (condvar in gsWorkerLoop).
-Groups: VU1 packet path 22.2 ms/f, memmove 1.35, VIF 1.12, wait 1.5. Per-kernel KTIME (ns per call): pending (second
-session; the first run lacked `GOW_VU1PKT_STATS=1`, which prints the KTIME line). Earlier KTIME numbers: vu1.md
-"Console cost per kernel".
+Groups: VU1 packet path 22.2 ms/f, memmove 1.35, VIF 1.12, wait 1.5.
+
+**KTIME no longer covers the main path** (session 2, update_nat19b, `GOW_VU1PKT_STATS=1 GOW_VU1PKT_KTIME=1`): 99.2 % of runs
+are typed run-a runs (8 779 709 of 8 848 323), which do not go through `checked()`, the only place KTIME times; the
+line names only unlit11 (72 calls / frame x 4.8 us) and o2250 (35 x 4.9 us), 0.5 ms/f. The sampler list above is
+therefore the per-kernel profile; per-call ns needs KTIME timers moved into the run-a loops (an instrumentation change
+for the optimization phase). Older per-call numbers: vu1.md "Console cost per kernel".
 
 ## 4. GPU
 | | clocks | gameplay | fight |
 |---|---|---|---|
 | GPU busy (k2) | max (460.8 MHz) | 9.3 ms/f (44 %) | 10.2 ms/f (41 %): draw 7.4, shuffle 1.9, scale 0.3, present 0.3 |
-| GPU busy (k1) | default (307 MHz) | 13.6 ms/f (63 %) | not measured (the run's save menu looped); estimated ~15 ms/f |
-The GPU is never the limit now; at 60 fps (16.7 ms) at 307 MHz it would be close (~15 ms/f), at 460 MHz not.
+| GPU busy (k1 / g1) | default (307 MHz) | 13.6 ms/f (63 %) | **15.2 ms/f (50 %)** (g1, update_nat19b, 32.8 fps with GSW_FINE + GPU timestamps): draw 11.1, shuffle 2.9, scale 0.5, present 0.4 |
+The GPU is never the limit now. At 50 fps (20 ms) it has room; at 60 fps (16.7 ms) 15.2 ms at 307 MHz is the edge,
+so 60 fps fights would need the GPU at 384-460 MHz or less GPU work (draw is ~73 % of it).
 
 ## 5. IOP / audio
 IOP runs inline on GameThread: `iop_ms` 3.8 ms/f in fights (14 % of core 1), 2.5 in gameplay; in the sampler 2.0 ms/f
@@ -145,6 +152,21 @@ Gains are per frame on the named thread; fps only moves when the critical thread
 | 10 | sub_0018ADD0 FINISH-flag spin: countdown skip like gow2VidWaitDmaComplete (ee2) | GameThread | 0.14 ms (moves to sleep) | section 2 |
 | - | raising EMC / GPU clocks | - | none now | b2 vs b1 |
 
-## Open (second session, queued behind gow2-nat19)
-Default-clock fight GPU time (`GOW_DK_GPU_TIME=1`), per-kernel KTIME (`GOW_VU1PKT_STATS=1 GOW_VU1PKT_KTIME=1`), the
-callers of memmove (`GOW_PC_SAMPLE_LR=5cd2040-5cd2280`) and of malloc / free (svc callers with `GOW_PC_SAMPLE_SKIP=2`).
+## 7. Who copies and who allocates (session 2, update_nat19b, run l1: 38.4 fps)
+Sampler with `GOW_PC_SAMPLE_LR=5d02dc0-5d03000` (memmove = memcpy in this build: samples there record the link register
+and the next return address) and `GOW_PC_SAMPLE_SKIP=2` (system-call samples record the 3rd / 4th caller, past libc).
+Shares are of all samples of the thread (1 % = ~0.26 ms/f); files `port/prof1/con2/l1/*_fight.txt` (not in git).
+| thread | memmove callers | lock waits (svc ArbitrateLock) |
+|---|---|---|
+| GameThread | **5.6 %: appendGuestBytes <- sendDmaChain** (the VIF1 chain copy, ~1.45 ms/f: all of the EE's memmove) | operator new -> _malloc_r / _memalign_r ~1.3 %; a mutex-guarded std::unordered_map 0.9 %; EeScheduler::accountCycles 0.5 % |
+| GSThread | GSHwBackend::Impl::draw (vertex data) 3.4 %, GSTextureStore::UploadAligned <- BeginTransfer 1.4 % | operator new in GSTextureStore::completeRecord 1.7 %, _malloc_r 1.4 % |
+| GSWorker | ps2_gs_stage::push <- GifArbiter::submitAndDrain 1.4 %, std::vector appends in vu1pkt::runUnlit<N> ~1.6 % | vu1pktGameRun 0.35 % |
+| GSStage | std::vector appends in GSThreadedBackend::SubmitKicks 2.9 % / Enqueue 1.7 % | - |
+So candidate 6 (by-reference VIF1 chains) removes the EE's whole memmove; candidate 5 is C++ `new` in the GS texture
+store and the EE runtime (pools / reuse), plus the shared unordered_map and accountCycles mutexes on the EE.
+
+## Not measured
+- SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
+  (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
+- Per-call ns of the typed run-a kernels (section 3).
+- The SDL audio thread (unnamed, not samplable by name).
