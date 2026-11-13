@@ -1815,3 +1815,20 @@ the worker.
   ps2_vu1_split.inl) costs more than it saves for ~5 us loops; a VIF / unpack stage on another core makes the worker
   read the expanded data across cores (the pre-decoder of "Fight levers": VIF 2.0 -> 5.6 us per run). The GPU path was
   slower (gpu-vertex.md 7). What is left for the worker is its own work: the kernels' and set-up's cost per run.
+
+## Optimization 3: a memo of the set-up groups, measured slower (agent gow2-nat26, 2026-11-13; ext gow2-nat26 0ca167b, reverted dc4057e)
+Lead (profile.md section 8): inside tset::tagT the three set-up groups `nlit::Op::scaleRows4V`, `lightRows3V` and
+`secondMatrixV` take ~70 % of the samples (~45 % of pathA). They are pure functions of their input vectors, and the same
+inputs come back often: a 32-entry direct-mapped memo per thread (inputs compared bit for bit, the outputs stored) hit
+82-98 % (scale), 78-88 % (light), 89-93 % (second) of the calls on vif_f1 / g1 / g2 (~18 group calls per run).
+- Exact by construction and by the gates: full.sh both CARRYPOISON 0 differing, reccheck 181, kself 100000 / 0; a planted
+  error (one input lane not compared) caught (79 runs on vif_f1).
+- **Slower.** Console (update_nat26a vs the default, pair a1 `1b Pb`, logs port/nat26/a1, not in git): gameplay VU **10.17
+  vs 9.46 us per run** (+7.6 %), fight segment 11.52 vs 10.18 (+13 %). x86 pkbench (pinned, noisy host) not faster either.
+  Reasons on the A57: `thread_local` is an out-of-line `__aarch64_read_tp` call on the Switch (the callers' live NEON
+  registers are spilled around it; three per group call in that build), and the inlined compute plus the memo doubled
+  tset::tagT (3684 -> 7582 instructions). A group costs ~50 ns; the memo's hash + compare + copies were not cheaper. A
+  later attempt would need the memo without TLS (e.g. in MainState, passed in) and out of line on a miss; the x86 numbers
+  (one TLS-free access, miss path out of line: still not faster) make the gain doubtful.
+- Tools: `port/nat26/memost.sh` (hit counts, needed the reverted stats line), `port/nat26/tp.sh` (TLS calls per hot worker
+  function of an ELF: none in the shipped kernels; vu1pktGameRun 5, tpart::run 1), `port/nat26/ab.sh` / `ab3.sh`.

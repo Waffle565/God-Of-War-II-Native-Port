@@ -2525,19 +2525,31 @@ Details: [texts.md](texts.md) "Languages" and "European languages: checks", [dis
 - Scripts: `port/texts/console_langs.sh` (lang overlay console check; phases L / 1 / 2 / 2<l>; run from the GoW1 repo
   root, pipe the output through an IP filter), `tools/texts/run_pc.sh` NXLANG=<l>.
 
-## Merge gow2-nat25, per-thread re-profile, next limiter (agent gow2-nat26, 2026-11-13) - handoff, in progress
+## Merge gow2-nat25, per-thread re-profile, next limiter (agent gow2-nat26, 2026-11-13) - handoff
 - Merge (coordinator's OK): gow2-nat25 (2577ffc, 15dbacf, e89324c, 9fd525a, 75041f8) into **gow2-switch acb000b** (was
   8ce6ada, nothing else since; no conflicts; tree = 75041f8 = update_nat25d's source). Worktree **ext/PS2Recomp-nat26,
   branch `gow2-nat26`** from acb000b.
 - Re-profile (profile.md section 8, logs port/nat26/p1, not in git): fights are still **GSWorker-bound** (95 % busy, 12.2 us
   per VU run; GameThread 21.2 ms/f next, GSThread 18.7, GPU 15.1 at 307 MHz); nat24 / nat25's -5..8 % per run hid in the
   fight's content spread. Set-up groups (scaleRows4V / lightRows3V / secondMatrixV) = ~70 % of tset::tagT and ~45 % of pathA.
-- ext gow2-nat26 **0ca167b**: set-up group memo (vu1.md "Optimization 3"; `GOW_VU1_GRPMEMO=0` off). Hit rate on the
-  recordings 80-98 %. full.sh both CARRYPOISON: 0 differing everywhere, reccheck 181, kself 100000 / 0; planted error (one
-  input not compared) caught (79 runs on vif_f1). x86 pkbench: equal within noise. Switch build **update_nat26a** (main md5
-  5949e1b80bb13cc057ba25cadd4f3bd4), console A/B next.
-
-## IOP: 989 ERROR 54 / 55 at the New Game load explained and fixed (agent gow2-iopn26, 2026-11-13) - handoff
+- ext gow2-na- Set-up group memo (ext gow2-nat26 0ca167b, vu1.md "Optimization 3"): exact (full.sh both, planted error caught) but
+  **slower on the console** (update_nat26a, pair a1 `1b Pb`: gameplay VU 10.17 vs 9.46 us per run, fight 11.52 vs 10.18; on
+  the Switch `thread_local` is an out-of-line `__aarch64_read_tp` call, spilling the NEON registers). **Reverted** (dc4057e):
+  branch gow2-nat26 = acb000b's tree; nothing to merge, no new default (CURRENT_DEFAULT unchanged: update_nat25d).
+- Console: two sessions (p1 profiling, a1 pair; a2 dropped after a1's numbers), default read back (md5 f05d67e3...) after
+  each, SD switch/gow2 left with users / lang only (p1's restore had left a log.txt: deleted), lock released.
+  update_nat26a and its ELF deleted. `/root/prof26_nat25d.elf` (1.2 GB, the default's ELF for symlines.py) can go when the
+  default changes.
+- **Next** (fresh agent): the worker's cost is spread over well-formed kernels (profile.md section 8); no single cheap lever
+  left there. Candidates: (1) the kernels' per-FMAC overflow tracking (FastOpsF: mul + add + and + max per FMAC; a bound on
+  whole chains instead of per op would halve the NEON ops of Skin / Lit / cull, needs a proof per kernel); (2) the 1.4 ms/f
+  memmove on the worker (kick copies of the batch from VU memory into the stage's buffer: write the outputs straight into
+  the packet where the carried state allows); (3) GameThread (next limiter at ~47 fps: memmove 1.6, dispatch 1.1, allocator
+  ~1.3 incl. lock waits) and, for gameplay, the EE <-> worker dependency chain (no thread is saturated there).
+- Tools: port/nat26/ (prof.sh / runprof.sh (profiling session, card copy hw_test.mcd), symlines.py / sl.sh (samples of one
+  function by source line), dis.sh / tp.sh (disassembly summary, TLS calls), bench.sh / ab.sh / ab3.sh (pkbench A/B),
+  sync / quick / full / chk / build_sw / runcon / seqa / sum copies of nat25's).
+ERROR 54 / 55 at the New Game load explained and fixed (agent gow2-iopn26, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "`989 ERROR 54` / `55` at the New Game load". The console default is the
 `CURRENT_DEFAULT:` line at the top of this file (unchanged; no console run this session).
 - **Cause: a native-code ordering bug in 989snd's Engine, older than iopn25** (not its module starts / RPC threads, not

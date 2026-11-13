@@ -197,7 +197,8 @@ GSWorker in fights (s1, ms/f): kernels Skin tagT 2.24, cull strip 1.69, Lit tagT
 VIF walk 0.54, unpackFastT ~1.5, unpackInto 0.25, processVIF1Data 0.21; memmove 1.39; condvar wait 1.37. Inside
 tset::tagT (`port/nat26/symlines.py`, source lines of the samples): the three set-up groups `scaleRows4V` (lines of the
 scaled rows, ~30 %), `lightRows3V` (~27 %) and `secondMatrixV` (~15 %) take ~70 % (NEON and / compare / max of the fast
-forms' tracking); the same groups are ~45 % of pathA. -> vu1.md "Optimization 3" (set-up memo).
+forms' tracking); the same groups are ~45 % of pathA. A memo of them was exact but slower on the A57 (vu1.md
+"Optimization 3").
 
 GameThread in fights (s1): EE code 11.75 ms/f, waits 4.6 (condvar 3.7, mutex 0.8), IOP 1.9, memmove 1.6 (VIF1 chain copy),
 dispatch 1.5, malloc / free 1.0, VIF / DMA chain 0.9. GSThread: submitKicks 3.3, addVertexC 2.4, memmove 2.4, draw 2.1,
