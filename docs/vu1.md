@@ -1757,6 +1757,10 @@ recordings, typed path only (`PKB_TYPED_ONLY=1`).
 - Exact: full.sh both (CARRYPOISON), x86 + aarch64: pktcheck / KCHECK / FORCE_DECLINE 0 packets / carried qwords differing,
   reccheck 181 lines, kself 100000 / 0, kcheck-bad 0. Planted error in the verticesColDiv fast path: caught (116 packets). The
   skin28 w lane is dead (no store and no later run reads vf2.w): planted errors there are not visible, by construction.
+- Console (handheld, FTP, update_nat24b = gow2-nat24 ca6ea3c on e5e488d vs update_nat23b, order alternated; logs
+  port/nat24/con1-con4, not in git): paired fight fps Pb / 1b 39.8 / 38.8, 39.5 / 38.7, 35.7 / 40.5, 40.0 / 41.5 (avg 38.75 /
+  39.9); VU us per run 10.48 / 10.26, 11.03 / 11.02, 10.97 / 9.73, 10.41 / 10.21 (avg 10.72 / 10.31, -3.9 %). Smaller than the
+  x86 gain (the fight mix on the console has less skin28 / unlit11 than vif_g1); fps within the run-to-run spread.
 - Tools: `tools/vu1/pkt/pkbench.cpp` env `PKB_TYPED_ONLY=1` (no family timing: a perf profile of the shipped path),
   `PKB_KIND=<k>`, `PKB_FAMILY_ONLY=1`; `port/nat24/` (abk.sh A/B, qa.sh check + A/B, hot3.sh perf folded with nm (perf here has
   no symbol support), kinds.sh, run1.sh probe runner, mx.sh return-address census of a probed function).

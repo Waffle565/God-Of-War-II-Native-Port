@@ -2413,6 +2413,14 @@ Details: [vu1.md](vu1.md) "Optimization 1". The console default is the `CURRENT_
 - Switch build **update_nat24b** (gow2-nat24 ca6ea3c, main md5 3ff0158bef70a3ba10331be9a659275a, port/nat24/build_sw.sh with
   BRANCH=gow2-nat24). update_nat24a (on 7f0af12) deleted unrun (its first console run was stopped in Pb's set-up after the
   coordinator's note; restore ran, switch/gow2 left with logs, users, lang).
-- Console: port/nat24/seq.sh (con1 "Pb 1b M 1 2 3", con2-con4 alternating "1b Pb" / "Pb 1b"), waits for the lock.
+- Console (handheld, FTP; logs port/nat24/con1-con4, not in git): **new console default update_nat24b** (see the
+  CURRENT_DEFAULT line). ACCEPT ok in every test run; intro movie 3758 pictures, ended=1, missing_audible=0; 989 ERROR 55 /
+  OUT OF DATA 0 in all runs; 1b's debug save written into the card copy's store (data01.bin), run2 Load slot 2 and run3 (migrated
+  card) Load slot 1 -> gameplay (shots). Paired fights Pb / 1b (alternated): 39.8 / 38.8, 39.5 / 38.7, 35.7 / 40.5, 40.0 / 41.5
+  (avg 38.75 / 39.9), VU us per run avg 10.72 / 10.31. Merged into **gow2-switch dd287f3** (on 7f0af12: gow2-switch still carries
+  iopn23's IOP regression; the default is built from gow2-nat24, not from gow2-switch).
+- Next: the remaining VU1 cost is real compute (Lit / Skin / cull strip FastOpsF already); per-run set-up (pro / pathA /
+  tset::tagT ~9 % x86) and the particle program (tpart: per-op maddcM / clampv, ~1.3 ms/f on the console) are the next levers,
+  then the VIF unpack path (b) / chains by reference (c).
 - Tools: port/nat24/ (abk.sh, qa.sh, hot3.sh, kinds.sh, run1.sh, mx.sh, callers.sh (dwarf call graphs: did not work here),
   sync / quick / full / chk / build_sw / runcon copies of nat23's, seq.sh).
