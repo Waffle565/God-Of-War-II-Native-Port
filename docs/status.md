@@ -2529,3 +2529,10 @@ Details: [texts.md](texts.md) "Languages" and "European languages: checks", [dis
 - Merge (coordinator's OK): gow2-nat25 (2577ffc, 15dbacf, e89324c, 9fd525a, 75041f8) into **gow2-switch acb000b** (was
   8ce6ada, nothing else since; no conflicts; tree = 75041f8 = update_nat25d's source). Worktree **ext/PS2Recomp-nat26,
   branch `gow2-nat26`** from acb000b.
+- Re-profile (profile.md section 8, logs port/nat26/p1, not in git): fights are still **GSWorker-bound** (95 % busy, 12.2 us
+  per VU run; GameThread 21.2 ms/f next, GSThread 18.7, GPU 15.1 at 307 MHz); nat24 / nat25's -5..8 % per run hid in the
+  fight's content spread. Set-up groups (scaleRows4V / lightRows3V / secondMatrixV) = ~70 % of tset::tagT and ~45 % of pathA.
+- ext gow2-nat26 **0ca167b**: set-up group memo (vu1.md "Optimization 3"; `GOW_VU1_GRPMEMO=0` off). Hit rate on the
+  recordings 80-98 %. full.sh both CARRYPOISON: 0 differing everywhere, reccheck 181, kself 100000 / 0; planted error (one
+  input not compared) caught (79 runs on vif_f1). x86 pkbench: equal within noise. Switch build **update_nat26a** (main md5
+  5949e1b80bb13cc057ba25cadd4f3bd4), console A/B next.
