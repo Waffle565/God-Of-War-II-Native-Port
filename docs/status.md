@@ -2024,6 +2024,39 @@ Details: [profile.md](profile.md). Profiling only, no code changed; the console 
   switch/gow2 besides users / lang / logs. If CURRENT_DEFAULT changes first, profile the new default (nm its ELF into
   port/prof1/syms_<name>.txt.gz).
 
+## Native packet path 19: typed batch inputs, stream views (agent gow2-nat21, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 19". The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree: **own ext worktree `ext/PS2Recomp-nat21`, branch `gow2-nat21`** (from gow2-switch 51cbd17); harness copy
+  `/root/g2pk21`, harness pkx21 / pka21 (`port/nat21/sync.sh`). Not merged (ask main). No console runs.
+- Done (ext gow2-nat21 7cd4df0 step 1, 0fa560d step 2, cf19781 per-loop layouts): `ps2_vu1_pkt_stream.inl` (vertex stream views: sv::Layout per family, sv::Vtx, sv::VtxView bound once per tag)
+  and `ps2_vu1_pkt_batch.inl` (sv::BatchIn resolved once per run: tags, vertices, sphere, kick; sv::StreamDesc /
+  describe; the stream table + reuse measurement with GOW_VU1PKT_SVSTATS=1). Every tagT-form kernel (lit, skin, skin28,
+  ad23, f46, 3ee4, unlit11, texdiv) and the XIO loops (7137, 66bf, fb1e, 541e: K::pass(k, p, in, out)) read / write
+  their vertices through the views (K::a / K::store take sv::Vtx); the batch kick through BatchIn. GOW_VU1PKT_TV2 bit 1 (2) "stream" (clear: flat addressing). KCHECK id sview (33), kself
+  case sview (27). Hunks in nat19's files kept small (ps2_vu1_pkt.inl: include + BatchIn + 3 svCheck lines + kick + kself
+  case; ps2_vu1_pkt_vtx.inl: the kernels' a / store signatures and loads, tagT / unlit11Tag / texDivTag binds, KId sview;
+  ps2_vu1_pkt_carry.inl: tv2Mask / tv2On moved to the stream file).
+- **API for a GPU consumer (gow2-gpu1)**: per tag, `sv::describe(bi, layout, b3, V, n, StreamDesc out[4])` -> per stream
+  {byteOff into the run's VU1 data block, stride bytes (V * 16), count n, kind ST / normal / RGBA / XYZ, lanes read, fixq =
+  ITOF fraction bits (ST 12, normal 15, RGBA 0, XYZ 4)}; element j = 4 x 32-bit lanes at byteOff + j * stride, as the
+  UNPACK left them (V2-16 / V4-16: int16 sign-extended per lane; V3-8: int8 sign-extended, w the earlier contents;
+  V4-8u: 0..255). b3 = the
+  tag's vertex base (the loop's vi2 before the prime pass: vertex j's base qword b3 + j * V), V = vi4 (S, or 2 S for
+  0x13f8's interleaved tags), n = the tag's NLOOP. Whole batch: `bi.vtxLo()` .. `bi.vtxHi()` (qw), `bi.nTags`, `bi.S`,
+  `bi.nVerts`, `bi.sphere()`, `bi.kick()` / `kickBytes()` (the GIF packet as the loops leave it). The data are where the
+  UNPACKs left them in the VU1 data block: upload / map that range, no repacking. Carried by VU address (must come from
+  the block, not from this run's UNPACKs): the sphere (~38 % of batches), V3 normals' W lane (kicked), the pipelined
+  loads one vertex past a tag.
+- Exact: step 1: full.sh both with CARRYPOISON (x86 + aarch64): 0 packets / carried qwords differing (plain, KCHECK,
+  forced declines), kcheck-bad 0, reccheck 181 / 0, kself 100000 / 0. Step 2: x86 full on 0fa560d the same; cf19781 x86
+  KCHECK 0 bad on every id incl. sview, kself 0; aarch64 full on cf19781: 0 / 0 everywhere, kcheck-bad 0 (sview 10013 / 7348 / 10566 tags), reccheck 181 / 0, kself 0. Planted errors a-d caught (vu1.md).
+  Measured: every vertex qword of every typed batch is resent by the run's UNPACKs; carried by address: the sphere
+  (~38 %), V3 normals' W lane, the loads past a tag. x86 views on vs off: not slower (vu1.md). No per-run copies.
+- Next: the remaining loops on views (wind, XIO 7137 / 66bf / 541e / fb1e, the vertices* loops of the unlit kinds, the
+  clip path's cull / strip / output loops, 0x1120 copy); typed output buffers beyond the in-place kick (the outputs are in
+  place by the program's design: the kick reads the slot). Tools: `port/nat21/` (quick.sh, full.sh, svstats.sh,
+  svdbg.sh, plant.sh a|b|c / plantall.sh, bench.sh, all.sh).
+
 ## Vertex work on the GPU (agent gow2-gpu1, 2026-11-13) - handoff
 Details: [gpu-vertex.md](gpu-vertex.md) (design, VU1 / GS interface for gow2-gpu2's bulk path, step 1 results). The
 console default is the `CURRENT_DEFAULT:` line at the top. No console session was run.

@@ -1571,3 +1571,82 @@ in every run; carried qwords 100.y / 300.w poisoned with the scratch: pktcheck ~
 
 Tools: `port/nat20/` (sync.sh: own copy /root/g2pk20, harness pkx20 / pka20; chk.sh / chk2.sh / pk.sh / full.sh / cmap.sh /
 plant.sh; head.sh: a HEAD tar for SRC=head).
+
+## Native packet path 19: typed batch inputs, the vertex kernels on stream views (agent gow2-nat21, 2026-11-13; ext gow2-nat21, `ps2_vu1_pkt_stream.inl`, `ps2_vu1_pkt_batch.inl`)
+
+Next step after step 4 (path 18): the decoders read their vertex streams through typed views of the run's batch instead
+of VU addresses into the 16 KB block. Two layers, both views (pointers, strides, counts) into the slot's memory, no copy:
+
+**BatchIn** (`ps2_vu1_pkt_batch.inl`, resolved once per run in runUnlit after the tag scan): the slot as what it holds:
+`tag(t)` (T tags from +0), `vtx()` / `vtxLo()` / `vtxHi()` (the vertices back to back after the tags, `nVerts` = the
+tags' NLOOP summed, `S` qwords each), `sphere()` (+244), `kick()` / `kickBytes()` (the last tag's qword + every vertex:
+the batch's GIF packet as the loops leave the slot; the kick now goes through it). `describe(bi, layout, b3, V, n, out)`
+gives one **StreamDesc** per stream of a tag: `byteOff` (into the run's VU1 data block), `stride` (bytes, V * 16),
+`count` (n), `kind` (ST / normal / RGBA / XYZ), `lanes` (the lanes the family reads), `fixq` (the family's ITOF fraction
+bits: ST 12, normal 15, RGBA 0, XYZ 4), `fmt` (the UNPACK format of the run, tools only). Element j = the qword at
+`byteOff + j * stride`: four 32-bit lanes as the UNPACK left them (V2-16 / V4-16 sign-extended int16 per lane, V4-8u
+0..255, V3: x y z with w the earlier contents). This is the form a consumer outside the CPU kernels (gow2-gpu1's GPU
+path) can bind directly: the VU1 data block (or the slot range [vtxLo, vtxHi) of it) as one buffer, per stream an
+offset + stride + count, no per-run repacking.
+
+**Vertex views** (`ps2_vu1_pkt_stream.inl`, namespace `vu1pkt::sv`): each family declares its stream **Layout** (qword of
+each stream in a vertex, from the vertex's base b: `kLitLayout` ST b + 1, normal b + V - 2, RGBA b + V - 1, XYZ b + V
+(lit, ad23, f46, 3ee4, texdiv); `kSkinLayout` b + 1..4 (skin, skin28); `kUnlitLayout` (unlit11: no normal)). The kernels'
+stage A / stores (`K::a(o, k, const sv::Vtx &)`, `K::store(const sv::Vtx &, out)`) read and write one vertex through
+`sv::Vtx` (one pointer per stream: `ld<kXYZ>()`, `ilw<kXYZ>(3)`, `word<>`, `st<kST, 7>()`), not through (d, b, V). The
+drivers (`tagT`, `unlit11Tag`, `texDivTag`, `tagX`) bind a **VtxView** once per tag call (vertex 0's base, stride, stream offsets:
+vertex j = base + j * stride, no qa() per load) over vertices 0 .. n (+ the ones past the tag the pipelined loop loads);
+where a view would wrap at 1024 qw (never in the recordings: `sv views N flat 0 wrap 0`) and for the prime pass's scratch
+stores (930..) the flat addressing (`Vtx::flat`) stays. `GOW_VU1PKT_TV2` bit 1 (2) "stream" clear = the flat addressing
+for every vertex (the A / B form). Covered: lit, skin, skin28, ad23, f46, 3ee4 (both), unlit11, texdiv (the tagT form) and
+(step 2) 7137 / 66bf / fb1e / 541e (tagX: `K::pass(k, p, in, out)`: pass t loads vertex t of the view from vi2, stores
+vertex t of the view from b3; the prime passes' stores into the scratch stay flat). Not yet on views (VU addresses, vi2 /
+vi3 walking pointers): wind (windTag), the unlit kinds' vertices* loops (`Qw *at` pointers already), the clip path's cull
+/ strip / polygon clipper / output loops (outTag; gow2-nat19's area), the particle program (its own layout,
+tpart::Layout), the 0x1120 copy pass.
+
+**Why the slot stays address-indexed memory** (measured, `GOW_VU1PKT_SVSTATS=1`: resolveStreams records per vertex qword
+the UNPACK format of the run and how many vertices it wrote, and who last wrote what the batch reads without an UNPACK of
+the run; `port/nat21/svstats.sh`): in vif_f1 / g1 / g2 every vertex qword of every typed batch is written by the run's
+own UNPACKs (5381 / 3612 / 5027 batches "fresh"; the 8 / 4 others are the clipper's copy, written by the run itself), so
+the vertex streams themselves are not reused across runs. What is carried by VU address:
+- the bounding sphere (+244) in 2023 / 1280 / 2029 batches (38 / 35 / 40 %), of those 346 / 292 / 238 last written by a
+  run at another slot base (the slot bases 341 / 342 and 682 / 683 overlap: the sphere is then an earlier run's vertex
+  qword);
+- the W lane of every V3 vertex qword (the normal at S4.1 is V3-8: 2539 / 3120 / 2233 batches): 142 k / 180 k / 126 k
+  lanes, of those 22.6 k / 60.3 k / 14.6 k from a run at another slot base; the normal qword is kicked (NREG = S), so the
+  W lane reaches the GIF packet;
+- the pipelined loops' loads one vertex past the tag (into the registers the loop leaves; under KCHECK `past-end`).
+Per-slot stream buffers filled from the UNPACKs would need all three by VU address across slots: the flat block (Carry's
+input regions) stays their backing store; the views and StreamDescs point into it. Formats seen (S.r = format): S4: ST
+V2-16, normal V3-8, RGBA V4-8u, XYZ V4-16; S3: ST V2-16 (V2-32 / V4-32 in some), RGBA V4-8u, XYZ V4-16; S1 / S2 (unlit /
+XYZ only) V4-32 / V4-16 / V4-8u.
+
+**Cost** on the shipped path: no copy; per tag call one bind (a few compares) and per vertex pointer adds instead of
+qa() masks; the stream table only with GOW_VU1PKT_SVSTATS=1. x86 (pkbench, 6000 runs, A B A B, TV2 bit 1 on / off, typed ms): step 1 vif_f1 16.6 / 18.0 / 15.3 / 19.8
+(another check ran meanwhile: noisy), vif_g2 12.0 / 12.2 / 12.0 / 12.2: not slower. Step 2 (cf19781, quiet machine): vif_f1 12.8 /
+13.5 / 12.8 / 13.2, vif_g2 9.8 / 10.2 / 9.8 / 10.3: the views 3-5 % faster. The A57 is not measured (no console run).
+
+Checks (x86 + aarch64, `port/nat21/full.sh both GOW_VU1PKT_CARRYPOISON=1`), step 1 (ext 7cd4df0): pktcheck plain /
+KCHECK / forced declines 0 packets / carried qwords differing on vif_f1 / g1 / g2, kcheck-bad 0 on every id,
+reccheck 181 lines 0 differ, kself 100000 cases 0 differing (sview 2265). Step 2 (ext 0fa560d
+XIO on views; cf19781 the per-loop layouts): x86 full on 0fa560d the same (0 / 0, reccheck 181 / 0, kself 0 of 100000,
+sview 2660 cases), sview bad 15 / 0 / 24 there were tags whose untouched normal stream lies on the last tag (an S 2
+batch): the per-loop layouts (kPosColLayout 7137 / fb1e, kLitNoStLayout 3ee4 / 541e, kLitNoRgbaLayout texdiv) fixed it,
+cf19781: x86 KCHECK pktcheck 0 / 0, kcheck-bad 0 on every id (sview 10013 / 7348 / 10566 tags), kself 0 of 100000;
+aarch64 full on cf19781: 0 packets / carried qwords differing (plain,
+KCHECK, forced declines; CARRYPOISON), kcheck-bad 0 on every id (sview 10013 / 7348 / 10566), reccheck 181 / 0, kself
+100000 / 0 (sview 2660 cases).
+New: KCHECK id **sview** (33): every tag the lit / skin / skin28 / ad23 / f46 / 3ee4 paths run, its StreamDescs inside the
+run's batch (calls = tags; 0 bad); kself case **sview** (27): every view-form kernel (lit / skin / skin28 / ad23 / f46 /
+3ee4 / 3ee4' / unlit11 / texdiv / 7137 / 66bf / fb1e / 541e) through the views against the flat addressing (`sv::g_flat`) on random register files
+and memory (all value kinds incl. denormal / Inf / NaN), base 0..1099 (wrap: the flat form), V 1..6, n 0..69. Planted
+errors (`port/nat21/plant.sh`, each on a fresh copy): a: the lit layout's RGBA one qword off -> KCHECK lit 3866 / 208 / 2678, ad23 2134, f46 2415
+(g2), 3ee4 32 / 48 bad, kself 512 differing; b: the views' stride one qword long -> KCHECK lit / skin / skin28 / unlit11 /
+ad23 / f46 / texdiv / 3ee4 bad in every stream (f1: 3860 / 4575 / 4956 / 552 / 3115 ...), kself aborts (writes out of
+range); c: the batch's vertex start one qword late -> KCHECK sview bad 2540 / 1248 / 2215 (f1 / g1 / g2; 0 without the plant). d: tagX's store views one vertex late -> KCHECK 7137 27 / 36, 66bf 9 / 33, 541e 6,
+fb1e 12 (f1 / g2: every XIO call), kself 3056 differing.
+Debug: `SVDBG=1` with KCHECK prints the first sview misses.
+
+Tools: `port/nat21/` (sync.sh: own copy /root/g2pk21, harness pkx21 / pka21; quick.sh, full.sh, chk.sh, pk.sh, svstats.sh,
+svdbg.sh, plant.sh / plantall.sh, bench.sh, all.sh, build_sw.sh / head.sh as nat20's).
