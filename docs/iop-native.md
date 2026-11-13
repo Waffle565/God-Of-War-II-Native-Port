@@ -1054,6 +1054,38 @@ consumed, buffered, result), `C` / `c` an SMPD reader chunk read / failed, `W` t
 channels' status / slots / queue head on change (per tick). Dumped to stderr (`[snd-ev]`, up to 4 times) at 989
 errors 0x36 / 0x37 (the native channel step's error paths) and at SMPD's OUT OF DATA.
 
+**Stream underruns: `989 ERROR 55` / the stream system stopping (found by gow2-iopn21)**: an emulator bug, not the
+game and not the native supply code. The event log of a PC hit (p6_n3, `989 ERROR 55 84000003` and `84010003` at
+t = 140 s) showed the loader queue with head [0x1efc4] = 0 but tail [0x1efc8] = 0x8b65c (a short one-shot stream's
+record, already transferred): the tick's next refills were appended behind the stale tail into a dead list, the loader
+never saw them, the voices looped their half (error 0x37 on both channels) and every stream stopped for the rest of
+the session (music / voice lost; SMPD's OUT OF DATA / `989 ERROR 125` follow when an EE-fed stream is the one that
+waits). How the tail went stale: 989snd's append 0x1826c (via 0x1573c) runs under CpuSuspendIntr: tail == 0 -> head
+= rec ... tail = rec, rec +0xc = 0. Our IOP ran the transfer-done callback (0x7974, a `callGuestLater` guest
+callback) and the alarms regardless of the interrupt enable, and the scheduler switched threads at the slice end: the
+woken transfer thread / loader (higher priority) took the half-appended record (head -> 0, tail -> 0), then 0x1826c
+finished with tail = rec. The real IOP cannot preempt a thread whose interrupts are off. The same race hits the IRX
+threads (iopn14's d1, r3_irx, the console's IRX-thread fights); it is rare (~1 in 15 PC runs, more often with host
+contention, which moves the slice ends).
+Fix (ext gow2-iop, `iop_emulator.cpp`, `IopKernel::beginThread`): the interrupt enable (`IopMemory::interruptControl`,
+set by CpuSuspendIntr / CpuResumeIntr / CpuDisableIntr / CpuEnableIntr) is part of the thread context (saved per thread
+at each slice end, restored when it runs again; between threads the services run with it on). While the running
+thread has it off, `runCpu` serves no DMA interrupt / guest callback and the scheduler gives the CPU back to the same
+thread at the slice end without serving callbacks / alarms (cap: 256 slices, then the others run and `released`
+counts it). `GOW_IOP_INTR_HOLD=0` = the old behaviour. `[IOP:native]` prints `intr_off held=<slice ends kept>
+released=<cap hits> served_off=<callbacks served with interrupts off> preempted_off=<a thread left a slice with
+interrupts off and another one ran next>` (cumulative; with the fix the last two stay 0).
+**Invariant for any IOP scheduler (the run loop today, the native IOP kernel once the HLE goes): a thread with
+interrupts off is never preempted, and no interrupt handler, guest callback (transfer done, SIF DMA done) or alarm runs
+until it turns them on again or blocks (a blocking call switches threads; the next thread runs with its own enable).**
+989snd and SMPD rely on it for their request queues (0x1826c, 0x18308, the loader's take, SMPD's 0x2948).
+The native threads (design "a": pieces cut at semaphore / delay imports, `waitSemaphoreInThread`) are not exposed to
+this race: a piece runs in one handler call without interruption, the IRX code's CpuSuspendIntr sections are inside
+one piece (989snd 0x16d94 .. 0x16e90 / 0x16ed0 .. 0x16fcc / 0x17084 .. 0x170c8 / 0x17638 .. 0x177b0, the request
+thread's 0x13bf0 .. 0x13cdc; SMPD's sections are only in 0x2948 / 0x29a0 / 0x3850 .. / 0x5340, none in its reader or
+CD thread), and their IRX calls (0x2018, 0x171c0, 0x178e8, 0x18308, 0x16c24, 0x144d4, 0x1486c; SMPD 0x1764, the +0x150
+callback, 0x230, 0x2a10, 0x1534) are all made outside such a section, so an IRX callee keeps its own sections.
+
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game
