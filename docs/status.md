@@ -2209,3 +2209,29 @@ Details: [gpu-vertex.md](gpu-vertex.md) sections 6-7. The console default is the
 - Tools: port/gpu2/ (build_sw.sh, bench.sh, gb.sh, dbg.sh / t.sh / w.sh harness probes). Console logs port/gpu2/con1
   (not in git). WSL: /root/src-gpu2 + /root/gpu2-switch-build (5.5 GB, private build copy), /root/g2sw/inputs-gpu2,
   harness /root/g2pkgpu + /root/vu1h/*_pkxgpu (ELF deleted; update in port/switch/out/update_gpu2a).
+
+## Native packet path 20: strip clip test + second pass on the run's values, output loops on views (agent gow2-nat22, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 20". The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree: **ext/PS2Recomp-nat19, branch `gow2-nat22`** (from gow2-switch 554bdd3; branch gow2-nat19 left at 554bdd3);
+  harness copy `/root/g2pk22`, harness pkx22 / pka22 (`port/nat22/sync.sh`). **Not merged** into gow2-switch (merge-only:
+  ask main). No console runs.
+- Done (ext gow2-nat22 e7459a9, 9c6679b, 39da392, a8c7e56, dfdb115): step 3b finished. The strip clip test (0x12b0 .. 0x12f8: stripHead, the
+  0x1728 loop, the polygon clipper + 0x1540, stripOutSet, the output pass unlit11Tag / outTag) runs on the run's SetA
+  (TV bit 34 "rstrip", KCHECK oracle = the Op flow before on registers built from the values); the clipper's second pass
+  on SetA (TV bit 35 "rpass2"; Cont carries a SetA: no putPro for the second pass). Shipped flow on vif_f1 / g1 / g2: 0
+  putA / getA / putPro / put1120 calls (temporary counter; TV 34 / 35 clear: putA = the strip runs). The register forms
+  stay as oracles, the A / B form and the exact fallbacks of declined forms (none in the recordings). Views: outTag (0x2250 /
+  0x21f8 / 0x2438) on sv::VtxView (per-loop kLayout; sv::Vtx::isw); windTag on views measured slower (+30 % on kinds 13 /
+  14), back on VU addresses. The run-local register file's itop = the run's ITOP (the first pass's polygon clipper read
+  0 before; same packets on the recordings).
+- Exact: full.sh both (CARRYPOISON) on ext 39da392 and dfdb115: 0 packets / carried qwords differing (plain, KCHECK,
+  forced declines), reccheck 181 / 0, kself 100000 / 0 (new case rstrip, sview + wind kinds), kcheck-bad 0 on every id
+  both arches. Planted errors: 4 caught (KCHECK rstrip / rpass2, plain pktcheck), 2 dead ones replaced (vu1.md).
+- Speed (x86 only; host load drifted, time A / B in the noise): user instructions +1.1 / +0.2 / +1.3 % (f1 / g1 / g2,
+  whole pkbench process) vs 554bdd3, but the new named strip flow is cheaper than the register flow in the same build
+  (TV 34 / 35 off) and the extra stays with views off: decoder code generation. Needs the console A / B (TV 34 / 35).
+- Next: the cull loop, the strip test loop / polygon clipper (VU-memory vertex list / output buffer), the 0x15d0 copy pass,
+  the particle program on views where it fits; merge
+  gow2-nat22 into gow2-switch (coordinator) and a console A / B with TV bits 34 / 35. Tools: `port/nat22/` (chk.sh, full.sh,
+  plant*.sh, ab.sh / tvab.sh / kinds.sh / kinds2.sh (time), icount.sh / icount2.sh (perf instruction counts),
+  syms.sh, itop.sh).

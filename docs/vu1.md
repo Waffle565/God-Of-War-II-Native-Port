@@ -1650,3 +1650,76 @@ Debug: `SVDBG=1` with KCHECK prints the first sview misses.
 
 Tools: `port/nat21/` (sync.sh: own copy /root/g2pk21, harness pkx21 / pka21; quick.sh, full.sh, chk.sh, pk.sh, svstats.sh,
 svdbg.sh, plant.sh / plantall.sh, bench.sh, all.sh, build_sw.sh / head.sh as nat20's).
+
+## Native packet path 20: the strip clip test, its output pass and the second pass on the run's values (agent gow2-nat22, 2026-11-13; ext gow2-nat22, `ps2_vu1_pkt.inl`, `ps2_vu1_pkt_clip.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_setup.inl`)
+
+Step 3b of the order, last part. Until now the strip clip test (0x12b0 -> 0x16a8 -> 0x1728 -> 0x1bb0 -> 0x1570 -> 0x12f8)
+was the one reader of the register file left in a named run: one putA before it, then runUnlit's inline Op code and the
+typed pieces on VU1State; the clipper's second pass ran on the registers too (Cont held a VU1State, and its prologue
+wrote them with putPro). Now both run on the run's `SetA` (`ra`):
+
+| piece | named form | oracle (KCHECK) | TV bit / KCHECK id |
+|---|---|---|---|
+| 0x12b0 -> 0x16a8 (the batch's first tag, 928.y, the clip rows vf20-23 from the ITOP buffer) | `tclip::stripHead<St>` | `tclip::stripHeadOp` (runUnlit's inline Op code, moved) | 34 (2^34) "rstrip" |
+| the strip clip test loop 0x1728 (+ 0x1bc8) | `tclip::strip<St>` | `Op::strip1728` | 34 |
+| the polygon clipper 0x1808 + 0x1540 | `tclip::polyClipS<St>` + `restore1540<St>` (itop: what xitop reads) | `nclip::polyClip` + `restore1540` | 34 |
+| 0x1bb0 -> 0x1570 (the output routine, its loop and prime count) | `tclip::stripOutSet<St>` | `tclip::stripOutOp` | 34 |
+| the output pass (0x2320 / 0x2438 / 0x21f8 / 0x2250, two calls) | `unlit11Tag<St>` / `outTag<K, St>` (setup / entry / exit templated); where they decline the kernels on a register file from the values (`tset::onRegsU`, the exact fallback: none in the recordings) | the kernels (as before) | 34 |
+| the whole section, 0x12b0 .. 0x12f8 | `stripA` (runUnlit) | `stripOp`: the Op flow before (with the VU1State typed pieces and their own KCHECKs) on a register file built from ra, copies of the 16 KB block and the packets: memory, packets, every register incl. CLIP, the MAC state, the result / decline reason compared, the oracle's kept (`tset::namedCheckedA`, clipCheckedA's checker with an id) | 34 "rstrip" |
+| the clipper's second pass 0x1350 | `tclip::secondPassS<SetA>`; the next pass goes on from the values (`Cont::vals`: Cont carries a SetA, no putPro for it, its r only the oracles' base) | `nclip::secondPass` on a register file from the values (namedCheckedA) | 35 (2^35) "rpass2" |
+
+St = VU1State or SetA: the pieces reach the registers by number through `rv<K>` / `wv<K>` / `tvi` / `racc` / `wacc` /
+`rclip` and (new) `rQ` / `rI` / `rP` (by reference; const overloads by value, and `tvi(const ...)`). The VU1State
+instantiations keep the old forms' behaviour (the register-flow wrappers `polyClip` / `secondPass` call them with
+`v.s.itop` and hand the MAC state to the Op).
+
+With this a run in the shipped flow touches no VU register file: measured with a temporary counter in putA / getA /
+putPro / put1120 (outside KCHECK) over vif_f1 / g1 / g2: 0 calls each; with TV bits 34 / 35 clear putA 832 / 1208 / 4
+(the strip runs) and putPro + getA 0 / 8 / 4 (the second passes). The register forms remain as the oracles (KCHECK), the
+A / B form (TV bits clear) and the exact fallbacks where a typed form declines (none in the recordings): the generic
+loops no named form takes (`onRegs`), unlit11Tag / outTag outside their forms (`onRegsU`). KCHECK counts: rstrip 832 /
+1208 / 4 (every strip run), rpass2 0 / 8 / 4 (every second pass), r1120 318 / 56 / 800 typed of 318 / 56 / 800 (the
+second passes' 0x1120 runs now from the values too; before 318 / 48 / 800).
+
+The run-local register file now gets the run's ITOP (`r.itop = in.itop`): `VU1State r{}` had left it 0, so a first pass's
+polygon clipper (its `xitop` for the 69.x test) read qw 69 of the input slot instead of the header buffer's 69; only the
+second pass set it. The recordings give the same packets either way (`port/nat22/itop.sh`: 0 / 0 on vif_f1 / g1 / g2,
+12 / 52 polyClip calls on g1 / g2); the hardware's xitop reads ITOP, so the typed form passes `in.itop`.
+
+Stream views (nat21's list, second part): the strip test's output loops (`outTag<L2250 / L21f8 / L2438>`, each with its
+`kLayout`: RGBA b + V - 1 / XYZ b + V, XYZ only for 0x21f8 / 0x2438; `K::pass(k, p, in, out)` as tagX's: pass t loads
+vertex t of the view and stores vertex t - P) bind a `VtxView` once per call (vertices 0 .. n + P - 1) instead of walking
+VU addresses; a view that would wrap stays flat. `sv::Vtx::isw<K>(c, v)` = ISW into a lane (the value's low 16 bits,
+zero-extended: a first try wrote the 32-bit value, kself sview / KCHECK wind caught it). The wind loops (windTag) were on
+views too (`sv::kXyzLayout`, kself sview kinds wind / wind-swap) but measured slower on x86 (pkbench per kind: 3.1 -> 4.1
+us on kinds 13 / 14, +10 % on 8 / 9; a pointer-walk form with the view / flat forms as separate instantiations was not
+faster): windTag is on VU addresses again (kself sview still runs its two kinds: both sides flat now). Still on VU
+addresses: windTag, the cull loop and the strip clip test loop / polygon clipper (vi2 walks; the clipper's vertex list
+1004-1006 and output buffer 1897 - vi13 are VU-memory structures), the 0x15d0 copy pass (`tclip::noDiv`), the particle
+program (`tpart::Layout`), the 0x1120 copy pass. `GOW_VU1PKT_TV2` bit 1 clear: the output loops take the flat addressing
+too. The strip clip test block is compiled only into the entries that can reach it (`kStripK`: lit / generic, K 3).
+
+Checks (x86 `port/nat22/chk.sh` after each step: sync, KCHECK counts, plain pktcheck, kself 30000): 0 packets / carried
+qwords differing, kcheck-bad 0 on every id, kself 0 differing (rstrip 750 cases, sview 788). Full checks (`port/nat22/full.sh both GOW_VU1PKT_CARRYPOISON=1`,
+x86 + aarch64) on ext 39da392 and on the final dfdb115: pktcheck plain / KCHECK / forced declines 0 packets / carried
+qwords differing on vif_f1 / g1 / g2, reccheck 181 lines 0 differ, kself 100000 cases 0 differing; KCHECK (kc.sh, both
+arches, CARRYPOISON) kcheck-bad 0 on every id, rstrip 832 / 1208 / 4, rpass2 0 / 8 / 4.
+Planted errors (`port/nat22/plant.sh`, `plantall.sh` / `plant2.sh`, logs `port/nat22/plants*.log`, not in git):
+stripHead's vf22 from 65 -> KCHECK rstrip bad on every recording, plain pktcheck 851 / 1219 / 4 packets differ, kself 60
+of 20000 (rstrip: vf1 vf22 vf23); stripA's vi10 from 69.y -> KCHECK rstrip bad (vi10), plain g2 2 packets / 18 carried
+differ; Cont::vals' matrix row 0 from row 1 -> plain pktcheck g1 9 / g2 4 packets differ (KCHECK: the oracles start from
+the same values); the second pass's xitop ^ 1 -> KCHECK rpass2 bad (the typed form declines at 0x13b0; plain 0: the
+decline goes to the family). Two first plants were dead: the second pass's vi2 (0x03a0's scan rewrites it) and its MAC
+mask 3 for 7 (the squares set no sign flag; zero only for a zero lane).
+
+Cost (x86; the host's load drifted during the session: the same build's pkbench "typed" ms moved from 13 to 16 within an
+hour, so time A / B across builds is within the noise): load-independent user instruction counts (`port/nat22/icount.sh`,
+perf stat over the whole pkbench process incl. its family runs, 6000 runs): baseline gow2-switch 554bdd3 / ext dfdb115
+vif_f1 628.2 / 634.9 M (+1.1 %), g1 675.4 / 676.9 M (+0.2 %), g2 474.3 / 480.6 M (+1.3 %). Within the new build the named
+strip flow takes fewer instructions than the register flow it replaces (`icount2.sh`, TV bits 34 / 35 clear: 635.4 /
+677.6 / 480.6 M), and the extra ~1 % stays with the views off too (+1.6 / +0.2 / +1.3 %): not the new forms, the code
+generation of the larger decoder functions. Time A / B in one build (`tvab.sh`): TV bits 34 / 35 on vs off neutral, views
+on vs off: on faster. The A57 is not measured (no console run); a console A / B with TV bits 34 / 35 is the check.
+
+Tools: `port/nat22/` (sync.sh: own copy /root/g2pk22, harness pkx22 / pka22, worktree ext/PS2Recomp-nat19 on branch
+gow2-nat22; chk.sh, full.sh, plant.sh / plantall.sh / plant2.sh, ab.sh: pkbench A / B of two builds, bench.sh: TV-bit A / B).
