@@ -2114,3 +2114,98 @@ installed, env.txt switches only). Logs `port/prof1/con1/` (update_hw4b) and `co
 - Console after session 2: update_nat19b restored (md5 read back), switch/gow2 = users/ + lang/ only, lock released.
 - Tools: port/prof1/prof.sh (session), tools/switch/profsum.py, eeprof.py, eeinline.py, port/prof1/sdspace.py.
   WSL ELF copies `/root/prof1_hw4b.elf`, `/root/prof1_nat19b.elf` (1.2 GB each) can be deleted when no longer needed.
+
+## Native packet path 19: typed batch inputs, stream views (agent gow2-nat21, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 19". The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree: **own ext worktree `ext/PS2Recomp-nat21`, branch `gow2-nat21`** (from gow2-switch 51cbd17); harness copy
+  `/root/g2pk21`, harness pkx21 / pka21 (`port/nat21/sync.sh`). **Merged: gow2-switch fast-forwarded to cf19781**
+  (2026-11-13, coordinator's OK; no rebase needed, the base was 51cbd17). No console runs.
+- Done (ext gow2-nat21 7cd4df0 step 1, 0fa560d step 2, cf19781 per-loop layouts): `ps2_vu1_pkt_stream.inl` (vertex stream views: sv::Layout per family, sv::Vtx, sv::VtxView bound once per tag)
+  and `ps2_vu1_pkt_batch.inl` (sv::BatchIn resolved once per run: tags, vertices, sphere, kick; sv::StreamDesc /
+  describe; the stream table + reuse measurement with GOW_VU1PKT_SVSTATS=1). Every tagT-form kernel (lit, skin, skin28,
+  ad23, f46, 3ee4, unlit11, texdiv) and the XIO loops (7137, 66bf, fb1e, 541e: K::pass(k, p, in, out)) read / write
+  their vertices through the views (K::a / K::store take sv::Vtx); the batch kick through BatchIn. GOW_VU1PKT_TV2 bit 1 (2) "stream" (clear: flat addressing). KCHECK id sview (33), kself
+  case sview (27). Hunks in nat19's files kept small (ps2_vu1_pkt.inl: include + BatchIn + 3 svCheck lines + kick + kself
+  case; ps2_vu1_pkt_vtx.inl: the kernels' a / store signatures and loads, tagT / unlit11Tag / texDivTag binds, KId sview;
+  ps2_vu1_pkt_carry.inl: tv2Mask / tv2On moved to the stream file).
+- **API for a GPU consumer (gow2-gpu1)**: per tag, `sv::describe(bi, layout, b3, V, n, StreamDesc out[4])` -> per stream
+  {byteOff into the run's VU1 data block, stride bytes (V * 16), count n, kind ST / normal / RGBA / XYZ, lanes read, fixq =
+  ITOF fraction bits (ST 12, normal 15, RGBA 0, XYZ 4)}; element j = 4 x 32-bit lanes at byteOff + j * stride, as the
+  UNPACK left them (V2-16 / V4-16: int16 sign-extended per lane; V3-8: int8 sign-extended, w the earlier contents;
+  V4-8u: 0..255). b3 = the
+  tag's vertex base (the loop's vi2 before the prime pass: vertex j's base qword b3 + j * V), V = vi4 (S, or 2 S for
+  0x13f8's interleaved tags), n = the tag's NLOOP. Whole batch: `bi.vtxLo()` .. `bi.vtxHi()` (qw), `bi.nTags`, `bi.S`,
+  `bi.nVerts`, `bi.sphere()`, `bi.kick()` / `kickBytes()` (the GIF packet as the loops leave it). The data are where the
+  UNPACKs left them in the VU1 data block: upload / map that range, no repacking. Carried by VU address (must come from
+  the block, not from this run's UNPACKs): the sphere (~38 % of batches), V3 normals' W lane (kicked), the pipelined
+  loads one vertex past a tag.
+- Exact: step 1: full.sh both with CARRYPOISON (x86 + aarch64): 0 packets / carried qwords differing (plain, KCHECK,
+  forced declines), kcheck-bad 0, reccheck 181 / 0, kself 100000 / 0. Step 2: x86 full on 0fa560d the same; x86 full on cf19781
+  (plain, KCHECK, forced declines, reccheck, kself; CARRYPOISON): all 0, sview 0 bad; aarch64 full on cf19781: 0 / 0 everywhere, kcheck-bad 0 (sview 10013 / 7348 / 10566 tags), reccheck 181 / 0, kself 0. Planted errors a-d caught (vu1.md).
+  Measured: every vertex qword of every typed batch is resent by the run's UNPACKs; carried by address: the sphere
+  (~38 %), V3 normals' W lane, the loads past a tag. x86 views on vs off: not slower (vu1.md). No per-run copies.
+- Next: the remaining loops on views (wind, XIO 7137 / 66bf / 541e / fb1e, the vertices* loops of the unlit kinds, the
+  clip path's cull / strip / output loops, 0x1120 copy); typed output buffers beyond the in-place kick (the outputs are in
+  place by the program's design: the kick reads the slot). Tools: `port/nat21/` (quick.sh, full.sh, svstats.sh,
+  svdbg.sh, plant.sh a|b|c / plantall.sh, bench.sh, all.sh).
+
+## Vertex work on the GPU (agent gow2-gpu1, 2026-11-13) - handoff
+Details: [gpu-vertex.md](gpu-vertex.md) (design, VU1 / GS interface for gow2-gpu2's bulk path, step 1 results). The
+console default is the `CURRENT_DEFAULT:` line at the top. No console session was run.
+- Worktree: **ext/PS2Recomp-gpu, branch gow2-gpu** (from gow2-switch 51cbd17), commit 6729ada. Not merged.
+  `GOW_GPU_VTX=1` (default off; 0 = the CPU path), `GOW_GPU_VTX_AB=1` alternates per 5 s window, `GOW_GPU_VU1_CHECK=1`
+  check mode; `[gpu-vtx]` line every 5 s (calls, GPU / CPU vertices, blocks, materialized, dead, skip reasons).
+- Done: gpu4's GS side ported cleanly (frontend raw lanes, backend addPosVertex + exact vertex stage, ring mirror;
+  deko3d table regenerated, 92 shaders); Skin (39f38df4) on `tv::tagT<Skin>`: vertices 0..n-2 raw + marked, last
+  vertex and exit registers on the CPU, markers undone at the end of runKind; **deferred outputs** (a later pc 0x18 run
+  on the same buffer and the particle program read the in-place outputs): tracked per output lane through UNPACKs,
+  materialized on the CPU before a run that can read them.
+- Checked (PC x86 harness pkxgpu): 0 of 67 k GPU vertices differ from the oracle (pktcheck resolve with the model);
+  0 differing x / y / z lanes in any packet; only NOP-qword w lanes differ (69 f1 / 410 g2; GS ignores NOP data).
+  Not done: aarch64 harness run, Switch build, console check / A/B.
+- Finding: ~37 % of the GPU vertices get materialized later (pc 0x18 second pass), so the estimated worker gain of
+  Skin alone is **~0.4-0.6 ms per frame** (as gpu4). Next: (1) make the pc 0x18 run's vertices GPU vertices too (re-mark
+  the deferred block instead of materializing), (2) Switch build (`port/nat20/build_sw.sh` pattern with own copies)
+  + console A/B, (3) Lit / Skin28 / Ad23 the same way (their Setup -> block layouts, model functions), (4) the
+  missed NOP w lanes. After nat21's merge `skinGpu` / `materializeOne` must use `sv::Vtx` (K::a / store signatures).
+- Disk: WSL /root/g2pkgpu + /root/vu1h/{rt,obj}_pkxgpu + pktcheck_pkxgpu (harness, kept for the next agent); no
+  Switch ELFs made.
+
+## Texts, languages, controls (agent gow2-ui1, 2026-11-13) - handoff
+Details: [texts.md](texts.md).
+- **Languages**: the USA disc is English only, no other GoW II disc exists here; the runtime already follows the
+  console language and falls back to `en_en_nx` (English) for every language. Italian etc. need a PAL GoW II dump
+  (SCES-54206) from the user; then per-language overlays the same way (texts.md).
+- **Texts**: all on-screen text is one UTF-8 table (R_PERMA `MSGS_TXT`). `tools/texts/gow2_texts.py` rewords 30 save /
+  controller messages + 6 control lines (no memory card / slot / DUALSHOCK / port 1 / Start-Select: "save data",
+  + / - Button), same line counts, same record size; `make_overlay.py` applies it to `R_PERMA_nx.WAD`.
+  `check`: 0 PS2 lines left (59 before). New overlay: `port/switch/out/lang_nx_texts1/` (R_PERMA_nx.WAD md5
+  5edcf418...; the other 3 files byte-equal to `lang_nx/`).
+- **PC verified** (`tools/texts/run_pc.sh`, shots `port/texts/shots/`, not in git): Load empty, Load slot 1,
+  overwrite save, create save data on a new store, Options / Controller Display.
+- **Console** (2026-11-13, default update_nat19b untouched, both runs ACCEPT ok): language fallback logged (system it
+  -> en_en_nx), overlay read, Load + loading + save prompt + Options / Controller Display seen; new lang files kept
+  (LANG_OVERLAY line at the top). Save screens after the prompt seen on the PC only (shots ran out; script now 60).
+- **Open** (agent stopped 2026-11-13 by the coordinator): (1) console re-run of phase "1" only
+  (`CARD_SRC=port/hw/card_console.mcd KEEP_LANG=1 port/texts/console_texts.sh port/switch/out/lang_nx_texts1 <out> 1`,
+  from the GoW1 repo root, ~10 min, ask main) to see the save screens up to Save Complete on the console; (2) the
+  Options "Controller Display" picture is still the PS2 pad (FLP meshes: new artwork + moved leader lines);
+  (3) translations need a PAL GoW II dump (SCES-54206) from the user (texts.md); (4) the + / - tutorial lines were
+  checked as text only. Note: console_texts.sh's FTP error lines can print the console address: filter them.
+
+## Vertex work on the GPU, step 1b + console A/B (agent gow2-gpu2, 2026-11-13) - handoff, STOPPED
+Details: [gpu-vertex.md](gpu-vertex.md) sections 6-7. The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree **ext/PS2Recomp-gpu, branch gow2-gpu**, rebased on gow2-switch cf19781 (nat21's stream views: the Skin GPU
+  code uses `sv::Vtx::flat`): 5655a0b (gpu1's step 1), 4c6cb5d (slot window + `Skin::alphaW`), 73b02f6 (Track +
+  bitmap bookkeeping, GOW_GPU_VTX_TIME). Not merged; default off (GOW_GPU_VTX=0 is the CPU path).
+- Exact: pktcheck x86 0 GPU vertices mismatching, 0 x / y / z lanes, w-only NOP lanes 3 / 28 (was 69 / 410); console
+  check run 0 mismatching. Materialized 37 % -> 26 % (86 % of those RGBA.w only, full 4 %).
+- **Console A/B (update_gpu2a = 4c6cb5d, fight, handheld, default clocks): VTX=1 loses 6 fps** (38.1 -> 32.1 avg of two
+  pairs), GSWorker +5.0 ms/f (vu +3.8, vif +1.2), GPU +2.3 ms/f, GSThread +0.5. Cause: the deferred-output
+  bookkeeping costs more than Skin's arithmetic. 73b02f6 cuts the bookkeeping (bitmap) but the x86 bench
+  (tools/vu1/pkt/gpubench.cpp) is still net negative (14.3 -> 15.9 ms per 6000 runs). Stopped per the coordinator rule;
+  73b02f6 not measured on the console. Lit / Skin28 / Ad23 / colDiv not started.
+- Running table (fight, ms/f): GSWorker saved -5.0 (i.e. +5.0 cost), GPU added +2.3.
+- Tools: port/gpu2/ (build_sw.sh, bench.sh, gb.sh, dbg.sh / t.sh / w.sh harness probes). Console logs port/gpu2/con1
+  (not in git). WSL: /root/src-gpu2 + /root/gpu2-switch-build (5.5 GB, private build copy), /root/g2sw/inputs-gpu2,
+  harness /root/g2pkgpu + /root/vu1h/*_pkxgpu (ELF deleted; update in port/switch/out/update_gpu2a).
