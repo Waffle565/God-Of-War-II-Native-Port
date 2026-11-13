@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_hw4b main_md5=31d7ceb5bd932028208e749e962bc487 source=gow2-switch 801a049
+CURRENT_DEFAULT: update_nat19b main_md5=6cfcde59bed16aafdcb9ec409c314519 source=gow2-switch 51cbd17
 
 Restore scripts read ONLY this line (`grep '^CURRENT_DEFAULT:' docs/status.md`). The agent that installs a new
 default replaces this line (and commits it) before installing. The older "THE console default now" lines in agent
