@@ -1982,3 +1982,27 @@ Details: [vu1.md](vu1.md) "Native packet path 17". The console default is the `C
   run `port/nat20/full.sh both GOW_VU1PKT_CARRYPOISON=1` after the rebase. Tools: `port/nat20/` (sync.sh [SRC=head],
   chk.sh / chk2.sh / pk.sh + kb.sh / full.sh / cmap.sh / plant.sh, build_sw.sh [tag nat20, BRANCH]); full.sh in the
   foreground (a detached setsid job dies with its wsl.exe), Bash run_in_background works.
+
+## Native packet path 17: the run's state in its named values from the prologue on, the clip path on them (agent gow2-nat19, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 17". The console default is the `CURRENT_DEFAULT:` line at the top.
+Scope (coordinator, 2026-11-13): step 3b + the console check only; step 4 (the 16 KB carried block) is gow2-nat20's
+(ext/PS2Recomp-nat20, HN pkx20 / pka20, /root/g2pk20).
+- Done (ext gow2-switch 56e49df, 5a8c1ad): step 3b part 5. Every first pass now keeps its state in `SetA` from the
+  prologue on (KCHECK rpro 5957 / 5900 / 5939 = every first pass): no putPro outside KCHECK (TV bit 31), path A / 0x1120
+  start from the values (r1120 from values 318 / 48 / 800 of 318 / 56 / 800), the clip path's tags + cull loop
+  (`clipTagsT<SetA>`), its tail (`tclip::clipTailS<SetA>`) and the second pair's module callbacks (`tset::pairCallsA`:
+  tclip::tramp) run on the values (TV bit 32 "rclip", 1476 / 4043 / 1268 calls). Typed pieces reach "register K" through
+  `rv<K>` / `wv<K>` / `tvi` ... (`vfA<K>`: compile-time register number -> SetA field). SetA carries CLIP now.
+  GOW_VU1PKT_TV / KStats widened to 64 bits / 48 ids.
+- Exact: fullcheck.sh x86 + aarch64 after each commit (0 packets / carried qwords, kcheck-bad 0, forced declines restored,
+  reccheck 181 lines 0 differ, kself 100000 cases 0 differing incl. the new cases rpro / rclip); plain pktcheck (no
+  KCHECK: the shipped flow) 0; TV bits 31 / 32 clear: unchanged. Planted errors caught (list in vu1.md).
+- Console: not yet (one Switch build from gow2-switch HEAD after nat20's / iopn18's merges + the console check: coordinator).
+- **Next** (what still reads the register file in the shipped path): 1. the strip clip test + output pass (putA, then the
+  0x12b0 / 0x16a8 / 0x1bb0 / 0x1570 Op code on `vm`, stripChecked / polyClipChecked / outTag / unlit11Tag on VU1State):
+  template them over the state like clipTagsT<St> (rv / wv / tvi), the inline Op code as typed code on SetA; 2. the second
+  pass (Cont: a SetA instead of a VU1State + MAC state; secondPassChecked); 3. a named form for any plain nmisc::loop kind
+  (onRegs; none in the recordings). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~50 min; announce to
+  main, nobody edits the worktree meanwhile), `port/nat17/kc.sh`, `port/nat19/counts.sh` (KCHECK named counts + plain
+  pktcheck + kself), `port/nat19/plain.sh [env]`, `port/nat19/plant.sh <id>` (planted-error run), `port/nat19/build_sw.sh
+  <update>` (Switch build, overrides diffed into /root/g2sw/inputs-nat19).

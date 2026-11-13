@@ -1482,6 +1482,52 @@ clipTail on `vc`: then proA can be the source of every run and path A's getA goe
 VU1State), the strip clip test and its output pass (`vm` on `r`), the hand-offs putPro / putA (pathAChecked's typed form
 still starts from getA of the registers putPro wrote), the carried 16 KB block (step 4).
 
+## Native packet path 17: the run's state in its named values from the prologue on, the clip path on them (agent gow2-nat19, 2026-11-13; ext gow2-switch, `ps2_vu1_pkt.inl`, `ps2_vu1_pkt_setup.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_clip.inl`)
+
+Step 3b of the order, fifth part. Until now the prologue's typed form wrote its results into the run's register file
+(`putPro`) and every run whose prologue was followed by the clip path, the second pair's module callbacks or path A read
+them back (`getA`). Now a run (not a second pass) keeps its state in `SetA` (`ra` in runUnlit<K>) from the prologue on:
+
+| piece | named form | oracle (KCHECK) | TV bit / KCHECK id |
+|---|---|---|---|
+| prologue + sphere test | `tset::pro` only (`proChecked(..., &live)`: no putPro outside KCHECK), the run's values from `tset::proA` | `proA` against the registers putPro and the Op form left (`sameRegs`) | bit 31 (2147483648) "rpro" |
+| path A | starts from `ra` (`pathAChecked`'s `seed`; the Op form / its KCHECK copy get the values through putA first) | as before (seta) | bit 31 |
+| 0x1120 | starts from `ra` (also after the clip path: r1120 typed 318 / 48 / 800 of 318 / 56 / 800, the rest second passes) | as before (s1120) | bit 31 |
+| the second pair's callbacks (0x02c8-0x02f8, generic / lit entries) | `tset::pairCallsA`: `tclip::tramp` on `ra.i` | `nmisc::moduleCall` twice on a register file from the values | bit 32 (2^32) "rclip" |
+| the clip path's tags + cull loop (0x0858-0x0908) | `tv::clipTagsT<SetA>` (`tset::clipTagsCheckedA`) | `nmisc::clipTags` on a register file from the values and a copy of the 16 KB block (its MAC state not compared: the clip tail overwrites it) | bit 32 |
+| the clip tail (0x0908-0x0c10, copy0940, callbacks 0x0be0 / 0x0c00) | `tclip::clipTailS<SetA>` (`tset::clipTailCheckedA`; MAC state = macLast(7, vf20 squared)) | `nmisc::clipTail` on copies (registers, memory, packets) | bit 32 |
+
+How a typed piece runs on either state: `clipTagsT<St>` / `clipTailS<St>` reach the registers by number through `rv<K>`
+/ `wv<K>` / `tvi` / `racc` / `wacc` / `rclip` / `wI` (and `cullEntry`): the VU1State forms in `ps2_vu1_pkt_vtx.inl`, the
+SetA forms in `ps2_vu1_pkt_setup.inl` (`vfA<K>`: register number K -> the SetA field that holds it, a compile-time
+mapping, so on SetA these are plain field accesses). SetA got the clip flag register (`clip`; getA / putA / sameRegs
+carry it).
+
+The register file is built from the values (`liveRegs`: putA) only before a register form that still reads it: a run that
+is not named (`named` false: TV bits clear, a loop without a named form), the Op forms with their TV bits clear. The
+`clipCheckedA` wrapper is the oracle pattern: the Op form on a register file built from the values (putA into a copy of
+the run's base registers) with copies of the 16 KB block, the packets and an undo log of its own; memory, packets, every
+register incl. CLIP, the MAC state, the result and the decline pc compared, the oracle's result kept (read back into
+the values).
+
+`GOW_VU1PKT_TV` and the KCHECK counters are 64 bits / 48 ids now (ids past 31: bit 32 = rclip).
+
+Checks: KCHECK rpro 5957 / 5900 / 5939 (every first pass), rclip 1476 / 4043 / 1268 (ctags + ctail + pair calls)
+on f1 / g1 / g2, kcheck-bad 0; plain pktcheck (no KCHECK) 0 packets / carried qwords differing; kself new cases rpro
+(random prologue inputs: proA + pathA against putPro + the Op form pathAOp) and rclip (clipTail / clipTags / the pair's
+callbacks on SetA from a random register file and memory against their Op forms; vi13 = vi2, so clipTags walks at
+most its scan's 65 tags: a random vi13 made the aarch64 kself take hours under qemu); fullcheck.sh x86 + aarch64 on each
+commit (ext 56e49df, 5a8c1ad). With TV bits 31 / 32 clear: pktcheck unchanged. Planted errors: proA's vi13 ^ 1: KCHECK rpro bad 4343 / 1476 /
+3617, plain pktcheck 528 / 1846 / 223 packets differ, kself 1396 of 20000; pairCallsA vi15 - 4: KCHECK rclip 12 / 195,
+kself 24 of 20000; `vfA<2>` -> s3 and cullEntry's code from vi9: KCHECK rclip 729 / 1914 / 624, kself 55 of 20000
+(memory qwords and vf2). (Two first plants, cullEntry's vf16 from vf17 and the clip tail's MAC mask 3, were dead:
+the cull loop rewrites vf16 before use, the squares' z lane sets no sign / zero flag.)
+
+What still reads the register file in the shipped path (next): the strip clip test and its output pass (one putA, then
+the 0x12b0 / 0x16a8 / 0x1bb0 / 0x1570 code on `vm`, tv::stripChecked / polyClipChecked / outTag / unlit11Tag on
+VU1State), the second pass (Cont holds a VU1State: the 8 g1 0x1120 runs and the pass2 runs), the register forms behind
+`onRegs` (plain nmisc::loop kinds: none in the recordings) and the exact fallbacks where a typed form declines.
+
 ## Native packet path 17: the carried state as a typed layout, the run scratch (agent gow2-nat20, 2026-11-13; ext gow2-nat20 039bdc3 / 9dc4eba / 9556fdb, `ps2_vu1_pkt_carry.inl`)
 
 Step 4 of the order: what the typed packet path carries from one run to the next, measured, named and proven.
