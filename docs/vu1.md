@@ -1723,3 +1723,7 @@ on vs off: on faster. The A57 is not measured (no console run); a console A / B 
 
 Tools: `port/nat22/` (sync.sh: own copy /root/g2pk22, harness pkx22 / pka22, worktree ext/PS2Recomp-nat19 on branch
 gow2-nat22; chk.sh, full.sh, plant.sh / plantall.sh / plant2.sh, ab.sh: pkbench A / B of two builds, bench.sh: TV-bit A / B).
+
+Console A/B (gow2-nat23, update_nat23b = gow2-switch e5e488d, handheld fight, pad script): TV bits 34 / 35 cleared (the register
+strip flow) 36.1 / 37.7 fps, VU 10.96 / 10.76 us per run; set (the named forms, default) 35.9 / 39.0 fps, 10.53 / 10.12 us. The
+x86 instruction-count extra of the larger decoder does not show on the A57: the named forms stay on.
