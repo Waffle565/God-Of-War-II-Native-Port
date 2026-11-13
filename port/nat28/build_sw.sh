@@ -12,7 +12,7 @@ IN=/root/g2sw/inputs-nat28
 [ -d $IN ] || cp -a /root/g2sw/inputs-hw $IN
 cp "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 diff -q "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
-INPUTS=$IN JOBS=2 bash "$G2/tools/switch/build_private.sh" clip ${BRANCH:-gow2-nat28}
+INPUTS=$IN JOBS=${JOBS:-1} bash "$G2/tools/switch/build_private.sh" clip ${BRANCH:-gow2-nat28}
 ELF=/root/elf_clip.elf bash "$G2/port/switch/nsp/make_update.sh" "$1"
 mv /root/elf_clip.elf /root/elf_$1.elf
 md5sum "$G2/port/switch/out/$1/atmosphere/contents/0100D0D0600C0000/exefs/main"

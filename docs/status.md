@@ -2676,3 +2676,13 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   clock removal. The cmd 0x3c pattern (Stop : Init in iop_native_snd989_boot.cpp, Engine piece computed first,
   PS2X_IOP_CMD_DUMP=<cmd>:<prefix> + port/iopn28/ramcmp.py for the check) fits 0x3b / 0x3e.
 - Scripts (not in git): port/iopn28/ (pcbuild.sh, run1.sh, soak.sh, soakab.sh, sum.sh, ramcmp.py, runcon.sh, csum.sh).
+- Re-profile (profile.md section 9, logs port/nat28/p1 p2, not in git): fight b1 42.6 fps, GSWorker 21.9 ms/f (94 %),
+  GameThread 21.0 (90 %), GSThread 18.0 (77 %). p2 (sampler with GOW_PC_SAMPLE_LR on memmove / malloc / mutexLock,
+  SKIP=3): GameThread's memmove = the VIF1 chain copy only (1.55 ms/f); malloc() is `b _memalign_r` in this newlib (the
+  "_memalign_r" samples are plain mallocs); lock waits from the IOP's per-call `std::unordered_map<uint32_t, uint8_t>`
+  (iopSnd989Tick / Setters / SmpdStreamParams, gow2-iop files: not mine, reported), EeScheduler::processPendingEvents'
+  std::deque per call; GSThread's waits = GSTextureStore BeginTransfer (newRecord) / completeRecord allocations.
+- ext gow2-nat28: 09da22d (completeRecord / pruneBlock scratch vectors), ee5995c (processPendingEvents' deque only when
+  events are queued), 5028afb (sendDmaChain: physical RAM tags / data appended inline, same bytes), ccbd58b (free
+  records keep their buffers up to 16 MB, best fit). Gate for the store: tools/gs/storecheck.sh (records vs the memory
+  image) 8 seeds x 3000 ops, 0 blocks differ.

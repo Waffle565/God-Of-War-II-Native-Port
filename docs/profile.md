@@ -206,6 +206,28 @@ BeginTransfer 0.6, CLUT 1.4 (LoadClut x2 + ClutHash), steady_clock::now 0.37; wa
 Tools: `port/nat26/symlines.py` / `sl.sh` (one function's samples by source line, addr2line -i), `tools/switch/profsum.py`
 per-run line.
 
+## 9. Re-profile on update_nat27c (agent gow2-nat28, 2026-11-13)
+Same session as section 8 (`port/nat28/prof.sh` / `runprof.sh`, default clocks, handheld, installed default, card copy);
+logs `port/nat28/p1/` (b1 plain, s1 sampler on GameThread / GSWorker / GSStage / GSThread; not in git), symbols
+`port/nat28/syms_nat27c.txt.gz`, ELF WSL `/root/elf_update_nat27c.elf`.
+
+| thread (core) | fight b1: 42.6 fps, frame 23.45 ms, 1932 runs/f | per run | gameplay b1: 48.2 fps, frame 20.75 ms, 1555 runs/f |
+|---|---|---|---|
+| **GSWorker (2)** | **21.9 ms/f (94 %)** = vu 18.6 + vif 3.3; idle 1.55 | 11.36 us (vu 9.65, vif 1.71) | 16.5 (80 %), idle 4.2 |
+| **GameThread (1)** | **21.0 (90 %)** = ee 17.5 + iop 3.5; guest_wait 2.4 | 10.89 | 17.2 (83 %), guest_wait 3.6 |
+| GSThread (0) | 18.0 (77 %) | 9.34 | 14.6 (70 %) |
+| GSStage (3) | queue 2.4 | 1.23 | 1.8 |
+
+s1 (sampler on, 39.9 fps, 2087 runs/f), ms/f: **GSWorker** kernels Skin tagT 2.14, clipTagsT 1.65, Lit tagT 1.36, tpart::run
+1.28, tset::tagT 1.17, verticesColDiv 0.86, pathA 0.85, d3::vertices 0.70, Ad23T 0.60, pro 0.60, wind 1.01; walk / run glue
+vu1pktGameWalk 0.54, vu1pktGameRun 0.52; unpackFastT ~1.6; **memmove 1.53**; condvar wait 1.45 (the worker waits for the EE
+even in fights). **GameThread** EE code 12.3, IOP 1.9, memmove 1.64 + appendGuestBytes 0.63 + sendDmaChain 0.35 (the VIF1
+chain copy), dispatchGuestBranch 1.11, malloc / free 0.96 + lock waits 0.82 (`rmutexLock <- _free_r / _malloc_r /
+_memalign_r`), mutexLock / Unlock 0.55, condvar (processDueDeadlines) 2.9. **GSThread** submitKicks 3.72 + addVertexC 2.71
+(vertex conversion), memmove 2.77, draw 2.34, BeginTransfer 0.61, CLUT ~1.4, lock waits 0.78. GSStage processGIFPacket
+9.8, its poll loop 4.0, wait 3.9.
+So in fights the worker and GameThread are both at the limit (a 50 fps frame needs both near 18-19 ms busy), GSThread next.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
