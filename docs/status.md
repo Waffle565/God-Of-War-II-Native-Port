@@ -2017,7 +2017,9 @@ Scope (coordinator, 2026-11-13): step 3b + the console check only; step 4 (the 1
   0x12b0 / 0x16a8 / 0x1bb0 / 0x1570 Op code on `vm`, stripChecked / polyClipChecked / outTag / unlit11Tag on VU1State):
   template them over the state like clipTagsT<St> (rv / wv / tvi), the inline Op code as typed code on SetA; 2. the second
   pass (Cont: a SetA instead of a VU1State + MAC state; secondPassChecked); 3. a named form for any plain nmisc::loop kind
-  (onRegs; none in the recordings). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~50 min; announce to
+  (onRegs; none in the recordings). Work in the own worktree ext/PS2Recomp-nat19 (branch gow2-nat19, at gow2-switch
+  554bdd3; gow2-switch is merge-only): `WT=/mnt/c/.../ext/PS2Recomp-nat19 CP=/root/g2pk19 bash tools/vu1/pkt/sync.sh ...`
+  (the nat13 / nat17 / nat19 scripts call sync.sh without WT: pass it through the env). Tools: `port/nat13/quick.sh [kself]`, `port/nat13/full.sh both` (~50 min; announce to
   main, nobody edits the worktree meanwhile), `port/nat17/kc.sh`, `port/nat19/counts.sh` (KCHECK named counts + plain
   pktcheck + kself), `port/nat19/plain.sh [env]`, `port/nat19/plant.sh <id>` (planted-error run), `port/nat19/build_sw.sh
   <update>` (Switch build, overrides diffed into /root/g2sw/inputs-nat19).
