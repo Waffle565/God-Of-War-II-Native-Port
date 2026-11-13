@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn24b main_md5=0a92ec8e5b119fcea98ebfd4053f885a source=gow2-switch 8ce6ada (= dd287f3 nat24b + IOP 0x1486c from the fill thread ceab843 and iopn23's IOP pieces)
+CURRENT_DEFAULT: update_nat25d main_md5=f05d67e307eaf7215ad53129ac54ee7e source=gow2-nat25 75041f8 (= gow2-switch 8ce6ada (iopn24b) + VIF walker / CL>WL=1 unpack / direct MSCAL + lang2 1fdfbdb RU line)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
