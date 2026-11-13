@@ -21,12 +21,17 @@ GAME_TID=0100D0D0600C0000
 mkdir -p "$R"
 [ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; exit 1; }
 echo "gow2-prof1 $(date '+%Y-%m-%d %H:%M') (profiling on the installed default)" > "$LOCK"
+cleanup_card() { # the test card and its stores (+ gow2-hw4's orphan hw_test.saves, coordinator 2026-11-13)
+  F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1
+  local s=${CARD%.mcd}.saves d k
+  for d in $s $s.bak $s.tmp $s.bak.tmp switch/gow2/hw_test.saves; do   # sys-ftpd drops some commands: retry, check
+    for k in 1 2 3; do F ls switch/gow2 2>/dev/null | grep -qE " ${d##*/}[[:space:]]*$" || break; TREE rmtree $d >/dev/null 2>&1; done
+  done
+}
 cleanup_tests() {
   F rm switch/gow2/env.txt >/dev/null 2>&1; F rm switch/gow2/gow2.pnach >/dev/null 2>&1
-  F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1
-  local s=${CARD%.mcd}.saves
-  TREE rmtree $s >/dev/null 2>&1; TREE rmtree $s.bak >/dev/null 2>&1; TREE rmtree $s.tmp >/dev/null 2>&1
   for t in $PCS; do F rm switch/gow2/pcs_$t.txt >/dev/null 2>&1; done
+  cleanup_card
 }
 restore() {
   trap - EXIT INT TERM
@@ -51,6 +56,7 @@ F get $EX/main "$R/pre_main" >/dev/null
 pre=$(md5sum "$R/pre_main" | cut -d' ' -f1); rm -f "$R/pre_main"
 echo "installed $pre, CURRENT_DEFAULT $(def_now) $(def_md5)"
 [ "$pre" = "$(def_md5)" ] || { echo "installed main is not the default: stop"; exit 1; }
+cleanup_tests   # leftovers of an earlier session
 F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
 g="15:x,20:x,25:x,30:x,35:x,40:x,45:x,50:x,r1+12:x,r1+20:lright*0.3,r1+23:x,r1+33:x,r1+37:x"
 for k in $(seq 0 140); do case $((k % 6)) in 0) b=x;; 1|3) b=triangle;; *) b=square;; esac; g="$g,r1+$((45 + k)):$b*0.2"; done
@@ -74,6 +80,5 @@ for run in "$@"; do
   for t in $PCS; do F get switch/gow2/pcs_$t.txt "$S/pcs_$t.txt" >/dev/null 2>&1 && gzip -f "$S/pcs_$t.txt"; done
   grep -a 'clocks (Hz' "$S/log.txt" 2>/dev/null | head -1
   gzip -f "$S/log.txt"; echo "run $name done"
-  F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1
-  TREE rmtree ${CARD%.mcd}.saves >/dev/null 2>&1; TREE rmtree ${CARD%.mcd}.saves.bak >/dev/null 2>&1
+  cleanup_card
 done
