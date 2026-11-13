@@ -2549,7 +2549,8 @@ Details: [texts.md](texts.md) "Languages" and "European languages: checks", [dis
 - Tools: port/nat26/ (prof.sh / runprof.sh (profiling session, card copy hw_test.mcd), symlines.py / sl.sh (samples of one
   function by source line), dis.sh / tp.sh (disassembly summary, TLS calls), bench.sh / ab.sh / ab3.sh (pkbench A/B),
   sync / quick / full / chk / build_sw / runcon / seqa / sum copies of nat25's).
-ERROR 54 / 55 at the New Game load explained and fixed (agent gow2-iopn26, 2026-11-13) - handoff
+
+## IOP: 989 ERROR 54 / 55 at the New Game load explained and fixed (agent gow2-iopn26, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "`989 ERROR 54` / `55` at the New Game load". The console default is the
 `CURRENT_DEFAULT:` line at the top of this file (unchanged; no console run this session).
 - **Cause: a native-code ordering bug in 989snd's Engine, older than iopn25** (not its module starts / RPC threads, not
