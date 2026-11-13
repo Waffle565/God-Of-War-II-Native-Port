@@ -2443,3 +2443,20 @@ Details: [vu1.md](vu1.md) "Optimization 1". The console default is the `CURRENT_
   then the VIF unpack path (b) / chains by reference (c).
 - Tools: port/nat24/ (abk.sh, qa.sh, hot3.sh, kinds.sh, run1.sh, mx.sh, callers.sh (dwarf call graphs: did not work here),
   sync / quick / full / chk / build_sw / runcon copies of nat23's, seq.sh).
+
+## VIF walker + CL > WL = 1 unpack (agent gow2-nat25, 2026-11-13) - in progress
+Details: [vu1.md](vu1.md) "Optimization 2". The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- Worktree **ext/PS2Recomp-nat25, branch `gow2-nat25`** on gow2-switch 8ce6ada (the default's source). Harness copy
+  `/root/g2pk25`, harness pkx25 / pka25 (`port/nat25/sync.sh`). Not merged.
+- ext 2577ffc: `vu1pkt::walk` (ps2_vu1_pkt.inl): the register / UNPACK commands between runs in one loop, used by
+  processVIF1Data on the packet path (`vu1pktGameWalk`, `GOW_VIF_WALK=0` = the old per-command path) and by the tools'
+  parser; `[gsw-split] stream_wait_ms` (worker waiting inside a job for the EE / copier to publish a streamed chain).
+  ext 15dbacf: unpackFastT's CL > WL = 1 form (one vertex stream every cl-th qword) four at a time between wraps.
+- Exact (both commits): full.sh both CARRYPOISON (pktcheck plain / KCHECK / FORCE_DECLINE 0 packets / carried qwords,
+  reccheck 181 lines, kself 100000 / 0), x86 + aarch64. Planted errors caught: walker USN dropped for V4 (carried state
+  differs in thousands of qwords, g1), the CL > WL = 1 loop's 4th store one stride short (same).
+- x86 pkbench (parse + unpack, us / run; noisy, a Switch build ran meanwhile): base 1.90-2.08, walker 1.72-1.95.
+- Switch builds update_nat25a (2577ffc, main md5 b4ee5f2c...) and **update_nat25b** (15dbacf, main md5
+  8bc87a394d99abc5f8285865dfed977f); console runs pending (port/nat25/seqa.sh b1 / b2 / b3).
+- Tools: tools/switch/gpvu.sh now also VIF us / run, worker ms/f and stream wait for the gameplay and fight segments;
+  port/nat25/ (sync, quick, full, step1 / step2 (pkbench A/B + full), build_sw, runcon, seqa).
