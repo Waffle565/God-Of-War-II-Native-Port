@@ -1754,7 +1754,9 @@ recordings, typed path only (`PKB_TYPED_ONLY=1`).
 - x86 pkbench (pinned to one core: `port/nat24/abk.sh`; the host's cores differ by ~25 %, unpinned A/B swing more than the
   change), typed ms per 6000 runs, before / after: vif_f1 13.05 / 12.0, vif_g1 14.05 / 12.15, vif_g2 9.9 / 9.6; kind 6 6.2 /
   4.9 us per run, kind 11 (g1) 2.33 / 2.1, kind 12 1.2 / 1.1.
-- Exact: pktcheck KCHECK 0 packets / carried qwords differing (each step); fullcheck below.
+- Exact: full.sh both (CARRYPOISON), x86 + aarch64: pktcheck / KCHECK / FORCE_DECLINE 0 packets / carried qwords differing,
+  reccheck 181 lines, kself 100000 / 0, kcheck-bad 0. Planted error in the verticesColDiv fast path: caught (116 packets). The
+  skin28 w lane is dead (no store and no later run reads vf2.w): planted errors there are not visible, by construction.
 - Tools: `tools/vu1/pkt/pkbench.cpp` env `PKB_TYPED_ONLY=1` (no family timing: a perf profile of the shipped path),
   `PKB_KIND=<k>`, `PKB_FAMILY_ONLY=1`; `port/nat24/` (abk.sh A/B, qa.sh check + A/B, hot3.sh perf folded with nm (perf here has
   no symbol support), kinds.sh, run1.sh probe runner, mx.sh return-address census of a probed function).
