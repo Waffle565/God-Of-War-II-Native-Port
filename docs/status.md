@@ -2120,3 +2120,13 @@ Details: [texts.md](texts.md).
   overwrite save, create save data on a new store, Options / Controller Display.
 - **Open**: console check (`port/texts/console_texts.sh`, queued with the coordinator); the Options "Controller
   Display" picture is still the PS2 pad (FLP meshes).
+
+## Vertex work on the GPU, step 1b + console A/B (agent gow2-gpu2, 2026-11-13) - handoff
+Details: [gpu-vertex.md](gpu-vertex.md) sections 6-7. The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree **ext/PS2Recomp-gpu, branch gow2-gpu**, rebased on gow2-switch cf19781 (nat21's stream views: the Skin GPU
+  code uses `sv::Vtx::flat`); commits 5655a0b (gpu1's step 1, rebased) + 4c6cb5d. Not merged.
+- Done: materialization window = the run's own slot (TOP + 0 / 341 / 683; was TOP: 37 % -> 26 % materialized), and the
+  RGBA.w-only deferrals (86 % of those) by `Skin::alphaW`: full materialize 4.8 % (f1) / 3.6 % (g2). pktcheck x86:
+  0 GPU vertices mismatching, 0 x / y / z lanes differ, w-only NOP lanes 3 / 28 (was 69 / 410); CPU path 0.
+- Switch build update_gpu2a (port/gpu2/build_sw.sh, private /root/src-gpu2 + /root/gpu2-switch-build): in progress.
+  Console A/B (port/gpu2/bench.sh): pending (coordinator queue).

@@ -144,3 +144,25 @@ every 5 s, `[gpuvu1-gs]` / `[gpuvu1-check]` from the GS side.
 - Tools: `port/gpu1/sync.sh` (harness pkxgpu, own copy /root/g2pkgpu), `pk.sh` (pktcheck CPU / GPU on f1 g1 g2),
   `pk2.sh <rec> VAR=..` (one run), `pk3.sh <rec> <run>` (a run's differing qwords), `pk4.sh <rec>` (w-only vs xyz
   differences).
+
+## 6. Step 1b: materialization cut (agent gow2-gpu2, ext gow2-gpu 4c6cb5d, rebased on gow2-switch cf19781)
+- **Why 37 % were materialized**: `gpuv::beforeRun` scanned `[TOP, TOP + 341)`, but a run's input slot is TOP + 0 /
+  341 / 683 by entry 0x00 / 0x18 / 0x30 (`runUnlit`'s base). TOP stays the same over a group of three runs, so the pc
+  0x18 run materialized the 0x00 run's vertices, which it never reads (it works on the next slot). There is no "second
+  pass over the same buffer": with the window on the run's own slot the readers are the runs that come back to the
+  same slot three runs later.
+- **What those readers read**: 86 % of the vertices still live then have only RGBA.w live (`Def::live == 0x080`): the
+  later batch's layout puts a V3 qword (a normal, V3-8) over the old RGBA qword, and V3 keeps the w lane. That lane is
+  then the NOP qword's w in the later packet (the GS ignores it), but it is computed exactly anyway:
+  `Skin::alphaW` (the ops of `Skin::b` the w lane depends on: normal -> light, max with lightMax, + colour2.w,
+  ambient + f8 * f7, min / max; no position / ST / divide), FastOps with the exact redo.
+- **Result (pktcheck, x86)**: GPU vertices mismatching 0 (f1 16 377, g2 50 594); packets: 0 differing x / y / z lanes,
+  w-only (NOP qwords) 3 (f1) / 28 (g2), down from 69 / 410. Materialized: f1 4 746 of 16 377 (29 %; 3 963 RGBA.w only,
+  **full 783 = 4.8 %**), g2 12 950 of 50 594 (26 %; 11 140 RGBA.w only, **full 1 810 = 3.6 %**). The CPU path (VTX=0)
+  stays at 0 differing packets.
+- **Expected worker gain** (Skin 2.18 ms of the fight profile, ~81 % of its vertices on the GPU): full materialize
+  ~4 % + RGBA.w-only ~22 % at ~0.4 of a vertex = ~13 % of a vertex each, vs 37 % before; plus defer / mark / undo
+  bookkeeping: **~1.0-1.4 ms** per frame expected (was 0.4-0.6). Console A/B: section 7.
+- Code: `ps2_vu1_pkt_vtx.inl` (`gpuv::beforeRun(d, top, pc, all)`, `Skin::alphaW`, `g_matA`), the Skin GPU code on
+  nat21's stream views (`sv::Vtx::flat(d, b, V, Skin::kLayout)`). Log: `[gpu-vtx] ... materialized N (alpha M)`.
+  Tools: `port/gpu2/` (dbg.sh / t.sh / w.sh harness probes, build_sw.sh, bench.sh console A/B).
