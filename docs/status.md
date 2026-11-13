@@ -2027,7 +2027,8 @@ Details: [profile.md](profile.md). Profiling only, no code changed; the console 
 ## Native packet path 19: typed batch inputs, stream views (agent gow2-nat21, 2026-11-13) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 19". The console default is the `CURRENT_DEFAULT:` line at the top.
 - Worktree: **own ext worktree `ext/PS2Recomp-nat21`, branch `gow2-nat21`** (from gow2-switch 51cbd17); harness copy
-  `/root/g2pk21`, harness pkx21 / pka21 (`port/nat21/sync.sh`). Not merged (ask main). No console runs.
+  `/root/g2pk21`, harness pkx21 / pka21 (`port/nat21/sync.sh`). **Merged: gow2-switch fast-forwarded to cf19781**
+  (2026-11-13, coordinator's OK; no rebase needed, the base was 51cbd17). No console runs.
 - Done (ext gow2-nat21 7cd4df0 step 1, 0fa560d step 2, cf19781 per-loop layouts): `ps2_vu1_pkt_stream.inl` (vertex stream views: sv::Layout per family, sv::Vtx, sv::VtxView bound once per tag)
   and `ps2_vu1_pkt_batch.inl` (sv::BatchIn resolved once per run: tags, vertices, sphere, kick; sv::StreamDesc /
   describe; the stream table + reuse measurement with GOW_VU1PKT_SVSTATS=1). Every tagT-form kernel (lit, skin, skin28,
@@ -2048,8 +2049,8 @@ Details: [vu1.md](vu1.md) "Native packet path 19". The console default is the `C
   the block, not from this run's UNPACKs): the sphere (~38 % of batches), V3 normals' W lane (kicked), the pipelined
   loads one vertex past a tag.
 - Exact: step 1: full.sh both with CARRYPOISON (x86 + aarch64): 0 packets / carried qwords differing (plain, KCHECK,
-  forced declines), kcheck-bad 0, reccheck 181 / 0, kself 100000 / 0. Step 2: x86 full on 0fa560d the same; cf19781 x86
-  KCHECK 0 bad on every id incl. sview, kself 0; aarch64 full on cf19781: 0 / 0 everywhere, kcheck-bad 0 (sview 10013 / 7348 / 10566 tags), reccheck 181 / 0, kself 0. Planted errors a-d caught (vu1.md).
+  forced declines), kcheck-bad 0, reccheck 181 / 0, kself 100000 / 0. Step 2: x86 full on 0fa560d the same; x86 full on cf19781
+  (plain, KCHECK, forced declines, reccheck, kself; CARRYPOISON): all 0, sview 0 bad; aarch64 full on cf19781: 0 / 0 everywhere, kcheck-bad 0 (sview 10013 / 7348 / 10566 tags), reccheck 181 / 0, kself 0. Planted errors a-d caught (vu1.md).
   Measured: every vertex qword of every typed batch is resent by the run's UNPACKs; carried by address: the sphere
   (~38 %), V3 normals' W lane, the loads past a tag. x86 views on vs off: not slower (vu1.md). No per-run copies.
 - Next: the remaining loops on views (wind, XIO 7137 / 66bf / 541e / fb1e, the vertices* loops of the unlit kinds, the
