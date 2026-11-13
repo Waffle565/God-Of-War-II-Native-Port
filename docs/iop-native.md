@@ -1080,6 +1080,34 @@ iopn21 called it "the CD / EE fill thread").
   (iopn21: 99.35 % / 6.04 % and 99.30 % / 4.75 %), no 989 ERROR / OUT OF DATA, `preempted_off=0`. Metric (compiled
   989NOMID instructions per 5 s of gameplay): ~8-15 k -> **~0.8-4.8 k** (mostly ~2.4-4 k).
 
+**989snd's stream voice set-up 0x178e8 and SMPD's CD callback 0x5540 (gow2-iopn23, ext gow2-iop 623db93 / 7f0af12)**:
+- 0x178e8(stream, all) starts the voice of a stream, and with all != 0 the voices of the rest of its chain (+0xc8),
+  all under CpuSuspendIntr. A stream without a voice (+0x7c == -1) gets +0 |= 0x80 and the function ends. Otherwise:
+  the voice record 0x26028 + 56 * voice gets volumes 0, +0x1b = channel +0x17 and +0xc = the channel; [0x1f008]++. On
+  the first stream, a channel with +0x16 & 0x10 takes +0xc4 / +0xc6 as its volume / pan. Then 0x1bfa0 (the voice
+  volumes), and +0 |= 0x200 for a short stream (+0xc / 2 < +0xa8 without +0x10 & 0x800). The LIBSD calls follow:
+  VOLL / VOLR (0x1c68c, 0 for +0 & 0x10), VMIXL / VMIXR on, PITCH (0x19724 of the channel's +0x14 and +8, 0 for
+  +0 & 0x10), LSAX 0x5000, SSA = +0x18 + +0x8c (+ 0x30 without +0x10 & 0x100, stored at +0xbc), ADSR 0x88ff / 0x9fc6.
+  Last come +0 |= 4, the pending key-on bit 0x1f1d0 and the VMIXEL bit 0x1f1c8 (= +0 & 0x100). Callers: the
+  voice-transfer thread's 0x174ec (0x1761c), the fill-done thread's & 0x40 path (0x16954), and 0x13078.
+- Native: `Engine::streamVoiceStart` (iop_native_snd989_set.cpp) builds on the Engine's voiceVolumes / curve /
+  bendPitch. It computes without side effects (stores and LIBSD calls go to `out`). The override sits at the entry
+  (`kVoiceStart` in iop_native_snd989.cpp), with the new stub `989nomid_irx 178e8 ... since=623db93`. The native
+  threads' IRX calls reach it through the dispatcher. Not served: the stereo path 0x17b54 .. 0x17d70 / 0x17f84 (the
+  first stream's channel +0x38 != -1, a second voice; never on the PC), which runs the IRX function. v0 is 0 (the
+  callers ignore it). Cycles: its instructions, 1 per kernel import, 2 per LIBSD call. These match the IRX code
+  exactly: the shadow check `vstart` reported 107 calls / 0 mismatches, cycles compared. `GOW_NATIVE_SND_VOICESTART=0`
+  runs the IRX code.
+- 0x5540, SMPD's sceCdCallback: sceCdGetError (cdvdman 8), and error 0x31 sets [0xa19c] = 2. It runs as a native
+  override (`smpdCdCallback`, iop_native_snd989_tick.cpp, in the SMPD override table; entered by dispatch, so it
+  needs no stub). `GOW_NATIVE_SMPD_CDCB=0` runs the IRX function.
+- Verification (PC, pair v1: shadow = all IRX + 3 native runs, 195 s sndgp): shadows 0 mismatches (vstart 107/0),
+  native `interpreted=0` in all windows, `missing_audible=0`, no 989 ERROR / OUT OF DATA, `preempted_off=0`, trace
+  99.65 % / 4.22 % (iopn22 q2: 99.44 % / 6.07 %). Metric (compiled IRX instructions per 5 s of gameplay): 989NOMID
+  ~0.8-4.8 k -> **~0.3-2.4 k** (mostly ~0.8-1.3 k), SMPD ~0.1-1.1 k -> **0**. What remains compiled is entered at
+  0x1486c / 0x149c0 / 0x151fc / 0x152b8 / 0x15518, the request dispatcher 0x1486c and the fill 0x15158 / 0x15020
+  reached as IRX calls (the fill-done thread calls 0x1486c as an IRX call; the other callers are not identified yet).
+
 **Stream supply event log (`GOW_SND_EVLOG=1`, diagnostic, `iop_native_sndlog.h`)**: a ring of the last 8192 stream
 events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half, tick), `H` / `h` a half change
 (refill queued / suppressed within 10 ticks), `Q` the refill record appended to the loader queue [0x1efc4], `l` the
