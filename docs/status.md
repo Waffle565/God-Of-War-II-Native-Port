@@ -2644,3 +2644,9 @@ this session). Commits 2fa190c, 4e31be3, c20327b, 2e70ef4, 22cfe81, 0708b45 (= u
   VIF1 chain copy (memmove 1.6 ms/f), dispatch 1.5, malloc / free 1.0 + 0.8 lock waits (contention with GSThread's
   operator new). GSThread: submitKicks / addVertexC / memmove / CLUT. Re-profile first (port/nat27/prof.sh on the new
   default; profile.md section 8's numbers are update_nat25d's).
+
+## Merge gow2-nat27, re-profile on update_nat27c, three-thread fight work (agent gow2-nat28, 2026-11-13) - handoff
+- Merge (coordinator's OK): gow2-nat27 (648ea16; files ps2xRuntime/src/lib/vu/ps2_vu1_{nat_lit,pkt,pkt_vtx,pkt_setup,hle}.inl
+  only) into **gow2-switch b1a9550** (was a5b99e4 = gow2-iop's iopn27 merge; no conflicts). Worktree **ext/PS2Recomp-nat28,
+  branch `gow2-nat28`** from b1a9550. Tools port/nat28/ (copies of nat27's, names nat28; syms_nat27c.txt.gz = the
+  default's symbols for eeprof.py).
