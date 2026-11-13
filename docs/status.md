@@ -2581,3 +2581,29 @@ Details: [iop-native.md](iop-native.md) "`989 ERROR 54` / `55` at the New Game l
 - Scripts / logs (not in git): port/iopn26/ (pcbuild.sh, run1.sh, soak.sh (3 parallel, BIN / EXTRA / AFF), sum.sh,
   final.sh, keep/ = the error dumps e2_2 / e5_1 / e6_2, a reference dump, the forced-test logs, q8_3's natural hit);
   binary port/iopn26/b10 (= 0f390a8).
+
+## IOP: merge of iopn25/26 into gow2-switch, update_iopn27, cmd 0x00 native (agent gow2-iopn27, 2026-11-13) - handoff
+The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- **Merged** (coordinator-approved): gow2-iop 0f390a8 (iopn25's 54c0737 / 79f79e9 + iopn26's ERROR 54 fix) into
+  gow2-switch = **ddc5ccd** (on acb000b, which has nat25's 75041f8). Only ps2xIOP files changed (CMakeLists + src, 12
+  files); gow2-iop fast-forwarded to ddc5ccd.
+- **update_iopn27** (ddc5ccd, tools/switch/build_iop_sw.sh, inputs-iop = inputs-nat25 incl. overrides md5; main md5
+  a5a82102142f481690eb4d0b7390bfa8). Console, handheld, FTP (logs port/iopn27/r1, p1, p2, not in git): r1 "U M 1 2 3":
+  ACCEPT ok in all, movie served 3758 / ended=1, missing_audible 0, save in run1, Load slot 2 (run2) and the migrated
+  card (run3) -> gameplay; 0 989 ERROR 54 / 55 / OUT OF DATA in every kept run (r1 4, p1 2, p2 2; console_hw.sh
+  reuses the run dir per phase, so "Pb 1b 1b Pb" keeps only the last two). Pairs vs update_nat25d: p1 (1b, Pb) fight
+  36.2 / 39.4 fps (runs/f 2106 / 1913), p2 (Pb, 1b) 41.5 / 37.3 (1878 / 1972); content-matched gameplay VU us/run
+  9.42 / 9.51 vs 9.46 / 9.47, worker 16.89 / 16.65 vs 16.51 / 16.76 ms/f: equal (the IOP code is not on the worker).
+  INSTALL: see the line below.
+- **cmd 0x00 (the init 0x72a8) native** (ext gow2-iop 86ea6d7 .. c6b611c, NOT merged; stub line since=86ea6d7):
+  [iop-native.md](iop-native.md) "989snd's cmd 0x00 init". Check (PC, b2 = c6b611c): `PS2X_IOP_CMD0_DUMP` native vs
+  IRX: IOP RAM equal except 35 dead stack bytes, IOP cycles 20627 = 20627; effcheck.py (e1n / e1i, 90 s) ok; soak
+  (port/iopn27/soak.sh, b1 = 3d4ecfe, which differs from c6b611c only by 2 cycles of the init) 30 runs x 150 s:
+  0 989 ERROR / OUT OF DATA, interpreted=0, preempted_off 0; s7_2 / s7_3 missing_audible 12 / 780 at t=105-110 s with
+  fps 36-40 (a host stall in that round: other agents' builds; not boot code). **Waits for the user's OK to merge.**
+- **Next (fresh agent)**, the boot list: 989snd glue 0x1410 -> 0x250 around SMPD's boot call; cmds 0x3b / 0x3e / 0x3c;
+  the fill-done thread's boot IRX iterations (VPK headers); loader server 0x1964; the coverage run (0 compiled IRX);
+  IRX unload, HLE / run loop / clock removal (interrupts-off invariant; GOW_IOP_TIMER_CATCHUP note in iopn26).
+  The cmd 0x00 pattern (direct imports + Engine pieces applied at once, LIBSD cycles added) fits 0x3b / 0x3e / 0x3c.
+- Scripts (not in git): port/iopn27/ (pcbuild.sh, run1.sh, soak.sh, sum.sh = iopn26's; runcon.sh / csum.sh = nat25's
+  console wrappers), binaries b1 / b2.
