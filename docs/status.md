@@ -1877,6 +1877,43 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: module starts + RPC server threads native, entry log (agent gow2-iopn25, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "989snd's and SMPD's module starts, the RPC server threads". The console
+default is the `CURRENT_DEFAULT:` line at the top of this file (unchanged: update_iopn24b; no console run this session).
+- Native now (ext gow2-iop **54c0737**, not merged): 989snd's module start 0x1ad4 (incl. the 0x1000-byte 0xab fill:
+  20 k of the ~50 k boot-only IRX instructions), its RPC server threads 0x18e0 / 0x1a60, SMPD's module start 0x3648
+  (+ 989snd exports #100 / #93 / #97 as stores). No new stub (module entries and thread entries reach the dispatcher).
+  Switches `GOW_NATIVE_SND_START=0`, `GOW_NATIVE_SND_RPCTHREADS=0`, `GOW_NATIVE_SMPD_START=0`.
+- Check (PC): IOP RAM after each module start (`PS2X_IOP_START_DUMP`) native = IRX except dead stack words; import
+  trace the same calls / arguments.
+- New diagnostic **`PS2X_IOP_ENTRYLOG=<file>`** (+ `PS2X_IOP_NATIVE_STATS=1`): every compiled IRX entry with its `$ra`
+  and thread per window = the call graph of the remaining IRX code. The boot list it gave is in iop-native.md (cmd 0x00
+  init 0x72a8 with its callees, 0x1410 / 0x250 glue of cmd 0x68, cmds 0x3b / 0x3e / 0x3c, the fill-done thread's 4-5
+  declined iterations at boot, the never-called loader server 0x1964).
+- ERROR-55 soak (port/iopn25/soak.sh, 5 parallel x 150 s, binary b2 = 54c0737): rounds m1-m9 = **45 runs: 0 ERROR 55 /
+  OUT OF DATA, `interpreted=0`, `missing_audible=0`, `preempted_off=0` everywhere; but 3 runs (m2_5, m3_2, m3_4, two
+  consecutive rounds) printed `989 ERROR 54 84010003` once at t = 35-40 s (the New Game load, fps 12)**; the last 30
+  (m4-m9) clean. Error 0x36 = the stream channel step's starve counter (+0x74 reaching 9, 0x135b4: the stream stops).
+  It correlates 1:1 with the fill-done thread taking a 5th declined (IRX) iteration (`[snd989-fill] 5 as IRX code`,
+  SMPD reader `CD errors 7` instead of 6): an extra CD-job / drive-error path at the load. Control with the three
+  switches off (same binary, 15 runs): 0; iopn24's soak (ceab843): 0 / 30. Not proven caused by the new code (rounds
+  clustered, host load); watch it. Fix direction: the fill thread's CD-job / drive-error paths natively, and why the
+  load sees an extra drive error on the PC.
+- Shadow pair p1 (port/iopn25/pair25.sh, 195 s, shadow = all IRX): shadows 0 mismatches, native `interpreted=0`,
+  no 989 ERROR / OUT OF DATA, `missing_audible=0`, `preempted_off=0`, effect check ok, trace 6.50 % differing (range of
+  earlier pairs 2.5-7.3 %).
+- PC build note: gow2-switch's nat24 code uses `__builtin_expect` (ps2_vu1_native.h:1273), which MSVC lacks; the PC
+  build here force-includes a define (port/iopn25/pcbuild.sh: `CL=-FI<scratch>/msvc_builtin.h`,
+  `MSYS2_ENV_CONV_EXCL=CL`). Not changed in the branch (VU1 file, not IOP).
+- **Next (fresh agent)**, in order: 1. cmd 0x00's init 0x72a8 (surveyed in iop-native.md; the Engine already has
+  `groupLevel` (0x1ba6c / 0x1c740) and `spuFree` (0xfec4); the rest are stores, semaphores, LIBSD params, the tick
+  thread / alarm set-up 0x74e4, effects 0xe4dc). 2. cmd 0x68's glue 0x1410 -> 0x250 at boot (why the wrapper
+  declines there). 3. cmds 0x3b / 0x3e / 0x3c. 4. The fill-done thread's declined boot iterations (+ ERROR 54 above).
+  5. The loader server 0x1964 (never called: a native that serves nothing and reports). Then the coverage run proving
+  0 compiled IRX instructions, then IRX unload and the HLE / run loop / clock removal.
+- Scripts (not in git): port/iopn25/ (pcbuild.sh <dir>, run1.sh, soak.sh (EXTRA= env), sum.sh, pair25.sh, check.sh,
+  e1_entry.txt = the entry log of 54c0737's parent); binary port/iopn25/b2 (= 54c0737).
+
 ## IOP: fps bisect = fight-content noise, 0x1486c(0) from the fill thread native (agent gow2-iopn24, 2026-11-13) - handoff
 Details: [switch.md](switch.md) "Paired fight fps: alternate the order (ABBA)", [iop-native.md](iop-native.md) "0x1486c(0)
 from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line at the top of this file.

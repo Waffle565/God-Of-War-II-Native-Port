@@ -1122,6 +1122,49 @@ lock owner (`me`) for 989snd's / SMPD's locks while it dispatches. `GOW_NATIVE_S
 native, shadows 0 mismatches, `interpreted=0`, `missing_audible=0`, no 989 ERROR, effect check ok, trace 4.83 %
 differing (range of earlier pairs 2.5-6.1 %).
 
+**989snd's and SMPD's module starts, the RPC server threads (gow2-iopn25, ext gow2-iop 54c0737,
+`iop_native_snd989_boot.cpp`, `smpdModuleStart` in `iop_native_smpd_boot.cpp`)**: the code the loader runs once per
+boot, outside a thread (`callFunction` of the module entry), in place with `callImport` and the IRX frames:
+- **989snd 0x1ad4** (the entry): the options 0x1d14 (strncmp against five prefixes, 0x1e28 = strtol: [0x1de7c] tick /
+  [0x1de80] RPC / [0x1de84] stream priority, [0x1de94], [0x1e5b8]; else error 7), 0x705c (RegisterLibraryEntries once),
+  the banner 0x1eb8 (18 printfs, the fifth argument on the stack), sceSifCheckInit / sceSifInit / sceSifInitRpc, then
+  for [0x1de94] != 0 the receive buffer AllocSysMemory(0, 0x1000) -> [0x1de98] filled with 0xab (this loop was 20 k of
+  the ~50 k boot-only IRX instructions), the reply buffer 0x420 -> [0x1de9c] / [0x1dea0], two semaphores {0, -, 0, 1}
+  -> [0x1de8c] / [0x1de90] (the second signalled), the threads 0x18e0 (stack 0x1000, priority [0x1de80]) and 0x1a60
+  (0x800, + 1) created and started. The error report 0x2018 is native as its printf (the client callback [0x1e054] is
+  not set yet at the start).
+- **989snd 0x18e0 / 0x1a60** (the two RPC server threads: 0x123456 -> 0x1878 with the buffer [0x1de98], 0x123457 ->
+  0x1964 with 0x1f1f8): [[0x1de9c]] = -1 (main only), sceSifInitRpc, sceSifSetRpcQueue(q, GetThreadId()),
+  sceSifRegisterRpc (stack arguments at the frame), sceSifRpcLoop (the HLE puts the thread to sleep; the RPC service
+  calls the server function itself); a woken thread returns 0. The loader server function 0x1964 (commands 2 = bank
+  load 0x80f0, 3 0x9624, 0x57 0x96b4, 0x59 0x977c, 0x6a 0x83bc) is **never called by GoW II** (not in any coverage;
+  SMPD loads the banks) and is still IRX code.
+- **SMPD 0x3648** (its entry): 0x3b3c (SMPD's memory: AllocSysMemory(1, 0x10d914) and the pools 0x4000 / 0x14d00 /
+  0x22700 through the native 0x3c5c), the static constructors 0x7a64 (none; declined if [0x8f30] != 0), the argument
+  printfs, the path list argv[1] copied and split by strtok into [0x8c68 .. 0x8c74], then 989snd's exports #100 (the
+  error callback [0x1e054] = 0x3604), #93 (the plugin descriptor 0x8bcc appended to [0x1dea4]; declined if its id is
+  already there: error 1) and #97 (the hooks [0x1e5ec] / [0x1e5f0]) as stores.
+- Switches: `GOW_NATIVE_SND_START=0`, `GOW_NATIVE_SND_RPCTHREADS=0`, `GOW_NATIVE_SMPD_START=0` (the IRX code).
+- Verification (PC, `PS2X_IOP_START_DUMP=<prefix>`: the whole IOP RAM after each module start): native vs IRX equal
+  except the call stack's saved registers / dead frame words (0x1ffe68-0x1ffedf); `PS2X_IOP_TRACE` the same import
+  calls with the same arguments (thread / semaphore ids, buffers, stack blocks), apart from registers the callee
+  ignores and the IRX's three export calls (stores here). ERROR-55 soak: see status.md gow2-iopn25.
+- **Diagnostic `PS2X_IOP_ENTRYLOG=<file>`** (with `PS2X_IOP_NATIVE_STATS=1`): per stats window, every entry into
+  compiled IRX code as `module+offset ra=module+offset t<thread> count`: the call graph of what is still IRX code
+  (an entry after an import stub returns is the continuation of the function that called it).
+- Still IRX code at boot (entry log of 54c0737, sndgp): cmd 0x00 (0x310 -> 0x72a8, the init: 0xfae4 989snd's lock
+  semaphore + the 129 SPU RAM allocation slots + 0xfec4(0x5040, 0x1fafbf), 0x79d8 (the transfer semaphore
+  [0x1e58c], the hooks [0x1e5ec] / [0x1e5f0] = 0xac18 / 0xade4, memset 0x1f398), 0x1982c (48 voices: 0x1b82c each,
+  the group voice ranges 0x1f038, semaphore [0x1f020]), 0xe4dc (effects), 0x1ba1c, LIBSD 4 / 5 x10 / 11 x3 (flags bit
+  2 skips them), 0x7808 (returns 240 = the tick rate), 0x74e4 (the tick semaphores / thread 0x7810 / alarm), 0x1bba8(0),
+  0x1ba6c(i, 0x400) for the 16 groups (0x1c740 per group: ~12.8 k instructions; the Engine's `groupLevel` already
+  serves 0x1ba6c for cmd 0x09)); cmd 0x68's wrapper 0x1410 -> 0x250 (SMPD's boot 0x3050 is native, the 989snd glue
+  around it is not); cmds 0x3b (0xffc -> 0xafb8: 0xae34 / 0xb3dc .. 0xb404, SMPD 0x381c), 0x3e (0x1084 -> 0xb878:
+  0xba2c .. 0xbdf0), 0x3c (0x1044 -> 0xb64c / 0x1b9b8 / 0x1ba08, SMPD 0x3a40); and **the fill-done thread's
+  declined iterations** at boot (thread 7: `[snd989-fill] ... 4 as IRX code; IRX calls 6`: 0x157a0 -> 0x15094 /
+  0x150c4 / 0x152b8 / 0x15518 / 0x16050 / 0x163d4 / 0x18320 / 0x193e4 / 0x19ea4 .., SMPD 0x5314 .. 0x536c / 0x1db8 /
+  0x1df8), which the coverage's 0x1486c / 0x15020 / 0x15158 / 0x1554c boot ranges are.
+
 **Stream supply event log (`GOW_SND_EVLOG=1`, diagnostic, `iop_native_sndlog.h`)**: a ring of the last 8192 stream
 events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half, tick), `H` / `h` a half change
 (refill queued / suppressed within 10 ticks), `Q` the refill record appended to the loader queue [0x1efc4], `l` the
