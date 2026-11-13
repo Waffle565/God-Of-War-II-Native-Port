@@ -2367,11 +2367,19 @@ Details: [vu1.md](vu1.md) "Native packet path 20" (console A/B added). The conso
 
 ## VU1 optimization 1: exact redos removed (agent gow2-nat24, 2026-11-13) - handoff
 Details: [vu1.md](vu1.md) "Optimization 1". The console default is the `CURRENT_DEFAULT:` line at the top.
-- Worktree: **ext/PS2Recomp-nat24, branch `gow2-nat24`** (from gow2-switch 7f0af12); harness copy `/root/g2pk24`, harness
-  pkx24 / pka24 (`port/nat24/sync.sh`). Not merged yet.
-- Done (ext 645f6a4, 69c95d1): skin28's p7 w lane exact in scalar (vu1n::madd1), masked fast ops (maddM / msubM / mulM) in
-  unlit11Tag, verticesColDiv on FastOpsF / FastOps per vertex. x86 typed time -8 % (f1), -13.5 % (g1), -3 % (g2).
-- In progress: full.sh both (CARRYPOISON), Switch build update_nat24a (port/nat24/build_sw.sh, BRANCH=gow2-nat24), console
-  A/B vs update_nat23b when the console lock is free (gow2-iopn23 had it at 09:16).
+- Worktree: **ext/PS2Recomp-nat24, branch `gow2-nat24`**, rebased onto **e5e488d** (the default's source; coordinator: 7f0af12's
+  IOP pieces cost ~2.2 fps, a separate agent bisects them). The 7f0af12-based state is kept as branch `gow2-nat24-on7f0`.
+  Harness copy `/root/g2pk24`, harness pkx24 / pka24 (`port/nat24/sync.sh`). Not merged yet.
+- Done (ext f40c3a0, ca6ea3c on e5e488d; VU1 files identical to 645f6a4 / 69c95d1): skin28's p7 w lane exact in scalar
+  (vu1n::madd1), masked fast ops (maddM / msubM / mulM) in unlit11Tag, verticesColDiv on FastOpsF / FastOps per vertex.
+  x86 typed time -8 % (f1), -13.5 % (g1), -3 % (g2).
+- Exact: full.sh both (CARRYPOISON): pktcheck / KCHECK / FORCE_DECLINE 0 packets / carried qwords differing on f1 / g1 / g2,
+  x86 + aarch64; reccheck 181 lines; kself 100000 / 0; kcheck-bad 0. Planted error in the verticesColDiv fast path caught (116
+  packets); planted errors in the skin28 w lane (madd1 / maddExact1) are NOT caught: vf2.w is dead (registers carry nothing
+  across runs; no store reads it), so its exactness is unobservable.
+- Switch build **update_nat24b** (gow2-nat24 ca6ea3c, main md5 3ff0158bef70a3ba10331be9a659275a, port/nat24/build_sw.sh with
+  BRANCH=gow2-nat24). update_nat24a (on 7f0af12) deleted unrun (its first console run was stopped in Pb's set-up after the
+  coordinator's note; restore ran, switch/gow2 left with logs, users, lang).
+- Console: port/nat24/seq.sh (con1 "Pb 1b M 1 2 3", con2-con4 alternating "1b Pb" / "Pb 1b"), waits for the lock.
 - Tools: port/nat24/ (abk.sh, qa.sh, hot3.sh, kinds.sh, run1.sh, mx.sh, callers.sh (dwarf call graphs: did not work here),
-  sync / quick / full / chk / build_sw / runcon copies of nat23's).
+  sync / quick / full / chk / build_sw / runcon copies of nat23's, seq.sh).
