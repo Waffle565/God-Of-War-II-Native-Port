@@ -2664,7 +2664,11 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   0 989 ERROR, missing_audible 0, interpreted 0, preempted_off 0, fps 51-56. New diagnostic `PS2X_IOP_CMD_DUMP`.
   **Merged** into gow2-switch = 29c4089 (on b1a9550 = nat27's merge; IOP files only); gow2-iop fast-forwarded to it.
 - port/hw/console_hw.sh: a repeated phase gets its own run dir (runPb, runPb_2, ...) (61cedd9).
-- Switch package update_iopn28 (gow2-switch 29c4089, tools/switch/build_iop_sw.sh): see below for the console check.
+- Switch package **update_iopn28** (gow2-switch 29c4089 = nat27's b1a9550 (contains the default's 0708b45) + iopn27/28's
+  IOP work; tools/switch/build_iop_sw.sh JOBS=1, all stubs generated; main md5 19c90f112e1d56fd606d65aee329f99e), **built,
+  console check NOT run**: the console was held by gow2-nat28 (lock 22:31, still at 22:58). Next agent: when the lock is
+  free, port/iopn28/runcon.sh (UPD=update_iopn28) r1 "U M 1 2 3" and p1 "1b Pb Pb 1b" (per-run dirs now), csum.sh /
+  fightsum.py / gpvu.sh vs update_nat27c; if clean, new default per rule (CURRENT_DEFAULT committed first).
 - **Next** (boot list): cmd 0x3b (0xffc -> 0xafb8: SMPD 0x381c kind 6 alloc, voice allocation 0x19abc..0x19ea4, the
   SPU allocation 0xfbb4..0xfc74, 0xae34 / 0xb3dc..0xb404) and cmd 0x3e (0x1084 -> 0xb878, mode 3: 0xba2c..0xbdf0, pan /
   volume 0x1c3d8 / 0x1c68c, 0x1b930); the fill-done thread's boot IRX iterations (t7: 0x157a0 -> 0x150c4 ..); loader
