@@ -122,6 +122,8 @@ run_load() { # <run dir> <slot moves right>
   B shot "$S/load_5.jpg" >/dev/null
   finish "$S"
 }
+rdir() { # <name>: $R/<name>, or $R/<name>_2, _3 ... when a phase repeats (gow2-iopn28: "Pb 1b 1b Pb" kept only the last two)
+  local d="$R/$1" k=2; while [ -e "$d" ]; do d="$R/$1_$k"; k=$((k + 1)); done; echo "$d"; }
 U_DIR="$G2/port/hw/user_saves_backup/$(date +%Y-%m-%d)"
 TEST="$G2/port/switch/out/$UPD/$EX"
 for ph in $PHASES; do
@@ -129,7 +131,7 @@ case $ph in
 U) mkdir -p "$U_DIR"; F ls switch/gow2/users > "$U_DIR/users_ls.txt" 2>&1
    TREE gettree switch/gow2/users "$U_DIR/users" ; TREE tree switch/gow2/users > "$U_DIR/tree.txt" 2>&1
    cat "$U_DIR/tree.txt" ;;
-P) S="$R/runP"; mkdir -p "$S"
+P) S=$(rdir runP); mkdir -p "$S"
    F get $EX/main "$R/pre_main" >/dev/null; echo "installed before P: $(md5sum "$R/pre_main" | cut -d' ' -f1), default $(def_now) $(md5sum "$G2/port/switch/out/$(def_now)/$EX/main" | cut -d' ' -f1)"; rm -f "$R/pre_main"
    cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
@@ -137,7 +139,7 @@ P) S="$R/runP"; mkdir -p "$S"
    F get $CARD "$S/card.mcd" >/dev/null || echo "card not pulled"
    F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1 ;;
 M) [ $installed = test ] || install "$TEST" test
-   S="$R/runM"; mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 0 GOW_MOVIE_NOW=1 GOW_MPEG_DIAG=1 GOW_MOVIE_DIAG=1 GOW_SPR_DIAG=1
+   S=$(rdir runM); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 0 GOW_MOVIE_NOW=1 GOW_MPEG_DIAG=1 GOW_MOVIE_DIAG=1 GOW_SPR_DIAG=1
    start "$S" "$S/env.txt"
    for i in 1 2 3 4; do B shot "$S/title_$i.jpg" >/dev/null; sleep 4; done
    t0=$(date +%s)
@@ -145,7 +147,7 @@ M) [ $installed = test ] || install "$TEST" test
    for i in $(seq 1 10); do sleep 12; B shot "$S/movie_$i.jpg" >/dev/null; done       # the movie, no input
    finish "$S" ;;
 1) [ $installed = test ] || install "$TEST" test
-   S="$R/run1"; mkdir -p "$S"
+   S=$(rdir run1); mkdir -p "$S"
    cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
    envf "$S/env.txt" $CARD 60 1; run_save "$S"
@@ -155,8 +157,8 @@ Pb|1b) # Pb (gow2-hw4): the same pad-script save + fight on the installed defaul
      if [ $installed != default ]; then DEFX="$G2/port/switch/out/$(def_now)/$EX"
        [ "$(md5sum "$DEFX/main" | cut -d' ' -f1)" = "$(def_md5)" ] || { echo "Pb: default main md5 != CURRENT_DEFAULT"; exit 1; }
        install "$DEFX" default; fi
-     S="$R/runPb"; cleanup_tests # (gow2-nat19: a store left by P / 1b made the save menu ask more)
-   else [ $installed = test ] || install "$TEST" test; S="$R/run1b"; cleanup_tests; fi
+     S=$(rdir runPb); cleanup_tests # (gow2-nat19: a store left by P / 1b made the save menu ask more)
+   else [ $installed = test ] || install "$TEST" test; S=$(rdir run1b); cleanup_tests; fi
    mkdir -p "$S"
    cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
@@ -171,9 +173,9 @@ Pb|1b) # Pb (gow2-hw4): the same pad-script save + fight on the installed defaul
    TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null
    F ls switch/gow2/hw_test.saves.bak/files/BASCUS-97481GOWII > "$S/bak_ls.txt" 2>&1; F ls switch/gow2 > "$S/gow2_ls.txt" 2>&1 ;;
 2) [ $installed = test ] || install "$TEST" test
-   S="$R/run2"; mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 1; run_load "$S" 1 ;;
+   S=$(rdir run2); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 1; run_load "$S" 1 ;;
 3) [ $installed = test ] || install "$TEST" test
-   S="$R/run3"; mkdir -p "$S"
+   S=$(rdir run3); mkdir -p "$S"
    cp "${MIG_SRC:?MIG_SRC}" "$R/hw_mig.mcd"; F put "$R/hw_mig.mcd" switch/gow2 >/dev/null || exit 1
    envf "$S/env.txt" $MIG 9999 1; run_load "$S" 0
    TREE gettree switch/gow2/hw_mig.saves "$S/store" ; F get $MIG "$S/mig_after.mcd" >/dev/null ;;
