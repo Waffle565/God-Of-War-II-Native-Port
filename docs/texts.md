@@ -4,23 +4,49 @@ What the player reads on the Switch: which languages exist, how the language fol
 prompts, and the save / controller messages reworded for a console without memory cards. Button icons themselves
 (the sprite letters) are in [switch.md](switch.md) "Button icons"; the save store in [saves.md](saves.md).
 
-## Languages: the USA disc is English only
-- The only God of War II disc on this PC is the USA one (SCUS-97481, [disc.md](disc.md); D: and Z: searched again
-  2026-11-13: USA game + USA demo only).
-- It holds one language: GODOFWAR.TOC lists `R_PERMA.WAD` / `R_SHELLA.WAD` only. The executable builds the names from
-  a language letter (`R_PermX`, `R_ShellX`, `goHUDX`, `goShellX`, a `Language` script variable), so the European
-  release (SCES-54206, En/Fr/De/It/Es) presumably adds `R_PERM<letter>.WAD` / `R_SHELL<letter>.WAD` the way GoW1's
-  European disc did (GoW1 docs/settings.md) - not checked, no such disc here.
-- The font (FLP_HUDA and FLP_ShellA, one font each, char map of 256 entries) has ASCII plus Latin-1 accented letters,
-  and the message table is UTF-8 (`®` = c2 ae). A European text table would therefore draw with the USA executable;
-  no official one exists here, and a home-made translation of the 807 messages is not done (no machine translation
-  in the game).
+## Languages: English (USA disc) + French, German, Italian, Spanish, Russian (European disc)
+- The game is always the USA executable on the USA disc (SCUS-97481). The European disc (SCES-54206, En Fr De Es It
+  Ru, [disc.md](disc.md), extracted to `disc_eu/`) only supplies the other languages' texts and the Russian font.
+- The USA executable builds its file names from a language letter (`R_PermX`, `R_ShellX`, `goHUDX`, `FLP_%s`), always
+  `A`. The European build split R_PERMA into R_PERME (language-free) + R_PLOC<L> (message table, HUD, font) and has
+  R_SHELL<L>, L = U F G I S R. It is a later build (other texture names, other FLP element counts), so its WADs are not
+  loaded as they are. Instead `tools/texts/gow2_langs.py` makes, per language, a USA R_PERMA with
+  - **the European message table** (MSGS_TXT of R_PLOC<L>): the USA message list (ids, order, T / H suffixes) with the
+    European lines of each id. Differences: the European tables lack the USA-only 36-45 (an English web promotion,
+    kept English) and add 4034 (unused, dropped); 121 / 518 have no T suffix there (the USA key is kept); a few
+    free-text messages have other line counts (harmless: the indexed lists 4000, 4016, 4166 match). `MSGS_TXT` grows
+    (up to 60 KB for Russian) and MSGS_COUNT / MSGS_LINES are set from the table.
+  - fixed characters: the European tables write ™ as U+0099, which the USA font lacks (it has ® at U+00AE: used
+    instead); Spanish opening question marks are U+FFFD in the European table (a broken conversion, `¿` put back);
+    Spanish 911 has an en dash (no glyph: `-`).
+  - **the Switch wording in every language** (the same messages as English, below): save data instead of memory card /
+    slot, no format, connect a controller, + / - Buttons for START / SELECT, no "analog". Terms: FR "données de
+    sauvegarde", "bouton + / -", "stick droit"; DE "Speicherdaten", "Plus-Knopf / Minus-Knopf", "rechter Stick";
+    IT "dati di salvataggio", "pulsante + / -", "levetta destra"; ES "datos de guardado", "botón + / -", "joystick
+    derecho"; RU "данные сохранения", "кнопка + / -" (the Russian table already says "правый джойстик"). The game
+    name is written as the European tables do ("God of War II"). `check` lists PS2 words left (0 in all five).
+  - **Russian font** (`ru_font()`): the USA font (FLP_HUDA / FLP_ShellA, one font each: 132 glyphs, a 256-entry byte
+    map of Latin-1, flags 5) has no Cyrillic. The European Russian font (FLP_HUDR / FLP_ShellR) has 127 glyphs and a
+    code-point list (flags 4): Russian text writes а в е м н о р с т х (and capitals) as Latin letters and the font
+    draws b h m t as в н м т (`ru()` writes new Russian text that way). Transplanted into the USA WADs: the font record
+    (chars, flags, glyph mesh refs, advances, code points), the glyph meshes (MDL_HUDA_0 parts 5-136 / MDL_ShellA_0
+    parts 3-134, Russian glyphs in the first 127 slots, part number + 1 at part +8), the font atlas (GFX / PAL
+    _GodOfWarRussian into _GodOfWarEurope, same sizes) and the FLP's static labels re-pointed to the Russian glyph
+    numbers (lower-case Latin as capitals: "TOTAL PLAYTIME").
+  - fonts of the other four: the USA font has every character their tables use (checked by `check`).
+  - not used: HUD textures (identical in all European languages: no text in them), R_LANGSELECT (the boot language
+    menu of the European disc), the dubbed voices (`<name>.VA1`-`.VA5` next to each `.VAG`) and European movies: the
+    voices stay the USA disc's English ones.
+- `tools/pad_icons/make_overlay.py disc <out> --eu disc_eu` writes English as before (byte-identical) plus, per
+  language l: `R_PERMA_<l>_nx.WAD`, `GODOFWAR_<l>_nx.toc`, `<l>_<l>_nx.layout`; Russian also `R_SHELLA_ru_nx.WAD`
+  (its font), the others share English's `R_SHELLA_nx.WAD`. All go to `sdmc:/switch/gow2/lang/`.
 - **How the language follows the console** (runtime `ps2_switch_runtime.cpp` `systemLanguageCode()` /
-  `pickLanguage()`, from GoW1): the console language (Italian, French, German, Spanish, else English) picks
-  `lang/<text>_<voice>_nx.layout`; GoW II has only `en_en_nx`, so every console language falls back to it (log:
-  `language: system it, text en, voice en -> sdmc:/switch/gow2/lang/en_en_nx.layout`). Nothing is set in env.txt
-  (`GOW_TEXT` / `PS2X_DISC_OVERLAY` stay test overrides). With a European disc, `make_overlay.py` would write one
-  `<l>_<l>_nx` overlay per language and the same code would pick it without changes.
+  `pickLanguage()`, from GoW1): the console language picks `lang/<text>_<voice>_nx.layout` with voice = text, so
+  Italian -> `it_it_nx`, French (also Canadian French) -> `fr_fr_nx`, German -> `de_de_nx`, Spanish (also Latin
+  American) -> `es_es_nx`, everything else -> `en_en_nx`. Russian -> `ru_ru_nx` needs the runtime line
+  `case SetLanguage_RU` (branch gow2-lang2 1fdfbdb on ca6ea3c, not built yet); builds without it show Russian
+  consoles English. `GOW_TEXT=<l>` in env.txt forces a language (test runs). Log line: `language: system it, text
+  it, voice it -> sdmc:/switch/gow2/lang/it_it_nx.layout`.
 
 ## Where the text lives
 Every sentence on screen (menus, options, save / load / controller messages, hints, tutorials, move list, legends) is
@@ -48,7 +74,7 @@ Rules learnt from the PC runs:
 - The overlay is rebuilt with `python -I tools/pad_icons/make_overlay.py disc <out>` (R_PERMA_nx.WAD,
   R_SHELLA_nx.WAD, GODOFWAR_nx.toc, en_en_nx.layout); on the console the four files go to `sdmc:/switch/gow2/lang/`.
 
-## Audit: every PS2-specific line and its Switch wording (English, the only language)
+## Audit: every PS2-specific line and its Switch wording (English; the other languages reword the same ids)
 Save messages: there is no card, no card slot (the `[PS2_MemoryCard_CardSlot]` tag is dropped), nothing to insert,
 remove or format (a missing store is "created"). "Save data" is Nintendo's term. Where the saves physically are (SD
 card) is not named. Seen = shown in a PC run with the new overlay (2026-11-13, screenshots `port/texts/shots/pc_*.png`,
