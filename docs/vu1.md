@@ -1886,4 +1886,12 @@ structs). The factor test (`fac` / `lo`, FastOpsF's 2^-32 rule) and maddOne's ca
   Planted lane swap in rcpw4 (w4's shuffle): caught (KCHECK kinds 2 / 3 / 11 / 255).
 - x86 pkbench (pinned; noisy, a wide core hides the tracking): typed ms per 6000 runs 16.9 / 17.6 / 14.1 -> 16.5 / 17.1 /
   13.3 for the tags + cull; the set-up groups within the noise.
-- Console: CONSOLE_PLACEHOLDER
+- Console (handheld, FTP, gpvu.sh; logs port/nat27/a1 a2 e1 f1, not in git). **update_nat27c** (ext 0708b45: all of the
+  above but the reverted pieces) vs the default of the moment: pair a1 `1b Pb` (Pb = update_nat25d): gameplay VU **8.861
+  / 9.480 us per run (-6.5 %)**, fight segment 9.117 / 10.220 (-10.8 %), GSWorker fight 22.19 / 24.67 ms/f, fight fps
+  38.7 / 36.7 at 2208 / 2189 runs per frame; pair a2 `Pb 1b` (Pb = update_iopn27, the default from ~20:50, the same
+  tree minus these changes): gameplay **8.874 / 9.520 (-6.8 %)**, fight segment 8.694 / 10.440 (-16.7 %), fight fps
+  39.5 / 38.3 at 2303 / 2106 runs per frame. update_nat27e (+ split Q + zva kick) pair e1 `1b Pb` (iopn27): gameplay
+  9.103 / 9.443 (-3.6 %): slower than nat27c, hence the revert. In a2's fight segment the worker is at 94 %, GameThread
+  88 % (21.2 ms/f) and GSThread 84 % (20.3 ms/f): the three threads are now close; per run the worker went from 12.19 us
+  (profile.md section 8) to 10.30 us. FULLCHECK_PLACEHOLDER
