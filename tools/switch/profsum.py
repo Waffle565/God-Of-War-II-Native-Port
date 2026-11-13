@@ -60,6 +60,11 @@ def main():
         print(f'  GSWorker  core2: job {s("job")/fr:.2f} ms/f ({100*s("job")/T:.0f} %) = vu {s("vu")/fr:.2f} + vif {s("vif")/fr:.2f}; '
               f'idle {s("wk_idle")/fr:.2f}; runs/f {s("runs")/fr:.0f}; stream_wait {s("swait")/fr:.2f} (in vif)')
         print(f'  GSThread  core0: busy {s("gl")/fr:.2f} ms/f ({100*s("gl")/T:.0f} %)   GSStage core3 queue {s("stage_q")/fr:.2f} ms/f')
+        R = s('runs')
+        if R:  # gow2-nat26: content-normalised cost (us per VU1 run): fights differ in content, these compare builds
+            print(f'  per VU1 run (us): GameThread ee+iop {1000*(s("ee")+s("iop"))/R:.2f}, GSWorker job {1000*s("job")/R:.2f} '
+                  f'(vu {1000*s("vu")/R:.2f} vif {1000*s("vif")/R:.2f}), GSThread {1000*s("gl")/R:.2f}, GSStage queue {1000*s("stage_q")/R:.2f}; '
+                  f'frame {1000*T/R:.2f}')
         g = [w for w in W if w.get('gpu') is not None]
         if g:
             gf = sum(w['frames'] for w in g)

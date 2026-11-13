@@ -167,6 +167,44 @@ Shares are of all samples of the thread (1 % = ~0.26 ms/f); files `port/prof1/co
 So candidate 6 (by-reference VIF1 chains) removes the EE's whole memmove; candidate 5 is C++ `new` in the GS texture
 store and the EE runtime (pools / reuse), plus the shared unordered_map and accountCycles mutexes on the EE.
 
+## 8. Re-profile on update_nat25d (agent gow2-nat26, 2026-11-13)
+Default clocks (CPU 1785, EMC 1331, GPU 307 MHz), the installed default, env.txt switches only (`port/nat26/prof.sh` = prof1's
+session with the card copy `port/hw/con1/hw_test.mcd`; `port/nat26/runprof.sh` redacts the output). Runs b1 (plain), s1
+(sampler 1000 Hz on GameThread / GSWorker / GSStage / GSThread), g1 (GPU timestamps + GSW_FINE). Logs `port/nat26/p1/` (not
+in git), symbols `port/nat26/syms_nat25d.txt.gz`, ELF WSL `/root/prof26_nat25d.elf`.
+
+**Content-normalised numbers** (profsum.py now prints them): every thread's busy time divided by the VU1 runs of the same
+windows (`per VU1 run (us)`). The fight's content varies (1900-2200 runs per frame), so builds compare by these (and by
+gpvu.sh's gameplay segment), not by fight fps.
+
+| thread (core) | fight b1: 38.9 fps, frame 25.7 ms, 2006 runs/f | per run | gameplay b1: 48.7 fps, frame 20.5 ms, 1516 runs/f |
+|---|---|---|---|
+| **GSWorker (2)** | **24.5 ms/f (95 %)** = vu 21.2 + vif 3.3; idle 1.3 | 12.19 us (vu 10.56, vif 1.63) | 17.0 (83 %), idle 3.6 |
+| GameThread (1) | 21.2 (83 %) = ee 17.4 + iop 3.8; guest_wait 4.5 | 10.56 | 16.5 (80 %), guest_wait 4.0 |
+| GSThread (0) | 18.7 (73 %) | 9.32 | 13.9 (68 %) |
+| GSStage (3) | queue 2.5; sampler: processGIFPacket 8.7, vertexKick 1.3, memmove 1.3, its poll loop 5.4 | 1.25 | 1.7 |
+| GPU | 15.1 ms/f (g1, 62 %): draw 11.4, shuffle 3.0 | | 13.9 (67 %) |
+
+**The limiter in fights is still GSWorker** (95 % busy; nothing else is above 84 %). nat24 / nat25 took ~5-8 % off the worker
+per run, which is within the fight's content spread (that is why fight fps "did not move"). 50 fps (20 ms) needs the worker
+at <= ~9.7 us per run (-20 %); GameThread (21.2 ms) is next and limits at ~47 fps. **Gameplay** has no saturated thread
+(worker 83 %, GameThread 80 % + 4 ms guest_wait): there the frame is a dependency chain (the EE waits for the worker's DMA /
+the next deadline), not one thread's throughput.
+
+GSWorker in fights (s1, ms/f): kernels Skin tagT 2.24, cull strip 1.69, Lit tagT 1.34, tpart::run 1.25, verticesColDiv
+1.16, d3::vertices 0.88, wind 0.89, Ad23T 0.69, tclip::strip 0.35, Skin28 0.34, verticesUnlitAb 0.25; **set-up** tset::tagT
+1.52, pathA 0.90, pro 0.53, proA 0.13, OnA<K>::setup 0.42 (~3.5); glue vu1pktGameRun 0.45, runUnlit<K> ~0.7, runKind 0.22;
+VIF walk 0.54, unpackFastT ~1.5, unpackInto 0.25, processVIF1Data 0.21; memmove 1.39; condvar wait 1.37. Inside
+tset::tagT (`port/nat26/symlines.py`, source lines of the samples): the three set-up groups `scaleRows4V` (lines of the
+scaled rows, ~30 %), `lightRows3V` (~27 %) and `secondMatrixV` (~15 %) take ~70 % (NEON and / compare / max of the fast
+forms' tracking); the same groups are ~45 % of pathA. -> vu1.md "Optimization 3" (set-up memo).
+
+GameThread in fights (s1): EE code 11.75 ms/f, waits 4.6 (condvar 3.7, mutex 0.8), IOP 1.9, memmove 1.6 (VIF1 chain copy),
+dispatch 1.5, malloc / free 1.0, VIF / DMA chain 0.9. GSThread: submitKicks 3.3, addVertexC 2.4, memmove 2.4, draw 2.1,
+BeginTransfer 0.6, CLUT 1.4 (LoadClut x2 + ClutHash), steady_clock::now 0.37; waits 7.0.
+Tools: `port/nat26/symlines.py` / `sl.sh` (one function's samples by source line, addr2line -i), `tools/switch/profsum.py`
+per-run line.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
