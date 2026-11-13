@@ -18,7 +18,7 @@ IN=${INPUTS:-/root/g2sw/inputs-iop}
 cp "$G2/port/overrides/gow2_overrides.cpp" "$IN/runner/gow2_overrides.cpp"
 cmp "$G2/port/overrides/gow2_overrides.cpp" "$IN/runner/gow2_overrides.cpp" || { echo "error: overrides copy differs" >&2; exit 1; }
 echo "inputs: $IN (overrides md5 $(md5sum "$IN/runner/gow2_overrides.cpp" | cut -c1-12), iopn files: build_switch.sh regenerates them)"
-BRANCH=${BRANCH:-gow2-switch} SRC=/root/src-gow2-iop BUILD_DIR=/root/gow2-iop-build INPUTS="$IN" JOBS=2 \
+BRANCH=${BRANCH:-gow2-switch} SRC=/root/src-gow2-iop BUILD_DIR=/root/gow2-iop-build INPUTS="$IN" JOBS=${JOBS:-2} \
     bash "$G2/tools/switch/build_switch.sh"
 cp /root/gow2-iop-build/ps2xRuntime/ps2EntryRunner.elf /root/elf_$NAME.elf
 ELF=/root/gow2-iop-build/ps2xRuntime/ps2EntryRunner.elf bash "$G2/port/switch/nsp/make_update.sh" "$NAME"
