@@ -1894,4 +1894,7 @@ structs). The factor test (`fac` / `lo`, FastOpsF's 2^-32 rule) and maddOne's ca
   39.5 / 38.3 at 2303 / 2106 runs per frame. update_nat27e (+ split Q + zva kick) pair e1 `1b Pb` (iopn27): gameplay
   9.103 / 9.443 (-3.6 %): slower than nat27c, hence the revert. In a2's fight segment the worker is at 94 %, GameThread
   88 % (21.2 ms/f) and GSThread 84 % (20.3 ms/f): the three threads are now close; per run the worker went from 12.19 us
-  (profile.md section 8) to 10.30 us. FULLCHECK_PLACEHOLDER
+  (profile.md section 8) to 10.30 us. Full check f1 (`M 1 2 3 Pb 1b`, Pb = update_iopn27):
+  ACCEPT ok in every run, intro movie 3758 / ended=1, 0 `989 ERROR` / OUT OF DATA / missing_audible in every log,
+  save / load of the card copy; gameplay 8.849 / 9.507 (-6.9 %), fight 40.3 / 42.4 fps at 1841 / 1907 runs per frame
+  (fight segment per run 9.97 / 10.01: this fight had less of the optimized kernels). **New default update_nat27c.**

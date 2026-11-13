@@ -2608,3 +2608,39 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   The cmd 0x00 pattern (direct imports + Engine pieces applied at once, LIBSD cycles added) fits 0x3b / 0x3e / 0x3c.
 - Scripts (not in git): port/iopn27/ (pcbuild.sh, run1.sh, soak.sh, sum.sh = iopn26's; runcon.sh / csum.sh = nat25's
   console wrappers), binaries b1 / b2.
+
+## VU1 worker: bound proofs instead of per-result tracking, Q four at a time (agent gow2-nat27, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Optimization 4". Worktree **ext/PS2Recomp-nat27, branch `gow2-nat27`** from gow2-switch
+**ddc5ccd** (= update_iopn27's source; the coordinator switched CURRENT_DEFAULT to update_iopn27 at ~20:50, during
+this session). Commits 2fa190c, 4e31be3, c20327b, 2e70ef4, 22cfe81, 0708b45 (= update_nat27c); b2987aa (split Q) and 6d1d214 (zva
+  batch kick) reverted by 648ea16 (branch head, tree = 0708b45). **Not merged into gow2-switch** (merge-only: needs the
+  coordinator's OK; my files: ps2xRuntime/src/lib/vu/ps2_vu1_{nat_lit,pkt,pkt_vtx,pkt_setup,hle}.inl).
+- **TLS (brief step 1): not a cost.** `thread_local` on the Switch is a `bl __aarch64_read_tp` (3 instructions) that GCC
+  treats as clobbering x0 / x30 only (no NEON spills; nat26's diagnosis was wrong); the shipped kernels have none and
+  `__aarch64_read_tp` is 0.18 % of GSWorker's fight samples. Nothing changed for it.
+- **Worker changes** (all exact; full.sh both CARRYPOISON 22 / 22 ok on every commit, reccheck 181, kself 100000 / 0,
+  `kself <n> <seed> bound` 0 on x86 + aarch64, planted errors caught): x::BoundOps (FastOpsF without the per-result
+  overflow tracking where a written bound proof holds: Lit / Skin / ad23 / f46 tags, verticesColDiv, the set-up groups);
+  cull strip's pass-invariant / redundant bound tests out of the loop; per-tag set-up tests as one reduction
+  (bigOrZeroAll / withinAll); Q of four vertices in one vector division (d3::vertices, ColDiv, Lit / Skin split around
+  Q in d3::vertices / ColDiv; the Lit / Skin split was reverted: twice the code, 2.5x the NEON spills, slower).
+- Console (handheld, FTP, gpvu.sh; logs port/nat27/a1 a2 e1 e2 f1, not in git): update_nat27c (0708b45) vs the default of the moment,
+  gameplay VU us per run (content-matched): a1 `1b Pb` 8.861 / 9.480 (Pb = update_nat25d), a2 `Pb 1b` 8.874 / 9.520, f1
+  `Pb 1b` 8.849 / 9.507 (Pb = update_iopn27): **-6.5 .. -6.9 %**; fight fps 38.7 / 36.7, 39.5 / 38.3, 40.3 / 42.4 (runs per
+  frame 2208 / 2189, 2303 / 2106, 1841 / 1907); worker per run in a2's fight segment 10.30 us (was 12.19, profile.md
+  section 8). update_nat27e (+ split Q + zva) e1: 9.103 / 9.443: slower than nat27c (reverted, ELF / package deleted).
+  **Full check f1 `M 1 2 3 Pb 1b`: passed** (ACCEPT ok every run, movie 3758 / ended=1, 0 989 ERROR / OUT OF DATA /
+  missing_audible). **New default update_nat27c** (CURRENT_DEFAULT committed first, b199b4f; installed by a restore-only
+  session `inst`, readback md5 09ddfba9... = default). SD switch/gow2 left with users / lang only (log.txt / log_prev.txt
+  deleted, port/nat27/sdclean.sh); lock released. /root/prof26_nat25d.elf deleted; WSL keeps /root/elf_update_nat27c.elf
+  (the default's ELF, for symlines.py).
+- Tools: port/nat27/ (sync / quick / full / chk / build_sw (BRANCH gow2-nat27 by default) / runcon / seqa
+  ("<name>:<phases>") / sdclean.sh (deletes only switch/gow2/log.txt + log_prev.txt, under the lock) / tp.sh / symlines.py
+  copies of nat26's); kself `bound` mode (tools/vu1/pkt/kself.cpp, vu1pktBoundTest).
+- **Next**: in fights the worker (94 %), GameThread (88 %, 21.2 ms/f) and GSThread (84 %, 20.3 ms/f) are now close, so 50 fps
+  needs all three. Worker: tpart::run (1.25 ms/f, per-op exact particle program), cull strip (clipFast / per-vertex
+  view bound), tset::pathA / pro, unpackFastT, the Lit / Skin Q in one vector division only without the code growth
+  (e.g. Q via a small per-tag w array computed in a(), not a split b()), the zva batch kick tested alone. GameThread:
+  VIF1 chain copy (memmove 1.6 ms/f), dispatch 1.5, malloc / free 1.0 + 0.8 lock waits (contention with GSThread's
+  operator new). GSThread: submitKicks / addVertexC / memmove / CLUT. Re-profile first (port/nat27/prof.sh on the new
+  default; profile.md section 8's numbers are update_nat25d's).
