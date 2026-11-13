@@ -1888,16 +1888,28 @@ is the `CURRENT_DEFAULT:` line at the top of this file.
   SMPD's read callback **0x1db8** (+ 0x54d8 / 0x4d3c, SMPD's lock); `GOW_NATIVE_SND_REQTHREAD=0` = IRX. Pair p1: shadows
   0 mismatches, interpreted=0, missing_audible=0, effect check ok, trace 99.35 % / 6.04 %. Metric per 5 s: 989NOMID
   ~36 k -> ~8-15 k, SMPD ~6.3 k -> ~0.1-1.1 k.
-- Underrun (main: root cause first): `GOW_SND_EVLOG=1` event log. p1_nat (3 runs + shadow in parallel) hit ERROR 55
-  x2 (no OUT OF DATA): a short one-shot stream (records 0x8b630 / 0x8b65c, fill -> loader -> transfer) ran at
-  -317 ms, then the tick queued refills (H) at -308 / -249 ms but the loader never started another transfer (no L):
-  the voices looped their half (error 0x37) on both stereo streams = the stream system stopped. Normal H -> L delay
-  is ~0.1 ms. Open: why the loader stopped (channel status stuck / queue / wake-up); rebuilt with `S` (channel
-  status), `l` (loader entry) and `Q` (queue append) events; 12 plain + 8 shadow-paired runs since: no hit yet
-  (hits so far only with a shadow run or heavy contention beside).
+- **Underrun root cause + fix** (iop-native.md "Stream underruns"): an emulator bug. Our IOP served the transfer-done
+  callback 0x7974 / alarms inside CpuSuspendIntr sections and switched threads at slice ends; in 989snd's queue append
+  0x1826c the loader took the half-appended record -> queue head 0, tail stale -> refills into a dead list -> every
+  stream stopped (ERROR 55, with an EE-fed stream also OUT OF DATA / ERROR 125). Found with `GOW_SND_EVLOG=1` (p6_n3's
+  dump: port/iopn21/dump2.txt). Fix ext gow2-iop **c58dca3**: interrupt enable per thread context; while off, no DMA
+  interrupt / guest callback / alarm and no preemption (cap 256 slices); `GOW_IOP_INTR_HOLD=0` = old. Old mode:
+  `preempted_off` 1-2 per run; fixed: 0. Pair p9 (fix): shadows 0 mismatches, interpreted=0, missing_audible=0, effect
+  check ok, trace 99.30 % / 4.75 %. Validation: 40 runs (8 rounds of 5 in parallel: 4 native + 1 IRX shadow) +
+  p9's 3: **0 errors**, preempted_off 0, released 0, missing_audible 0 (base rate before: ~3 hits in ~45 runs).
+  Applies to the Switch too (inline IOP uses the same runCycles loop). Not merged into gow2-switch yet (main decides
+  which console candidate); gow2-iop HEAD c58dca3 (+ 9d4dc60 the request thread).
+- **Next** (coverage run with the fix, port/iopn21/cov2.txt, `python -I port/iopn20/cov.py port/iopn21/cov2.txt
+  "989NOMID.IRX;1" 12`): 989NOMID left ~22 k / 5 s in coverage mode: 1. the CD / EE fill thread **0x1573c** (0x15778
+  .. 0x158ec, 0x15aec .. 0x15cdc, 0x15e1c .. 0x15eb8, 0x16578 .. 0x169f4 incl. 0x16864 .. 0x16924 and its 0x1826c
+  append; calls 0x10ca0), 2. 0x178e8 (stream end) with 0x17980 .. 0x17f80 and 0x18008 .. 0x1813c (voice set-up),
+  3. 0x1bfa0 .. 0x1c3d4 / 0x1c68c .. 0x1c73c / 0x19724 (callers to identify), 4. SMPD's CD callback 0x5540 (cdvdman:8,
+  ~2.8 k), then iopn19's list (0x4860 #9, boot cmds 0x00 / 0x3b / 0x3c / 0x3e, loader RPC server 0x1964 + RPC
+  threads), then unload + remove the IOP HLE / run loop / clock (keep the interrupts-off invariant, iop-native.md).
 - Scripts (not in git): port/iopn21/ (run1.sh <bin> <name> <secs> <affinity> [ENV..], batch.sh, hunt.sh, pair21.sh
-  <bin> <tag> [secs] [extra natives], check.sh <tag>, sum.sh <runs..>); binary port/iopn21/b1 (= 9d4dc60 + S/l/Q
-  events); p1_nat's dump in port/iopn21/dump1.txt. port/iopn20/b2 can go once the hunt is done.
+  <bin> <tag> [secs] [extra natives], check.sh <tag>, sum.sh <runs..>); binary port/iopn21/b2 (= c58dca3, delete when
+  unused); dumps port/iopn21/dump1.txt (p1_nat) / dump2.txt (p6_n3), runs/p1_nat, p6_n3, r3_irx logs. iopn20's b2
+  deleted.
 
 ## IOP: 989snd stream system threads 0x170e8 / 0x16c9c + interrupt 0x7974 native (agent gow2-iopn20, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's stream system threads". The console default is the `CURRENT_DEFAULT:`

@@ -1075,6 +1075,9 @@ thread at the slice end without serving callbacks / alarms (cap: 256 slices, the
 counts it). `GOW_IOP_INTR_HOLD=0` = the old behaviour. `[IOP:native]` prints `intr_off held=<slice ends kept>
 released=<cap hits> served_off=<callbacks served with interrupts off> preempted_off=<a thread left a slice with
 interrupts off and another one ran next>` (cumulative; with the fix the last two stay 0).
+Verification (PC, ext gow2-iop c58dca3): old mode `preempted_off` 1-2 per 195 s run, fixed 0; pair p9: shadows 0
+mismatches, `interpreted=0`, `missing_audible=0`, effect check ok, trace 99.30 % / 4.75 %; 40 runs (8 rounds of 5 in
+parallel, 4 native + 1 IRX shadow) + p9's 3: no `989 ERROR`, `released` 0 (before: ~3 hits in ~45 runs).
 **Invariant for any IOP scheduler (the run loop today, the native IOP kernel once the HLE goes): a thread with
 interrupts off is never preempted, and no interrupt handler, guest callback (transfer done, SIF DMA done) or alarm runs
 until it turns them on again or blocks (a blocking call switches threads; the next thread runs with its own enable).**
