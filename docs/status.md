@@ -1877,6 +1877,29 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: fps bisect = fight-content noise, 0x1486c(0) from the fill thread native (agent gow2-iopn24, 2026-11-13) - handoff
+Details: [switch.md](switch.md) "Paired fight fps: alternate the order (ABBA)", [iop-native.md](iop-native.md) "0x1486c(0)
+from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- **fps regression of update_iopn23: not the IOP code.** Two more pairs (port/iopn24/off1 `Pb 1b`, off2 `1b Pb`) with
+  all three new natives off (`GOW_NATIVE_SND_FILLTHREAD=0 GOW_NATIVE_SND_VOICESTART=0 GOW_NATIVE_SMPD_CDCB=0`, so the
+  IOP code = nat23b's): iopn23 36.4 / 34.2 vs nat23b 35.4 / 40.4 fps, the same gap and spread as with them on. The
+  fight's content differs per run (runs/frame 1791-2082, VU us/run follows the content). Content-matched (profsum's
+  gameplay segment t=35-60 s, runs/f 1450-1480; new `tools/switch/gpvu.sh`): VU us per run iopn23 10.30-10.34 vs
+  nat23b 10.24-10.40 over all 12 runs, GameThread ee + iop equal. The native IOP code runs inline on GameThread
+  (core 1, ThreadNaming.h), starts no host thread, no spin: nothing on GSWorker's core 2. The one-at-a-time bisect was
+  not run (the all-off arm already reproduces the gap).
+- console_hw.sh: `Pb` after a test phase reinstalls the default (md5-checked), so `1b Pb` works (commit 1dd5306).
+- Native now (ext gow2-iop **ceab843**, not merged): 0x1486c(0) from the fill-done thread's header path via the request
+  thread's dispatcher (`snd989Dispatch1486c`), declined to IRX code when the plugin read could report an error
+  (`readMayFail`); `GOW_NATIVE_SND_FILL1486C=0` = IRX. No new stub. PC pair w1 (195 s): 108 / 108 headers native,
+  shadows 0 mismatches, interpreted=0, missing_audible=0, no 989 ERROR, effect check ok, trace 4.83 % differing.
+  ERROR-55 soak (soak.sh, 6 rounds x 5 parallel, 150 s): **30 runs, 0 989 ERROR / OUT OF DATA**, interpreted=0,
+  missing_audible=0, preempted_off=0.
+- Switch build **update_iopn24a** = gow2-iop ceab843 (build_iop_sw.sh BRANCH=gow2-iop), main md5
+  db8a13434aa3e8e1f1d22e0d6e8ce719. Console check: see below.
+- Scripts (not in git): port/iopn24/ (runcon.sh, seq1.sh, run1.sh, pair24.sh, check.sh, soak.sh, sum.sh, winfit.py);
+  binary port/iopn24/b1 (= ceab843).
+
 ## IOP: build safety (iopn files), 0x178e8 + SMPD 0x5540 native (agent gow2-iopn23, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's stream voice set-up 0x178e8 and SMPD's CD callback 0x5540",
 [switch.md](switch.md) "Generated IOP code is always regenerated". The console default is the `CURRENT_DEFAULT:` line at

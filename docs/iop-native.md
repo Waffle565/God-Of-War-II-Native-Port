@@ -1109,6 +1109,19 @@ iopn21 called it "the CD / EE fill thread").
   reached as IRX calls: the fill-done thread's header path (0x15b70) calls 0x1486c(0) as IRX code (the request
   thread's native 0x1486c / 0x15158 / 0x15020, iop_native_snd989_request.cpp, is not used there yet).
 
+**0x1486c(0) from the fill-done thread (gow2-iopn24, ext gow2-iop ceab843)**: the header path's call at 0x15eb0 now
+runs the request thread's native dispatcher (`snd989Dispatch1486c`, iop_native_snd989_request.cpp) instead of an IRX
+call. The dispatcher's error paths (0x2018(0x7d) from 0x15020 / 0x15158 when the plugin read returns != 0) resume
+into the request thread's loop (`Rs::ReportedA / B`), so for any other caller it declines before any store: the usual
+path (`dispatchNative`) and `readMayFail()` false. `readMayFail()` is a read-only copy of the size computation
+(0x14888 .. 0x149f0, 0x15158's `blocks << 11` for +0 & 0x100) and SMPD 0x1db8's checks (no stream with that plugin:
+-1; more consumed than buffered: 999, OUT OF DATA). A declined call is the IRX call as before; a native dispatch that
+still wanted an IRX call would be a bug and stops the program (`[snd989-req] BUG`). The fill-done thread is the
+lock owner (`me`) for 989snd's / SMPD's locks while it dispatches. `GOW_NATIVE_SND_FILL1486C=0` = the IRX call.
+`[snd989-fill] ... 0x1486c native <n>` counts it (PS2X_IOP_NATIVE_STATS); PC pair w1 (195 s): every header (108 / 108)
+native, shadows 0 mismatches, `interpreted=0`, `missing_audible=0`, no 989 ERROR, effect check ok, trace 4.83 %
+differing (range of earlier pairs 2.5-6.1 %).
+
 **Stream supply event log (`GOW_SND_EVLOG=1`, diagnostic, `iop_native_sndlog.h`)**: a ring of the last 8192 stream
 events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half, tick), `H` / `h` a half change
 (refill queued / suppressed within 10 ticks), `Q` the refill record appended to the loader queue [0x1efc4], `l` the
