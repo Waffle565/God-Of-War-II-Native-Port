@@ -3,7 +3,7 @@
 # agents' private copies (/root/src-clip + /root/clip-switch-build, tools/switch/build_private.sh, JOBS 2) with
 # /root/g2sw/inputs-nat23 (= inputs-hw + this repo's port/overrides/gow2_overrides.cpp, checked by diff: a stale copy
 # ships without the native save store), then the code-only update package.
-# usage (Git Bash): MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/Users/lovas/Claude/God Of War II/port/nat19/build_sw.sh" <update name>
+# usage (Git Bash): MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/Users/lovas/Claude/God Of War II/port/nat23/build_sw.sh" <update name>
 set -euo pipefail
 G2="/mnt/c/Users/lovas/Claude/God Of War II"
 free -g | sed -n 2p
