@@ -1171,8 +1171,49 @@ events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half
 loader thread entered (state, channel status 0 / 1, queue head), `L` a voice transfer started (channel, record, SPU
 address, size), `I` its interrupt, `X` 0x174ec (record, flags, +0x14), `F` a request fill, `R` SMPD 0x1db8 (stream,
 consumed, buffered, result), `C` / `c` an SMPD reader chunk read / failed, `W` the reader idle, `S` the sound-DMA
-channels' status / slots / queue head on change (per tick). Dumped to stderr (`[snd-ev]`, up to 4 times) at 989
-errors 0x36 / 0x37 (the native channel step's error paths) and at SMPD's OUT OF DATA.
+channels' status / slots / queue head on change (per tick), `K` / `k` a KON / KOFF write to the sound engine (core,
+voice mask), `V` a channel's first step (channel, voice id, NAX, +0), `D` a fill-done iteration handed to the IRX code
+(CD job, request, its +0, its stream's +0), `A` a transfer-queue append. Dumped to stderr (`[snd-ev]`, last 4000
+events, up to 4 times) at 989 errors 0x36 / 0x37 (the native channel step's error paths) and at SMPD's OUT OF DATA;
+`GOW_SND_EVDUMP_AT=<IOP cycles>` dumps the last 6000 once the IOP clock passes it (a reference log of a clean run).
+With `PS2X_IOP_NATIVE_STATS=1` also: `[snd989-fill] IRX iteration n: ...` (why an iteration ran as IRX code: header
+word, +0xc8, the queued second request), `[snd989-chan]` refill suppressions / positions in neither half,
+`[snd989-tick]` the IOP time between ticks (late ticks, every 5000 ticks the count at the IOP clock), `[IOP:native]
+long call` (one native call > 100 k cycles).
+
+**`989 ERROR 54` / `55` at the New Game load (found and fixed by gow2-iopn26)**: a native-code ordering bug in
+989snd's Engine (`iop_native_snd989_set.cpp`), not the IRX, not the emulator's timing. The Engine computes a call's
+effects as a transaction: its LIBSD writes (`out.sd`) reach the sound engine only after the call, while its reads
+(`sdGet`: NAX, ENVX) go to the sound engine at once. The tick (0x108c4) runs one sub-tick per pending tick ([0x1f024]:
+a tick that found 989snd's lock busy only counts up), each one = the sound list (the stream channel steps 0x1324c read
+NAX) then the key-off / key-on flush (KON). When a tick runs two sub-ticks just as a new stream's voices are keyed on
+(the New Game load's two VPK streams, 84000003 / 84010003: 0x178e8 sets the pending KON bits, the stream becomes
+"playing"), sub-tick 1 queues the KON and sub-tick 2's first channel step reads the voices' NAX: in the IRX code (KON
+acts at once) that is SSA | 1, here the old voice's position (e.g. 0x1158e in half 1 / 0x5c24 deep in half 0). The step
+stored that stale half and position (+0x68 / +0x6c); one tick later the real position looked like a half change right
+after a refill request (refill suppressed up to the 10-tick window: 9 suppressions = error 0x36 = `989 ERROR 54`) or
+like a position going back within the same half (error 0x37 = `989 ERROR 55`). The stream stops (0x135b4), the game
+restarts it (the 5th "IRX iteration" of the fill-done thread iopn25 saw is that restart's header, a consequence).
+Rare on the PC (whether the tick before the key-on found the lock busy: 0-10 % of runs depending on the build and host
+load; iopn25's 3 / 45 have its signature: the same error codes at the load, the restart's extra IRX iteration),
+deterministic once the double sub-tick happens.
+Fix: `Engine::keyedOnHere`: a NAX / ENVX read of a voice that a KON queued in the same call keys on returns what the
+sound engine gives right after `keyOn` (NAX = ((SSA & ~7) | 1) in halfwords, SSA from a write queued before that KON
+or the engine's register; ENVX 0), i.e. what the IRX code reads. `GOW_SND_KON_OVERLAY=0` = the old reads (diagnostic).
+Proof: `GOW_SND_TEST_SUBTICK2=1` (test only: a tick with key-ons pending runs one sub-tick more) reproduces it in every
+run: overlay off -> `989 ERROR 54 84010003` + `55 84000003` (and the restarted streams' 55s), overlay on -> 0 errors;
+the detector (`[snd989] NAX of voice .. read after this call's key-on`) never fires in a normal run without the double
+sub-tick. Soak (ext gow2-iop 0f390a8, port/iopn26/final.sh, 10 rounds x 3 parallel x 150 s sndgp): **30 runs, 0 989
+ERROR / OUT OF DATA**, `interpreted=0`, `missing_audible=0`, `preempted_off=0`; one of them (q8_3) hit the double
+sub-tick naturally at the load (the detector fired for voices 2245 / 2247 = 8b478's pair) and played on without an
+error or a restart. Control (same binary, forced double sub-tick, 75 s): overlay off 3 / 3 runs with 5-6 errors
+(`54 84010003`, `55 84000003` ...), overlay on 0 / 3.
+Found on the way, not changed (opt-in experiment `GOW_IOP_TIMER_CATCHUP=1`, iop_timrman.cpp): the EE's synchronous
+989snd RPC calls (0x1878, run on the EE thread outside the IOP scheduler, 0.6-1 M cycles each at the load) delay the
+timrman alarms, and the timer restarts at the late service, so 4-6 of the 240 Hz ticks are lost 7 times at the New
+Game load. Catching the periods up keeps the tick count on the IOP clock (5000 ticks = 768 000 000 cycles exactly) but
+is not needed for the errors above. The native IOP kernel that replaces the HLE must serve the EE's RPC calls in the
+server thread (preemptible by the tick) or keep hardware timer periods, not drop them.
 
 **Stream underruns: `989 ERROR 55` / the stream system stopping (found by gow2-iopn21)**: an emulator bug, not the
 game and not the native supply code. The event log of a PC hit (p6_n3, `989 ERROR 55 84000003` and `84010003` at

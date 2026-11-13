@@ -2536,3 +2536,35 @@ Details: [texts.md](texts.md) "Languages" and "European languages: checks", [dis
   recordings 80-98 %. full.sh both CARRYPOISON: 0 differing everywhere, reccheck 181, kself 100000 / 0; planted error (one
   input not compared) caught (79 runs on vif_f1). x86 pkbench: equal within noise. Switch build **update_nat26a** (main md5
   5949e1b80bb13cc057ba25cadd4f3bd4), console A/B next.
+
+## IOP: 989 ERROR 54 / 55 at the New Game load explained and fixed (agent gow2-iopn26, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "`989 ERROR 54` / `55` at the New Game load". The console default is the
+`CURRENT_DEFAULT:` line at the top of this file (unchanged; no console run this session).
+- **Cause: a native-code ordering bug in 989snd's Engine, older than iopn25** (not its module starts / RPC threads, not
+  the CD path; iopn25's "CD errors 7" was a misread label: the `[smpd] reader` line prints each value before its name,
+  that number is the stream callbacks). The Engine queues its LIBSD writes (`out.sd`, applied after the call) but reads
+  NAX / ENVX at once. A tick running two sub-ticks (the tick before found 989snd's lock busy) just as a new stream's
+  voices are keyed on: sub-tick 1 queues the KON, sub-tick 2's channel step reads the old voice position -> stale half /
+  position -> error 0x36 (`989 ERROR 54`) or 0x37 (`55`), the stream stops and restarts (the extra IRX iteration).
+- **Fix (ext gow2-iop f07efef .. 0f390a8, not merged)**: `Engine::keyedOnHere` (iop_native_snd989_set.cpp): NAX / ENVX of a
+  voice keyed on by a KON queued in the same call = the sound engine's values right after key-on (NAX (SSA & ~7) | 1,
+  ENVX 0), what the IRX code reads. `GOW_SND_KON_OVERLAY=0` = old (diagnostic). Test switch `GOW_SND_TEST_SUBTICK2=1`
+  forces the double sub-tick: overlay off 4 / 4 runs with `54 84010003` + `55 84000003` .., overlay on 0 / 4.
+- Soak (port/iopn26/final.sh, binary b10 = 0f390a8, 3 parallel x 150 s): **30 runs, 0 989 ERROR / OUT OF DATA,
+  interpreted=0, missing_audible=0, preempted_off=0**; q8_3 hit the double sub-tick naturally (detector fired) and played
+  on. Earlier soaks of this session: b6 (54c0737 + timer catch-up) 4 / 73 runs with errors, all with this signature.
+- Also found, not changed: the EE's synchronous 989snd RPC calls (0x1878, outside the IOP scheduler) make timrman
+  drop 4-6 ticks 7 times at the load; `GOW_IOP_TIMER_CATCHUP=1` (opt-in) catches the periods up. New diagnostics
+  (`PS2X_IOP_NATIVE_STATS` / `GOW_SND_EVLOG`): fill-thread IRX iteration reasons, refill suppressions, tick gaps, long
+  native calls, K / k / V / D / A events, `GOW_SND_EVDUMP_AT`.
+- **Waits for the coordinator**: merge gow2-iop (IOP files only: ps2xIOP/src, i.e. iopn25's 54c0737/79f79e9 + these)
+  into gow2-switch, then a Switch build containing nat25d's 75041f8 and the console check (handheld; full check per the
+  rule) before any new default.
+- **Next (fresh agent)**, the boot list unchanged from iopn25: cmd 0x00 init 0x72a8; 989snd glue 0x1410 -> 0x250 around
+  SMPD's boot call; cmds 0x3b / 0x3e / 0x3c; the fill-done thread's boot IRX iterations (now known: 2 at boot + 2 at
+  the New Game load = VPK headers (word 0x56504b20 "VPK "), the native header path serves only "VAGp"); loader server
+  0x1964; then the coverage run, IRX unload, HLE / run loop / clock removal (keep the interrupts-off invariant and
+  either serve the EE's RPC calls in the server thread or keep timer periods).
+- Scripts / logs (not in git): port/iopn26/ (pcbuild.sh, run1.sh, soak.sh (3 parallel, BIN / EXTRA / AFF), sum.sh,
+  final.sh, keep/ = the error dumps e2_2 / e5_1 / e6_2, a reference dump, the forced-test logs, q8_3's natural hit);
+  binary port/iopn26/b10 (= 0f390a8).
