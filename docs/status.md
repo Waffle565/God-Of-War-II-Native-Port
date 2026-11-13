@@ -3,6 +3,8 @@
 ## CURRENT CONSOLE DEFAULT (single source of truth)
 CURRENT_DEFAULT: update_nat19b main_md5=6cfcde59bed16aafdcb9ec409c314519 source=gow2-switch 51cbd17
 
+LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-ui1 2026-11-13, not restored by restore scripts): GODOFWAR_nx.toc fbce1a14..., R_PERMA_nx.WAD 5edcf418ac5b2ec1ff97627a071f86b9 (Switch wording, docs/texts.md), R_SHELLA_nx.WAD f8a47f69..., en_en_nx.layout 50994eae...; source port/switch/out/lang_nx_texts1/; previous files in port/texts/con1/lang_before/.
+
 Restore scripts read ONLY this line (`grep '^CURRENT_DEFAULT:' docs/status.md`). The agent that installs a new
 default replaces this line (and commits it) before installing. The older "THE console default now" lines in agent
 sections are history, not chronological; never pick the default from them.
@@ -2132,8 +2134,10 @@ Details: [texts.md](texts.md).
   5edcf418...; the other 3 files byte-equal to `lang_nx/`).
 - **PC verified** (`tools/texts/run_pc.sh`, shots `port/texts/shots/`, not in git): Load empty, Load slot 1,
   overwrite save, create save data on a new store, Options / Controller Display.
-- **Open**: console check (`port/texts/console_texts.sh`, queued with the coordinator); the Options "Controller
-  Display" picture is still the PS2 pad (FLP meshes).
+- **Console** (2026-11-13, default update_nat19b untouched, both runs ACCEPT ok): language fallback logged (system it
+  -> en_en_nx), overlay read, Load + loading + save prompt + Options / Controller Display seen; new lang files kept
+  (LANG_OVERLAY line at the top). Save screens after the prompt seen on the PC only (shots ran out; script now 60).
+- **Open**: the Options "Controller Display" picture is still the PS2 pad (FLP meshes); languages need a PAL dump.
 
 ## Vertex work on the GPU, step 1b + console A/B (agent gow2-gpu2, 2026-11-13) - handoff
 Details: [gpu-vertex.md](gpu-vertex.md) sections 6-7. The console default is the `CURRENT_DEFAULT:` line at the top.

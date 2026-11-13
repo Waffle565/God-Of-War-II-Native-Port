@@ -122,3 +122,15 @@ Not changed (open):
   port/hw runs, docs/play.md).
 - Languages on the PC: the PC runtime has no console-language pick; the only table is English, so "forcing" Italian
   or French gives the same English screens (on the console the log shows the fallback, below).
+
+## Console check (2026-11-13, handheld, `port/texts/console_texts.sh`, default update_nat19b untouched)
+- The four lang files were backed up (`port/texts/con1/lang_before/`, = `port/switch/out/lang_nx/`) and the new ones
+  put into `sdmc:/switch/gow2/lang/` (read back: R_PERMA_nx.WAD 5edcf418..., the other three unchanged). **Kept
+  installed.**
+- Log (console language Italian): `language: system it, text en, voice en -> sdmc:/switch/gow2/lang/en_en_nx.layout`,
+  the TOC and both `_nx` WADs read from the overlay; both runs `ACCEPT ok`.
+- Seen (shots `port/texts/shots/console_*.jpg`, not in git): title, Load screen "Select save data to load.",
+  "Loading God of War® II save data. / Do not close the game or turn off the console.", gameplay, the save prompt;
+  Options and Controller Display.
+- Not seen on the console: the save screens after the prompt (the run's 40 shots ended there; the script now takes
+  60); seen on the PC.

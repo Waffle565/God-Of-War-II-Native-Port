@@ -90,7 +90,7 @@ L) mkdir -p "$R/lang_before"
    g="24:down,27:x,34:x,40:x,46:x,52:x,r1+6:x,r1+12:x,r1+17:up,r1+19:x,r1+30:x"
    printf '%s\n' "GOW_MC0=sdmc:/$CARD" GOW_DEBUG_SAVE=90 GOW_PAD_TEST=1 "GOW_PAD_GUION=$g" > "$S/env.txt"
    start "$S" "$S/env.txt"
-   shots "$S" s 40 2
+   shots "$S" s 60 2
    finish "$S"
    TREE gettree switch/gow2/hw_test.saves "$S/store" >/dev/null 2>&1 ;;
 2) S="$R/run2"; mkdir -p "$S"
