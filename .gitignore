@@ -1,6 +1,7 @@
 # Disc data (game is owned by the user; never in git)
 iso/
 disc/
+disc_eu/
 *.iso
 *.bin
 *.img

@@ -7,7 +7,7 @@
 #   B  New Game, debug save menu ("r1+<s>" items: relative to it) on a missing store: create save data (240 s)
 #   C  Load slot 1 from the main menu, then the debug save menu: overwrite slot 1 (CARD_FROM / STORE_FROM, 95 s)
 # GUION / CAPS / SECS override the scenario's pad script, capture times, length. RUNNER=<exe> (default: a private
-# copy of the gow2-hw runner in <out dir>/..).
+# copy of the gow2-hw runner in <out dir>/..). NXLANG=fr|de|it|es|ru runs that language's overlay (default en).
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 "$ROOT/port/hw/diskcheck.sh" || exit 1
@@ -20,7 +20,8 @@ for f in "$ROOT"/disc/*; do
 done
 cp "$ROOT/disc/.disc_layout" "$ROOT/disc/.disc_meta" "$DISC/"
 cp "$ov"/* "$DISC/lang/"
-cp "$ov/GODOFWAR_nx.toc" "$DISC/GODOFWAR.TOC"
+L=${NXLANG:-en}
+if [ "$L" = en ]; then cp "$ov/GODOFWAR_nx.toc" "$DISC/GODOFWAR.TOC"; else cp "$ov/GODOFWAR_${L}_nx.toc" "$DISC/GODOFWAR.TOC"; fi
 EXE="${RUNNER:-$(dirname "$D")/ps2EntryRunner.exe}"
 [ -f "$EXE" ] || cp "$ROOT/ext/PS2Recomp-gstex/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe" "$EXE"
 grep -aq GOW_AUDIO_OUT "$EXE" || { echo "runner without the GOW_AUDIO_OUT mute: no PC run"; exit 1; }
@@ -39,7 +40,7 @@ esac
 [ -n "${STORE_FROM:-}" ] && cp -r "$STORE_FROM" "$D/card.saves"
 cd "$D"
 env GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=5 GOW_AUDIO_OUT=0 GOW_SILENT=1 GOW_MC0="$W\\card.ps2" \
-    PS2X_DISC_OVERLAY=lang/en_en_nx.layout "${extra[@]}" GOW_PAD_GUION="$g" GOW_PAD_CAPTURAS="$caps" "$@" \
+    PS2X_DISC_OVERLAY=lang/${L}_${L}_nx.layout "${extra[@]}" GOW_PAD_GUION="$g" GOW_PAD_CAPTURAS="$caps" "$@" \
     "$EXE" "$(cygpath -w "$DISC/SCUS_974.81")" > "$D/run.log" 2>&1 &
 pid=$!
 sleep 2; winpid=$(cat /proc/$pid/winpid 2>/dev/null)
