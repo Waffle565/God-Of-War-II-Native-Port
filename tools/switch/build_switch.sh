@@ -34,8 +34,10 @@ trap 'rm -rf "$STAGE"' EXIT
 git -C "$EXT" archive "$BRANCH" | tar -x -C "$STAGE"
 cp -a "$INPUTS/runner/." "$STAGE/ps2xRuntime/src/runner/"
 # the generated IRX code always comes from this repo (tools/iop/iopn_sync.sh: iopn_gen.py + native_overrides.txt +
-# port/iop_mods), never from the snapshot: a stale copy lacks newer override stubs (the native piece silently off).
+# port/iop_mods; the lines of native_overrides.txt whose since= commit $BRANCH contains), never from the snapshot: a
+# stale copy lacks newer override stubs (the native piece silently off).
 # The script stops the build on any difference; the snapshot's iopn/ is refreshed to the same files.
+export IOPN_GIT="$EXT" IOPN_REV="$BRANCH"   # the override stubs whose handler $BRANCH has
 bash "$REPO/tools/iop/iopn_sync.sh" copy "$STAGE/ps2xIOP/src/native"
 bash "$REPO/tools/iop/iopn_sync.sh" copy "$INPUTS/iopn" >/dev/null
 for h in ps2_recompiled_functions.h ps2_recompiled_stubs.h; do

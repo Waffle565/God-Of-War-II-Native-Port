@@ -216,7 +216,8 @@ def load_overrides():
     (ps2xIOP/src/native/iop_native_overrides.cpp); the compiled code hands control to the dispatcher there.
     `hash <ident> <fnv hex>` makes the following offset lines of that ident valid for that module text only (one
     group per module version, e.g. GoW1's and GoW II's LIBSD); offsets before any hash line apply to every text."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_overrides.txt')
+    # IOPN_OVERRIDES: another list (tools/iop/iopn_sync.sh passes the lines whose handler the built ext branch has)
+    path = os.environ.get('IOPN_OVERRIDES') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_overrides.txt')
     result, current = {}, {}
     if os.path.exists(path):
         for line in open(path):

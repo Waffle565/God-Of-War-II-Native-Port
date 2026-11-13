@@ -91,9 +91,12 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   file and the dump), compares every file and **stops the build** on a difference / missing / extra file; the
   snapshot's `iopn/` is refreshed to the same files. A stale copy lacks newer override stubs: the compiled IRX code
   runs past the address and the native handler there never runs (2026-11-13: every `/root/g2sw/inputs*/iopn` lacked
-  the `989nomid_irx 15778` stub). A stub whose handler the built branch does not have yet is harmless (one
-  interpreted instruction per pass). PC builds: `bash tools/iop/iopn_sync.sh copy <worktree>/ps2xIOP/src/native`
-  before cmake (`check` only verifies).
+  the `989nomid_irx 15778` stub). The stubs follow the branch being built: a line of native_overrides.txt with
+  `since=<ext commit>` (the commit that adds its handler; every new line gets one) is generated only if `$BRANCH`
+  contains that commit (`git merge-base --is-ancestor`), so a branch behind the list gets no handler-less stub (that
+  would cost an interpreted instruction per pass, `interpreted=0` fails). PC builds: `bash tools/iop/iopn_sync.sh copy
+  <worktree>/ps2xIOP/src/native` before cmake (`check` only verifies; in WSL, where git cannot read a Windows worktree,
+  set `IOPN_GIT=ext/PS2Recomp IOPN_REV=<branch>`).
 - `ext/PS2Recomp-switch` is a git worktree of `ext/PS2Recomp` on `gow2-switch` (the PC agent's checkout stays on
   `gow2`). To bring new PC work over: `git -C ext/PS2Recomp-switch merge gow2`, regenerate the deko3d table if the GS
   GLSL changed, `SNAP=1` build.

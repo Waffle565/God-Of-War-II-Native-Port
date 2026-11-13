@@ -1,5 +1,8 @@
 # IRX functions replaced by native C++ (ps2xIOP/src/native/iop_native_overrides.cpp).
 # <module ident> <offset hex from the module base> <name>
+# `since=<ext commit>` (optional, last field): the commit that adds the handler; tools/iop/iopn_sync.sh generates the
+# stub only for an ext branch that contains it (a stub without its handler costs an interpreted instruction per pass).
+# Every new line gets one until the handler is in every branch that is built.
 # hash <module ident> <fnv hex>: the offset lines after it (same ident) belong to that module text only; each module
 # version has its own group (GoW1 USA texts, then GoW II LIBSD); other versions get no hand-over
 hash mc2_d_irx 321aa71f6bfb9dc3
@@ -90,7 +93,7 @@ hash 989nomid_irx 5b8eac5fc23fa203
 989nomid_irx 1324c snd_tick_stream_channel
 989nomid_irx 108c4 snd_tick
 989nomid_irx 177c snd_cmd4d_batch
-989nomid_irx 15778 snd_fill_thread_loop_top
+989nomid_irx 15778 snd_fill_thread_loop_top since=938215f
 # SMPD.IRX (GoW II): the reader and CD threads' entries are native IOP threads that call IRX code (the stream callback,
 # 0x1764) with $ra = the entry; the compiled code returning there hands over to the dispatcher
 hash smpd_irx bf2859e637880967
