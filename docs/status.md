@@ -2045,3 +2045,18 @@ console default is the `CURRENT_DEFAULT:` line at the top. No console session wa
   missed NOP w lanes. After nat21's merge `skinGpu` / `materializeOne` must use `sv::Vtx` (K::a / store signatures).
 - Disk: WSL /root/g2pkgpu + /root/vu1h/{rt,obj}_pkxgpu + pktcheck_pkxgpu (harness, kept for the next agent); no
   Switch ELFs made.
+
+## Texts, languages, controls (agent gow2-ui1, 2026-11-13) - handoff
+Details: [texts.md](texts.md).
+- **Languages**: the USA disc is English only, no other GoW II disc exists here; the runtime already follows the
+  console language and falls back to `en_en_nx` (English) for every language. Italian etc. need a PAL GoW II dump
+  (SCES-54206) from the user; then per-language overlays the same way (texts.md).
+- **Texts**: all on-screen text is one UTF-8 table (R_PERMA `MSGS_TXT`). `tools/texts/gow2_texts.py` rewords 30 save /
+  controller messages + 6 control lines (no memory card / slot / DUALSHOCK / port 1 / Start-Select: "save data",
+  + / - Button), same line counts, same record size; `make_overlay.py` applies it to `R_PERMA_nx.WAD`.
+  `check`: 0 PS2 lines left (59 before). New overlay: `port/switch/out/lang_nx_texts1/` (R_PERMA_nx.WAD md5
+  5edcf418...; the other 3 files byte-equal to `lang_nx/`).
+- **PC verified** (`tools/texts/run_pc.sh`, shots `port/texts/shots/`, not in git): Load empty, Load slot 1,
+  overwrite save, create save data on a new store, Options / Controller Display.
+- **Open**: console check (`port/texts/console_texts.sh`, queued with the coordinator); the Options "Controller
+  Display" picture is still the PS2 pad (FLP meshes).
