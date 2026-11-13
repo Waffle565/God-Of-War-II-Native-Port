@@ -1015,6 +1015,45 @@ Verification (PC, ext gow2-iop 9487861): sndgp 195 s pair `x3_*` (shadow = all I
 (0x15304: the plugin source returned -999) in the native run, after which the stream system stopped; not reproduced
 in x2 / x3: watch it (the known intermittent ERROR 55).
 
+**989snd's stream request thread (gow2-iopn21, ext gow2-iop `iop_native_snd989_request.cpp`)**: the thread that fills
+the stream requests' IOP buffers, with SMPD's plugin read callback, native.
+- **0x13ae8**: loop { a current request [0x1efcc], or nothing to do ([0x1efd0] == 0, no queued request [0x1efbc], no
+  CD job [0x1ef8c] / [0x1efe8]) -> WaitSema [0x1efe0] (its result != 0 -> 0x2018(0x38)); [0x1ef98] && ![0x1efd0] ->
+  0x16c24; no current request: the first queued one whose stream is not stopped becomes current (head [0x1efbc], link
+  +0xc, tail [0x1efc0]; stream +0 & 0x21 -> dropped), then **0x1486c(0)**; else [0x1ef8c] -> [0x1efd0] = 1, 0x144d4;
+  [0x1efe8] -> cdvdman:10, SignalSema [0x1eff0]; a current request left -> wait again; [0x1efdc] -> thbase:25 }.
+- **0x1486c**: the request's size (+0 & 0x10: 0x800 / 0x1000 by +0x8c; else half the stream buffer rounded down to
+  2 KB, limited by the stream's remaining +0xac (then +0x14 = 1, stream |= 0x20)) and blocks; by the stream flags 0x800
+  -> 0x14a58, 0x2000 -> 0x14eec, 0x1c000 -> **0x15158**, else 0x1554c. 0x15158: **0x15020(stream, size, 1)** (under
+  989snd's lock 0x5c (0x105c0 / 0x10744) the plugin's read callback +0x10 = SMPD **0x1db8**), the copy from the
+  stream's ring (+0x9c base, +0x98 size, +0xa0 read position) to the request buffer +4 (sysclib:12), stream +0xa0 /
+  +0xa4, 0x15020(stream, copied, 0) (plugin +8 / +0xc, SignalSema plugin +0x18 = SMPD's reader), +0x84 += blocks,
+  SignalSema [0x1e590]. A callback error (999 = SMPD's OUT OF DATA, -1 no stream) -> 0x2018(0x7d) and the stream
+  stopped (+0x16 |= 4): that is `989 ERROR 125 3e7`.
+- SMPD **0x1db8**(plugin, -, len): the SMPD stream with +0x30 == plugin (0x54d8 over 0x4d3c(0..5), +0x74 != 0), under
+  SMPD's lock (0x5314 / 0x53d8, name 0x82a8): consumed = (+0x38 - +8 + len) - +0x28 (+ +0xc when negative); more than
+  the buffered +0x2c -> "STREAMER ERROR OUT OF DATA %s" (stdio:4), 999; else +0x2c -= it, +0x24 += it, +0x28 =
+  (+0x38 - +8 + len) % (+0x74 << 16), 0.
+- Native only on the usual path, decided before any store: stream flags 0x10000 without 0x800 / 0x2000 / 0xc000,
+  +0x88 != -1, the plugin's read callback = SMPD 0x1db8 (or none), no plugin +0x14 callback, 989snd's and SMPD's
+  locks free or held by the thread (so their WaitSema never blocks); else the whole 0x1486c runs as IRX code. The
+  cold calls (0x2018, 0x16c24, 0x144d4, the cdvdman:10 / thbase:25 stubs, the IRX 0x1486c) are IRX calls with `$ra`
+  = 989snd + 0x1d368 (past the text; its override resumes the thread). `GOW_NATIVE_SND_REQTHREAD=0`: the IRX thread.
+  Stats line `[snd989-req]` (fills native, 0x1486c as IRX code, IRX calls, out of data, imports missing).
+- Verification (PC, ext gow2-iop 9d4dc60): pair p1 (shadow = all IRX): shadows 0 mismatches, native `interpreted=0`,
+  `missing_audible=0`, effect check ok, trace 99.35 % / 6.04 % (baseline 98.58 % / 7.27 %); 967 fills native per
+  2000 calls, 0 as IRX code. Per 5 s of gameplay the compiled 989NOMID code falls from ~36 k to ~8-15 k instructions,
+  SMPD's from ~6.3 k to ~0.1-1.1 k.
+
+**Stream supply event log (`GOW_SND_EVLOG=1`, diagnostic, `iop_native_sndlog.h`)**: a ring of the last 8192 stream
+events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half, tick), `H` / `h` a half change
+(refill queued / suppressed within 10 ticks), `Q` the refill record appended to the loader queue [0x1efc4], `l` the
+loader thread entered (state, channel status 0 / 1, queue head), `L` a voice transfer started (channel, record, SPU
+address, size), `I` its interrupt, `X` 0x174ec (record, flags, +0x14), `F` a request fill, `R` SMPD 0x1db8 (stream,
+consumed, buffered, result), `C` / `c` an SMPD reader chunk read / failed, `W` the reader idle, `S` the sound-DMA
+channels' status / slots / queue head on change (per tick). Dumped to stderr (`[snd-ev]`, up to 4 times) at 989
+errors 0x36 / 0x37 (the native channel step's error paths) and at SMPD's OUT OF DATA.
+
 
 **Audio gaps (~0.45 s at boot, the load after New Game, the movie -> game cut; reported by gow2-nat2 on the
 console)**: not caused by the native pad / card / LIBSD or 989snd code. On the PC the same gap appears at the New Game

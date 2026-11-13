@@ -1877,6 +1877,28 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: x1 verdict, merge 8739999, stream request thread 0x13ae8 native, underrun hunt (agent gow2-iopn21, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "989snd's stream request thread", "Stream supply event log". The console default
+is the `CURRENT_DEFAULT:` line at the top of this file.
+- x1 verdict: the known intermittent underrun, not the native stream threads (same 4-line sequence as iopn14's d1 and
+  the console IRX-thread fights; 8 stressed runs r1-r3 (2-3 parallel on 2-3 cores) clean in native / x1 configs, the
+  one error in r3_irx = stream threads IRX). Merged gow2-iop 9487861 into **gow2-switch 8739999** (main's OK);
+  gow2-iop fast-forwarded.
+- Native now (ext gow2-iop **9d4dc60**): the request thread **0x13ae8** with 0x1486c / 0x15158 / 0x15020, 989snd's lock,
+  SMPD's read callback **0x1db8** (+ 0x54d8 / 0x4d3c, SMPD's lock); `GOW_NATIVE_SND_REQTHREAD=0` = IRX. Pair p1: shadows
+  0 mismatches, interpreted=0, missing_audible=0, effect check ok, trace 99.35 % / 6.04 %. Metric per 5 s: 989NOMID
+  ~36 k -> ~8-15 k, SMPD ~6.3 k -> ~0.1-1.1 k.
+- Underrun (main: root cause first): `GOW_SND_EVLOG=1` event log. p1_nat (3 runs + shadow in parallel) hit ERROR 55
+  x2 (no OUT OF DATA): a short one-shot stream (records 0x8b630 / 0x8b65c, fill -> loader -> transfer) ran at
+  -317 ms, then the tick queued refills (H) at -308 / -249 ms but the loader never started another transfer (no L):
+  the voices looped their half (error 0x37) on both stereo streams = the stream system stopped. Normal H -> L delay
+  is ~0.1 ms. Open: why the loader stopped (channel status stuck / queue / wake-up); rebuilt with `S` (channel
+  status), `l` (loader entry) and `Q` (queue append) events; 12 plain + 8 shadow-paired runs since: no hit yet
+  (hits so far only with a shadow run or heavy contention beside).
+- Scripts (not in git): port/iopn21/ (run1.sh <bin> <name> <secs> <affinity> [ENV..], batch.sh, hunt.sh, pair21.sh
+  <bin> <tag> [secs] [extra natives], check.sh <tag>, sum.sh <runs..>); binary port/iopn21/b1 (= 9d4dc60 + S/l/Q
+  events); p1_nat's dump in port/iopn21/dump1.txt. port/iopn20/b2 can go once the hunt is done.
+
 ## IOP: 989snd stream system threads 0x170e8 / 0x16c9c + interrupt 0x7974 native (agent gow2-iopn20, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's stream system threads". The console default is the `CURRENT_DEFAULT:`
 line at the top of this file.
