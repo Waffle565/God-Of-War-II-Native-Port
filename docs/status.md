@@ -2433,6 +2433,10 @@ Details: [vu1.md](vu1.md) "Optimization 1". The console default is the `CURRENT_
   card) Load slot 1 -> gameplay (shots). Paired fights Pb / 1b (alternated): 39.8 / 38.8, 39.5 / 38.7, 35.7 / 40.5, 40.0 / 41.5
   (avg 38.75 / 39.9), VU us per run avg 10.72 / 10.31. Merged into **gow2-switch dd287f3** (on 7f0af12: gow2-switch still carries
   iopn23's IOP regression; the default is built from gow2-nat24, not from gow2-switch).
+- Installed update_nat24b (console_hw.sh restore, md5 read back 3ff0158b...; switch/gow2 = logs, users, lang). Coordinator
+  (2026-11-13): 7f0af12's IOP "regression" was fight-content noise (iopn24); iopn24 fast-forwards gow2-switch to 8ce6ada (contains
+  dd287f3) and installs update_iopn24b as the default. Next VU1 work: rebase on 8ce6ada; primary perf metric
+  tools/switch/gpvu.sh (gameplay VU us per run, t 35-60 s) with alternated fight pairs.
 - Next: the remaining VU1 cost is real compute (Lit / Skin / cull strip FastOpsF already); per-run set-up (pro / pathA /
   tset::tagT ~9 % x86) and the particle program (tpart: per-op maddcM / clampv, ~1.3 ms/f on the console) are the next levers,
   then the VIF unpack path (b) / chains by reference (c).
