@@ -152,6 +152,8 @@ Gains are per frame on the named thread; fps only moves when the critical thread
 | 10 | sub_0018ADD0 FINISH-flag spin: countdown skip like gow2VidWaitDmaComplete (ee2) | GameThread | 0.14 ms (moves to sleep) | section 2 |
 | - | raising EMC / GPU clocks | - | none now | b2 vs b1 |
 
+Status (gow2-nat25, vu1.md "Optimization 2"): #2 done as the VIF walker + CL > WL = 1 unpack + direct MSCAL (console VIF 2.40 -> 1.74 us per run); #3 a second worker / split not viable (same section); #6 deferred until GameThread limits.
+
 ## 7. Who copies and who allocates (session 2, update_nat19b, run l1: 38.4 fps)
 Sampler with `GOW_PC_SAMPLE_LR=5d02dc0-5d03000` (memmove = memcpy in this build: samples there record the link register
 and the next return address) and `GOW_PC_SAMPLE_SKIP=2` (system-call samples record the 3rd / 4th caller, past libc).

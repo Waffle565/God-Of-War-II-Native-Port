@@ -1764,3 +1764,50 @@ recordings, typed path only (`PKB_TYPED_ONLY=1`).
 - Tools: `tools/vu1/pkt/pkbench.cpp` env `PKB_TYPED_ONLY=1` (no family timing: a perf profile of the shipped path),
   `PKB_KIND=<k>`, `PKB_FAMILY_ONLY=1`; `port/nat24/` (abk.sh A/B, qa.sh check + A/B, hot3.sh perf folded with nm (perf here has
   no symbol support), kinds.sh, run1.sh probe runner, mx.sh return-address census of a probed function).
+
+## Optimization 2: the VIF walker, the CL > WL = 1 unpack, chains by reference and a second core (agent gow2-nat25, 2026-11-13; ext gow2-nat25 2577ffc / 15dbacf / e89324c, `ps2_vu1_pkt.inl`, `ps2_vif1_interpreter.cpp`)
+The GSWorker's non-VU1 time (`vif` in `[gsw-split]` = job - vu: the VIF1 command walk, the UNPACKs, DIRECT / PATH2
+hand-offs, the per-run MSCAL glue) was 2.3-2.5 us per run on the console (gameplay segment, update_iopn24b), ~20 % of
+the worker.
+- **(b) VIF walker** (`vu1pkt::walk`, ext 2577ffc): the commands between two runs that only set VIF registers or UNPACK
+  (NOP, STCYCL, BASE, ITOP, STMOD, STMASK, STROW, STCOL, UNPACK) in one tight loop; it stops before every other command
+  (MSCAL / MSCNT / MPG / DIRECT / OFFSET / FLUSH / MARK / MSKPATH3 / unknown), before a command with the IRQ bit and
+  before a command that is not complete in the bytes given (chain streaming: processVIF1Data's general loop then leaves
+  it for the next piece as before). processVIF1Data calls it at the top of each iteration on the packet path
+  (`vu1pktGameWalk`; off with `GOW_VIF_WALK=0` and whenever GOW_VIF_DIAG / GOW_VIF_CYCLE_DIAG / GOW_VIF_MATDUMP are
+  set); the UNPACK itself is the same `unpackInto`. The tools' parser (`vu1pkt::parse`, pktcheck / pkbench / reccheck)
+  goes through the same walker, so the carried-state check against the recorded VU memory covers it. Same VIF register
+  results: CODE / NUM of each command, CYCLE as the full immediate, BASE / ITOPS masked to 10 bits, MODE to 2.
+- **CL > WL = 1** (`unpackFastT`, ext 15dbacf): the vertex streams' usual form (one stream of an S-qword vertex: write
+  1 of every CL qwords) four vectors at a time between wraps instead of the general per-vector CL / WL counter; the same
+  qwords in the same order (V3's W read and STMOD 2's running ROW unchanged).
+- **MSCAL straight to the run** (ext e89324c): on the GS worker processVIF1Data calls `vu1pktGameRun` itself (with the
+  `[gsw-split]` vu accounting) instead of the runtime's MSCAL callback (std::function -> lambda -> EE-context lookup,
+  stop-bit enables that the packet path does not read, runVu1Native); the same call with the same arguments. Not with
+  PS2X_VU1_ASYNC, GOW_VU1PKT_FALLBACK, GOW_VU1_PCSX2 or GOW_VIF1_REC; `GOW_VIF_DIRECTRUN=0` = the callback.
+- Exact: full.sh both CARRYPOISON on each commit, x86 + aarch64: pktcheck plain / KCHECK / FORCE_DECLINE 0 packets /
+  carried qwords differing, reccheck 181 lines, kself 100000 / 0. Planted errors: the walker's USN dropped for V4 and the
+  CL > WL = 1 loop's 4th store one stride short: both caught (carried state differs in thousands of qwords).
+- x86 pkbench, parse + unpack per run (noisy: a Switch build ran meanwhile): base 1.90-2.08 us, walker 1.72-1.95 us
+  (the tools' parser was already a lean loop; the game's general loop has more per-command overhead than it).
+- Console (handheld, gpvu.sh, logs port/nat25/, not in git): update_nat25b (walker + CL > WL = 1) vs the default
+  update_iopn24b, pair b1 (`1b Pb`): VIF **1.741 / 2.403 us per run** (gameplay segment, -28 %), fight segment 1.690 /
+  2.356; GSWorker gameplay 16.93 / 17.80 ms/f, fight 22.93 / 23.99 ms/f; VU us per run unchanged (9.553 / 9.550);
+  fight fps 39.9 / 39.9 (content: 2009 / 1871 runs per frame). `stream_wait` 0.00: the worker never waits inside a job
+  for the EE / copier to publish a streamed chain, so `vif` is the worker's own work. update_nat25d (+ direct MSCAL +
+  lang2's RU line): CONSOLE_D
+- **(c) chains by reference: not built.** The VIF1 chain copy runs on the EE side (sendDmaChain: the ChainCopy thread on
+  core 3 for large pieces, appendGuestBytes on GameThread for the rest, ~1.45 ms/f of the EE's memmove in fights) and
+  the worker parses the copy. By reference the worker would read guest RAM directly, which (1) gains nothing on the
+  worker, the critical thread (it reads the same bytes either way; the copy is fresh in L2, the source may not be), (2)
+  needs the DMA completion the EE waits for (sceDmaSync) moved from "copied" to "parsed by the worker", i.e. the EE would
+  wait for the worker where it now waits for the copy, and (3) needs VIF commands that span tags (the tag's two VIFcodes
+  + the referenced block) handled across segments. It only helps once GameThread (21 ms/f) is the limit; the worker
+  (26 ms/f) is not there yet.
+- **(d) a second core: not viable with the present structure.** Core use in fights (profile.md 1): core 0 GSThread
+  ~72 %, core 1 GameThread ~78 % (the rest guest_wait), core 2 GSWorker ~96 %, core 3 GSStage (~14.6 ms/f work + its
+  100 us polling) and ChainCopy. Splitting runs over two workers was measured not viable (runs read earlier runs' VU
+  memory at every distance: "Two VU1 workers"); splitting one run's vertex loop (GoW1's GOW_VU1_SPLIT,
+  ps2_vu1_split.inl) costs more than it saves for ~5 us loops; a VIF / unpack stage on another core makes the worker
+  read the expanded data across cores (the pre-decoder of "Fight levers": VIF 2.0 -> 5.6 us per run). The GPU path was
+  slower (gpu-vertex.md 7). What is left for the worker is its own work: the kernels' and set-up's cost per run.
