@@ -1152,7 +1152,7 @@ boot, outside a thread (`callFunction` of the module entry), in place with `call
 - **Diagnostic `PS2X_IOP_ENTRYLOG=<file>`** (with `PS2X_IOP_NATIVE_STATS=1`): per stats window, every entry into
   compiled IRX code as `module+offset ra=module+offset t<thread> count`: the call graph of what is still IRX code
   (an entry after an import stub returns is the continuation of the function that called it).
-- Still IRX code at boot (entry log of 54c0737, sndgp): cmd 0x00 (0x310 -> 0x72a8, the init: 0xfae4 989snd's lock
+- Still IRX code at boot (entry log of 54c0737, sndgp; cmd 0x00 is native since gow2-iopn27: "989snd's cmd 0x00 init" below): cmd 0x00 (0x310 -> 0x72a8, the init: 0xfae4 989snd's lock
   semaphore + the 129 SPU RAM allocation slots + 0xfec4(0x5040, 0x1fafbf), 0x79d8 (the transfer semaphore
   [0x1e58c], the hooks [0x1e5ec] / [0x1e5f0] = 0xac18 / 0xade4, memset 0x1f398), 0x1982c (48 voices: 0x1b82c each,
   the group voice ranges 0x1f038, semaphore [0x1f020]), 0xe4dc (effects), 0x1ba1c, LIBSD 4 / 5 x10 / 11 x3 (flags bit
@@ -1307,6 +1307,31 @@ first sound: `missing_audible` 0 there, nothing audible is lost. update_def4 (th
 still had both gaps: the Switch runs the IOP inline, hence the watchdog. Buffer level 5000-6000 frames, rate <= 1.004,
 dropped 0. Cost: iop_ms per 5 s in the fight 733 (update_def4 596, update_snd1 651; no idle deferral + the lock);
 fight 32.5 fps avg (29.6-40.4; update_def4 33.0, update_nat2 33.1).
+
+## 989snd's cmd 0x00 init (agent gow2-iopn27, ext gow2-iop 86ea6d7 .. 3d4ecfe)
+The first boot command the EE sends 989snd (once): the wrapper 0x310 (`[0x1e5f4]` = buf[0], #4 0x72a8(buf[1] = the
+flags, 0 in GoW II)) is a native override (`snd989Init`, iop_native_snd989_boot.cpp; stub line `989nomid_irx 310
+snd_cmd00_init since=86ea6d7` in tools/iop/native_overrides.txt). It does what 0x72a8 does, in order: the done flag
+[0x1e564] (!= -1: return -1), the option words [0x1e574] / [0x1e578] / [0x1e57c]; 0xfae4 (989snd's lock semaphore
+[0x1ee7c], owner / depth, the 129 SPU slots, the SPU table through 0xfec4(0x5040, 0x1fafbf)); 0x79d8 (the transfer
+semaphore [0x1e58c], the hooks [0x1e5ec] / [0x1e5f0] = 0xac18 / 0xade4, memset of 0x1f398); 0x1982c (48 x 0x1b82c, the
+voice lists, the group voice ranges 0x1f038, semaphore [0x1f020] created and signalled); 0xe4dc (the 64 effect records
+at 0x1fc38 and 0x24538); 0x1ba1c; with flags bit 2 clear LIBSD sceSdInit(0), ten SetParams, three SetCoreAttrs; the
+tick rate 240 ([0x1e56c], [0x1e568] = 4170); 0x74e4 (the tick semaphores [0x1e554] / [0x1f1a8], the tick thread
+0x7810, the hard timer with handler 0x7844(0x1f1b0), the thread started); 0x1bba8(0); 0x1ba6c(g, 0x400) for g = 0 ..
+14 and 16; [0x1ee8c] = 0.
+- Imports go through `callImport` (CreateSema / SignalSema / CreateThread / StartThread / USec2SysClock / the four
+  timrman calls / memset), with their parameter blocks on the guest stack where the IRX frames have them; LIBSD through
+  `iopNativeLibsdImport` (its own cycles counted, as the import path does for the IRX code).
+- Two pieces run in 989snd's Engine and are applied at once: 0xfec4 (`iopSnd989InitSpuFree`, the Engine's spuFree with
+  the free lock) and the 16 group levels (`iopSnd989InitGroupLevels`, the Engine's groupLevel: ~14.8 k of the ~20.6 k
+  cycles are these loops over the 48 voices).
+- Switch: `GOW_NATIVE_SND_INIT=0` = the IRX code. `GOW_SND_INIT_LOG=1` prints the Engine pieces and the total.
+- Check: `PS2X_IOP_CMD0_DUMP=<file>` (snd989RpcFn's resume) writes the whole IOP RAM when cmd 0x00 returns and prints
+  the IOP cycles and the RPC thread's instructions (`iopThreadInstructions`, a per-thread counter of compiled IRX code
+  and native calls). Native vs IRX (PC, 3d4ecfe): RAM equal except 35 bytes of dead stack (0x1ffe00 .. 0x1ffebb: the
+  saved registers the native code does not store); IOP cycles 20625 vs 20627 (2 cycles not found yet: the import stubs
+  or the Engine's lock imports; one-time, at the boot).
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
