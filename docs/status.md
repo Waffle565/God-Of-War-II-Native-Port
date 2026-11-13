@@ -1909,6 +1909,18 @@ the top of this file.
   the traces at its end; run it once), sum.sh, soak.sh <secs> <rounds..>, cov1.txt + cov989.txt / covsmpd.txt the
   coverage of 938215f, t178e8.txt). Binary port/iopn23/b1 (= 7f0af12 + regenerated iopn; delete when unused).
   iopn22's b1 deleted.
+- **Merged** gow2-iop into gow2-switch: fast-forward to **7f0af12** (IOP files only; main's OK). Switch build
+  **update_iopn23** (tools/switch/build_iop_sw.sh; iopn regenerated with the 15778 / 178e8 stubs), main md5
+  fcc233c7bcb16337a055596c0fc61b29. **Installed as the console default** (CURRENT_DEFAULT line committed first, read back).
+- Console check (handheld, FTP, port/iopn23/runcon.sh, logs port/iopn23/con1 / con2 + .log, not in git): `ACCEPT ok` in
+  every test run; intro movie 3758 pictures, ended=1, missing_audible=0 in all windows; 989 ERROR / OUT OF DATA: **0**
+  in all 8 runs. Save from 1b (data01.bin written), then Load slot 2 (run2) and the migrated card's slot 1 (run3) both
+  reach gameplay. SD card clean afterwards, default restored after each sequence (md5 read back).
+- Paired fight fps (tools/switch/fightsum.py; default Pb, which always runs first, / candidate 1b): con1 38.9 / 35.0,
+  con2 38.8 / 36.6. The candidate's IOP ms per window is lower (665 / 689 vs 699 / 768) and so is its EE ms. Its worker
+  is VU-bound: 1962 runs/frame vs 1878-1907, VU 11.1-11.8 vs 10.7-10.9 us per run. nat23's same-order pairs showed the
+  same pattern (its 1b 30.1 / 37.1 / 37.9 vs Pb 35.3-40.8). I read this as within the spread / order effect, not as a
+  cost of the IOP code. A 1b-before-Pb order is not possible with console_hw.sh (Pb needs the default installed).
 
 ## IOP: merge e5e488d, fill-done thread 0x1573c native (agent gow2-iopn22, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's fill-done thread 0x1573c". The console default is the `CURRENT_DEFAULT:`
