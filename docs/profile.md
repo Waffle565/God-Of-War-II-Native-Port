@@ -1,0 +1,150 @@
+# GoW II Switch profile (handheld, console default update_hw4b)
+
+Agent gow2-prof1, 2026-11-13. Profiling only: no optimization code was changed. Purpose: the input for the
+optimization phase (per-thread picture, critical path, EE hot list, VU1 / GPU / audio cost, ranked candidates).
+
+## Method
+- **Build**: the installed console default update_hw4b (gow2-switch 801a049, main md5 31d7ceb5...), unchanged. All
+  instrumentation used is already in that build and switched by env.txt only, so no profiling build was needed:
+  `GOW_PERF_DIAG=1` (per-5 s thread-time lines), `GOW_PC_SAMPLE=1000` + `GOW_PC_SAMPLE_THREADS` (wall-time PC sampler,
+  up to 4 named threads, `ps2_switch_runtime.cpp`), `GOW_DK_GPU_TIME=1` (GPU timestamps per kind of work, `gs_dk.cpp`),
+  `GOW_GSW_FINE=1`, `GOW_VU1PKT_STATS=1 GOW_VU1PKT_KTIME=1` (per-kernel VU1 time). ELF kept as WSL
+  `/root/prof1_hw4b.elf` (not matched by prune_elf.sh), symbols `port/prof1/syms_hw4b.txt.gz` (nm -C -n).
+- **Scenario** (`port/prof1/prof.sh`, the console_hw.sh "Pb" pad script): test user, New Game with the Skip
+  Cutscenes pnach, guest pad script; **gameplay** = log t 35-60 s (the Rhodes deck, walking + combat tutorial
+  prompts, before the debug save); debug save into a test card copy at 60 s; **fight** = t 105-330 s (~140 s of
+  X / Y / square attacks against the tutorial soldiers). One run per env set; fps = `[gs-hw-present] full` / 5 s.
+- **Clocks**: "default" = no GOW_*_MHZ: CPU 1785 MHz (the runtime always sets it), EMC 1331 MHz, GPU 307 MHz.
+  "max" = `GOW_EMC_MHZ=max GOW_GPU_MHZ=max`: EMC 1600, GPU 460.8, CPU 1785 (same).
+- **Times are wall time per frame** (ms/f = window ms / frames). The sampler stops each sampled thread ~10 us per
+  sample (fps -1..-3 %), so fps comes from runs without it.
+
+Rerun (from the GoW1 repo root, console lock + coordinator first):
+
+    bash "<G2>/port/prof1/prof.sh" <out dir> "b1:d:" \
+      "s1:d:GOW_PC_SAMPLE=1000;GOW_PC_SAMPLE_THREADS=GameThread,GSWorker,GSStage,GSThread" \
+      "g1:d:GOW_DK_GPU_TIME=1;GOW_GSW_FINE=1" "t1:d:GOW_VU1PKT_STATS=1;GOW_VU1PKT_KTIME=1" "b2:m:"
+    python -I tools/switch/profsum.py <run>/log.txt.gz                      # per-thread ms/f, GPU, KTIME by phase
+    python -I tools/switch/eeprof.py <run>/pcs_GameThread.txt.gz port/prof1/syms_hw4b.txt.gz 105000 330000 --frames <N> --top 50 --csv ee.csv
+    wsl python3 tools/switch/eeinline.py <run>/pcs_GameThread.txt.gz /root/prof1_hw4b.elf 105000 330000 50   # inlined helpers
+
+`<name>:<d|m>:<env;env>` = run name, clocks, extra env lines. The script never installs anything: it checks that the
+installed main is the CURRENT_DEFAULT, and on exit re-puts the default (md5 read-back) and deletes env.txt, the
+pnach, the test card and its stores and the pcs files. Logs: `port/prof1/con1/` (not in git).
+
+## 1. Threads per frame (fight, default clocks, run b1: 36.8 fps, frame 27.2 ms)
+| thread (core) | does | busy ms/f | wait / idle ms/f | notes |
+|---|---|---|---|---|
+| **GSWorker (2)** | VIF1 unpack + native VU1 packet path, hands GS packets to the stage | **26.1 (96 %)** = VU1 21.5 + VIF 4.6 | 1.1 | **critical path**; 2086 VU1 runs / frame, 12.5 us per run |
+| GameThread (1) | recompiled EE + inline IOP (989snd, SMPD, sound engine) | 21.1 (78 %) = EE 17.3 + IOP 3.8 | 6.0 (guest_wait: sleeps to the next scheduler deadline) | second; would limit at ~47 fps |
+| GSThread (0) | deko3d backend: vertex conversion, draws, CLUT / texture records, present | 19.5 (72 %) | 7.6 | third; limits at ~51 fps |
+| GSStage (3) | GS frontend (GIF packets -> draw batches) | ~14.6 work (`gs_ms`) | the rest polls (100 us spin, by design) | sampler: 7 ms/f of the loop's own spin |
+| GPU | deko3d command lists | 10.2 ms/f at 460 MHz (k2, 41 %) | | at 307 MHz: gameplay 13.6 ms/f (63 %); fight estimated ~15 ms/f (to be measured) |
+
+Gameplay (t 35-60 s, b1, 46.6 fps, frame 21.4 ms): GSWorker 18.2 ms/f (85 %), GameThread 16.6 (EE 14.1 + IOP 2.5,
+77 %), GSThread 13.9 (65 %), GSStage 11.3. All three CPU threads are within ~25 % of each other; the worker leads.
+
+**Clocks**: max EMC + GPU clocks did **not** raise fps (fight b2 35.7 vs b1 36.8 fps; gameplay 47.8 vs 46.6; the
+difference is scene noise: runs per frame 2052 vs 2086, worker us per run 13.1 vs 12.5). The game is CPU-bound on
+the worker core; memory bandwidth and GPU clock are not the limit today.
+
+**What 50 fps (20 ms/f) needs in fights**: GSWorker 26 -> < 19 ms (-27 %), GameThread 21 -> < 19 (-10 %),
+GSThread 19.5 -> < 19 (-5 %), and the GPU at the default 307 MHz below 20 ms (~15 now, OK). The worker must move
+first: nothing else changes fight fps until it does (as every earlier EE / IOP change showed: docs/switch.md "EE time
+in fights", "IOP thread on core 3").
+
+## 2. EE thread (GameThread) in fights (run s1, sampler 1000 Hz, 211 621 samples, 8235 frames, 27.3 ms/f)
+| group | ms/f | share |
+|---|---|---|
+| **recompiled EE code (sub_*), incl. what is inlined into it** | **11.5** | 42 % |
+| waiting (svc: condvar in processDueDeadlines = guest_wait 5.2; malloc / free lock 1.0) | 6.7 | 24 % |
+| inline IOP (SoundEngine::step 0.41, Engine::r8 0.33, runInline, audioGrant, imports) | 2.0 | 7 % |
+| dispatch / scheduler (dispatchGuestBranch 1.14, EeScheduler) | 1.6 | 6 % |
+| memmove (VIF1 chain copy) | 1.6 | 6 % |
+| malloc / free / unordered_map (newlib allocator, std containers) | 1.2 | 4 % |
+| VIF / DMA chain (appendGuestBytes 0.58, sendDmaChain 0.32) | 0.9 | 3 % |
+| other runtime (steady_clock::now 0.15, overrides, misc) | 0.9 | 3 % |
+| locks (mutexLock / mutexUnlock without a wait) | 0.8 | 3 % |
+| EE syscalls / kernel HLE | 0.16 | 0.6 % |
+
+**Game code is flat**: the hottest function is 0.65 ms/f (5.7 % of EE code), the top 10 = 2.6 ms/f, the top 50 =
+5.9 ms/f (52 % of EE code, 22 % of the thread). Full list with ms/f: `port/prof1/con1/s1/GameThread_fight.csv`.
+
+Inside the hot functions (`eeinline.py`, top 50, innermost inline frame): 30 % of their samples are on the runtime's
+guest memory access (`ps2_runtime_macros.h:482` Ps2FastRead32's load alone 12 %, :472 4 %; i.e. guest-RAM loads,
+cache misses rather than wrapper overhead), 12 % NEON 128-bit register / MMI operations (arm_neon.h), 2.3 % sse2neon
+(VU0 macro / MMI), 2.6 % the EE checkpoint clock (`advanceQuiet`), 1.9 % atomics; the generated bodies themselves
+~50 %. A hand rewrite gains mostly by keeping guest values in host registers / native structs (fewer guest loads and
+stores, no 128-bit GPR merges), not by removing call overhead.
+
+### EE top 50 (fight; self time, % of the whole thread / ms per frame; size from port/functions.csv)
+| # | function | % thread | ms/f | size (B) | note |
+|---|---|---|---|---|---|
+| 1 | sub_00170DB8 | 2.39 | 0.653 | 9560 | 25 % NEON, 23 % memory macros |
+| 2 | sub_001759C0 | 1.33 | 0.362 | 2936 | 40 % memory macros |
+| 3 | sub_00112380 | 1.10 | 0.301 | 17616 | |
+| 4 | sub_0027CB48 | 0.97 | 0.266 | 184 | small leaf, called very often |
+| 5 | sub_00143F28 | 0.90 | 0.247 | 624 | 20 % sse2neon (VU0 macro) |
+| 6 | sub_001034C8 | 0.68 | 0.186 | | |
+| 7 | sub_00166D50 | 0.68 | 0.185 | | |
+| 8 | sub_00173B28 | 0.65 | 0.178 | | |
+| 9 | sub_0027CC00 | 0.57 | 0.156 | | 55 % memory macros |
+| 10 | sub_00179E08 | 0.55 | 0.151 | | |
+| 11 | sub_00179C50 | 0.53 | 0.146 | | |
+| 12 | sub_0018ADD0 | 0.52 | 0.143 | 88 | **a spin**: polls the GS FINISH flag 0x2D8104 (61 % checkpoint clock, 30 % atomics) |
+| 13 | sub_00228F90 | 0.48 | 0.132 | | |
+| 14 | sub_00140FF8 | 0.44 | 0.119 | | 77 % memory macros |
+| 15 | sub_00165960 | 0.43 | 0.118 | | |
+| 16 | sub_00118070 | 0.42 | 0.116 | | |
+| 17 | sub_001549A0 | 0.42 | 0.115 | | |
+| 18 | sub_0027D6B0 | 0.40 | 0.109 | | |
+| 19 | sub_00145458 | 0.40 | 0.108 | | |
+| 20 | sub_00146818 | 0.39 | 0.106 | | |
+| 21-30 | sub_00135E48, sub_00104580, sub_0024AE28, sub_0016A578, sub_0010D2E8, sub_001660A0, sub_00103C30, sub_00183330, sub_00167960, sub_0016B1D8 | 0.36-0.26 | 0.097-0.071 | | |
+| 31-40 | sub_00144E48, sub_0015F178, sub_00147708, sub_0018B010, sub_0013C010, sub_0016C3E8, sub_0027D788, sub_001810F8, sub_00247BD8, sub_0011F608 | 0.26-0.22 | 0.071-0.060 | | |
+| 41-50 | sub_0015B138, sub_0024CB78, sub_001543E0, sub_00181190, sub_00160088, sub_0013C408, sub_0013BEF8, sub_00144858, sub_0027EFD0, sub_00174BF0 | 0.22-0.18 | 0.060-0.049 | | |
+
+Gameplay (t 35-60 s) has the same leaders plus sub_00192D20 (0.24 ms/f), sub_002A7990 (0.20) and sub_00190A08 (0.12);
+EE code 7.7 ms/f there (`port/prof1/con1/s1/GameThread_game.txt`).
+
+## 3. VU1 / GSWorker (run s1 sampler, fight, ms/f)
+Skin typed tag 2.18, cull strip 1.72, d3::verticesColDiv 1.70, tset::tagT 1.52, Lit typed tag 1.35, tpart::run 1.30,
+memmove 1.28, processVIF1Data 1.08, tset::pathA 0.88, d3::vertices 0.84, Ad23T tag 0.63, tset::pro 0.57, unpackFastT
+<1,1> 0.56 / <3,2> 0.55 / <3,1> 0.44 / <2,2> 0.34, tclip::strip 0.47, Skin28 0.46, windTag 0.42 + 0.41,
+vu1pktGameRun 0.37, OnA<Skin>::setup 0.31, verticesUnlitAb 0.26; waiting 1.5 (condvar in gsWorkerLoop).
+Groups: VU1 packet path 22.2 ms/f, memmove 1.35, VIF 1.12, wait 1.5. Per-kernel KTIME (ns per call): pending (second
+session; the first run lacked `GOW_VU1PKT_STATS=1`, which prints the KTIME line). Earlier KTIME numbers: vu1.md
+"Console cost per kernel".
+
+## 4. GPU
+| | clocks | gameplay | fight |
+|---|---|---|---|
+| GPU busy (k2) | max (460.8 MHz) | 9.3 ms/f (44 %) | 10.2 ms/f (41 %): draw 7.4, shuffle 1.9, scale 0.3, present 0.3 |
+| GPU busy (k1) | default (307 MHz) | 13.6 ms/f (63 %) | not measured (the run's save menu looped); estimated ~15 ms/f |
+The GPU is never the limit now; at 60 fps (16.7 ms) at 307 MHz it would be close (~15 ms/f), at 460 MHz not.
+
+## 5. IOP / audio
+IOP runs inline on GameThread: `iop_ms` 3.8 ms/f in fights (14 % of core 1), 2.5 in gameplay; in the sampler 2.0 ms/f
+is IOP code proper (SoundEngine::step, the IOP engine's r8, runInline, audioGrant), the rest is the native IRX chunks'
+share of dispatch / memory. The SDL audio callback thread is unnamed (not sampled); `[audio-stats]` missing=0 in all
+windows. The GoW II IopRun thread exists but idles (`GOW_IOP_THREAD=0`).
+
+## 6. Optimization candidates, ranked (fight, default clocks)
+Gains are per frame on the named thread; fps only moves when the critical thread (GSWorker) moves.
+| # | candidate | thread | estimated gain | basis |
+|---|---|---|---|---|
+| 1 | VU1 kernels: Skin / Lit / Skin28 typed tags, cull strip, verticesColDiv / vertices, tset (tagT / pathA / pro), tpart::run - NEON / data-layout rewrites of the top 10 | GSWorker | 3-5 ms (of 15.4 in these) | section 3; worker must reach < 19 ms for 50 fps |
+| 2 | VIF1 path on the worker: memmove 1.3 + processVIF1Data 1.1 + unpackFastT 1.9 (by-reference unpack into the kernels) | GSWorker | 1.5-2.5 ms | section 3 |
+| 3 | split the worker: a second VU1 core (runs depend on earlier runs' VU memory, vu1.md "Two VU1 workers") or VU1 vertex work on the GPU (gpu-vu1.md Step 1: up to ~8.8 ms/f) | GSWorker | 5-9 ms | earlier measurements |
+| 4 | **EE hand rewrites, top 10 functions** (sub_00170DB8, 001759C0, 00112380, 0027CB48, 00143F28, 001034C8, 00166D50, 00173B28, 0027CC00, 00179E08) at ~2x | GameThread | ~1.3 ms (top 50 at 2x: ~3 ms) | section 2 |
+| 5 | newlib malloc / free: one global lock shared by GameThread and GSThread (ArbitrateLock waits 1.0 ms/f on each) + allocator code 1.2 (EE) / 0.6 (GS); per-thread pools / no allocation in per-packet paths | GameThread, GSThread | ~1.5 + ~1 ms | svc callers `rmutexLock <- _malloc_r / _free_r / _memalign_r` |
+| 6 | VIF1 chain copy on the EE (memmove 1.6 + appendGuestBytes 0.6 + sendDmaChain 0.3): by-reference chains | GameThread | 1.5-2 ms | section 2 |
+| 7 | GSStage spins ~7 ms/f on core 3 (`GOW_GS_STAGE_SPIN_US=100`): with a shorter spin the IOP thread could live on core 3 (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3` lost on lead waits because core 3 was busy) | GameThread | up to ~2.4 ms (IOP off core 1) | switch.md "IOP thread on core 3" |
+| 8 | dispatchGuestBranch + scheduler (1.6 ms): direct calls for known targets, smaller dispatch history | GameThread | ~0.8 ms | section 2 |
+| 9 | GSThread vertex path: submitKicks 3.5, addVertexC 2.3, memmove 2.3, draw 1.9 | GSThread | 2-3 ms | needed before ~51 fps |
+| 10 | sub_0018ADD0 FINISH-flag spin: countdown skip like gow2VidWaitDmaComplete (ee2) | GameThread | 0.14 ms (moves to sleep) | section 2 |
+| - | raising EMC / GPU clocks | - | none now | b2 vs b1 |
+
+## Open (second session, queued behind gow2-nat19)
+Default-clock fight GPU time (`GOW_DK_GPU_TIME=1`), per-kernel KTIME (`GOW_VU1PKT_STATS=1 GOW_VU1PKT_KTIME=1`), the
+callers of memmove (`GOW_PC_SAMPLE_LR=5cd2040-5cd2280`) and of malloc / free (svc callers with `GOW_PC_SAMPLE_SKIP=2`).

@@ -2005,3 +2005,17 @@ Details: [vu1.md](vu1.md) "Native packet path 18". The console default is the `C
   decoders still address the run's memory flat (RunMem) - typed batch inputs instead of flat addresses would be the next
   step. Tools: `port/nat20/` (sync.sh [SRC=head], chk.sh / chk2.sh / pk.sh + kb.sh / full.sh / cmap.sh / plant.sh,
   build_sw.sh [tag nat20, BRANCH]); full.sh through Bash run_in_background (a detached setsid job dies with its wsl.exe).
+
+## Profiling (agent gow2-prof1, 2026-11-13) - handoff
+Details: [profile.md](profile.md). Profiling only, no code changed; the console default is the `CURRENT_DEFAULT:` line
+(update_hw4b, profiled as installed, env.txt switches only; nothing installed by this agent).
+- Session 1 (handheld, 5 runs, `port/prof1/prof.sh`, logs `port/prof1/con1/`, not in git): fight 36.8 fps at default
+  clocks, 35.7 at max EMC / GPU (no gain: CPU-bound). Critical path GSWorker (VU1 + VIF) 26.1 ms/f (96 %); GameThread
+  21.1 (EE 17.3 + IOP 3.8); GSThread (deko3d) 19.5; GPU 10.2 ms/f at 460 MHz. EE game code flat (top function
+  0.65 ms/f, top 50 = 5.9 ms/f of 11.5 in game code).
+- Default restored after the session (md5 read-back), env.txt / pnach / card / pcs deleted. Left on the SD:
+  switch/gow2/prof_test.saves.bak(.tmp) (FTP rmtree failed) and gow2-hw4's orphan hw_test.saves: prof.sh now deletes
+  them at the start of the next session (coordinator ok).
+- Next: session 2 (queued behind gow2-nat19): g1 default-clock GPU time, t1 KTIME (`GOW_VU1PKT_STATS=1` is needed for
+  the KTIME line), l1 sampler with `GOW_PC_SAMPLE_LR=5cd2040-5cd2280` (memmove callers) and `GOW_PC_SAMPLE_SKIP=2`
+  (malloc / free callers); then fill profile.md sections 3, 4 and candidates 5 / 6.
