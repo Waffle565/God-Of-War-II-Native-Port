@@ -873,7 +873,8 @@ restore a default restore **update_iopn6c**.
 ## Paired fight fps: alternate the order (ABBA)
 `port/hw/console_hw.sh` runs the phases in the order given. `Pb` (the default) after a test phase reinstalls the
 default first (main md5 checked against the CURRENT_DEFAULT line, gow2-iopn24), so `Pb 1b` and `1b Pb` give both
-orders without touching the default. Compare over at least two pairs in each order (ABBA), with
+orders without touching the default. A phase given twice gets its own run dir (`runPb`, `runPb_2`, `run1b_2`, ...),
+so `Pb 1b 1b Pb` keeps all four logs (gow2-iopn28). Compare over at least two pairs in each order (ABBA), with
 `tools/switch/fightsum.py`.
 **The fight is not the same scene twice.** The pad-script fight's content varies from run to run: VU1 runs per frame
 1790-2080 and VU us per run 10.6-11.8 (both depend on what is on screen), fight fps 34-40 with the same build. A
