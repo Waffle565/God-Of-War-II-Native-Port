@@ -1877,6 +1877,34 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: merge e5e488d, fill-done thread 0x1573c native (agent gow2-iopn22, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "989snd's fill-done thread 0x1573c". The console default is the `CURRENT_DEFAULT:`
+line at the top of this file.
+- Merged gow2-iop (iopn21's 9d4dc60 request thread + c58dca3 interrupts-off fix) into **gow2-switch e5e488d** (IOP files
+  only, no conflicts; main told); gow2-iop fast-forwarded to it.
+- Native now (ext gow2-iop **938215f**, not merged into gow2-switch): the fill-done thread **0x1573c** from its loop top
+  0x15778 (header parse, 0x1805c ADPCM loop flags, 0x1826c transfer queue append, 0x18308 read queue); rare paths run
+  one iteration as IRX code; `GOW_NATIVE_SND_FILLTHREAD=0` = IRX. **New override stub `989nomid_irx 15778`
+  (tools/iop/native_overrides.txt): any tree that builds this (the Switch tree at merge time) must regenerate its iopn
+  files** (`python -I tools/iop/iopn_gen.py port/iop_mods <ext>/ps2xIOP/src/native`; they are gitignored).
+- PC pair q2 (shadow + 3 native, 195 s): shadows 0 mismatches, interpreted=0, missing_audible=0, effect check ok, trace
+  99.44 % / 6.07 %, no 989 ERROR, preempted_off=0. Metric (compiled 989NOMID per 5 s): ~8-15 k -> **~0.8-4.8 k**.
+- **Next**: 1. **0x178e8** (the stream voice set-up / start, 92 calls per 5 windows, called as an IRX call by the native
+  voice-transfer thread's 0x174ec at 0x1761c with `$ra` = 0x1d360, and by 0x1573c's rare & 0x40 path): CpuSuspendIntr,
+  per stream of the chain (s2, loop at 0x18008), the voice record 0x26028 + 56 * voice (+0x20 / +0x22 volumes, +0x1b,
+  +0xc), [0x1f008]++, 0x1bfa0 (the voice volumes), the mono path 0x17d74 .. 0x17f54 (0x1c68c curve, LIBSD 5 / 7 / 8 / 9,
+  0x19724 pitch bend), the stereo path 0x17b54 .. 0x17d70 (second voice s5, never on the PC). The Engine in
+  iop_native_snd989_set.cpp already has 0x1bfa0 (`voiceVolumes`), 0x1c68c (`curve`) and 0x19724: build 0x178e8 on them
+  as an override at its entry (decline = the compiled code). That removes most of the rest (0x1bfa0 .. 0x1c3d4,
+  0x1c68c .. 0x1c73c, 0x19724 are all its callees). 2. SMPD's CD callback 0x5540, 3. iopn19's list (0x4860 #9, boot
+  cmds 0x00 / 0x3b / 0x3c / 0x3e, loader RPC server 0x1964 + RPC threads), 4. unload + remove HLE / run loop / clock
+  (keep the interrupts-off invariant). A fresh coverage run (`PS2X_IOP_COVER=<file>`, port/iopn20/cov.py) first.
+- Scripts (not in git): port/iopn22/ (run1.sh, pair22.sh <bin> <tag> [secs] [extra natives], check.sh <tag> (prints
+  its top lines before the dma/sema list: use `| head`), sum.sh, 989.lst / smpd.lst, t1573c.txt / t178e8.txt annotated
+  listings); binary port/iopn22/b1 (= 938215f, delete when unused); runs q1 (broken mask build, ignore) / q2. iopn21's
+  b2 deleted. PC cmake: "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/
+  Microsoft/CMake/CMake/bin/cmake.exe" (not on PATH in Git Bash).
+
 ## IOP: x1 verdict, merge 8739999, stream request thread 0x13ae8 native, underrun hunt (agent gow2-iopn21, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's stream request thread", "Stream supply event log". The console default
 is the `CURRENT_DEFAULT:` line at the top of this file.

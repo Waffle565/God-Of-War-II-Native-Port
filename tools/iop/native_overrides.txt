@@ -90,6 +90,7 @@ hash 989nomid_irx 5b8eac5fc23fa203
 989nomid_irx 1324c snd_tick_stream_channel
 989nomid_irx 108c4 snd_tick
 989nomid_irx 177c snd_cmd4d_batch
+989nomid_irx 15778 snd_fill_thread_loop_top
 # SMPD.IRX (GoW II): the reader and CD threads' entries are native IOP threads that call IRX code (the stream callback,
 # 0x1764) with $ra = the entry; the compiled code returning there hands over to the dispatcher
 hash smpd_irx bf2859e637880967

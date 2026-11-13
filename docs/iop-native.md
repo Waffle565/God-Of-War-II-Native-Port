@@ -1045,6 +1045,41 @@ the stream requests' IOP buffers, with SMPD's plugin read callback, native.
   2000 calls, 0 as IRX code. Per 5 s of gameplay the compiled 989NOMID code falls from ~36 k to ~8-15 k instructions,
   SMPD's from ~6.3 k to ~0.1-1.1 k.
 
+**989snd's fill-done thread 0x1573c (gow2-iopn22, ext gow2-iop `iop_native_snd989_fillthread.cpp`)**: the thread that
+finishes a stream request once the request thread's fill 0x15158 has put its data in the request's buffer (iopn20 /
+iopn21 called it "the CD / EE fill thread").
+- Loop (top 0x15778): WaitSema [0x1e590] (signalled by 0x15158); no CD job [0x1efd0] and no current request [0x1efcc]
+  -> straight to the end; else [0x1ef6c] = [0x1ee88] (0x10ca0), the CD job / drive error paths (cdvdman:11 / 8,
+  [0x1e594], reports 0x40 / 0x41 / 0x42 through [0x1ef9c] / [0x1efa0]), then the current request (+0x10 = its stream):
+  stream +0 & 1 or stopped -> dropped (stopped bit 4 of [stream +0xd0] + 0x16). Request +0 & 0x10 = a header read:
+  the VAG header at [+4] + stream +0x8c ("VAGp", big-endian fields) -> stream +0xb8 the rate, +8 its pitch
+  (rate << 12 * 0x057619f1 >> 42), +0xb0 / +0xac / +0xa8 the data size (28 samples per 16 bytes) and end (-1 with
+  stream +0 & 0x40000), the two requests' states +0x10 (9 / 0xd / 0x80d / 0x29) and +0x3c (1 / 5), +4..+7 the
+  channel volume; the second request +0x3c queued for its first block (0x18308, the read queue [0x1efbc] / [0x1efc0])
+  when the data is longer than half the buffer; then the next read dispatched (0x1486c(0), IRX). Otherwise a data
+  block: its ADPCM loop flags (0x1805c(buf, len, last, end): bytes +1 / +0x11 / len - 0xf / len - 0x1f; len 0x10 /
+  0x20 special cases with sysclib 13 / 14) - for request +0 & 0x100 on every voice buffer of the stream chain +0xc8
+  (+0x14 -> +0x28 of the request, or of its +0x2c twin), else in the request's own buffer (+4, size +0x18, last
+  +0x14); then request +0 |= 0x80: & 1 -> the transfer queue append 0x1826c ([0x1efc4] head / [0x1efc8] tail, link
+  +0xc) and SignalSema [0x1efe4] (the loader thread 0x16c9c); & 0x40 -> 0x178e8(stream, 1). The current request is
+  cleared, SignalSema [0x1efe0] (the request thread), thbase:25 for [0x1efdc] when nothing else is pending.
+- Native: an override at the loop top 0x15778 (new stub `989nomid_irx 15778` in tools/iop/native_overrides.txt: the iopn
+  files must be regenerated in every tree that builds it, `python -I tools/iop/iopn_gen.py port/iop_mods
+  <ext>/ps2xIOP/src/native`); the IRX prologue falls into it. Each iteration is decided right after its WaitSema,
+  before any store: a CD job, a drive error ([0x1e594] == 1, [0x1ef9c] != 0), a stream without the flags 0x3f800, a
+  header that is not "VAGp", a stream with a second channel +0xc8, the twin request already queued, a data block with
+  request +0 & 0x400 / 0x800 or +0x14 with stream +0 & 0x400 -> that iteration runs as IRX code from 0x157a0 (`s7` from
+  the code's own lui at 0x15744, `v0` = 0) and comes back at 0x15778. 0x1486c, 0x178e8 and the thbase:25 stub are
+  IRX calls with `$ra` = 989snd + 0x1d36c. A block waits at 0x15778 ($ra = 0x15778: the woken thread re-enters with
+  the count). No CpuSuspendIntr: the native code runs without interruption (the interrupts-off invariant holds).
+  `GOW_NATIVE_SND_FILLTHREAD=0`: the IRX thread. Stats line `[snd989-fill]` every 500 calls.
+- Note for the listings: `tools/iop/irxlist.py` resolves `lui` / `ori` pairs in address order, so a `lui` in a
+  branch delay slot can be shown with a later `lui`'s value (0x15880 shows `=2f800`, the mask is 0x3f800).
+- Verification (PC, ext gow2-iop 938215f's code, pair q2: shadow = all IRX + 3 native runs, 195 s sndgp): shadows 0
+  mismatches, native `interpreted=0` in all windows, `missing_audible=0`, effect check ok, trace 99.44 % / 6.07 %
+  (iopn21: 99.35 % / 6.04 % and 99.30 % / 4.75 %), no 989 ERROR / OUT OF DATA, `preempted_off=0`. Metric (compiled
+  989NOMID instructions per 5 s of gameplay): ~8-15 k -> **~0.8-4.8 k** (mostly ~2.4-4 k).
+
 **Stream supply event log (`GOW_SND_EVLOG=1`, diagnostic, `iop_native_sndlog.h`)**: a ring of the last 8192 stream
 events with the IOP clock: `T` the tick's channel step (channel, voice NAX, half, tick), `H` / `h` a half change
 (refill queued / suppressed within 10 ticks), `Q` the refill record appended to the loader queue [0x1efc4], `l` the
