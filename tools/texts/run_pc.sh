@@ -42,8 +42,10 @@ env GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=5 GOW_AUDIO_OUT=0 GOW_SIL
     PS2X_DISC_OVERLAY=lang/en_en_nx.layout "${extra[@]}" GOW_PAD_GUION="$g" GOW_PAD_CAPTURAS="$caps" "$@" \
     "$EXE" "$(cygpath -w "$DISC/SCUS_974.81")" > "$D/run.log" 2>&1 &
 pid=$!
+sleep 2; winpid=$(cat /proc/$pid/winpid 2>/dev/null)
 sleep "$secs"
 kill -9 "$pid" 2>/dev/null  # this runner only (never by image name)
+[ -n "$winpid" ] && taskkill //PID "$winpid" //F >/dev/null 2>&1  # the exe itself, should kill miss it
 wait 2>/dev/null
 for f in gow_pad_test_*.ppm; do
     [ -f "$f" ] && python -I "$ROOT/tools/ppm2png.py" "$f" "${f%.ppm}.png" && rm -f "$f"

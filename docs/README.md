@@ -28,6 +28,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [patches.md](patches.md) | PCSX2 pnach files at run time (`GOW_PNACH`): which GoW II patches apply, why code patches need a recompile. |
 | [saves.md](saves.md) | Saves: the native save store (libmc2 calls on plain host files per account, `play.saves/`), its layout, the automatic read-only migration from `play.mcd`, safety (tmp + rename, session `.bak`), `GOW_NATIVE_MC2=0` oracle, PC verification, `tools/mc2store.py`. |
 | [switch.md](switch.md) | Nintendo Switch build: how GoW II joins GoW1's Switch pipeline (own tree, title ID, SD/save folder), build and packaging, first console test plan (handheld only), emulator test result, Switch button icons (A/B/X/Y prompts via a disc overlay), risks. |
+| [texts.md](texts.md) | Texts, languages and controls on the Switch: the USA disc is English only (how the language follows the console, fallback), where the text lives (R_PERMA `MSGS_TXT`), the Switch wording of the save / load / controller messages and the + / - prompts (`tools/texts/gow2_texts.py`, applied in the `en_en_nx` overlay), PC checks (`tools/texts/run_pc.sh`), the audit table, open items. |
 | [profile.md](profile.md) | Switch console profile of the default build (fight + gameplay, default and max clocks): per-thread ms per frame, critical path, EE hot functions (top 50), VU1 / GPU / IOP cost, ranked optimization candidates, how to rerun (port/prof1/prof.sh, tools/switch/profsum.py / eeprof.py / eeinline.py). |
 | [credits.md](credits.md) | Outside work used (ps2-web-recomp, PCSX2 patches) and what was taken from it. |
 | [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
@@ -40,7 +41,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
       port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)
       port/recomp.toml recompiler config (recomp-analyzer.toml = raw analyzer output); port/output/ generated C++
       port/overrides/  gow2_overrides.cpp: the GoW II game hooks (copied into the runner by sync_runner)
-      tools/           switch/ (Switch build + deko3d shaders), pad_icons/ (Switch button icons: FLP patch + disc overlay), vu1/ (VU1 tools; harness/: replay harness, x86 + aarch64/qemu; pkt/: native packet path checks), iso_extract.py, mc2store.py (save store / card image list + compare), find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
+      tools/           switch/ (Switch build + deko3d shaders), pad_icons/ (Switch button icons: FLP patch + disc overlay), texts/ (Switch wording of the message table), vu1/ (VU1 tools; harness/: replay harness, x86 + aarch64/qemu; pkt/: native packet path checks), iso_extract.py, mc2store.py (save store / card image list + compare), find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
                        native generator), all from GoW1; survey/ (ELF survey scripts, sigfind.py: GoW1 -> GoW II)
       ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md)
 
