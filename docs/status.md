@@ -1900,8 +1900,15 @@ from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line a
   ERROR / OUT OF DATA; but the default had meanwhile become update_nat24b (VU1 optimization 1), which iopn24a lacks
   (gameplay VU 10.25 vs 9.52 us/run), so its pair says nothing about the IOP code; c2 dropped.
 - gow2-iop merged gow2-switch dd287f3 (nat24's VU1 work): **8ce6ada**; Switch build **update_iopn24b**, main md5
-  0a92ec8e5b119fcea98ebfd4053f885a = the candidate (contains the default's ca6ea3c). Console: port/iopn24/seq3.sh
-  (d1 `M 1 2 3 Pb 1b`, d2 `1b Pb`, d3 `Pb 1b`).
+  0a92ec8e5b119fcea98ebfd4053f885a = the candidate (contains the default's ca6ea3c). Console (handheld, FTP,
+  port/iopn24/seq3.sh, logs port/iopn24/d1-d3, not in git): **full check passed**: `ACCEPT ok` in every test run;
+  intro movie 3758 pictures, ended=1, missing_audible=0; **0 989 ERROR / OUT OF DATA in all 9 runs**; save into slot 2
+  (game state 17 -> 19 -> 20 -> 11), Load slot 2 (run2) and the migrated card's slot 1 (run3) -> gameplay (6 -> 9 ->
+  11, screenshot). Paired fights, candidate / default nat24b: d1 (`Pb 1b`) 41.0 / 38.3, d2 (`1b Pb`) 39.8 / 35.8, d3
+  (`Pb 1b`) 38.4 / 40.0 fps (mean 39.7 / 38.0); content-matched gameplay VU us/run 9.585 / 9.590, 9.593 / 9.530,
+  9.514 / 9.565 (mean 9.564 / 9.562): **not worse**. Default restored after each run (md5 read back), SD clean.
+  Not installed as default and not merged: waits for the coordinator (merge gow2-iop 8ce6ada into gow2-switch, IOP
+  files only + the merge of dd287f3 that gow2-switch already has; then a default per the rule).
 - Coverage (ceab843, `PS2X_IOP_COVER`, 200 s sndgp, port/iopn24/cov1.txt): after the first 60 s (12 windows)
   **0** compiled 989NOMID / SMPD instructions; all that is left runs at boot (windows 0-11): 989NOMID ~50 k
   instructions (0x1ba8-0x1c04 ~20 k, 0x1c7b4 / 0x1c734 / 0x1c874 ~13 k, 0xffa8 / 0xff1c, 0xe490, 0x1b82c ...;
@@ -1909,12 +1916,12 @@ from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line a
   native request thread runs; covbootsmpd.txt). Functions: 0x1ba8 is in 989snd's start 0x1ad4 (fills its 0x1000-byte
   block with 0xab, SIF / RPC / thread set-up); 0x1c740 (0x1c68c curve, LIBSD 5: voice volumes, from 0x1ba6c), 0xfec4,
   0xe2c8 (LIBSD 31 / 19 / 5 / 11), 0x1b770.
-- **Next**: 1. the console check of update_iopn24b vs the default (seq3.sh; judge with gpvu.sh, not fight fps
-  alone), then ask the coordinator to merge gow2-iop 8ce6ada into gow2-switch.
+- **Next**: 1. coordinator's OK: merge gow2-iop 8ce6ada into gow2-switch (fast-forward: gow2-switch dd287f3 is its
+  parent), update_iopn24b (or a rebuild from the merge) as the new default.
   2. The boot list (iopn19's: 0x4860, boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 + RPC
   threads), starting from covboot989.txt's ranges (map them to functions with port/iopn23/989.lst). 3. IRX unload +
   IOP kernel HLE / run loop / clock removal (interrupts-off invariant).
-- Scripts (not in git): port/iopn24/ (runcon.sh, seq1.sh, seq2.sh, run1.sh, pair24.sh, check.sh, soak.sh, sum.sh,
+- Scripts (not in git): port/iopn24/ (runcon.sh, seq1.sh, seq2.sh, seq3.sh, consum.sh, run1.sh, pair24.sh, check.sh, soak.sh, sum.sh,
   winfit.py); binary port/iopn24/b1 (= ceab843).
 
 ## IOP: build safety (iopn files), 0x178e8 + SMPD 0x5540 native (agent gow2-iopn23, 2026-11-13) - handoff
