@@ -2019,3 +2019,7 @@ Details: [profile.md](profile.md). Profiling only, no code changed; the console 
 - Next: session 2 (queued behind gow2-nat19): g1 default-clock GPU time, t1 KTIME (`GOW_VU1PKT_STATS=1` is needed for
   the KTIME line), l1 sampler with `GOW_PC_SAMPLE_LR=5cd2040-5cd2280` (memmove callers) and `GOW_PC_SAMPLE_SKIP=2`
   (malloc / free callers); then fill profile.md sections 3, 4 and candidates 5 / 6.
+- prof.sh (SD rule 2026-11-13) prints `sd start:` / `sd end:` (port/prof1/sdspace.py: switch/gow2 sizes, log size, free
+  space if sys-ftpd answers a free-space command), deletes the copied log.txt / log_prev.txt and lists anything in
+  switch/gow2 besides users / lang / logs. If CURRENT_DEFAULT changes first, profile the new default (nm its ELF into
+  port/prof1/syms_<name>.txt.gz).
