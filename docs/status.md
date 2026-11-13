@@ -1960,29 +1960,6 @@ Details: [vu1.md](vu1.md) "Native packet path 16". The console default is the `C
   `port/nat13/full.sh both` (~50 min; never edit the worktree while it runs), `port/nat17/kc.sh`, `port/nat18/build_sw.sh
   <update>` (Switch build, overrides diffed into the inputs).
 
-## Native packet path 17: step 4, the carried state typed (agent gow2-nat20, 2026-11-13) - handoff
-Details: [vu1.md](vu1.md) "Native packet path 17". The console default is the `CURRENT_DEFAULT:` line at the top.
-- Worktree: **own ext worktree `ext/PS2Recomp-nat20`, branch `gow2-nat20`** (from gow2-switch 56e49df), harness copy
-  `/root/g2pk20`, harness names pkx20 / pka20 (`port/nat20/sync.sh`), so gow2-nat19's runs in ext/PS2Recomp-switch /
-  `/root/g2pk` are not touched. Merge into gow2-switch only when no full.sh runs there (ask the coordinator).
-- Done (ext gow2-nat20 039bdc3, 9dc4eba, 9556fdb; repo 8469a4e, 13abda7): measured what crosses runs (`tools/vu1/pkt/carrymap.cpp`):
-  each run's input slot +0..245 and ITOP header buffer +0..78, the particle program's own layout over 0..927, the movie
-  packet at 128, 930.w / 967.w (kinds 3 / 31; pktcheck had taken 930 as dead: fixed, 8469a4e). That is qw [0, 928) =
-  three input regions + two header buffers: `Carry` / `InBuf` / `HdrBuf` (named header fields) / `CarryK` / `RunScratch`
-  in `ps2_vu1_pkt_carry.inl`, static_asserted at their VU addresses; 928..1023 is run scratch, proven by poisoning it
-  after every run (`GOW_VU1PKT_CARRYPOISON=1`). Named use: classify / vu1pktEntry (entry), runUnlit's header stores and
-  undo logging, the kick flag, the movie kick, the particle run (`tpart::Layout`: set-up, key lists, tracks, double buffer; 9556fdb). `GOW_VU1PKT_TV2` = second mask (bit 0
-  carry); nat19 has TV bits 31 / 32.
-- Exact: fullcheck.sh x86 + aarch64 with the scratch poisoned (GOW_VU1PKT_CARRYPOISON=1, 6001 poisonings per stream): 0 packets / carried qwords differing, KCHECK kcheck-bad 0 on every id, forced declines restored, reccheck 181 lines 0 differ, kself 100000 cases 0 differing; plain (no poison) the same. Planted errors (x86): CarryK not put back -> pktcheck g1 8 packets differ (kind 3's clipper runs) + 930 / 967 carried differ in every run; carried qw 100.y / 300.w poisoned with the scratch -> ~4000 runs per stream carried state differs. No new kself case: the layout is compile-time (static_asserts), no new kernel.
-- Not done / next: 1. runUnlit's prologue reads (`pin.h64 = H[64]`, `H[69]` entry checks) and the set-up's matrix rows
-  through `H` (ps2_vu1_pkt_setup.inl) on the named HdrBuf fields: gow2-nat19's code, after its commit + a rebase of
-  gow2-nat20; 2. merge gow2-nat20 into gow2-switch; 3. Switch build + console candidate check (ask the coordinator).
-  The shipped path's cost: two word loads per run (no copies).
-  9556fdb (named particle offsets, vu1pktEntry) is checked on x86 only (poisoned pktcheck + KCHECK 0, kself 20000 0):
-  run `port/nat20/full.sh both GOW_VU1PKT_CARRYPOISON=1` after the rebase. Tools: `port/nat20/` (sync.sh [SRC=head],
-  chk.sh / chk2.sh / pk.sh + kb.sh / full.sh / cmap.sh / plant.sh, build_sw.sh [tag nat20, BRANCH]); full.sh in the
-  foreground (a detached setsid job dies with its wsl.exe), Bash run_in_background works.
-
 ## Native packet path 17: the run's state in its named values from the prologue on, the clip path on them (agent gow2-nat19, 2026-11-13) - handoff
 Details: [vu1.md](vu1.md) "Native packet path 17". The console default is the `CURRENT_DEFAULT:` line at the top.
 Scope (coordinator, 2026-11-13): step 3b + the console check only; step 4 (the 16 KB carried block) is gow2-nat20's
@@ -2006,3 +1983,25 @@ Scope (coordinator, 2026-11-13): step 3b + the console check only; step 4 (the 1
   main, nobody edits the worktree meanwhile), `port/nat17/kc.sh`, `port/nat19/counts.sh` (KCHECK named counts + plain
   pktcheck + kself), `port/nat19/plain.sh [env]`, `port/nat19/plant.sh <id>` (planted-error run), `port/nat19/build_sw.sh
   <update>` (Switch build, overrides diffed into /root/g2sw/inputs-nat19).
+
+## Native packet path 18: step 4, the carried state typed (agent gow2-nat20, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Native packet path 18". The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree: **own ext worktree `ext/PS2Recomp-nat20`, branch `gow2-nat20`**, rebased on gow2-switch 4239a4b (contains
+  gow2-nat19's 5a8c1ad); harness copy `/root/g2pk20`, harness names pkx20 / pka20 (`port/nat20/sync.sh`). Not merged into
+  gow2-switch yet: merge when no full.sh runs there (ask the coordinator), rebased on the newest gow2-switch.
+- Done (ext gow2-nat20 fe7f3c6, 5b538cb, 8fc90a1, 51cbd17; repo 8469a4e, 13abda7, a1d2fcd + the docs / plant2.sh commit): measured what crosses
+  runs (`tools/vu1/pkt/carrymap.cpp`): each run's input slot +0..245 and ITOP header buffer +0..78, the particle
+  program's own layout over 0..927, the movie packet at 128, 930.w / 967.w (kinds 3 / 31; pktcheck had taken 930 as dead:
+  fixed, 8469a4e). That is qw [0, 928) = three input regions + two header buffers: `Carry` / `InBuf` / `HdrBuf` (named
+  header fields) / `CarryK` / `RunScratch` in `ps2_vu1_pkt_carry.inl`, static_asserted at their VU addresses; 928..1023
+  is run scratch, proven by poisoning it after every run (`GOW_VU1PKT_CARRYPOISON=1`). **Every header-buffer access of
+  the typed path is on HdrBuf's named fields** (51cbd17: runUnlit, the set-up functions take `const HdrBuf &`, kself,
+  kickHeader; no raw `H[n]` left); the movie kick on `Carry::moviePacket`, the particle run on `tpart::Layout`.
+  `GOW_VU1PKT_TV2` = second mask (bit 0 carry); TV bits 31 / 32 are gow2-nat19's.
+- Exact: fullcheck.sh x86 + aarch64 on 51cbd17 (rebased) with the scratch poisoned (GOW_VU1PKT_CARRYPOISON=1, 6001 poisonings per stream): 0 packets / carried qwords differing (pktcheck, KCHECK, forced declines), kcheck-bad 0 on every id (both arches), reccheck 181 lines 0 differ, kself 100000 cases 0 differing; plain (no poison) the same. Planted errors: CarryK not put back -> pktcheck g1 8 packets differ (kind 3's clipper runs) + 930 / 967 carried differ in every run; carried qw 100.y / 300.w poisoned with the scratch -> ~4000 runs per stream carried state differs; pathA's lcm[1] read from lcm[2] -> KCHECK seta bad 2555 / 1248 / 2248 (f1 / g1 / g2). No new kself case: the layout is compile-time (static_asserts), no new kernel.
+- Next: 1. merge into gow2-switch (coordinator's slot); 2. the console check comes with the coordinator's next common
+  candidate build from gow2-switch HEAD (no own console run). The shipped path's cost: two word loads per run.
+  What step 4 leaves: the input slots stay address-indexed vertex buffers (the game reuses streams by VU address); the
+  decoders still address the run's memory flat (RunMem) - typed batch inputs instead of flat addresses would be the next
+  step. Tools: `port/nat20/` (sync.sh [SRC=head], chk.sh / chk2.sh / pk.sh + kb.sh / full.sh / cmap.sh / plant.sh,
+  build_sw.sh [tag nat20, BRANCH]); full.sh through Bash run_in_background (a detached setsid job dies with its wsl.exe).
