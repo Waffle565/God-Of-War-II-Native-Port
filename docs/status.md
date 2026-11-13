@@ -2023,3 +2023,25 @@ Details: [profile.md](profile.md). Profiling only, no code changed; the console 
   space if sys-ftpd answers a free-space command), deletes the copied log.txt / log_prev.txt and lists anything in
   switch/gow2 besides users / lang / logs. If CURRENT_DEFAULT changes first, profile the new default (nm its ELF into
   port/prof1/syms_<name>.txt.gz).
+
+## Vertex work on the GPU (agent gow2-gpu1, 2026-11-13) - handoff
+Details: [gpu-vertex.md](gpu-vertex.md) (design, VU1 / GS interface for gow2-gpu2's bulk path, step 1 results). The
+console default is the `CURRENT_DEFAULT:` line at the top. No console session was run.
+- Worktree: **ext/PS2Recomp-gpu, branch gow2-gpu** (from gow2-switch 51cbd17), commit 6729ada. Not merged.
+  `GOW_GPU_VTX=1` (default off; 0 = the CPU path), `GOW_GPU_VTX_AB=1` alternates per 5 s window, `GOW_GPU_VU1_CHECK=1`
+  check mode; `[gpu-vtx]` line every 5 s (calls, GPU / CPU vertices, blocks, materialized, dead, skip reasons).
+- Done: gpu4's GS side ported cleanly (frontend raw lanes, backend addPosVertex + exact vertex stage, ring mirror;
+  deko3d table regenerated, 92 shaders); Skin (39f38df4) on `tv::tagT<Skin>`: vertices 0..n-2 raw + marked, last
+  vertex and exit registers on the CPU, markers undone at the end of runKind; **deferred outputs** (a later pc 0x18 run
+  on the same buffer and the particle program read the in-place outputs): tracked per output lane through UNPACKs,
+  materialized on the CPU before a run that can read them.
+- Checked (PC x86 harness pkxgpu): 0 of 67 k GPU vertices differ from the oracle (pktcheck resolve with the model);
+  0 differing x / y / z lanes in any packet; only NOP-qword w lanes differ (69 f1 / 410 g2; GS ignores NOP data).
+  Not done: aarch64 harness run, Switch build, console check / A/B.
+- Finding: ~37 % of the GPU vertices get materialized later (pc 0x18 second pass), so the estimated worker gain of
+  Skin alone is **~0.4-0.6 ms per frame** (as gpu4). Next: (1) make the pc 0x18 run's vertices GPU vertices too (re-mark
+  the deferred block instead of materializing), (2) Switch build (`port/nat20/build_sw.sh` pattern with own copies)
+  + console A/B, (3) Lit / Skin28 / Ad23 the same way (their Setup -> block layouts, model functions), (4) the
+  missed NOP w lanes. After nat21's merge `skinGpu` / `materializeOne` must use `sv::Vtx` (K::a / store signatures).
+- Disk: WSL /root/g2pkgpu + /root/vu1h/{rt,obj}_pkxgpu + pktcheck_pkxgpu (harness, kept for the next agent); no
+  Switch ELFs made.
