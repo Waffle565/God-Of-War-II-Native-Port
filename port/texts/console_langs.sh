@@ -45,7 +45,7 @@ restore() {
   echo "installed main md5 $(md5sum "$R/readback_main" | cut -d' ' -f1), CURRENT_DEFAULT $d $(def_md5)"
   rm -f "$R/readback_main"
   cleanup_tests
-  if [ "${KEEP_LANG:-0}" != 1 ] && [ -d "$R/lang_before" ]; then
+  if [ "${KEEP_LANG:-0}" != 1 ] && [ -d "$R/lang_before" ] && [ "$(ls "$R/lang_before" | wc -l)" -ge 4 ]; then  # a full backup only
     for f in $NFILES; do case " $LFILES " in *" $f "*) ;; *) F rm switch/gow2/lang/$f >/dev/null 2>&1 ;; esac; done
     for f in $LFILES; do F put "$R/lang_before/$f" switch/gow2/lang >/dev/null || echo "lang $f NOT restored"; done
     echo "lang restored:"; lang_md5 "$R"; F ls switch/gow2/lang > "$R/lang_ls_end.txt" 2>&1

@@ -2460,3 +2460,21 @@ Details: [vu1.md](vu1.md) "Optimization 2". The console default is the `CURRENT_
   8bc87a394d99abc5f8285865dfed977f); console runs pending (port/nat25/seqa.sh b1 / b2 / b3).
 - Tools: tools/switch/gpvu.sh now also VIF us / run, worker ms/f and stream wait for the gameplay and fight segments;
   port/nat25/ (sync, quick, full, step1 / step2 (pkbench A/B + full), build_sw, runcon, seqa).
+
+## European languages from the PAL disc (agent gow2-lang2, 2026-11-13) - handoff
+Details: [texts.md](texts.md) "Languages" and "European languages: checks", [disc.md](disc.md) SCES-54206.
+- PAL disc: zip CRC verified, ISO in `iso/` (SHA1 26d7bdfb...), files in `disc_eu/` (gitignored); the zip moved to
+  `D:\Claude Archive\GoW-Archive\gamedata\gow2-regions\` (byte compare before deleting).
+- `tools/texts/gow2_langs.py` + `make_overlay.py --eu disc_eu`: fr de it es ru overlays on the USA R_PERMA (European
+  message table by id, Switch wording in each language, `check`: 0 PS2 words, no missing glyph) and, for Russian, the
+  European Cyrillic font + glyph meshes + atlas transplanted into R_PERMA / R_SHELLA. English files byte-identical.
+- Verified on PC (all five) and on the console (Italian by system language, French / Russian by GOW_TEXT); full
+  handheld check passed with the overlay installed (fight 40.7 fps). **Installed**: LANG_OVERLAY line (dc8fe54).
+- Russian consoles still get English: the runtime needs `case SetLanguage_RU` -> "ru" (ext branch **gow2-lang2
+  1fdfbdb** on ca6ea3c, worktree ext/PS2Recomp-lang2, not built, not merged; one line). Merge it into the next default
+  build (coordinator: gow2-switch is merge-only). Until then GOW_TEXT=ru in env.txt shows Russian.
+- Not done / open: dubbed voices (`.VA1`-`.VA5`) and European movies (voices stay English); the Controller Display
+  PS2 pad artwork (not cheap: new FLP meshes); "* Not A Save Point *" / dates come from the executable (English).
+  console_hw.sh's run1 / run2 pad scripts assume an empty slot 2 on hw_test.mcd (it has slots 1-2 used).
+- Scripts: `port/texts/console_langs.sh` (lang overlay console check; phases L / 1 / 2 / 2<l>; run from the GoW1 repo
+  root, pipe the output through an IP filter), `tools/texts/run_pc.sh` NXLANG=<l>.

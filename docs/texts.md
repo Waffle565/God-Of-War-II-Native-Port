@@ -160,3 +160,23 @@ Not changed (open):
   Options and Controller Display.
 - Not seen on the console: the save screens after the prompt (the run's 40 shots ended there; the script now takes
   60); seen on the PC.
+
+## European languages: checks (2026-11-13, gow2-lang2)
+- PC (`NXLANG=<l> tools/texts/run_pc.sh port/switch/out/lang_eu1 T|B|C ...`, silent, shots `port/texts/shots/eu/`,
+  not in git): every language's title, Options, Controller Display (it fr de es ru); Load list, loading, gameplay HUD,
+  save prompt, Save screen, overwrite, saving, Save Complete (C: it fr de es ru); New Game -> create save data on a
+  new store, in-game tutorial with Switch icons (B: it ru). Russian draws Cyrillic in menus, HUD and save screens.
+  The save slot description "* Not A Save Point *" and the date stay English: they are not in the table (written by
+  the executable).
+- Console (handheld, `port/texts/console_langs.sh`, logs `port/texts/con2`, console language Italian): run1 (system
+  language) `language: system it, text it, voice it -> .../it_it_nx.layout`: title, Load slot 1, gameplay, save prompt,
+  overwrite, saving, Save Complete in Italian (also the ui1 open item: the save screens up to Save Complete on the
+  console); run2 Options / Controller Display; run2fr / run2ru (`GOW_TEXT=fr` / `ru`) French and Russian title and
+  menus. ACCEPT ok in all four; lang files read back 20 / 20 equal, restored afterwards.
+- Installed as the lang overlay (LANG_OVERLAY line at the top of status.md, committed first), then the full handheld
+  check on the installed default update_iopn24b with it (`port/hw/console_hw.sh update_iopn24b ... "U P M 1 2"`, logs
+  `port/texts/con3/hw`): ACCEPT ok in every run, intro movie 3758 pictures ended=1, audio missing_audible=0, 0 989
+  ERROR / OUT OF DATA; P: save into slot 1 ("Salvataggio completato") and fight 40.7 fps (iopn24b's own pairs 38.0 /
+  39.7: not worse). run1's / run2's fixed pad scripts expect an empty slot 2 on the card copy (hw_test.mcd has slots 1
+  and 2 used): run1 stayed in the overwrite prompt, run2 opened the empty slot 3; the Load of a used slot was checked in
+  console_langs run1.
