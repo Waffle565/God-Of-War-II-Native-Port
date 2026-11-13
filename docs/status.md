@@ -1889,7 +1889,12 @@ line at the top of this file.
 - Console: not run yet. Coordinator (2026-11-13): wait until gow2-nat19 has committed in ext/PS2Recomp-switch, then
   merge gow2-iop (IOP files only, the worktree must hold no one else's uncommitted changes), `tools/switch/build_iop_sw.sh
   update_iopn18` and one handheld check (ACCEPT ok, paired fight, movie with sound, save/load on a card copy, restore).
-- **Next**: the loader thread 0x4718 (#129), 0x4860 (#9's bank loader), boot commands 0x00 / 0x3b / 0x3c / 0x3e, the
+- **Next**: the loader thread 0x4718 (survey: loop { WaitSema [0xa670]; slot 0x2730([0x8cb8] & 0xf); repeat
+  sceSifGetOtherData(EE [0x8cbc] - (ee & 0xf), 0x2010 into [0x8cc0] + ..), DelayThread(1000), v = 989snd #129 (0x83bc:
+  ~1180 instructions with callees 0x99fc / 0x9dd8 / 0x9e28 / 0x8208 / 0x7fbc, the incremental bank parser)(buf + 0x10,
+  0x2000), [0x8cbc] += 0x2000, DelayThread(1000) while v == 1; v == 0: #129(0); slot +0xc: 0x4330 (SPU free); #15;
+  slot[0] = v, +0x20 |= 0x2000, 0x2a10(1) } - a native thread like the reader's, #129 inside the Engine), 0x4860 (#9's
+  bank loader), boot commands 0x00 / 0x3b / 0x3c / 0x3e, the
   RPC servers; then 989NOMID / SMPD IRX code unloaded, the IOP kernel HLE / run loop / clock removed.
 - Scripts (not in git): port/iopn18/ (boot18.sh <bin> <tag> <secs> [ENV..] = boot dump run, pair18.sh / sndgp18.sh /
   check.sh as iopn17's). Binary port/iopn18/b2 (delete when done).
