@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_nat27c main_md5=09ddfba9ff46ebc5fdfe0d8f5165979a source=gow2-nat27 0708b45 (= gow2-switch ddc5ccd (update_iopn27) + VU1 bound proofs / rcpw4, vu1.md Optimization 4; branch head 648ea16 = the same tree)
+CURRENT_DEFAULT: update_iopn28 main_md5=19c90f112e1d56fd606d65aee329f99e source=gow2-switch 29c4089 (= gow2-nat27 648ea16 / update_nat27c 0708b45 via b1a9550 + iopn27/28 IOP: cmd 0x00 init, cmd 0x68 glue, cmd 0x3c native; gow2-iopn29 check: r1 / m1 / m2 / p1)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
@@ -2694,7 +2694,9 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   in run1, Load slot 2 (run2) and the migrated card (run3) -> gameplay, movie served 3758 / ended=1; runM had two
   audio gaps (missing_audible 4171 / 4178 at movie frames ~188 / ~399; never seen in any earlier runM). Repeats:
   m1 "M M" (update_iopn28) 0 / 0, m2 "M" (update_nat27c) 0: a one-off (the U phase had FTP timeouts in the same
-  session), not reproduced. Pairs p1 "1b Pb Pb 1b": PAIRS_PENDING.
+  session), not reproduced. Pairs p1 "1b Pb Pb 1b" (Pb = update_nat27c): fight 38.2 / 36.9 fps (runs/f 2194 / 2132), 40.4 / 39.9 (2252 / 1919, 1 / 3
+  fight windows); gameplay VU us/run 8.790 / 8.831, 8.853 / 8.854, worker 16.04 / 16.89, 16.12 / 16.42 ms/f: equal; 0
+  ERROR / OUT OF DATA. **Passed: new default update_iopn28** (CURRENT_DEFAULT committed first, then installed).
 - **cmds 0x3b / 0x3e native** (ext gow2-iop b5fa691 (0x3b), 95d544f (0x3e), 178ac3c (0x3e cycles, logging); NOT
   merged): [iop-native.md](iop-native.md) "cmds 0x3b / 0x3e". New Engine entries iopSnd989ExtVoices / PanSimple /
   Curve; 0x1bfa0's end shared with 0x1c3d8 as Engine::panTail (same cycles for 0x1bfa0). Checks (PC, b4 = 178ac3c):
