@@ -228,6 +228,10 @@ image is gone (ext `gow2-gstex`, `gs_texture_store.*`):
   covers completely (every bit: not CT24 / PSMT8H / PSMT4HL / HH) drop their older records; blocks with more than four
   records drop the ones newer records fully overwrote. A record lives while a block lists it. The pixels of an
   unfinished transfer count as they arrive. In gameplay: ~370 records, 3.3 MB, at most 2-3 records per block.
+  Allocation (gow2-nat28): a freed record keeps its pixel buffer (up to 16 MB over all free records) and a new record
+  takes the free one whose buffer fits best; completeRecord / pruneBlock use member scratch lists. The uploads repeat
+  every frame in the same sizes, so the store no longer mallocs / frees per upload (newlib's malloc has one lock,
+  shared with the EE thread). Checked with tools/gs/storecheck.sh (records against the memory image).
 - **Reads translated at use time**, one block cell at a time:
   - a block whose newest record was uploaded in the PSM being read and holds the texels asked for is copied from the
     record: the layout inside a block depends on the PSM only, so texel (i, j) of the cell is the record's pixel
