@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_nat24b main_md5=3ff0158bef70a3ba10331be9a659275a source=gow2-nat24 ca6ea3c (= e5e488d + VU1 optimization 1; merged into gow2-switch dd287f3)
+CURRENT_DEFAULT: update_iopn24b main_md5=0a92ec8e5b119fcea98ebfd4053f885a source=gow2-switch 8ce6ada (= dd287f3 nat24b + IOP 0x1486c from the fill thread ceab843 and iopn23's IOP pieces)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-ui1 2026-11-13, not restored by restore scripts): GODOFWAR_nx.toc fbce1a14..., R_PERMA_nx.WAD 5edcf418ac5b2ec1ff97627a071f86b9 (Switch wording, docs/texts.md), R_SHELLA_nx.WAD f8a47f69..., en_en_nx.layout 50994eae...; source port/switch/out/lang_nx_texts1/; previous files in port/texts/con1/lang_before/.
 
