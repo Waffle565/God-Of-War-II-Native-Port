@@ -1333,6 +1333,34 @@ tick rate 240 ([0x1e56c], [0x1e568] = 4170); 0x74e4 (the tick semaphores [0x1e55
   saved registers the native code does not store); IOP cycles 20625 vs 20627 (2 cycles not found yet: the import stubs
   or the Engine's lock imports; one-time, at the boot).
 
+## cmd 0x68's glue around SMPD's boot, cmd 0x3c (agent gow2-iopn28, ext gow2-iop)
+- **cmd 0x68's glue** (`cmd68Glue` / `snd989Cmd68Resume`, iop_native_snd989.cpp): at the boot, cmd 0x68 calls SMPD's
+  boot 0x3050 through the wrapper 0x1410 -> 0x250 (plugin lookup 0x148, jalr fn[fn](size, &w3, 0, 0), reply word
+  [[0x1dea0]] = v0). The Engine-served 0x68 path declines it (the boot has waits / imports), so the glue was IRX code
+  (47 instructions + 15 after). Now: when 0x1410's native handler does not serve a call whose target is SMPD 0x3050
+  (outside a thread, not in shadow mode), it builds the two frames (0x18 + 0x30, the fifth argument word 0), enters
+  SMPD 0x3050 (native `smpdBoot`, which may itself still enter IRX steps) with $ra = 989snd + 0x1d370 (after
+  989snd's text, registered to `snd989Cmd68Resume`), which stores the reply, restores sp / ra and returns to the RPC
+  function's resume. Cycles: 47 + 8 per other plugin before, 15 after. `GOW_NATIVE_SND_CMD68_GLUE=0`: the IRX glue.
+- **cmd 0x3c** (`snd989Cmd3c`, iop_native_snd989_boot.cpp; stub line `989nomid_irx 1044 snd_cmd3c_stop`): the stop of
+  the external stream cmd 0x3b set up (0x1044 -> 0xb64c): 0xb730 (mode [0x1e63c] 3: 0x1b998 key-off marks for the
+  voices [0x1e630] / [0x1e634]; other modes: core input off by LIBSD 5 / 6 / 18 under CpuSuspendIntr), 0xaefc for a
+  channel 0 / 1, the IOP buffer through SMPD's free hook 0x3a40 (native in the same handler), the SPU block through
+  the Engine's spuFree (computed first: a decline leaves no store), the two voices reset (0x1b82c), [0x1e614] = 0.
+  `GOW_NATIVE_SND_CMD3C=0`: the IRX code.
+- Check tool: `PS2X_IOP_CMD_DUMP=<cmd hex>:<prefix>` (the RPC function's resume): the whole IOP RAM after each of the
+  first 8 calls of that command into `<prefix>_<n>.bin`, with the IOP cycles from the RPC entry
+  (`[snd989-rpc] cmd 0x.. returned ... cycles=`); `port/iopn28/ramcmp.py a b` lists the differing ranges.
+- Verification (PC, ext 196dd91): IOP cycles native = IRX (cmd 0x68 boot call 10028 = 10028, cmd 0x3c 1721 = 1721);
+  IOP RAM after the boot 0x68: equal except 7 dead stack bytes (0x1ffea0 .. 0x1ffebb, the glue frames' saved
+  registers); after 0x3c: every byte that differs from the IRX run outside the dead stack also differs between two
+  IRX runs (tick-driven voice counters +0x1c, stream buffers: 0x3c runs at a different tick), except 2 high bytes of
+  a stream-buffer word (0x8b340 / 0x8b414: ff vs fe, neighbours vary between IRX runs); effcheck.py ok.
+- Still IRX code at the boot after this (entry log, thread 0): cmd 0x3b (0xffc -> 0xafb8: 0xae34 .. 0xae8c, 0xb050,
+  0xb3dc .. 0xb404, the voice allocation 0x19abc .. 0x19ea4, 0xfae4's SPU allocation 0xfbb4 .. 0xfc74, SMPD 0x381c
+  kind 6 (0x3858 / 0x3a18)) and cmd 0x3e (0x1084 -> 0xb878: mode 3 = voices, 0xba2c .. 0xbdf0 with the pan / volume
+  helpers 0x1c3d8 / 0x1c68c, LIBSD 5 / 7 / 8 / 9, 0x1b930); thread 7 (the fill-done thread's boot iterations).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
