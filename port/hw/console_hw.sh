@@ -151,7 +151,11 @@ M) [ $installed = test ] || install "$TEST" test
    envf "$S/env.txt" $CARD 60 1; run_save "$S"
    TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null ;;
 Pb|1b) # Pb (gow2-hw4): the same pad-script save + fight on the installed default (paired baseline)
-   if [ $ph = Pb ]; then [ $installed = default ] || { echo "Pb needs the default installed"; exit 1; }; S="$R/runPb"; cleanup_tests # (gow2-nat19: a store left by P / 1b made the save menu ask more)
+   if [ $ph = Pb ]; then # (gow2-iopn24: after a test phase the default is put back first, so "1b Pb" alternates the order)
+     if [ $installed != default ]; then DEFX="$G2/port/switch/out/$(def_now)/$EX"
+       [ "$(md5sum "$DEFX/main" | cut -d' ' -f1)" = "$(def_md5)" ] || { echo "Pb: default main md5 != CURRENT_DEFAULT"; exit 1; }
+       install "$DEFX" default; fi
+     S="$R/runPb"; cleanup_tests # (gow2-nat19: a store left by P / 1b made the save menu ask more)
    else [ $installed = test ] || install "$TEST" test; S="$R/run1b"; cleanup_tests; fi
    mkdir -p "$S"
    cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
