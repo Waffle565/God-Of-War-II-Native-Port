@@ -2338,3 +2338,14 @@ Details: [vu1.md](vu1.md) "Native packet path 20" (console A/B added). The conso
   against ~40 arithmetic ops: little to win. Not done: strip test loop / polygon clipper, 0x1120, particle program.
 - Tools: port/nat23/ (build_sw.sh, runcon.sh, seq.sh, sum.sh; harness copies of nat22's scripts on /root/g2pk23, pkx23 / pka23:
   sync.sh, chk.sh, full.sh, quick.sh, icount*.sh, tvab.sh, ...). pkbench_pkx23base = c748157.
+
+## VU1 optimization 1: exact redos removed (agent gow2-nat24, 2026-11-13) - handoff
+Details: [vu1.md](vu1.md) "Optimization 1". The console default is the `CURRENT_DEFAULT:` line at the top.
+- Worktree: **ext/PS2Recomp-nat24, branch `gow2-nat24`** (from gow2-switch 7f0af12); harness copy `/root/g2pk24`, harness
+  pkx24 / pka24 (`port/nat24/sync.sh`). Not merged yet.
+- Done (ext 645f6a4, 69c95d1): skin28's p7 w lane exact in scalar (vu1n::madd1), masked fast ops (maddM / msubM / mulM) in
+  unlit11Tag, verticesColDiv on FastOpsF / FastOps per vertex. x86 typed time -8 % (f1), -13.5 % (g1), -3 % (g2).
+- In progress: full.sh both (CARRYPOISON), Switch build update_nat24a (port/nat24/build_sw.sh, BRANCH=gow2-nat24), console
+  A/B vs update_nat23b when the console lock is free (gow2-iopn23 had it at 09:16).
+- Tools: port/nat24/ (abk.sh, qa.sh, hot3.sh, kinds.sh, run1.sh, mx.sh, callers.sh (dwarf call graphs: did not work here),
+  sync / quick / full / chk / build_sw / runcon copies of nat23's).

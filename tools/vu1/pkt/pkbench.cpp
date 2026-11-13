@@ -79,12 +79,19 @@ int main(int argc, char **argv)
         if (!vu1pktFeed(sess, nullptr, 0))
             return std::fprintf(stderr, "run %ld: no MSCAL parsed\n", run), 1;
         int kind = -1;
-        const double fns = vu1pktBench(sess, 2, reps, kind, pkF);
+        // PKB_TYPED_ONLY=1 (gow2-nat24): no family timing (a perf profile of the typed path only; family_us reads 0)
+        static const int onlyKind = std::getenv("PKB_KIND") ? std::atoi(std::getenv("PKB_KIND")) : -1;
+        static const bool famOnly = std::getenv("PKB_FAMILY_ONLY") && std::atoi(std::getenv("PKB_FAMILY_ONLY"));
+        static const bool typedOnly = std::getenv("PKB_TYPED_ONLY") && std::atoi(std::getenv("PKB_TYPED_ONLY"));
+        double fns = typedOnly ? (vu1pktBench(sess, 2, 0, kind, pkF), 0.0) : vu1pktBench(sess, 2, 0, kind, pkF);
+        if (!typedOnly && (onlyKind < 0 || kind == onlyKind))
+            fns = vu1pktBench(sess, 2, reps, kind, pkF);
         K &k = by[kind];
         ++k.runs;
         if (fns >= 0)
             k.fns += fns;
-        if (kind >= 2 && kind <= 35) // the typed decoders' kinds (vu1pkt::typedKind)
+        // PKB_KIND=<k> (gow2-nat24): time only kind k (a perf profile of one kind); PKB_FAMILY_ONLY=1: no typed timing
+        if (kind >= 2 && kind <= 35 && !famOnly && (onlyKind < 0 || kind == onlyKind)) // the typed decoders' kinds (vu1pkt::typedKind)
         {
             int k2;
             const double tns = vu1pktBench(sess, 1, reps, k2, pkT);

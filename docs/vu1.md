@@ -1727,3 +1727,34 @@ gow2-nat22; chk.sh, full.sh, plant.sh / plantall.sh / plant2.sh, ab.sh: pkbench 
 Console A/B (gow2-nat23, update_nat23b = gow2-switch e5e488d, handheld fight, pad script): TV bits 34 / 35 cleared (the register
 strip flow) 36.1 / 37.7 fps, VU 10.96 / 10.76 us per run; set (the named forms, default) 35.9 / 39.0 fps, 10.53 / 10.12 us. The
 x86 instruction-count extra of the larger decoder does not show on the A57: the named forms stay on.
+
+## Optimization 1: exact redos found and removed (agent gow2-nat24, 2026-11-13; ext gow2-nat24, `ps2_vu1_native.h`, `ps2_vu1_nat_lit.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt.inl`)
+Start of the optimization phase (docs/profile.md). First lever: passes that the fast forms (FastOps / FastOpsF, one overflow /
+tiny test per pass) gave back to ExactOps although nothing observable needed it. Found with temporary probes (per-kernel step
+and fail counts, the failing test and lane; maddExact / maddN callers by return address) on the three fight / gameplay
+recordings, typed path only (`PKB_TYPED_ONLY=1`).
+- **skin28 (kind 6)**: 18660 of 62816 streaming steps on vif_f1 (30 %) were redone exactly, all on the overflow test of lane w.
+  p7 (MADDW.xyzw vf2, vf2, vf1w) has a w lane of its own: f2.w = ACC.w + f2.w * weight (256 / 512), read only by the next
+  vertex's p7 w lane and the exit's vf2; in long tags it reaches FLT_MAX within a few vertices and stays there, so every later
+  step failed. Now `Skin28::p7`: the fast forms run p7 on xyz only (w inputs zeroed: nothing tracked, no tiny lane) and the w
+  lane comes from `vu1n::madd1` (lane 3 of maddc in scalar: the same fast test, `maddExact1` = maddExact's lane logic); ExactOps
+  unchanged. Lanes of an FMAC are independent, so the bits are maddc's.
+- **unlit11Tag (the 0x1570 output loop; kind 11 most)**: 15550 of 132360 steps on vif_g1 (12 %) failed, nearly all lane w: ACC.w (the entry
+  ACC's, any value) is the w addend of FMACs whose w lane is blended away, and the blended-away w lanes were tracked. New masked
+  forms in the three op structs: `maddM<M>` / `msubM<M>` / `mulM<M>` track only the lanes M the caller keeps (ExactOps: the full
+  operation; its M lanes are exact). Unlit11's a / b use them where the result is `bl<7>`'d, and h0 / the prime's start drop
+  ACC.w (it only reaches those lanes).
+- **d3::verticesColDiv (kind 12 and kind 11's callbacks)**: was ExactOps throughout (maddc's test and the clamps on every
+  operation). A vertex is one pass (nothing crosses vertices): FastOpsF when the four invariant rows are bigOrZero (the other
+  factors are ITOF results), else FastOps, one test per vertex, the vertex redone exactly where it fails. Stride < 3 (the colour
+  qword is the ST qword, read after the ST store) keeps the kernel's order with ExactOps.
+- Left: the Lit prime pass (31-36 % of Lit tags: xyz lanes of stale entry registers really overflow; the scratch qwords from
+  930 carry them, so they stay exact), Ee4T (4 of 32 prime passes, lane w), the particle program (per-op maddcM / clampv, ~10-15
+  maddExact calls per run: a FastOps form would be a rewrite of tpart).
+- x86 pkbench (pinned to one core: `port/nat24/abk.sh`; the host's cores differ by ~25 %, unpinned A/B swing more than the
+  change), typed ms per 6000 runs, before / after: vif_f1 13.05 / 12.0, vif_g1 14.05 / 12.15, vif_g2 9.9 / 9.6; kind 6 6.2 /
+  4.9 us per run, kind 11 (g1) 2.33 / 2.1, kind 12 1.2 / 1.1.
+- Exact: pktcheck KCHECK 0 packets / carried qwords differing (each step); fullcheck below.
+- Tools: `tools/vu1/pkt/pkbench.cpp` env `PKB_TYPED_ONLY=1` (no family timing: a perf profile of the shipped path),
+  `PKB_KIND=<k>`, `PKB_FAMILY_ONLY=1`; `port/nat24/` (abk.sh A/B, qa.sh check + A/B, hot3.sh perf folded with nm (perf here has
+  no symbol support), kinds.sh, run1.sh probe runner, mx.sh return-address census of a probed function).
