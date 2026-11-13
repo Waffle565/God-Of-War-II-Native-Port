@@ -887,14 +887,41 @@ three semaphores; **0x4e70** (the four pools through the native 0x3c5c, the cons
 the same way); **0xf80** (CD thread, its semaphore, USec2SysClock, hardware timer 1 with the handler 0xf50);
 **0x4c1c** (0x3c5c(0x2020), the loader thread 0x4718, semaphore 9); **0x79b0** (in fact only the 20 vag bank slots
 `0x72b8(i)` = 0x9bf4 + 12 i cleared; the survey's "RPC server / static constructors" was the next function); the
-end: 0x2b24(1) and 0x2a10(1) as `sifSendToEe` (+ the native status block). Still IRX: **0x794** (the TOC: an ISO 9660
-directory walk through 0x1bc sector reads, 0x94 both-endian words, 0x78, 0x3d8 name compares, sprintf of the path,
-then ioman open / lseek / read / close into 0x3c5c's buffer -> 0x8b20 .. 0x8b2c; ~400 instructions + callees) and
-989snd #48.
+end: 0x2b24(1) and 0x2a10(1) as `sifSendToEe` (+ the native status block). Since gow2-iopn18 also native:
+**0x794** (the TOC): [0xa1bc + 0x14] -> two layers ([0x8b14] = 2, [0x8b1c] = [0xa1bc + 0x18] + 0x10b); the sector
+buffer 0x8f70 (0x808 x 0xed); 0x1bc = sceCdRead(lsn, 1, 0x8f70, mode {0x14, 0, 0}) + sceCdSync(0) + sceCdGetError
+(again while 0x30) through `callImport` (the runtime's cdvdman file service on the disc image, no CD model); the
+primary volume descriptor (sector [0x8b18] + 0x10; error -2, root extent still 0xedededed -0xb); a depth-first walk
+of the whole ISO 9660 tree (the IRX code's 16-byte {extent, size} stack as a host vector; every record printed as the
+IRX code does, printf stack arguments written at the 0x794 frame with the cpu's sp set to it); the newest recording
+date; "part1.pak" (0x3d8: compare ignoring case, sysclib 6 on differing pairs) -> [0x8b18] = its extent + the layer
+start; sprintf of the date into 0x9bb0 (the status string sent to the EE); then `cdrom0:\GODOFWAR.TOC` through ioman
+open / lseek end / lseek 0 / read into 0x3c5c(size, 4) / close -> [0x8b20] buffer, [0x8b24] count, [0x8b28] = buffer
++ 4, [0x8b2c] = buffer + 4 + 36 count. **989snd #48** (0x10cbc(0xa, 0x2000, 0, 0), 989snd's stream system, inside the
+reader step): the counters 0x1efbc .. 0x1efd8 cleared, sceCdSync(0x10), [0x1ef60] count, [0x1ef68], [0x1ef74] half
+the buffer size (size / 0x1000, at least 2, << 12), four threads {0x2000000, 0, entry, 0x800, [0x1de84] + 0 / 2 / 1 /
+3} for 0x16c9c (the stream loader), 0x13ae8, 0x170e8, 0x1573c -> 0x1eff8 .. 0x1f004, five semaphores {1, -, 0, 1} ->
+0x1efe0 / 0x1efe4 / 0x1e5b4 / 0x1e590 / 0x1eff0; the allocations through 989snd's hook [0x1e5ec] = SMPD 0x381c (kinds
+4 / 5: the bump cursor [0x8c8c] under CpuSuspendIntr, done natively): count x 0x78 records ([0x1ef5c]; +0 = i << 16 |
+0x4000001, +0x38 -1, +0x74 1, +0x3c .. +0x4b 0x7f), count x size IOP buffers, the SPU RAM 0xfc84(count x size) (the
+Engine's `spuAllocBlock`, exported as `iopSnd989SpuAlloc`: computed first as a probe, its stores applied in place),
+count x 0xd4 streams linked through +0xcc from [0x1efb8] (two halves each of IOP buffer and SPU RAM); a3 == 0:
+[0x1ef78] = [0x1ef84] = 0; 64 slots at 0x25b28 (stride 0x14) cleared; the four threads started; 16 {0, count - 1}
+halves at 0x1ef1c; [0x1ef64] = 1. Not served (the IRX function runs, nothing done yet): a second init ([0x1efb8] != 0),
+the hooks not SMPD's 0x381c / 0x3a40, the SPU lock held. A failure after side effects (a thread or an allocation)
+enters #48's IRX error block with its frame set up (saved registers, `$ra` = SMPD + 0x7f00, fp): the 989 error, the
+clean-up 0x186e4, 0 back to the reader step; never seen.
+Verification (gow2-iopn18, PC): boot dumps all native = 0x794 as IRX (mask 1) = #48 as IRX = the whole IRX routine
+(`GOW_NATIVE_SMPD_BOOT=0`), including the 0x8c8c allocations and 989snd's data / bss; the 99 directory printfs equal;
+`PS2X_IOP_TRACE` the same calls with the same arguments (leftover registers aside; the IRX #48 also shows its export
+call and 0xfc84's lock: GetThreadId / WaitSema / SignalSema on 989snd's SPU semaphore, a net no-op the Engine skips).
+sndgp 195 s pair (`port/iopn18/h1_*`): shadows 0 mismatches, native `interpreted=0`, `missing_audible=0`, no 989
+ERROR, trace compare 99.41 % / 7.13 % (baseline 98.58 % / 7.27 %), effect check ok. The whole boot routine 0x3050 now
+runs without IRX code.
 - Switches: `GOW_NATIVE_SMPD_BOOT=0` (the IRX routine), `GOW_NATIVE_SMPD_BOOT_IRX=<hex>` (steps as IRX code: bit 0
-  0x794, 1 0x4e70, 2 0x6d24, 3 0xf80, 4 0x4c1c, 5 0x79b0).
-- Check: `GOW_SMPD_BOOT_DUMP=<file>` appends SMPD's whole data / bss (0x8b10-0xb5b0), the arena the routine allocated
-  and 989snd's two #97 words after the routine, in both modes (the IRX routine is observed by entering it with `$ra` =
+  0x794, 1 0x4e70, 2 0x6d24, 3 0xf80, 4 0x4c1c, 5 0x79b0). `GOW_NATIVE_SND48=0`: 989snd #48 as IRX code (inside the native reader step).
+- Check: `GOW_SMPD_BOOT_DUMP=<file>` appends SMPD's whole data / bss (0x8b10-0xb5b0), the arena the routine allocated, the memory SMPD's
+  0x381c cursor [0x8c8c] handed out (989snd #48's records, buffers, streams), 989snd's data / bss (0x1de6c-0x26100), after the routine, in both modes (the IRX routine is observed by entering it with `$ra` =
   SMPD + 0x7f00). Native vs IRX: identical (arena 0xae275..0x11a630). `PS2X_IOP_TRACE` (imports between the two "=====" printfs):
   the same kernel calls with the same arguments (thread ids 0xa / 0xb, hardware timer id); differences only in
   registers the callee ignores (a1 / a2 / a3 left over in the IRX code), 989snd #97 (an export call there, two stores

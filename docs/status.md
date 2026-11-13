@@ -1875,6 +1875,25 @@ Details: [iop-native.md](iop-native.md) "0x68 fn 0b's stream end, cmds 0x0e / 0x
   Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe --build out/build --config RelWithDebInfo --target
   ps2EntryRunner -- -m:2`; not on PATH); an iop_native.h change rebuilds every iopn file (~40 min).
 
+## IOP: SMPD boot 0x794 (TOC) + 989snd #48 native (agent gow2-iopn18, 2026-11-13) - handoff
+Details: [iop-native.md](iop-native.md) "SMPD's boot 0x3050 natively". The console default is the `CURRENT_DEFAULT:`
+line at the top of this file.
+- Native now (ext gow2-iop 13ead0a, 76ef951, `iop_native_smpd_boot.cpp`): **0x794** (the TOC: ISO 9660 walk through
+  cdvdman sceCdRead / Sync / GetError via `callImport`, the date string 0x9bb0, GODOFWAR.TOC via ioman into 0x3c5c's
+  buffer) and **989snd #48** (0x10cbc: 4 threads incl. the stream loader 0x16c9c, 5 semaphores, records / buffers /
+  streams through SMPD 0x381c kinds 4 / 5 natively, SPU RAM through the Engine's spuAllocBlock = `iopSnd989SpuAlloc`).
+  The whole boot 0x3050 runs without IRX code. Switches: `GOW_NATIVE_SMPD_BOOT_IRX=1` (0x794 as IRX), `GOW_NATIVE_SND48=0`.
+- PC: boot dumps native = IRX (now incl. the 0x8c8c allocations and 989snd's data / bss), kernel traces equal (leftover
+  registers aside). sndgp 195 s pair h1: shadows 0 mismatches, `interpreted=0`, `missing_audible=0`, 989 ERROR 0 / 0,
+  trace compare 99.41 % / 7.13 % (baseline 98.58 % / 7.27 %), effect check ok.
+- Console: not run yet. Coordinator (2026-11-13): wait until gow2-nat19 has committed in ext/PS2Recomp-switch, then
+  merge gow2-iop (IOP files only, the worktree must hold no one else's uncommitted changes), `tools/switch/build_iop_sw.sh
+  update_iopn18` and one handheld check (ACCEPT ok, paired fight, movie with sound, save/load on a card copy, restore).
+- **Next**: the loader thread 0x4718 (#129), 0x4860 (#9's bank loader), boot commands 0x00 / 0x3b / 0x3c / 0x3e, the
+  RPC servers; then 989NOMID / SMPD IRX code unloaded, the IOP kernel HLE / run loop / clock removed.
+- Scripts (not in git): port/iopn18/ (boot18.sh <bin> <tag> <secs> [ENV..] = boot dump run, pair18.sh / sndgp18.sh /
+  check.sh as iopn17's). Binary port/iopn18/b2 (delete when done).
+
 ## IOP: SMPD's boot 0x3050 native (agent gow2-iopn17, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "SMPD's boot 0x3050 natively". The console default is the `CURRENT_DEFAULT:`
 line at the top of this file.
