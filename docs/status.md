@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn27 main_md5=a5a82102142f481690eb4d0b7390bfa8 source=gow2-switch ddc5ccd (= acb000b (nat25d 75041f8 merged) + gow2-iop 0f390a8: iopn25 989snd/SMPD starts + iopn26 ERROR 54 fix)
+CURRENT_DEFAULT: update_nat27c main_md5=09ddfba9ff46ebc5fdfe0d8f5165979a source=gow2-nat27 0708b45 (= gow2-switch ddc5ccd (update_iopn27) + VU1 bound proofs / rcpw4, vu1.md Optimization 4; branch head 648ea16 = the same tree)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
