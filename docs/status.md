@@ -1897,8 +1897,18 @@ from the fill-done thread". The console default is the `CURRENT_DEFAULT:` line a
   missing_audible=0, preempted_off=0.
 - Switch build **update_iopn24a** = gow2-iop ceab843 (build_iop_sw.sh BRANCH=gow2-iop), main md5
   db8a13434aa3e8e1f1d22e0d6e8ce719. Console check: see below.
-- Scripts (not in git): port/iopn24/ (runcon.sh, seq1.sh, run1.sh, pair24.sh, check.sh, soak.sh, sum.sh, winfit.py);
-  binary port/iopn24/b1 (= ceab843).
+- Coverage (ceab843, `PS2X_IOP_COVER`, 200 s sndgp, port/iopn24/cov1.txt): after the first 60 s (12 windows)
+  **0** compiled 989NOMID / SMPD instructions; all that is left runs at boot (windows 0-11): 989NOMID ~50 k
+  instructions (0x1ba8-0x1c04 ~20 k, 0x1c7b4 / 0x1c734 / 0x1c874 ~13 k, 0xffa8 / 0xff1c, 0xe490, 0x1b82c ...;
+  covboot989.txt), SMPD ~1.2 k (0x3648-0x3cf4, its lock 0x5314 / 0x53d8, 0x1db8 / 0x54d8 / 0x4d3c before the
+  native request thread runs; covbootsmpd.txt).
+- **Next**: 1. the console check of update_iopn24a vs nat23b (port/iopn24/seq2.sh: c1 `M 1 2 3 Pb 1b`, c2 `1b Pb`;
+  judge with gpvu.sh, not fight fps alone), then ask the coordinator to merge gow2-iop ceab843 into gow2-switch.
+  2. The boot list (iopn19's: 0x4860, boot commands 0x00 / 0x3b / 0x3c / 0x3e, the loader RPC server 0x1964 + RPC
+  threads), starting from covboot989.txt's ranges (map them to functions with port/iopn23/989.lst). 3. IRX unload +
+  IOP kernel HLE / run loop / clock removal (interrupts-off invariant).
+- Scripts (not in git): port/iopn24/ (runcon.sh, seq1.sh, seq2.sh, run1.sh, pair24.sh, check.sh, soak.sh, sum.sh,
+  winfit.py); binary port/iopn24/b1 (= ceab843).
 
 ## IOP: build safety (iopn files), 0x178e8 + SMPD 0x5540 native (agent gow2-iopn23, 2026-11-13) - handoff
 Details: [iop-native.md](iop-native.md) "989snd's stream voice set-up 0x178e8 and SMPD's CD callback 0x5540",
