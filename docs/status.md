@@ -2481,37 +2481,28 @@ Details: [vu1.md](vu1.md) "Optimization 1". The console default is the `CURRENT_
 - Tools: port/nat24/ (abk.sh, qa.sh, hot3.sh, kinds.sh, run1.sh, mx.sh, callers.sh (dwarf call graphs: did not work here),
   sync / quick / full / chk / build_sw / runcon copies of nat23's, seq.sh).
 
-## VIF walker + CL > WL = 1 unpack (agent gow2-nat25, 2026-11-13) - in progress
+## VIF walker, CL > WL = 1 unpack, direct MSCAL; new default update_nat25d (agent gow2-nat25, 2026-11-13) - handoff
 Details: [vu1.md](vu1.md) "Optimization 2". The console default is the `CURRENT_DEFAULT:` line at the top of this file.
-- Worktree **ext/PS2Recomp-nat25, branch `gow2-nat25`** on gow2-switch 8ce6ada (the default's source). Harness copy
-  `/root/g2pk25`, harness pkx25 / pka25 (`port/nat25/sync.sh`). Not merged.
-- ext 2577ffc: `vu1pkt::walk` (ps2_vu1_pkt.inl): the register / UNPACK commands between runs in one loop, used by
-  processVIF1Data on the packet path (`vu1pktGameWalk`, `GOW_VIF_WALK=0` = the old per-command path) and by the tools'
-  parser; `[gsw-split] stream_wait_ms` (worker waiting inside a job for the EE / copier to publish a streamed chain).
-  ext 15dbacf: unpackFastT's CL > WL = 1 form (one vertex stream every cl-th qword) four at a time between wraps.
-- Exact (both commits): full.sh both CARRYPOISON (pktcheck plain / KCHECK / FORCE_DECLINE 0 packets / carried qwords,
-  reccheck 181 lines, kself 100000 / 0), x86 + aarch64. Planted errors caught: walker USN dropped for V4 (carried state
-  differs in thousands of qwords, g1), the CL > WL = 1 loop's 4th store one stride short (same).
-- x86 pkbench (parse + unpack, us / run; noisy, a Switch build ran meanwhile): base 1.90-2.08, walker 1.72-1.95.
-- Switch builds update_nat25a (2577ffc, main md5 b4ee5f2c...) and **update_nat25b** (15dbacf, main md5
-  8bc87a394d99abc5f8285865dfed977f); console runs pending (port/nat25/seqa.sh b1 / b2 / b3).
-- Tools: tools/switch/gpvu.sh now also VIF us / run, worker ms/f and stream wait for the gameplay and fight segments;
-  port/nat25/ (sync, quick, full, step1 / step2 (pkbench A/B + full), build_sw, runcon, seqa).
-
-## European languages from the PAL disc (agent gow2-lang2, 2026-11-13) - handoff
-Details: [texts.md](texts.md) "Languages" and "European languages: checks", [disc.md](disc.md) SCES-54206.
-- PAL disc: zip CRC verified, ISO in `iso/` (SHA1 26d7bdfb...), files in `disc_eu/` (gitignored); the zip moved to
-  `D:\Claude Archive\GoW-Archive\gamedata\gow2-regions\` (byte compare before deleting).
-- `tools/texts/gow2_langs.py` + `make_overlay.py --eu disc_eu`: fr de it es ru overlays on the USA R_PERMA (European
-  message table by id, Switch wording in each language, `check`: 0 PS2 words, no missing glyph) and, for Russian, the
-  European Cyrillic font + glyph meshes + atlas transplanted into R_PERMA / R_SHELLA. English files byte-identical.
-- Verified on PC (all five) and on the console (Italian by system language, French / Russian by GOW_TEXT); full
-  handheld check passed with the overlay installed (fight 40.7 fps). **Installed**: LANG_OVERLAY line (dc8fe54).
-- Russian consoles still get English: the runtime needs `case SetLanguage_RU` -> "ru" (ext branch **gow2-lang2
-  1fdfbdb** on ca6ea3c, worktree ext/PS2Recomp-lang2, not built, not merged; one line). Merge it into the next default
-  build (coordinator: gow2-switch is merge-only). Until then GOW_TEXT=ru in env.txt shows Russian.
-- Not done / open: dubbed voices (`.VA1`-`.VA5`) and European movies (voices stay English); the Controller Display
-  PS2 pad artwork (not cheap: new FLP meshes); "* Not A Save Point *" / dates come from the executable (English).
-  console_hw.sh's run1 / run2 pad scripts assume an empty slot 2 on hw_test.mcd (it has slots 1-2 used).
-- Scripts: `port/texts/console_langs.sh` (lang overlay console check; phases L / 1 / 2 / 2<l>; run from the GoW1 repo
-  root, pipe the output through an IP filter), `tools/texts/run_pc.sh` NXLANG=<l>.
+- Worktree **ext/PS2Recomp-nat25, branch `gow2-nat25`** on gow2-switch 8ce6ada (iopn24b's source) + lang2's 1fdfbdb (RU
+  line, cherry-picked as 75041f8). Harness copy `/root/g2pk25`, harness pkx25 / pka25 (`port/nat25/sync.sh`). **Not merged
+  into gow2-switch** (merge-only branch: waits for the coordinator; VU1 / VIF files: ps2_vu1_pkt.inl,
+  ps2_vif1_interpreter.cpp, ps2_memory.cpp (stream wait), ps2_perf.h, ps2_vu1_native.h (PS2_LIKELY)).
+- ext 2577ffc VIF walker (`vu1pkt::walk`, `GOW_VIF_WALK=0` off) + `[gsw-split] stream_wait_ms`; 15dbacf unpackFastT CL > WL = 1
+  form; e89324c MSCAL on the worker straight to vu1pktGameRun (`GOW_VIF_DIRECTRUN=0` off); 9fd525a `__builtin_expect` ->
+  PS2_LIKELY in ps2_vu1_native.h (MSVC PC builds).
+- Exact: full.sh both CARRYPOISON on 2577ffc, 15dbacf and 75041f8, x86 + aarch64 (0 packets / carried qwords differing in plain /
+  KCHECK / FORCE_DECLINE, reccheck 181 lines, kself 100000 / 0). Planted errors caught (walker USN, CL > WL = 1 stride).
+- Console (handheld, FTP, logs port/nat25/b1, d1-d3, not in git): update_nat25b pair b1; **update_nat25d** (75041f8, main md5
+  f05d67e307eaf7215ad53129ac54ee7e) full check passed: ACCEPT ok in every test run, intro movie 3758 / ended=1, missing_audible
+  0, 0 989 ERROR 55 / OUT OF DATA in all 10 runs, save 17 -> 19 -> 20 -> 11, Load slot 2 (run2) and the migrated card (run3) ->
+  gameplay 11, Italian console language with the new LANG_OVERLAY files. vs update_iopn24b (3 pairs, ABBA): VIF 1.66 / 2.39 us
+  per run, gameplay worker 16.85 / 17.72 ms/f (-5 %), fight worker per run -8 %, fight fps 38.6 / 38.9 avg (heavier content
+  for the candidate in 2 of 3). **Installed as default** (CURRENT_DEFAULT committed first; md5 read back; switch/gow2 = logs,
+  users, lang; lock released).
+- (c) chains by reference and (d) a second core: analysed, not built (vu1.md "Optimization 2": no worker gain / runs depend on
+  earlier runs' VU memory; core 3 holds GSStage + ChainCopy).
+- **Next**: the worker is now ~90 % VU1 (vu ~9.5 us per run in gameplay); the levers are the kernels and the per-tag set-up
+  (tset::tagT / pathA / pro ~3 ms/f in fights), the Lit prime pass, then the particle program (per-op exact: a FastOps form
+  needs an undo per element). Merge gow2-nat25 into gow2-switch after the coordinator's OK.
+- Tools: tools/switch/gpvu.sh (VIF us / run, worker ms/f, stream wait; gameplay + fight segments); port/nat25/ (sync, quick,
+  full, step1 / step2, build_sw (BRANCH default gow2-nat25), runcon (UPD required), seqa.sh "<name>:<phases>[:<env>]" ...).

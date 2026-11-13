@@ -1795,7 +1795,11 @@ the worker.
   2.356; GSWorker gameplay 16.93 / 17.80 ms/f, fight 22.93 / 23.99 ms/f; VU us per run unchanged (9.553 / 9.550);
   fight fps 39.9 / 39.9 (content: 2009 / 1871 runs per frame). `stream_wait` 0.00: the worker never waits inside a job
   for the EE / copier to publish a streamed chain, so `vif` is the worker's own work. update_nat25d (+ direct MSCAL +
-  lang2's RU line): CONSOLE_D
+  lang2's RU line) vs update_iopn24b, three pairs (d1 `Pb 1b` after M 1 2 3, d2 `1b Pb`, d3 `Pb 1b`):
+  gameplay VIF 1.667 / 2.382, 1.646 / 2.391, 1.659 / 2.408 us per run (-30 %), GSWorker gameplay 17.04 / 17.82, 16.76 / 17.67,
+  16.76 / 17.67 ms/f (-5 %, runs/f within 1 %); fight worker per run 12.2 / 12.7, 11.2 / 12.4, 11.8 / 13.1 us (-8 %); fight fps
+  36.4 / 39.1, 39.0 / 40.0, 40.5 / 37.5 (runs per frame 2137 / 1943, 2187 / 1939, 2052 / 1936: the candidate's fights were
+  heavier in two of three). New console default (status.md CURRENT_DEFAULT).
 - **(c) chains by reference: not built.** The VIF1 chain copy runs on the EE side (sendDmaChain: the ChainCopy thread on
   core 3 for large pieces, appendGuestBytes on GameThread for the rest, ~1.45 ms/f of the EE's memmove in fights) and
   the worker parses the copy. By reference the worker would read guest RAM directly, which (1) gains nothing on the
