@@ -1870,12 +1870,12 @@ structs). The factor test (`fac` / `lo`, FastOpsF's 2^-32 rule) and maddOne's ca
   (or NaN) sends all four through the scalar rcpv. d3::vertices and verticesColDiv (BoundOps path) run four vertices
   per step (a vertex's qwords are its own, so the four loads before the stores give the kernel's values; ColDiv's
   failed test redoes the four exactly). ColDiv also lost N(Q) (Q = rcpv is always finite), N(f9) (ITOF lanes; vf8
-  normalised once) and the precise MINI (x::minPosC on a non-NaN value). Lit and Skin split `b()` around Q
-  (`K::kSplitQ`: `b1` = all but the products by Q, `b2` = those); tagT's buffered loop runs four vertices' b1, one
-  rcpw4, then their b2 (the ops objects only accumulate max / min / or, so the order of the operations does not
-  change the test).
-- The batch kick (multi-tag runs, `bi.kick()`) appends to the GS stage's packet buffer after `ps2_zva::prepareAppend`
-  (DC ZVA of the destination lines, as nrun::kick already did: no read of lines the copy overwrites).
+  normalised once) and the precise MINI (x::minPosC on a non-NaN value).
+- Tried and reverted (ext b2987aa / 6d1d214, reverted 648ea16): Lit / Skin `b()` split around Q (b1 / b2, four
+  vertices' b1, one rcpw4, then their b2): exact (planted lane swap caught), but tagT<Skin> / <Lit> grew from 3044 /
+  2492 to 6666 / 5889 instructions with 1128 / 879 q-register stack accesses (446 / 268 before): update_nat27e (with
+  it) had gameplay VU 9.10 us per run vs update_nat27c's 8.86 / 8.87. Taken out with it, untested alone: DC ZVA
+  (`ps2_zva::prepareAppend`) before the batch kick (`bi.kick()`, multi-tag runs), as nrun::kick does.
 - Proof check: `kself <n> <seed> bound` (`vu1pktBoundTest`): random register files with lanes at and just below the
   bounds and vertex words at the int32 extremes; each vertex runs FastOpsF's operations with the Q products untracked,
   and a tracked result above 2^126 with bounded() true counts as a failure: 20000 x (Lit, Skin, ad23, f46) x 32
@@ -1883,8 +1883,7 @@ structs). The factor test (`fac` / `lo`, FastOpsF's 2^-32 rule) and maddOne's ca
 - Exact: full.sh both CARRYPOISON (x86 + aarch64): pktcheck plain / KCHECK / FORCE_DECLINE 0 packets / carried
   qwords differing, reccheck 181, kself 100000 / 0. Planted error in BoundOps::madd (product * (1 + 2^-23)): KCHECK
   differs in kinds 2-14 / 24 / 31 on all three recordings (the BoundOps paths run on the recordings).
-  Planted lane swaps in rcpw4 (w4's shuffle) and in the split loop (vertex 0 given lane 1's Q): caught (KCHECK
-  kinds 2 / 3 / 11 / 255, kcheck-bad lit / skin in the thousands).
+  Planted lane swap in rcpw4 (w4's shuffle): caught (KCHECK kinds 2 / 3 / 11 / 255).
 - x86 pkbench (pinned; noisy, a wide core hides the tracking): typed ms per 6000 runs 16.9 / 17.6 / 14.1 -> 16.5 / 17.1 /
   13.3 for the tags + cull; the set-up groups within the noise.
 - Console: CONSOLE_PLACEHOLDER
