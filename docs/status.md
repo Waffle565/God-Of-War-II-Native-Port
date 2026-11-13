@@ -2686,3 +2686,23 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   events are queued), 5028afb (sendDmaChain: physical RAM tags / data appended inline, same bytes), ccbd58b (free
   records keep their buffers up to 16 MB, best fit). Gate for the store: tools/gs/storecheck.sh (records vs the memory
   image) 8 seeds x 3000 ops, 0 blocks differ.
+
+## IOP: update_iopn28 console check, cmds 0x3b / 0x3e native (agent gow2-iopn29, 2026-11-13/14) - handoff
+The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- **update_iopn28 console check** (gow2-switch 29c4089, contains the default's 0708b45; handheld, FTP; logs
+  port/iopn29/r1, m1, m2, p1, not in git): r1 "U M 1 2 3": ACCEPT ok in all, 0 989 ERROR 54 / 55 / OUT OF DATA, save
+  in run1, Load slot 2 (run2) and the migrated card (run3) -> gameplay, movie served 3758 / ended=1; runM had two
+  audio gaps (missing_audible 4171 / 4178 at movie frames ~188 / ~399; never seen in any earlier runM). Repeats:
+  m1 "M M" (update_iopn28) 0 / 0, m2 "M" (update_nat27c) 0: a one-off (the U phase had FTP timeouts in the same
+  session), not reproduced. Pairs p1 "1b Pb Pb 1b": PAIRS_PENDING.
+- **cmds 0x3b / 0x3e native** (ext gow2-iop b5fa691 (0x3b), 95d544f (0x3e), 178ac3c (0x3e cycles, logging); NOT
+  merged): [iop-native.md](iop-native.md) "cmds 0x3b / 0x3e". New Engine entries iopSnd989ExtVoices / PanSimple /
+  Curve; 0x1bfa0's end shared with 0x1c3d8 as Engine::panTail (same cycles for 0x1bfa0). Checks (PC, b4 = 178ac3c):
+  RAM after each command = IRX except dead stack and run-to-run noise; cycles 0x3e 485 = 485, 0x3b 892 vs 891 (+1,
+  once at the boot, documented); effcheck.py ok; sequential soak (1 instance, the PC limit) SOAK_PENDING.
+- Not done (next agent): the fill-done thread's boot iterations (4 per 110 s, IRX from 0x157a0: request +0 0x10 header
+  reads whose header word is "VPK " 0x56504b20, not "VAGp": a second stream header format; entry log t7: 0x105e0 /
+  0x14888 / 0x150c4 / 0x15518 / 0x14a48 / 0x16268 / 0x16050 / 0x1932c / 0x163d4 / 0x18320 / 0x16998 / 0x10758, SMPD
+  0x1db8 / 0x532c .. 0x5458), then the coverage run, IRX unload, HLE / run loop / clock removal.
+- Scripts (not in git): port/iopn29/ (iopn28's renamed; pcbuild.sh -m:1; soak1.sh = sequential soak; runcon.sh with
+  AGENT=gow2-iopn29), binaries b2 (b5fa691 + 95d544f), b4 (178ac3c).
