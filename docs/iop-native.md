@@ -1361,6 +1361,43 @@ tick rate 240 ([0x1e56c], [0x1e568] = 4170); 0x74e4 (the tick semaphores [0x1e55
   kind 6 (0x3858 / 0x3a18)) and cmd 0x3e (0x1084 -> 0xb878: mode 3 = voices, 0xba2c .. 0xbdf0 with the pan / volume
   helpers 0x1c3d8 / 0x1c68c, LIBSD 5 / 7 / 8 / 9, 0x1b930); thread 7 (the fill-done thread's boot iterations).
 
+## cmds 0x3b / 0x3e, the external (movie) stream set-up and start (agent gow2-iopn29, ext gow2-iop b5fa691 .. 178ac3c)
+GoW II sends each once at the boot (the movie audio: 0x3b, 0x3e, later 0x3c stops it), always in mode 3 (two SPU
+voices fed from an SPU block; the other modes use the core input / sound DMA and stay IRX code: declined).
+- **cmd 0x3b** (`snd989Cmd3b`, iop_native_snd989_boot.cpp; stub line `989nomid_irx ffc snd_cmd3b_ext_start`): the
+  wrapper 0xffc -> 0xafb8(size, spuHalf, vol, a3, group, mode) (the six payload words). [0x1e614] (a buffer already
+  set: error 0x70) and size & 3 (error 0x1e) checked; the IOP buffer through the allocator hook [0x1e5ec] = SMPD
+  0x381c(size, 6, 0) (kind 6: the pool's first block [0x8c80], [0x8c84] = 1, under CpuSuspendIntr; native in the same
+  handler) -> [0x1e614], [0x1e620] = size, [0x1e63c] = mode; the two voices (voice lock 0x19abc(1, 0x3a), 0x1a0b0(group,
+  0x7f, 1) twice, 0x19c14: the Engine's voiceAlloc, new entry `iopSnd989ExtVoices`) -> [0x1e630] / [0x1e634];
+  [0x1e61c] = spuHalf (0: size * 4), the SPU block 0xfc84([0x1e61c] * 2) (`iopSnd989SpuAlloc`) -> [0x1e618]; a sound-DMA
+  channel 0xae34 ([0x1e5a4 + 4 ch] = 1, sceSdSetTransIntrHandler(ch, 0, 0)) -> [0x1e610], SetTransIntrHandler again
+  under CpuSuspendIntr; [0x1e624] = vol * 127 >> 10, [0x1e62c] = group, [0x1e628] = a3, [0x1e648] = 0, 0xb5a4 (nothing
+  in mode 3), 0x1f1b8 / 0x1f1ba = 0, [0x1e638] = 0; v0 = the buffer, also the reply word [[0x1dea0]]. Everything is
+  checked / computed before the first store; declined: another mode, the error paths, the hook not SMPD's, both DMA
+  channels busy (the IRX code's DelayThread(0xce4) loop), the voice / SPU lock held. `GOW_NATIVE_SND_CMD3B=0`: the IRX code.
+- **cmd 0x3e** (`snd989Cmd3e`; stub line `989nomid_irx 1084 snd_cmd3e_ext_play`): the wrapper 0x1084 -> 0xb878(a0,
+  a1, a2, rate, channels), mode 3: 0x1f1b8 / 0x1f1ba = 0, 0x1c3d8([0x1e624], [0x1e628], 0x1f1b8) (volume * 258 / pan
+  into L / R: the Engine's new `panSimple`; its end is the same code as 0x1bfa0's, now shared as `panTail`, with the
+  table 0x1eb1c instead of [0x1e848] and one more instruction on the angle >= 180 path); [0x1e640] = channels,
+  [0x1e644] = rate; under CpuSuspendIntr per voice ([0x1e634] only when channels >= 2): ADSR1 0xf, ADSR2 0x1fc0, the
+  pitch (rate << 12) / 48000, SSA = [0x1e618] (+ [0x1e61c] for the second voice) + [0x1e648], the voice bit set in the
+  core switches 0x1800 / 0x1a00 (GetSwitch / SetSwitch), VOLL / VOLR from the group curve 0x1c68c (`iopSnd989Curve`)
+  of L / R with the group [0x1e62c] (stereo: first voice L >> 1 / 0, second 0 / R >> 1; pan mode 1: both >> 2;
+  mono: L / R >> 1); the key-on marks 0x1b930(core, voice, 0) ([0x1f1d0 + 4 core] |= bit, [0x1f1c8 + 4 core] &= ~bit;
+  second voice first); [0x1e638] = 1, v0 = 1. Declined: another mode. `GOW_NATIVE_SND_CMD3E=0`: the IRX code.
+- `GOW_SND_INIT_LOG=1` prints both handlers' cycles (0x3b: the Engine pieces and the hook; 0x3e: checkpoints).
+- Verification (PC, ext 178ac3c = b4; `PS2X_IOP_CMD_DUMP=3b:` / `3e:` + port/iopn29/ramcmp.py): IOP RAM after each
+  command equal to the IRX run's except dead stack (0x1ffe00 .. 0x1ffebb) and the words that also differ between two
+  runs of the same binary (timer / tick counters 0x55810 / 0x568f0 / 0x56eac / 0x70130 / 0x701xx / 0x711xx, the
+  stream buffers 0x8b3xx .. 0x8b6xx, 0x451b4); IOP cycles 0x3e 485 = 485, 0x3b 892 vs 891 (one cycle over, once at the
+  boot, not found: the hand count of 0xafb8 / 0xae34 / SMPD 0x381c is exact, so it is in the Engine pieces (voices
+  473, spu 143); note `iopSnd989SpuAlloc` subtracts 13 for "the wrapper" while #75's wrapper 0x716c is 8 instructions
+  (4 + 4, the other 5 of the 13 are 0xfc84's own prologue): a direct 0xfc84 may be 5 under, compensated elsewhere;
+  left as it is, the SMPD boot / loader callers use the same value); effcheck.py (e4i / e4n, 90 s) ok.
+- 989snd's loader RPC server function 0x1964: never called by GoW II ("the RPC threads" above; 0 entries in this
+  session's entry log too): left as IRX code that never runs, nothing to convert.
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
