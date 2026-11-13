@@ -3,8 +3,9 @@
 # folder: nothing here reads or writes them.
 #   1. exports ext branch gow2-switch (ext/PS2Recomp, any worktree) into SRC (default /root/src-gow2), rsync -c without
 #      times so unchanged files keep theirs (incremental builds);
-#   2. overlays the generated game code from INPUTS (default /root/g2sw/inputs: runner/, iopn/, vu1pregen/), a snapshot
+#   2. overlays the generated game code from INPUTS (default /root/g2sw/inputs: runner/, vu1pregen/), a snapshot
 #      of a working PC build (SNAP=1 refreshes it from ext/PS2Recomp's runner, native IOP and out/build VU1 folders);
+#      and the generated IOP code (iopn_*.cpp) regenerated from this repo by tools/iop/iopn_sync.sh (fails if stale);
 #   3. runs switch/build.sh with the GoW II settings into BUILD_DIR (default /root/gow2-switch-build).
 # usage (Git Bash): MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/.../God Of War II/tools/switch/build_switch.sh"
 # env: JOBS (default 10: ~6 GB), BRANCH (default gow2-switch), SNAP=1, CLEAN=1
@@ -32,7 +33,11 @@ STAGE="$(mktemp -d /root/g2sw/stage.XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
 git -C "$EXT" archive "$BRANCH" | tar -x -C "$STAGE"
 cp -a "$INPUTS/runner/." "$STAGE/ps2xRuntime/src/runner/"
-cp -a "$INPUTS"/iopn/iopn_*.cpp "$STAGE/ps2xIOP/src/native/"
+# the generated IRX code always comes from this repo (tools/iop/iopn_sync.sh: iopn_gen.py + native_overrides.txt +
+# port/iop_mods), never from the snapshot: a stale copy lacks newer override stubs (the native piece silently off).
+# The script stops the build on any difference; the snapshot's iopn/ is refreshed to the same files.
+bash "$REPO/tools/iop/iopn_sync.sh" copy "$STAGE/ps2xIOP/src/native"
+bash "$REPO/tools/iop/iopn_sync.sh" copy "$INPUTS/iopn" >/dev/null
 for h in ps2_recompiled_functions.h ps2_recompiled_stubs.h; do
     cp -a "$INPUTS/include/$h" "$STAGE/ps2xRuntime/include/$h"
     cp -a "$INPUTS/include/$h" "$STAGE/ps2xRuntime/src/runner/$h"

@@ -78,12 +78,22 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
     MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/.../port/switch/nsp/make_update.sh"            # code-only update
     MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/.../port/switch/nsp/build_nsp.sh" <prod.keys>  # full NSP
 
-- **Inputs must match the repo**: build_switch.sh overlays `$INPUTS/runner/` (including `gow2_overrides.cpp`) and
-  `$INPUTS/iopn/` on the branch. A stale snapshot ships old game overrides (update_iopn15b was built with
+- **Inputs must match the repo**: build_switch.sh overlays `$INPUTS/runner/` (including `gow2_overrides.cpp`)
+  on the branch (the IOP code: next item). A stale snapshot ships old game overrides (update_iopn15b was built with
   `/root/g2sw/inputs-iopn6`, whose `gow2_overrides.cpp` predates gow2-hw1's native save store and direct-hardware
   overrides). IOP agents build with `tools/switch/build_iop_sw.sh <update>` (inputs `/root/g2sw/inputs-iop`, refreshed
-  from `port/overrides/gow2_overrides.cpp` and ext/PS2Recomp-iop's `iopn_*.cpp` before every build, stops if a copy
+  from `port/overrides/gow2_overrides.cpp` before every build, stops if a copy
   differs); gow2-hw agents with `port/hw/build_sw.sh`. A candidate's console log must show `[mc2] native save store`.
+- **Generated IOP code is always regenerated** (the `iopn_*.cpp` files are gitignored): build_switch.sh (so every
+  Switch build: build_iop_sw.sh, port/hw, port/nat* via build_private.sh) runs `tools/iop/iopn_sync.sh copy` into its
+  stage, which generates them with tools/iop/iopn_gen.py from `port/iop_mods` (the module dump) and
+  `tools/iop/native_overrides.txt` (cache `/root/g2sw/iopn-gen`, keyed by the md5 of the generator, the overrides
+  file and the dump), compares every file and **stops the build** on a difference / missing / extra file; the
+  snapshot's `iopn/` is refreshed to the same files. A stale copy lacks newer override stubs: the compiled IRX code
+  runs past the address and the native handler there never runs (2026-11-13: every `/root/g2sw/inputs*/iopn` lacked
+  the `989nomid_irx 15778` stub). A stub whose handler the built branch does not have yet is harmless (one
+  interpreted instruction per pass). PC builds: `bash tools/iop/iopn_sync.sh copy <worktree>/ps2xIOP/src/native`
+  before cmake (`check` only verifies).
 - `ext/PS2Recomp-switch` is a git worktree of `ext/PS2Recomp` on `gow2-switch` (the PC agent's checkout stays on
   `gow2`). To bring new PC work over: `git -C ext/PS2Recomp-switch merge gow2`, regenerate the deko3d table if the GS
   GLSL changed, `SNAP=1` build.
