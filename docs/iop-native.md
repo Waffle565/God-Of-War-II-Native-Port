@@ -1449,6 +1449,28 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   0x106b4; SMPD's read callback 0x1db8 then takes SMPD's lock 0x5314, 0x532c .. 0x5458). Fix: an in-thread lock wait
   with a resume state in iop_native_snd989_request.cpp (as the SMPD reader / transfer threads wait).
 
+## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
+**Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the
+audio clock's watchdog ("Audio clock" above) cannot run while the EE thread holds the IOP lock. A 989snd batch RPC (cmd
+0x4d) wakes SMPD's stream reader in the RPC's thread settle (`IopRpcBridge::handleRpc` -> `runReadyThreads`), and the
+reader's 16-sector refill read the SD card synchronously in `ExtractedDisc::readSectors`: 45-60 ms per read on the
+console, sometimes ~120 ms (two reads, or a slow one). For that time neither the EE grants nor the watchdog advance IOP
+time, no samples are mixed and the buffer drains by the read time (1024 frames per ~21 ms device callback). Every build
+had it; with gow2-nat28's faster EE the reads coincided more often and longer (diagnostic runs, `GOW_IOP_SLOW_MS=15`:
+`[iop-slow] rpc sid=123456 fn=4d server call 0.2 ms settle 50.7 ms` right after `[disc-slow] total=50.5 ms lsn=.. count=16`,
+and `[audio-low]` at the same time stamps).
+**Fix**: `ExtractedDisc` (ps2xIOP/src/disc_source.cpp) reads ahead. A read of <= 64 sectors that continues an earlier
+read (its LSN = the end of one of the last 16 reads) or was served from the read-ahead queues the next 64 sectors of the
+same file (and the following window once the reads pass a window's middle) for a host thread with its own file handles;
+6 slots of 128 KiB, LRU. A request inside a slot is copied from it (it waits if the slot is still being read); dubs are
+applied to the copy as before. Every disc file is opened at construction for both the caller and the read-ahead thread
+(no first open during play). Same bytes: `GOW_DISC_PREFETCH_CHECK=1` compares every hit with a direct read (console
+movie run: 2500+ hits, 0 mismatches). `GOW_DISC_PREFETCH=0` turns it off. `GOW_IOP_SLOW_MS=<ms>` (diagnostic) logs EE-thread
+IOP scopes, inline batches, RPC call / settle, outside-thread waits, 989snd batch commands and disc reads above that
+time, `[ee-lag]` catch-ups above 3 fields and `[audio-low]` levels below 3000 frames, with time stamps.
+Left: a stream's first read (not predictable) still reads under the lock; one cold 198 ms read at the title music start
+was seen once in 9 runs (before the files were opened at construction).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by

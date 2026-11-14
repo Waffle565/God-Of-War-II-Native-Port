@@ -2819,3 +2819,27 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   users / lang only.) SD switch/gow2 was left with users / lang only after `inst`.
   update_nat28b's package stays in port/switch/out/ (bisect base), its ELF WSL /root/elf_update_nat28b.elf;
   update_nat28a package / ELF deleted.
+
+## Movie audio dip root cause + fix, merge on gow2-switch c15d7d2 (agent gow2-nat29, 2026-11-14) - handoff
+The console default is the `CURRENT_DEFAULT:` line at the top of this file.
+- **Root cause** (diagnostic builds update_nat29d/e/f, `GOW_IOP_SLOW_MS=15`, console "M M" x3, logs port/nat29/d1 e1 f1, not
+  in git): every dip is one 989snd batch RPC (cmd 0x4d) holding the EE's IOP lock for 45-130 ms. Inside it the RPC's thread
+  settle (`runReadyThreads`) runs SMPD's stream reader, whose 16-sector refill reads the SD card synchronously
+  (`[disc-slow] total=50.5 ms lsn=18569 count=16`); while the lock is held the audio watchdog cannot run, so no samples
+  are mixed and the buffer drains by the read time (`[audio-low]` 1996 -> 972 at the same time stamps). It is not
+  ee5995c / 5028afb (both output- and order-identical): every build has these reads, gow2-nat28's faster EE only made
+  them coincide more often / longer (e1: 127 ms = two reads). docs/iop-native.md "Disc read-ahead".
+- **Fix** (ext gow2-nat29 ce85a1f + 68d6353, disc_source.cpp; diagnostics 447156d .. 5fdc3a0, env-gated): read-ahead in
+  `ExtractedDisc` (sequential reads <= 64 sectors queue the next 64 sectors of the file on a host thread with its own
+  handles, 6 x 128 KiB slots; every file opened at construction). Same bytes: `GOW_DISC_PREFETCH_CHECK=1` run g1 2500+
+  hits, 0 mismatches. Console (handheld, FTP): g2 "M M M M" (update_nat29g) movie min level 4916 / 5005 / 4979 / -,
+  runM_4 had one cold 198 ms first read at the title music (boot window, missing_audible 3269; fixed by opening the
+  files at construction); h1 "M M M M" (update_nat29h): **min level 4983 / 4954 / 4937 / 4942, missing_audible 0 in all**;
+  the slow reads (26-133 ms) now show only on the read-ahead thread. **Gate passed.**
+- **Merge**: local ext branch **gow2-nat29-sw 129c64e** = gow2-switch c15d7d2 (update_iopn30c's source) + gow2-nat29 (clean
+  merge; gow2-switch untouched) -> update_nat29i (build_sw.sh, JOBS=1). Full check vs update_iopn30c: pending (below).
+- **Note for the IOP agent**: GameThread lock waits from the IOP's per-call `std::unordered_map<uint32_t, uint8_t>`
+  (iopSnd989Tick / Setters / SmpdStreamParams, ~0.25 ms/f + malloc / hash, docs/profile.md section 9) are yours to remove;
+  also any other host I/O on the IOP under the EE's lock (a stream's first read is still synchronous).
+- Scripts (not in git): port/nat29/ (build_sw.sh = nat28's on inputs-nat29; runcon.sh / waitrun.sh (waits for the lock);
+  console_hw.sh = port/hw's with EXTRA_ENV also in phase M).
