@@ -1471,6 +1471,40 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   and RPC command cycle lines): it now also counts import stubs (1 each, the cost the run loop charges), LIBSD's
   import cycles and interpreted instructions, i.e. what the thread adds to the IOP clock. Before, the IRX side of the
   "VPK " header comparison (1599 / 1766) left those out while the native side (1634 / 1801) has them.
+- **The "VPK " +35 and the SPU-allocation helper's 13-vs-8, resolved** (PS2X_IOP_COVER runs with the header / cmd 0x3b
+  as IRX code: exact per-PC counts; `GOW_NATIVE_SND_FILL1486C=0` to split the header from its 0x1486c). With the
+  complete counter the IRX header is 1644 / 1811 cycles and the native one was 1634 / 1801 (-10), made of: (a) the
+  header's and cmd 0x3b's apply added LIBSD's cycle to the Engine's recorded LIBSD calls although the Engine already
+  counts 2 per call (the stub and LIBSD's own cycle, what the run loop charges an IRX call: `++totalCycles` for the
+  stub, `iopNativeLibsdImport` 1): +1 per call, +3 per voice reset (0x19db8's SetParam x2 / SetSwitch); (b) the
+  request thread's fill path (shared with the header's 0x1486c) 12 under per fill: 0x15158's delay slots 0x15218 /
+  0x15248 / 0x152e0 / 0x152fc / 0x1536c and 0x15020's read path end 0x1513c .. 0x15154 (v0 and the epilogue) were not
+  counted, 0x15020's two early returns 1 over, the error report path counted 0x15238 twice; (c) the fill-done
+  thread's own 0x15020(obj, len, 0) missed the delay slot 0x1505c; (d) `iopSnd989SpuAlloc` subtracted 13 for #75's
+  wrapper 0x716c, which is 8 instructions (0x716c .. 0x7188; the Engine's `4 + 9` at the start is the wrapper's 4 and
+  0xfc84's own prologue 0xfc84 .. 0xfca4, its `6 + 4` at the end 0xfc84's epilogue and the wrapper's 4): 5 under for
+  every direct 0xfc84 caller (cmd 0x3b's 0xafb8, SMPD's boot, the loader 0x99fc / 0x8208). cmd 0x3b's old 892 vs 891 =
+  +6 (two voice resets) - 5. Now **VPK 1644 / 1811 and cmd 0x3b 891, equal to the IRX code** (b7, ext 1c9e7e5).
+  The voice allocation itself (0x1a0b0, 0x19db8, the steal path 0x6c94 / 0x1b82c checked by hand against the listing)
+  was exact; the request thread's fills now take 12 more IOP cycles each, as the IRX code does.
+- Verification (PC, sequential, `GOW_AUDIO_OUT=0`): soak port/iopn31/soak.log (b1 = 20a88f9, 30 x 150 s): **0
+  compiled and 0 interpreted IRX instructions in every 5 s window of all 30 runs**, 4 native VPK headers each, 0 989
+  ERROR / OUT OF DATA, missing_audible 0, preempted_off 0; the new wait blocked in 10 runs (SMPD's lock, 1-2 times;
+  989snd's lock 0). Oracle pair pa (`GOW_NATIVE_SND_REQTHREAD=0`) / pb (native, blocked twice in SMPD's lock owned by
+  threads 8 / 9 between the first two VPK headers): effcheck.py ok; IOP RAM at the four VPK headers equal except the
+  words that also differ between two IRX runs (pa / pa2: voice record clock stamps 0x4c144.., 0x44f88 / 0x4506c /
+  0x45dxx, timers 0x701xx / 0x711xx, stream buffers 0x8b3xx .. 0x8b6xx) and the request thread's dead stack 0x1829d8 ..
+  0x182b0f. A 340 s run with a debug save (lg1) also ran 0 IRX instructions, with no Engine decline.
+- **The console still runs IRX code** (update_iopn30c, port/iopn30/r3, `instructions native=` per window; the PC pad
+  scripts do not reach these paths): (1) the tick thread loop above (fixed); (2) 100-114 k compiled instructions in one
+  window of the save / Load runs (run1, run1b, run3): 0x182c (989snd's batch loop 0x177c after a partial batch),
+  0x19ba0 / 0xf548 / 0xf584 / 0x105e0 / 0x6830 / 0x6b8c / 0x1c060, SMPD 0x33ec / 0x77cc: `[snd989-batch] stops:
+  w1410/33ec:30` = 0x68's SMPD fn 0b (0x33ec) declining 30 times per save run, inside its method 0x771c; (3) fights:
+  the batch loop 0x182c with key-on paths 0x1af08 / 0x41f8 / 0xe5c8 / 0x1a6e8 / 0x1adec / 0x1c1b0 (36-86 k per
+  window), and tick declines (0x108c4 with 0x10aa8 / 0x12f20 / 0x12f38 / 0x16a70 / 0x16c10: the stream replacement path
+  0x12e84 / 0x16a0c); (4) a Load boot: 2.9 k in 0xff3c / 0xfbdc / 0xffb4 (989snd's SPU table: 0xfec4 / 0x10044) with
+  SMPD 0x2abc; (5) the request thread's contended lock (542, fixed). `[snd989-declines]` (PS2X_IOP_NATIVE_STATS, every
+  2000 batches) lists the Engine decline lines a run had, for this inventory.
 
 ## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
 **Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the

@@ -2857,3 +2857,25 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   also any other host I/O on the IOP under the EE's lock (a stream's first read is still synchronous).
 - Scripts (not in git): port/nat29/ (build_sw.sh = nat28's on inputs-nat29; runcon.sh / waitrun.sh (waits for the lock);
   console_hw.sh = port/hw's with EXTRA_ENV also in phase M).
+
+## IOP: zero IRX on every boot, exact VPK / 0x3b cycles (agent gow2-iopn31, 2026-11-14) - handoff
+The console default is the `CURRENT_DEFAULT:` line at the top of this file (update_nat29i, gow2-switch 129c64e, when
+this section was started).
+- **Step 1, the request thread's contended lock** (ext gow2-iop 20a88f9): in-thread waits for 989snd's lock 0x105c0
+  and SMPD's lock 0x5314 ([iop-native.md](iop-native.md) "Zero IRX code on every boot"). PC soak port/iopn31/soak.log
+  (b1, 30 x 150 s sequential): **0 compiled / 0 interpreted IRX instructions in all 30 runs** (iopn30's soak2: 15 of
+  30 ran 542), the wait blocked in 10 runs, 0 989 ERROR / OUT OF DATA, missing_audible 0; oracle pair pa / pb:
+  effcheck ok, IOP RAM at the VPK headers = IRX except timing words and dead stack.
+- **Override stubs** (tools/iop/native_overrides.txt, main 6255afd): 989snd's tick thread 0x7810 and SMPD's loader
+  thread 0x4718 had native handlers but no stub, so an IRX call returning to the entry continued the thread as IRX
+  code: on the console the tick thread loop ran as compiled IRX code after the first tick decline (update_iopn30c
+  run1b from ~255 s on, 11-86 k compiled instructions per 5 s window).
+- **Step 2, cycles** (ext 1c9e7e5): the "VPK " +35 was the IRX side's incomplete counter (no import stubs / LIBSD);
+  with a complete counter native was -10, now **exact (1644 / 1811)**; **cmd 0x3b exact (891)** after the 13 -> 8
+  wrapper fix and the LIBSD double count; the request thread's fills were 12 cycles under each (fixed).
+- **Console IRX inventory** (port/iopn30/r3 logs): save / Load runs 100-114 k in one window (0x68 fn 0b 0x33ec / method
+  0x771c declines, 30 partial batches per save run), fights 36-86 k per window (batch loop with key-on paths), tick
+  declines (stream replacement path 0x12e84 / 0x16a0c), a Load boot 2.9 k (SPU table 0xfec4 / 0x10044). Not reached
+  by the PC pad scripts. Step 3 (IRX unload, IOP HLE / run loop / clock removal) waits for these.
+- Merged gow2-iop into gow2-switch = **a90b067** (IOP files only; gow2-iop fast-forwarded). Package update_iopn31a:
+  building.
