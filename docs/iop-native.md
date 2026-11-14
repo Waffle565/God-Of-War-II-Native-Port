@@ -1624,6 +1624,17 @@ was seen once in 9 runs (before the files were opened at construction).
   base + offset, the import stubs (`jr ra` in the module text) still route the native code's kernel calls. The oracles
   (`GOW_NATIVE_*=0`, the shadows, PS2X_IOP_COVER, `GOW_NATIVE_PADMC=0` / `GOW_NATIVE_LIBSD=0`) need a
   `-DPS2X_IOP_IRX=ON` build (the PC default).
+- **The audio clock as the only IOP clock** (ext ps2_iop_thread.cpp `audioGrant`, gow2-iopn33): from the audio
+  reference on (the first audible sample, "Audio clock" above) the EE's guest time no longer becomes IOP time: IOP
+  time = 768 x (the device's frames since then + the lead) + what boot ran, as the real IOP's own clock; the EE's
+  checkpoints only run whatever the floor is ahead of what was handed out (inline: `runInline`, the watchdog while the
+  EE thread is blocked; IOP thread: the queued grants). Before the reference (boot: module loads, RPC servers
+  registering) the EE grants as before (the `989 ERROR 86` lesson). No credit / absorption bookkeeping after it (the
+  stats count the dropped EE time as `absorbed`). `GOW_IOP_CLOCK=ee`: the EE grants with the audio floor under them
+  (gow2-iopn3's clock, the oracle); `GOW_IOP_AUDIO_LEAD=0`: the EE clock alone. PC (b3, silent, 150 s): IOP thread x3
+  and inline (`GOW_IOP_THREAD=0`, the Switch mode) x3 + a movie run: 0 989 ERROR, missing_audible 0, 0 IRX; playback
+  rate <= 1.0004-1.0009 (EE+floor clock: <= 1.0045), buffer level 5824-5868 frames (5677-6042), IOP ms per 5 s the
+  same (127-132 vs 131).
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
@@ -1763,7 +1774,7 @@ was seen once in 9 runs (before the files were opened at construction).
    shipped build" above): no compiled IRX module, no interpreter; the IRX images are data only. Still to do: (a) / (b)
    / (d) above - the HLE kernel (already C++, but keyed by IOP thread ids, guest stacks and the run loop's per-PC
    dispatch of the override and import-stub addresses), the RPC servers reached through `executeGuestFunction`, and
-   the IOP cycle clock (EE grants + the audio floor).
+   the IOP cycle clock: since gow2-iopn33 driven by the audio output alone after the first audible sample ("The audio clock as the only IOP clock"), the EE grants still run boot, and the IOP cycle counts still order the threads.
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
