@@ -2973,7 +2973,7 @@ ps2_vu1_pkt_stream.inl. `gow2-nat31-sw` 2d43519 = gow2-switch 59304cf + gow2-nat
 only; built as update_nat31f, never run, deleted). Tools port/nat31/ (not in git): nat30's scripts renamed, + cmpdis.sh /
 soaloops.sh / loops.py / loopdis.py (loop sizes of the kernels' tagT), fcm.sh, rep31.py (CRLF-safe replacements).
 - **SoA forms** (Skin, Lit, Ad23 / F46 BoundOps passes, four vertices per vector; per-group test with in-place stores,
-  per-vertex exact redo; tails; `K::kQuad`): exact (full.sh both CARRYPOISON 0 differing on 7a902e1 / df8682d / 468db39;
+  per-vertex exact redo; tails; `K::kQuad`): exact (full.sh both CARRYPOISON 0 differing on 6972ca3 / df8682d / 468db39;
   KCHECK 0; planted errors caught incl. the redo path and the prime), but **not faster on the console**: a1 gameplay VU
   -0.3 % (update_nat31b), a2 / a3 per kernel Skin +5..9 % slower, Lit -12 % / 0 %, Ad23 +2..7 %; a3 (nat31d) gameplay
   +1.5 %. Now off (`kQuad = false`).
