@@ -242,6 +242,8 @@ update_iopn28, two alternated pairs): GameThread 10.09 -> 8.87 and 10.26 -> 9.21
 8.30, 9.15 -> 8.41 (-7..8 %), worker unchanged; the fights are now GSWorker-bound alone (95-96 %, GameThread 76-80 %).
 Left on GameThread: the chain copy itself (1.55: needs by-reference chains, i.e. DMA completion tied to the worker), dispatch
 1.1 (needs direct calls in the generated code: a full rebuild), the IOP maps (gow2-iop's files).
+Not the default yet: with these changes the intro movie's audio buffer level dips lower (minimum ~960-2000 against
+4000+, small gaps in 2 of 4 movie runs; status.md gow2-nat28), so update_nat28b was taken back as the default.
 
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
