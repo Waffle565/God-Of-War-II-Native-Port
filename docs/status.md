@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_nat28b main_md5=8c52c6a687561f06761aeafb5a5f5c03 source=gow2-nat28 22b1e38 (= gow2-switch 29c4089 (update_iopn28) + gow2-nat28 09da22d / ee5995c / 5028afb / ccbd58b: texture store buffer reuse, EeScheduler event deque, sendDmaChain inline RAM path; gow2-nat28 full check f1 + movie repeats m1 passed)
+CURRENT_DEFAULT: update_iopn28 main_md5=19c90f112e1d56fd606d65aee329f99e source=gow2-switch 29c4089 (= gow2-nat27 648ea16 / update_nat27c 0708b45 via b1a9550 + iopn27/28 IOP: cmd 0x00 init, cmd 0x68 glue, cmd 0x3c native; gow2-iopn29 check: r1 / m1 / m2 / p1)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
@@ -2759,3 +2759,11 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   sequential): see below.
 - Scripts (not in git): port/iopn30/ (runcon.sh AGENT=gow2-iopn30, soak1.sh with the "VPK native" count, chain30.sh),
   binary b1 (7c9b75d + the diagnostic counters).
+- **Default reverted to update_iopn28** (CURRENT_DEFAULT restored before reinstalling): the install session `inst` ran
+  the full phase list on update_nat28b again (ACCEPT ok, 0 989 ERROR, saves fine) but its runM had audio gaps again
+  (missing_audible 57 / 61 / 64). The movie's audio buffer level runs lower with nat28b in **every** movie run: minimum
+  level 957 / 961 / 1996 / 2013 (f1, inst, m1 x2) against 4034-4830 for update_iopn28 / update_nat27c (iopn29 m1 / m2,
+  nat27 f1); fights and gameplay unchanged (4160-4990 in all pairs, 0 gaps). Cause not found: the four commits are
+  output-identical (storecheck; the chain bytes and event order unchanged), so it is timing (the faster EE thread during
+  the movie). Bisect next (one of 09da22d / ee5995c / 5028afb / ccbd58b, movie runs `M M` each, compare the minimum
+  `[audio-stats] level`), or find why the movie's audio producer falls behind when GameThread does less work.
