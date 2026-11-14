@@ -1570,6 +1570,13 @@ calls are predicted without side effects and applied by the caller (the batch's 
   thread's instruction counter (iopn31's complete per-thread counter), "clock" the IOP clock (includes other threads).
 - PC (b2, 150 s, silent): native 0 IRX in all 30 windows; 989snd shadow s1: 0 mismatches in every command class (68:
   63 456 calls, 4c: 24 468). The PC pad scripts reach neither path (no group call, no unload): verified on the console.
+- **Console shadow** (update_iopn32a = gow2-iop b08d7b4, handheld, session shA `1b 3` with `GOW_NATIVE_SMPD=0
+  GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1`: the IRX code runs, every 0x68 / 0x4c sub-command predicted natively and
+  compared): fight run1b 5 group calls and Load run3 8 group calls + 1 unload (an SBlk bank), **every one cycle-exact
+  on the calling thread** (group 9452 / 9444 / 7104 / 1938, unload 2850 = predicted), **0 mismatches** in every
+  command class (run1b: 68 66 482 calls, 4c 27 319, tick 79 808). Declines left (both runs): one fn 0b on a stream
+  object 0x117c (989snd's lock held by another thread, L205 = `lock`'s contended path, timing) and 4c fn 06 0x7148
+  (its wait), which the native mode serves in place.
 
 ## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
 **Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the
