@@ -1661,6 +1661,22 @@ was seen once in 9 runs (before the files were opened at construction).
 2. With no IRX code left: the IOP kernel HLE, run loop and IOP clock go (GoW1 docs/native-port.md "Plan: the IOP OS HLE
    and the guest IOP clock"); the tick and stream refills are driven by the audio output (the audio clock's floor,
    "Audio clock" above, becomes the only clock: no EE grants, no IopRun batches, no watchdog).
+   Precondition (gow2-iopn31): zero compiled / interpreted IRX on the console too, not only the PC (the console's
+   save / Load / fight content reaches paths the PC pad scripts do not: "Zero IRX code on every boot" above; still
+   open after update_iopn31c: SMPD 0x4ac8, whatever its check r2 lists). What the shipped path then still takes from
+   the guest IOP, i.e. the work of this step: (a) **the threads**: every native thread (989snd tick 0x7810, request
+   0x13ae8, fill-done 0x1573c, voice-transfer 0x170e8, stream loader 0x16c9c; SMPD reader 0x5900, CD 0xda4, transfer
+   0x5cb8, loader 0x4718) is a resumable state machine keyed by its IOP thread id, scheduled by the HLE kernel
+   (`waitSemaphoreInThread`, SleepThread / DelayThread, alarms 0x7844 / 0xf50, iSignalSema from the LIBSD transfer
+   callback): a host scheduler with the same priorities and the same wake order replaces it; (b) **the RPC servers**:
+   EE `sceSifCallRpc` reaches 989snd 0x123456 / 0x123457 and SMPD's servers through the HLE sifcmd and the IOP RPC
+   threads 0x18e0 / 0x1a60; these become direct calls of the native handlers (0x1878's command table, the batch
+   0x177c) with the reply DMA done by the native code; (c) **module start**: the IRX images stay as data (the native
+   code reads 989snd's / SMPD's tables at their module bases: the overrides address everything by base + offset), the
+   text is no longer needed once nothing jumps into it; (d) **the clock**: the IOP cycle counts the native code keeps
+   (exact against the IRX code since gow2-iopn31) only order the threads and pace the tick; the audio clock drives the
+   tick and the refills. The interpreters and the compiled IRX code stay as the PC verification oracles (`GOW_NATIVE_*=0`,
+   the shadows, PS2X_IOP_COVER).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
