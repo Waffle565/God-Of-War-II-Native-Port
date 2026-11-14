@@ -2912,3 +2912,37 @@ this section was started).
   instdefault.sh). PC binaries b1 (20a88f9), b10 (10c0b49).
 - The PC cannot replay the console's 1b phase yet (port/iopn31/runfight.sh: the debug save menu, game state 17, never
   closes on the PC), so the fight-only paths are verified on the console only.
+
+## VU1 worker per-run cost: profile on update_nat29i, cull strip lean pass, unpacks, two-loop tags measured slower (agent gow2-nat30, 2026-11-14) - handoff
+Details: [vu1.md](vu1.md) "Optimization 5", [profile.md](profile.md) section 10. Worktree **ext/PS2Recomp-nat30**, branch
+`gow2-nat30` (from gow2-switch 129c64e; head 74896cf, tree = 3e93379) and **`gow2-nat30-sw` 33d852b** = gow2-switch 05cfcef
+(update_iopn31c's source) + gow2-nat30 (clean merge; my files only: ps2_vu1_native.h, ps2_vu1_pkt.inl, ps2_vu1_pkt_vtx.inl,
+ps2_vu1_pkt_clip.inl, ps2_vu1_pkt_part.inl). Tools port/nat30/ (not in git): nat28's / nat29's scripts renamed (build_sw.sh
+JOBS 2, sync / quick / full on /root/g2pk30, runcon / waitrun / console_hw.sh with a `1x` phase = 1b with EXTRA_ENV2 and
+pcs pulls when env.txt has GOW_PC_SAMPLE), annot.py (samples per instruction of one function), cmpprof.py (two sampler
+runs per symbol in ns per VU run), eol.py (restores a file's mixed CRLF / LF endings after an edit), symlines.py OUTER /
+MIDFILE / MIDMIN. Lesson: never edit console_hw.sh while a session runs it (bash reads it as it goes; a1 ran a stray
+phase 3, harmless).
+- **Profile p1** (installed update_nat29i, sampler): fight GSWorker 20.97 ms/f, 11.31 us per run; Skin 1.90, clipTagsT 1.61,
+  memmove 1.35, tpart 1.20, tset::tagT 1.11, Lit 1.05 ms/f. On the instructions: Skin's loop 133 instructions per vertex,
+  ~22 spill reloads, 8 % of its samples behind Q's FDIV; the cull strip computed a whole MAC value for one sign bit.
+- **Tried, slower, taken out**: buffered Lit / Skin / Ad23 tags as two loops + Q after the loop (rcpw4). a1 (update_nat30a,
+  gpvu gameplay VU us per run): 1b 9.094 / 9.083, 1x (switches off) 8.992 / 8.907, Pb 8.744 / 8.774; a2 (update_nat30b,
+  sampler, same binary): Skin 994 / 1107, Lit 487 / 581, Ad23 190 / 234 ns per run (off / on), cull strip 870 / 768. Skin
+  tags average 7-9 vertices; ~44 % of Skin's samples are per tag. Also found: with the lean pass cull::strip<true> was no
+  longer inlined, and the switches' guarded statics were calls inside the kernels (fixed: VU1N_INLINE, plain globals).
+  The wind loops' macValX (MAC of lane x / x, y in general registers): aarch64 kself 17 / 100000 differing (lane y's U
+  flag), x86 0: reverted (74896cf), not understood.
+- **Kept** (update_nat30d = 3e93379): cull strip lean pass + clipFast2 (`GOW_VU1_CULL30=0` = old), macSignW16 (cull /
+  tclip / particle age test), four-vector V2-16 / V4-8 / V4-16 unpacks. Exact: full.sh both CARRYPOISON (x86 + aarch64)
+  0 differing, reccheck 181, kself 100000 / 0; planted errors caught (lean posB2, unpack lane, tail / split ones before).
+- **Full check c1** (update_nat30d vs update_nat29i, handheld, FTP; port/nat30/c1, not in git) `M M 1 2 3 1b Pb Pb 1b`:
+  ACCEPT ok in all 9 runs, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie served 3758 / ended=1 twice (level min
+  4922 / 4886), save run1, Load slot 2 (run2) and the migrated card (run3) -> gameplay (shots). Pairs (gpvu, gameplay
+  segment, us per run): **vu + vif 8.638 + 1.585 = 10.22 / 8.667 + 1.556 = 10.22 (1b) vs 8.835 + 1.643 = 10.48 / 8.845 +
+  1.649 = 10.49 (Pb): -2.5 %** (VU -2 %, VIF -5 %); fight segment per run 11.36 / 11.21 vs 11.28 / 11.22 (content
+  2125 / 2004 vs 1917 / 2065 runs per frame), fight fps 38.6 / 40.0 vs 40.8 / 39.7: not worse, within the fight spread.
+- During c1 the coordinator switched CURRENT_DEFAULT to **update_iopn31c** (gow2-switch 05cfcef). update_nat30d lacks
+  iopn31's IOP work, so it is not installed; **update_nat30f** = gow2-nat30-sw 33d852b (built, JOBS 2) needs its check vs
+  update_iopn31c before it can become the default.
+- **Check c2** (update_nat30f, main md5 068dd525..., vs update_iopn31c) `M 1 2 3 1b Pb Pb 1b`: running.
