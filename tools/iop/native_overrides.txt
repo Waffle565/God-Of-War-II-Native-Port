@@ -100,8 +100,12 @@ hash 989nomid_irx 5b8eac5fc23fa203
 989nomid_irx 1044 snd_cmd3c_stop since=196dd91
 989nomid_irx ffc snd_cmd3b_ext_start since=b5fa691
 989nomid_irx 1084 snd_cmd3e_ext_play since=95d544f
+# gow2-iopn31: native threads whose IRX calls return to $ra = their entry need a stub there, else the compiled
+# code that returns continues the thread as IRX code (the tick thread after a tick decline: console run1b, ~255 s on)
+989nomid_irx 7810 snd_tick_thread_entry since=8d0a5de
 # SMPD.IRX (GoW II): the reader and CD threads' entries are native IOP threads that call IRX code (the stream callback,
 # 0x1764) with $ra = the entry; the compiled code returning there hands over to the dispatcher
 hash smpd_irx bf2859e637880967
 smpd_irx 6cdc smpd_reader_thread_entry
 smpd_irx da4 smpd_cd_thread_entry
+smpd_irx 4718 smpd_loader_thread_entry since=2a5a21c

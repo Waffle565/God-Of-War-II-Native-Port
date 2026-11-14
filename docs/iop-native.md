@@ -1446,8 +1446,31 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
 - **Not yet zero over many boots**: in 15 of 30 soak runs (port/iopn30/soak2.log, `instructions native=` per 5 s window)
   the first window ran 542 compiled instructions (twice in 3 runs): the request thread (t5) hands 0x15518 -> 0x15158 ->
   0x15020 -> 0x1486c to the IRX code when 989snd's lock 0x105c0 is held by another thread (the WaitSema path 0x105f4 /
-  0x106b4; SMPD's read callback 0x1db8 then takes SMPD's lock 0x5314, 0x532c .. 0x5458). Fix: an in-thread lock wait
-  with a resume state in iop_native_snd989_request.cpp (as the SMPD reader / transfer threads wait).
+  0x106b4; SMPD's read callback 0x1db8 then takes SMPD's lock 0x5314, 0x532c .. 0x5458). Fixed by gow2-iopn31 (next
+  section).
+
+## Zero IRX code on every boot (agent gow2-iopn31, ext gow2-iop)
+- **The request thread waits for the two locks in the thread** (iop_native_snd989_request.cpp): 0x15020's lock
+  0x105c0(0x5c) and SMPD 0x1db8's lock 0x5314 held by another thread no longer hand 0x1486c to the IRX code. The lock
+  takes the semaphore through the kernel like the IRX code (`waitSemaphoreInThread`); when it blocks, the thread
+  state `Lock989` / `LockSmpd` keeps 0x15158 / 0x15020 / 0x1db8's locals (stream, plugin, length, ring position,
+  destination, the SMPD stream object), the thread returns to the kernel with `$ra` = its entry, and the woken thread
+  (now the owner: the kernel gave it the count) continues at the instruction after the WaitSema. Cycles: up to and
+  including the WaitSema stub before the block, the rest after it. Callers on other threads (snd989Dispatch1486c,
+  the fill-done thread's header path) still need both locks free. Stats: `[snd989-req] ... lock waits blocked: 989 n
+  SMPD n`.
+- **Override stubs for thread entries that IRX calls return to** (tools/iop/native_overrides.txt): a native IOP thread
+  that calls IRX code with `$ra` = its entry needs a stub at the entry, otherwise the compiled code's `jr $ra` stays in
+  the compiled module and the thread goes on as IRX code for the rest of the boot. Missing were **989snd's tick thread
+  0x7810** (the tick 0x108c4 is called with `$ra` = the entry; after one tick decline the compiled tick returned into
+  the compiled thread loop 0x7820 .. 0x783c: console run1b from ~255 s on, 11-13 k compiled instructions per 5 s, plus
+  the declines' own code) and **SMPD's loader thread 0x4718** (its IRX calls return to the entry). Entries reached only
+  by the kernel (thread starts, interrupt / alarm handlers, module starts) or with a resume address past the module
+  text (0x1d35c .. 0x1d36c, SMPD 0x7f00) need none.
+- **The per-thread cycle counter is complete** (iop_emulator.cpp `g_iopThreadInstructions`, diagnostic: the VPK header
+  and RPC command cycle lines): it now also counts import stubs (1 each, the cost the run loop charges), LIBSD's
+  import cycles and interpreted instructions, i.e. what the thread adds to the IOP clock. Before, the IRX side of the
+  "VPK " header comparison (1599 / 1766) left those out while the native side (1634 / 1801) has them.
 
 ## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
 **Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the
