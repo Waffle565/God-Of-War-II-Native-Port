@@ -271,6 +271,58 @@ on GSWorker; `port/nat31/cmpprof.py`, gameplay segment, ns per VU1 run; logs por
 SoA loop 39 % of its samples, the padded tail group 19 %, the set-up / prime part 18 % (95 FCMEQs: the FastOps prime's
 tiny tests), the AoS paths for tags without bounded() ~10 %. Conclusion and details: vu1.md "Optimization 6".
 
+## 12. The worker's time by kind of work and the structural levers (agent gow2-nat32, 2026-11-14)
+Breakdown from the console sampler run of section 10 (`port/nat30/p1/s1`: fight t = 105-330 s, 43.5 fps, 1854 runs per
+frame, `[gsw-split]` + GSWorker / GSStage samples; `tools/switch/eeprof.py`, `profsum.py`). The worker code of the
+current default (update_iopn33b = gow2-switch 59304cf) is that build's + gow2-nat30's -2 % (cull strip lean pass, unpacks);
+nothing structural changed since, so the shares hold. GSWorker job 20.97 ms/f (91 %), idle 2.04:
+
+| work | ms/f | share of job | per run (us) |
+|---|---|---|---|
+| per-vertex kernels (Skin 1.90, clipTagsT 1.61, tpart 1.20, Lit 1.05, wind 0.77, ColDiv 0.71, d3::vertices 0.56, Ad23 0.65, Skin28 0.41, tclip 0.41, unlitAb / unlit11 / L66bf / outTag ~0.7) | ~10.0 | 48 % | 5.4 |
+| per-run / per-tag set-up (tset::tagT 1.11, pathA 0.73, pro 0.51, proA / proChecked 0.18, OnA setup 0.18) | ~2.7 | 13 % | 1.5 |
+| run glue (vu1pktGameRun 0.41, runKind 0.20, runUnlit<N> ~0.7, VtxView::bind 0.12) | ~1.4 | 7 % | 0.8 |
+| VIF walk + UNPACKs (walk 0.48, unpackFastT ~1.4, unpackInto 0.21, processVIF1Data 0.20) | ~2.3 | 11 % | 1.2 |
+| memmove: the kick copy into the stage buffer (~0.6), DIRECT / PATH1 pushes (~0.4), rest | 1.35 | 6 % | 0.7 |
+| GS hand-off (flushStaged lock / notify) | ~0.2 | 1 % | 0.1 |
+| other (guest memory helpers, containers, gs frontend glue) | ~0.6 | 3 % | 0.3 |
+| (outside the job) condvar wait for the next EE job | 1.33 | | |
+
+Core loads in the same fight (ms/f of a 22.97 ms frame): core 0 GSThread 16.86 (73 %); core 1 GameThread 18.55 (81 %) +
+guest_wait 4.43; core 2 GSWorker 20.97 + idle 2.04; **core 3 GSStage ~12.5 of work** (processGIFPacket 8.0, vertexKick
+1.2, memmove 1.2, the rest ~2), its poll loop 4.4 + steady_clock 0.6, condvar wait 3.5: ~35 % of core 3 is free (at
+20 ms frames ~25 %).
+
+**Structural levers, measured on the VIF recordings** (vif_f1 fight, vif_g1 / g2 gameplay, 6000 runs each;
+`tools/vu1/pkt/partest.cpp`, `parsim.py`, details in [vu1.md](vu1.md) "Optimization 7"):
+- *Memo of whole runs*: **0 hits** with byte-identical inputs (pc / TOP / ITOP + the run's input region and header
+  buffer; also with only the batch's qwords + header, slot-independent). 15 % (fight) / 0 % / 32 % of the runs with
+  > 256 B of packets do repeat an earlier run's packets, all of them one frame back (a still camera), but their inputs
+  differ in header rows the batch does not use, in the header's bookkeeping words and in lanes the kernels do not
+  read. An exact memo needs per-kind read sets (not built; upper bound ~ -8 % in the fight, gameplay more).
+- *A second executor* (a helper on core 3 in GSStage's idle time): every run's footprint (its input region + header
+  buffer; the scratch is per executor) is proven on 17 786 of 18 000 runs (poison outside it: same packets, no write
+  outside). But 80 % of consecutive runs share the header buffer (one object, several batches) and read / write its
+  bookkeeping words (0.x, 69, 79-85), and the input slots repeat every 3 runs, so at most ~2 runs can be in flight. Schedule
+  simulation (P = 0.18 x a run for the VIF part, helper cost x 1.0-1.3): implementable (footprint) hazards **-3 .. -8 %**
+  at core 3's ~35 % (-20 .. -24 % only with a whole free core and no cross-core cost); an oracle with exact per-word hazards -14 .. -18 %. Before the
+  hand-off / latency costs. Not built.
+- *VIF / unpack on another core*: the worker would read the expanded data across cores; the VIF pre-decoder measured
+  that (vu1.md "Fight levers": VIF 2.0 -> 5.6 us per run). The cross-core reads cost about what the 1.2 us of VIF saves.
+- *The kick copy*: the in-place outputs are carried (V3 UNPACKs keep their W lanes, the st-3 kinds read them), so the
+  kernels must store them anyway; writing the packet straight to the stage buffer saves at most the copy's loads (<= 3 %).
+- *Redundant work inside a run*: 8-15 % of the output vertex records repeat within the run, but from different inputs
+  (another tag's matrix); not skippable without a compare per vertex.
+
+**Choice: none.** No lever with >= 15 % of the worker exists in these directions on this core budget; the worker's time
+is ~60 % per-vertex / per-tag kernel work spread over ten kernels at their instruction floor (sections 10 / 11), and the
+cross-run parallelism is capped by the triple-buffered slots + shared header. No runtime change from gow2-nat32 (the
+console default stays). What is left, in order of expected gain: (1) an exact frame-coherence memo with per-kind read
+sets (fight upper bound ~15 % of the larger runs, gameplay ~30 %; needs a read-set proof per kind like the footprint
+check and a two-frame store policy), (2) a GS frontend fast path for the packet path's own packet shapes (GSStage's
+8 ms/f of processGIFPacket; frees core 3 for a helper, which then still pays the cross-core reads), (3) per-object
+reuse of the set-up (pathA / tagT outputs under a header-buffer generation; <= 13 % of the worker, ~5 % expected).
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.

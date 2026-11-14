@@ -1993,3 +1993,60 @@ form (namespace-scope global set at program start, read in the kernels as a plai
   checks 0 differing on both). macValX stays out until the two forms agree on such lanes.
 - Loop sizes (devkitA64, `port/nat31/soaloops.sh`): Skin's SoA loop 458 instructions per four vertices with the stores
   (AoS: the BoundOps loop 134 per vertex + the store loop), Lit 366, F46 385.
+## Optimization 7: structural levers on the recordings - footprints, a second executor, memo of runs (agent gow2-nat32, 2026-11-14; tools only)
+Question (brief): is there a lever worth >= 15-20 % of the GS worker besides the kernels, exact: a second VU1 executor
+with ordered GS output (re-evaluating "Two VU1 workers" on the packet path's typed carried state), memoized runs, the
+VIF / kick copy off the worker? Measured on vif_f1 (fight), vif_g1, vif_g2 (gameplay), 6000 runs each, x86 harness
+pkx32 (`port/nat32/sync.sh`), `tools/vu1/pkt/partest.cpp` (build.sh x86 pkx32 partest) and `parsim.py`. Breakdown and
+core loads: [profile.md](profile.md) section 12.
+
+**Footprint of a run.** F = the input region the batch starts in (base = TOP + 0 / 341 / 683 by entry pc 0x00 / 0x18 /
+0x30: [0, 246), [341, 587) or [682, 928)) + its ITOP header buffer ([itop, itop + 95)); the scratch 928..1023 carries
+nothing but CarryK (Optimization 1 / CARRYPOISON), so it could be per executor. Proof per run: vu1pktRunRec on the
+snapshot and on the snapshot with every carried qword outside F poisoned (two patterns): same packets, same memory in
+F, the poison outside F untouched. **17 786 of 18 000 runs pass**; the rest: the particle program (255, its own layout
+over all of qw 0..927), the movie program (254), and kind 3's / 31's clip path (the clipper writes outside F: 8 + 4
+runs). No gap of VIF writes reaches CarryK (930.w / 967.w).
+
+**Hazards between runs** (per pair k-1 / k, and k-2 / k-3 in the trace): the VIF gap before run k writes into F(k-1)
+in only 17-41 pairs of 6000, and nothing reaches another input region (the three slots are triple-buffered by the entry
+pc). But **consecutive runs share the header buffer** in 80-92 % of the pairs (one object drawn as several batches;
+TOP and ITOP stay, the pc rotates the slot), and runs write its bookkeeping words: 0.x (the header tag sent: 0x8000),
+69 (flags, low nibble cleared), 79-81 (the clip path's saves), 82-85 (the scale rows; 84.x / y / w dead). Run k reads
+run k-1's live writes there (poison test) in 850-1351 pairs per recording (0: 196-331, 69: 654-1310, 79-81: 97-220,
+82: 128-372, 84: 55-269); run k writes into F(k-1) in 1303-2097 pairs. The input slot repeats every 3 runs (st-3 /
+V3 W lanes carried), so at most ~2 runs can be in flight, and only where the header words allow.
+
+**Two-executor schedule** (`parsim.py <trace> P M Hcap`, PAR_TRACE from partest: per run its kind, x86 ns, and hazard
+bits against the last 3 runs; the worker parses every gap (P = 0.18 x the mean run, the console's vif / vu ratio),
+an eligible run goes to the helper when the helper is idle, helper cost x M, helper busy time <= Hcap of the span):
+
+| model (conflict = ...) | M 1.0, Hcap 1.0 | M 1.3, Hcap 1.0 | M 1.3, Hcap 0.35 | self-unpack, M 1.0, Hcap 0.35 | self-unpack, M 1.1, Hcap 1.0 |
+|---|---|---|---|---|---|
+| footprint (implementable: gap write into F or any F overlap) | -20 .. -24 % | -1 .. -6 % | -1 .. -3 % | -8 % | -10 % |
+| oracle (gap write, a live RAW, a WAR: per word, as observed) | -32 .. -34 % | -18 .. -25 % | -11 .. -14 % | -18 % | - |
+
+(f1 / g1 / g2; "self-unpack": the helper does its run's UNPACKs, the worker only scans the commands at 0.3 P.) Core 3
+has ~35 % free in fights (GSStage's poll + wait, profile.md section 12) and a helper there reads the worker's unpacked
+data across cores (M >= 1.3 by the pre-decoder's numbers) or unpacks itself (then the worker still scans). The
+implementable model gives -3 .. -8 %, before the dispatch / wake latency (a helper sharing core 3 with GSStage answers
+between GIF packets at best) and the ordered GS hand-off (the helper's packets into the stage after the worker's
+earlier ones). The oracle model would need, per kind, which header words a run reads and writes on which path, i.e.
+the run split into a serial header part and a parallel vertex part (tags' set-up and kernels are interleaved and the
+kernels' returns steer the path). **Not built**: no form reaches 15 % on this core budget.
+
+**Memo of whole runs.** Keys hashed per run (FNV over the bytes; equal packets checked on every hit):
+(a) pc / TOP / ITOP + all of F: 0 hits; (b) kind + the batch's qwords (base .. + the kicked qwords + 2, the sphere
++244) + the header buffer without 0 / 69 / 79-85: 0 hits; (c) a declared read set (batch, sphere, header 0..15 +
+64..94, the tags' matrix rows 16 + tag.w .. +7): 0 hits. Equal *packets* (> 256 B) as an earlier run: 799 / 5337
+(fight), 1 / 3588, 1615 / 4978; every one of them ~one frame back (distance > 1500 runs: a still camera and still
+objects). Their inputs differ (`PAR_MEMODIFF=<n>` prints them): header rows the batch does not use (another object's
+leftovers in the same buffer), the bookkeeping words, and vertex lanes the kernel does not read (e.g. qword x lanes
+of a kind's pass-through stream). So an exact memo needs the exact read set per kind (which header rows, which lanes,
+which flag bits) and a store policy (store on the second sighting); upper bound ~15 % of the fight's larger runs. Not
+built. Also 8-15 % of the output vertex records repeat inside a run (strip joints), from other inputs (the next tag's
+matrix): no shortcut.
+
+Tools: `tools/vu1/pkt/partest.cpp` (footprint proof, pair hazards with the header word histogram, memo keys and
+packet repeats, PAR_TRACE / PAR_MEMODIFF), `tools/vu1/pkt/parsim.py` (the schedule; SELFUNPACK=1 SCAN=0.3), traces
+`port/nat32/par/` (not in git).

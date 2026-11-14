@@ -3070,3 +3070,28 @@ CURRENT_DEFAULT when this section was started: update_iopn32b.
   oracle default; port/iopn33/b3 = the OFF build of 59304cf's PC side).
 - Scripts (not in git): port/iopn33/ (runcon.sh AGENT=gow2-iopn33, waitrun.sh, rsum.sh, soak1.sh, run1.sh, t1.sh,
   pcbuild2.sh IRX=ON|OFF: reconfigures ext/PS2Recomp-iop/out/build, now ON).
+
+## VU1 worker: structural levers measured on the recordings - none reaches 15 % (agent gow2-nat32, 2026-11-14) - handoff
+CURRENT_DEFAULT when this section was started: update_iopn33b (unchanged by me). Details: [profile.md](profile.md)
+section 12 (breakdown, core loads, choice), [vu1.md](vu1.md) "Optimization 7" (method, tables). Worktree
+**ext/PS2Recomp-nat32, branch `gow2-nat32`** = gow2-switch 59304cf, **no commits** (no runtime change: nothing to merge).
+- **Breakdown** (fight, console sampler run port/nat30/p1, same worker code family): job 20.97 ms/f = per-vertex kernels
+  ~10.0 (48 %), set-up ~2.7 (13 %), VIF walk + unpacks ~2.3 (11 %), run glue ~1.4 (7 %), memmove 1.35 (6 %: kick copy
+  ~0.6, pushes ~0.4), hand-off / other ~0.8; condvar wait 1.33 outside. Core 3 (GSStage) ~12.5 ms/f of work, ~35 % free.
+- **Second executor (re-evaluated on the typed carried state)**: footprints (input region + header buffer) proven on
+  17 786 / 18 000 runs (tools/vu1/pkt/partest.cpp), but 80-92 % of consecutive runs share the header buffer and pass
+  values through its bookkeeping words (0.x, 69, 79-85), and the slots repeat every 3 runs. Schedule simulation
+  (tools/vu1/pkt/parsim.py): implementable hazards -3 .. -8 % at core 3's free time, -20 .. -24 % only with a whole free
+  core at no cross-core cost; oracle per-word hazards -11 .. -18 %. Not built.
+- **Memo of runs**: 0 hits with byte-identical inputs (three key forms). 15 % (fight) / 32 % (gameplay g2) of the
+  larger runs repeat the previous frame's packets, with inputs that differ in unread header rows / lanes: an exact
+  memo needs per-kind read sets. VIF / unpack on another core: the pre-decoder's cross-core cost. Kick copy: the
+  in-place outputs are carried (<= 3 %).
+- **No default change, no console session** (nothing to measure; console, lock and SD untouched).
+- **Next** (fresh agent, in order of expected gain): (1) exact frame-coherence memo with per-kind read sets (proof per
+  kind as partest's footprint check, store on the second sighting; fight upper bound ~-8 %, gameplay more); (2) a GS
+  frontend fast path for the packet path's packet shapes (GSStage processGIFPacket 8 ms/f) to free core 3; (3) per-object
+  set-up reuse under a header-buffer generation (~5 %). 50 fps in fights also needs GameThread (18.6 ms/f) and the EE <->
+  worker idle (2 ms/f) down.
+- Tools (not in git except tools/vu1/pkt/*): port/nat32/ (nat31's scripts renamed: sync.sh -> /root/g2pk32, harness
+  pkx32; par/ the PAR_TRACE traces). WSL: /root/g2pk32 (29 MB), /root/vu1h/*_pkx32. No Switch build, no ELF / package.
