@@ -2704,7 +2704,8 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   PC limit) 30 runs x 150 s: 0 989 ERROR / OUT OF DATA, missing_audible 0, interpreted 0, preempted_off 0, fps 40.8-46.5
   (PC timing unreliable under the user's load). **Merged** gow2-iop 178ac3c into gow2-switch = **8d0943a** (on 29c4089;
   IOP files only: iop_native.h, iop_native_snd989{,_boot,_set}.cpp); gow2-iop fast-forwarded. Switch package
-  update_iopn29 (8d0943a, build_iop_sw.sh JOBS=1): BUILD_PENDING.
+  update_iopn29 (8d0943a, build_iop_sw.sh JOBS=1, all stubs generated; main md5 cd8dcb92932ae27675b532825c18bbad):
+  built, console check CONSOLE_PENDING.
 - Not done (next agent): the fill-done thread's boot iterations (4 per 110 s, IRX from 0x157a0: request +0 0x10 header
   reads whose header word is "VPK " 0x56504b20, not "VAGp": a second stream header format; entry log t7: 0x105e0 /
   0x14888 / 0x150c4 / 0x15518 / 0x14a48 / 0x16268 / 0x16050 / 0x1932c / 0x163d4 / 0x18320 / 0x16998 / 0x10758, SMPD
