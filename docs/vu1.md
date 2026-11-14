@@ -1972,10 +1972,10 @@ form (namespace-scope global set at program start, read in the kernels as a plai
   computed on the same value (aarch64 kself, qemu, diagnostic not kept), they disagree exactly on denormal lanes
   (0x80000001, 0x006f5642, 0x00011223, ...): macValX gives Z + U, the inlined `macBitsNeon<true>` Z without U; the x86
   oracle (SSE formula) gives Z + U, hence x86 0 differing. The inputs are identical; the out-of-line `macValRt` instance
-  (integer CMEQ / CMTST) computes U correctly. Probable cause: in the inlined instance GCC folds `(bits & 0x7FFFFFFF) == 0`
-  of the float vector into `FCMEQ #0.0`, which under FPCR.FZ treats a denormal as zero (GCC does not model FZ); not
-  confirmed in the disassembly. If so, the Switch's MAC U bit of a denormal carrier differs from x86's wherever that fold
-  happens (the recordings never hit it: full checks 0 differing on both). macValX stays out until the NEON form is fixed
+  (integer CMEQ / CMTST) computes U correctly, and the MAC formula instances next to windTag's ADDVs are integer
+  compares too (no FCMEQ #0.0 fold found), so the cause is still open: next step a lane-by-lane dump of the inlined
+  instance's operands (or the same check on the console, not under qemu). The recordings never hit such a lane (full
+  checks 0 differing on both). macValX stays out until the NEON form is fixed
   to integer compares (then both agree) and checked.
 - Loop sizes (devkitA64, `port/nat31/soaloops.sh`): Skin's SoA loop 458 instructions per four vertices with the stores
   (AoS: the BoundOps loop 134 per vertex + the store loop), Lit 366, F46 385.
