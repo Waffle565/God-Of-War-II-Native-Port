@@ -2768,7 +2768,14 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   sequential, the PC limit): 0 989 ERROR / OUT OF DATA, interpreted 0, missing_audible 0, preempted_off 0, 4 native VPK
   headers and **0 IRX fill-done iterations in every run**, fps 55.4-57.3 (PC timing unreliable). **Merged** gow2-iop
   7c9b75d into gow2-switch = **14f190c** (IOP files only: iop_native.h, iop_native_snd989_fillthread.cpp,
-  iop_native_snd989_set.cpp; no new override stub); gow2-iop fast-forwarded. Package update_iopn30b from it: building.
+  iop_native_snd989_set.cpp; no new override stub); gow2-iop fast-forwarded. Package **update_iopn30b** (gow2-switch
+  14f190c, JOBS=1; main md5 ac807b80fa43dffdbceb9d7807e158a0): built, console check not run yet.
+- **Step 4, coverage**: the fill-done thread's entry 0x1573c native (ext gow2-iop 51c9710; tools/iop/native_overrides.txt
+  line since=51c9710, 8757176): PC coverage run cov2 (195 s boot + gameplay) = **0 compiled and 0 interpreted IRX
+  instructions** (iop-native.md). Soak port/iopn30/soak2.log (b2, 30 x 150 s): running; merge into gow2-switch after it.
+- **Not done (next agent)**: IRX unload + IOP kernel HLE / run loop / clock removal (step 4's second half: a design
+  task, GoW1 docs/native-port.md "Plan: the IOP OS HLE and the guest IOP clock"; keep the interrupts-off invariant and
+  the sound ticks, GOW_IOP_TIMER_CATCHUP); the SPU-allocation helper 13-vs-8 cycle question; the VPK +35 cycles.
 - Scripts (not in git): port/iopn30/ (runcon.sh AGENT=gow2-iopn30, soak1.sh with the "VPK native" count, chain30.sh),
   binary b1 (7c9b75d + the diagnostic counters).
 

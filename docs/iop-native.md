@@ -1434,8 +1434,15 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   locks, 0x18308 or the 0x15b70 .. 0x16578 body; the suspect is the Engine's voiceAlloc on the voice-stealing path
   (Engine piece 160 vs the IRX 0x1a0b0 / 0x19db8 code's 146 instructions + 3 LIBSD calls). Next agent: an exact IRX
   trace of one header (e.g. a thread-instruction checkpoint at 0x15fa0 / 0x16118 in the IRX run) to place the 35.
-- After this the fill-done thread has no IRX iterations left on the PC boot + gameplay runs (soak: "VPK native"
-  per run in port/iopn30/soak.log).
+- After this the fill-done thread has no IRX iterations left on the PC boot + gameplay runs (soak port/iopn30/soak.log:
+  30 x 150 s, 4 native VPK headers and 0 IRX iterations per run; merged into gow2-switch 14f190c).
+- **The thread's entry 0x1573c native too** (ext 51c9710, override line `989nomid_irx 1573c snd_fill_thread_entry`): the
+  prologue (frame 0x70, s0 .. s7 / fp / ra saved, [sp+0x2c] = [sp+0x30] = 0, s7 / v0 = their lui values, 15 cycles),
+  then the loop top. It was the last compiled IRX code the game ran: **coverage run** (PC, b2 = 51c9710, 195 s sndgp
+  boot + New Game + gameplay, `PS2X_IOP_ENTRYLOG` + `PS2X_IOP_NATIVE_STATS`): 39 windows, compiled IRX instructions
+  ("instructions native=") 0, interpreted 0, no entry-log line (b1 before it: 15 = this prologue, once). Not run and so
+  not converted: 989snd's loader RPC server 0x1964 (never called by GoW II, see "cmds 0x3b / 0x3e"), the error / decline
+  paths listed in each section (IRX code kept as the fallback; none taken in these runs), the CD recovery 0x230.
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
