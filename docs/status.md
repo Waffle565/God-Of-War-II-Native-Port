@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn32b main_md5=94edb759b3f2844f9177eb76931dffba source=gow2-switch bc4213b (= update_nat30f's 33d852b + gow2-iop iopn32 b08d7b4: SMPD fn 0b group method 0x4454 and the bank unload 0x4ac8 native; gow2-iopn32 full handheld check r2 `M M 1 2 3 1b Pb Pb 1b`: ACCEPT ok, 0 989 ERROR / OUT OF DATA, movie ended=1 x2, missing_audible 0, save / load / migrated card -> gameplay, **0 IRX windows in every test run** (Pb_2: 1 / 130 k), fight fps 40.0 / 40.9 vs Pb 38.0)
+CURRENT_DEFAULT: update_iopn33b main_md5=d1b70cc731fdb4fe4aa4d086c9163391 source=gow2-switch 59304cf (= update_iopn32b's bc4213b + gow2-iop iopn33: no IRX code in the build (PS2X_IOP_IRX=OFF), the RPC lock wait for 989snd's 0x105c0 / voice lock, the audio clock as the only IOP clock; gow2-iopn33 full handheld check r2 `M M 1 2 3 1b Pb Pb 1b`: ACCEPT ok, irx_reached=0 / 0 IRX windows, 0 989 ERROR / OUT OF DATA, movie ended=1 x2, missing_audible 0, save / load / migrated card -> gameplay, fight fps 39.0 / 37.3 vs Pb 40.9 / 38.0, IOP ms per 5 s 410-420 vs Pb 405-451, playback rate <= 1.0009 vs 1.0046)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
@@ -3034,6 +3034,14 @@ CURRENT_DEFAULT when this section was started: update_iopn32b.
 - **The audio clock as the only IOP clock** (ext gow2-iop 59304cf, [iop-native.md](iop-native.md)): after the first
   audible sample EE grants are no IOP time; `GOW_IOP_CLOCK=ee` = before. PC (b3, silent): IOP thread x3, inline x3,
   movie: 0 989 ERROR, missing_audible 0, 0 IRX, playback rate <= 1.0009 (was <= 1.0045). Package **update_iopn33b**
-  (gow2-iopn33-sw 59304cf = 33a + the clock, main md5 d1b70cc731fdb4fe4aa4d086c9163391): console check r2 running.
+  (gow2-iopn33-sw 59304cf = 33a + the clock, main md5 d1b70cc731fdb4fe4aa4d086c9163391): **check r2 `M M 1 2 3 1b Pb
+  Pb 1b` passed** (handheld, FTP, 18:38-19:35; port/iopn33/r2, not in git; Pb = update_iopn32b): ACCEPT ok in all 7
+  test runs, irx_reached=0 / 0 IRX windows everywhere, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2,
+  save / Load / migrated card -> gameplay (load_5 shots), native save store; fight fps 1b 39.0 / Pb 40.9 / Pb 38.0 /
+  1b 37.3 (adjacent pairs +0.9 / -0.7 in r1 / r2, -1.9 for the first: within the Pb runs' own 38.0-41.1 spread);
+  IOP ms per 5 s (EE thread, inline) 410 / 420 vs Pb 451 / 405 (r1's 33a: 441 like Pb), runCycles calls per 5 s
+  ~5 k vs 17-209 k, playback rate <= 1.0004-1.0009 vs <= 1.0046. Restored update_iopn32b, read back 94edb759....
+- **New default update_iopn33b**: gow2-switch fast-forwarded to 59304cf (merge-only: IOP files + ps2_iop_thread.cpp);
+  CURRENT_DEFAULT committed first, then installed by a restore-only session (port/iopn33/inst.log).
 - Scripts (not in git): port/iopn33/ (runcon.sh AGENT=gow2-iopn33, waitrun.sh, rsum.sh, soak1.sh, run1.sh, t1.sh,
   pcbuild2.sh IRX=ON|OFF: reconfigures ext/PS2Recomp-iop/out/build, **currently OFF**).
