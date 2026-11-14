@@ -3024,6 +3024,16 @@ CURRENT_DEFAULT when this section was started: update_iopn32b.
   (GOW_NATIVE_SND_TICKTHREAD=0, the IRX tick loop): guard fires once (`IRX code reached at 0x2d910`), game goes on.
   Lock-wait A/B with IRX request / fill / loader / transfer threads (also interpreted, PS2X_IOP_COVER): no contention
   on the PC either way (0 partial batches); the console logs count it (`lock waits ... 105c0 n`).
-- Package update_iopn33a (gow2-iopn33-sw 8826402, main md5 7727b2fa2f8071027672cef3f7f50e3b): console check pending.
+- **update_iopn33a** (gow2-iopn33-sw 8826402, main md5 7727b2fa2f8071027672cef3f7f50e3b): **check r1 `M M 1 2 3 1b Pb
+  Pb 1b` passed** (handheld, FTP, 17:42-18:38; port/iopn33/r1, not in git; Pb = update_iopn32b): ACCEPT ok in all 7
+  test runs, **irx_reached=0 and 0 IRX windows in every run** (no IRX code in the build), 0 989 ERROR / OUT OF DATA,
+  missing_audible 0, movie ended=1 x2, save run1 / Load run2 / migrated card run3 -> gameplay (load_5 shots), native
+  save store everywhere, lock waits 0 (the contention did not occur); fight fps (fightsum.py) 1b - (no fight window) /
+  Pb 41.1 / Pb 38.2 / 1b 39.1, worker 24.55 vs 23.29 / 25.15 ms/f. Restored update_iopn32b, read back 94edb759....
+  final_ls.txt without the console address (the privacy fix).
+- **The audio clock as the only IOP clock** (ext gow2-iop 59304cf, [iop-native.md](iop-native.md)): after the first
+  audible sample EE grants are no IOP time; `GOW_IOP_CLOCK=ee` = before. PC (b3, silent): IOP thread x3, inline x3,
+  movie: 0 989 ERROR, missing_audible 0, 0 IRX, playback rate <= 1.0009 (was <= 1.0045). Package **update_iopn33b**
+  (gow2-iopn33-sw 59304cf = 33a + the clock, main md5 d1b70cc731fdb4fe4aa4d086c9163391): console check r2 running.
 - Scripts (not in git): port/iopn33/ (runcon.sh AGENT=gow2-iopn33, waitrun.sh, rsum.sh, soak1.sh, run1.sh, t1.sh,
   pcbuild2.sh IRX=ON|OFF: reconfigures ext/PS2Recomp-iop/out/build, **currently OFF**).
