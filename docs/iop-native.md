@@ -1535,6 +1535,42 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   decline when two of them touch the same 989snd sound); not done (gow2-iopn31): the PC pad scripts do not reach it,
   verify with the SMPD shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`) in a console 1b phase.
 
+## SMPD fn 0b's group method 0x4454 and the bank unload 0x4ac8 (agent gow2-iopn32, ext gow2-iop b08d7b4)
+The last two IRX paths the console still ran after update_iopn31c (fights: 0x4454, ~100-120 k instructions in one
+window; Load boots: 0x4ac8, 2.9 k), both in 989snd's Engine (iop_native_snd989_set.cpp), so their stores and LIBSD
+calls are predicted without side effects and applied by the caller (the batch's 0x68 / 0x4c sub-command):
+- **0x4454(self, args)** (`Engine::method4454`, from computeFn0b's method dispatch): self +0 through #25 (`handle25`, the
+  overlay), a live sound gets 0x333c's setters (`smpdSetters333c`: #117 / #36 / #38 / #41 + #32, as iopSnd989Setters
+  with no volume scale); then the 8 child handles at +8 .. +0x24: 0x4da8 (`smpdLookup`, the same counts as
+  computeFn0b's lookup; 12 for handle 0), the child's own method (`smpdMethod`: vtable +4, this delta +8, function
+  +0xc: 0x4fbc / 0x2694 / 0x771c / 0x117c / 0x4454 recursively, depth 4; another class declines with its offset in the
+  `[smpd] fn 0b declines` line), its v0 stored back into the slot (0 when the lookup fails), no live child -> self +0 =
+  0; returns #25's result. **One Engine for the whole group**: each child sees the stores of the ones before it (the
+  overlay); 0x771c and the stream class 0x117c now take #25 through the overlay too (`handle25`, same cycles as
+  iopSnd989SoundHandle), so a child that stopped a sound is seen by the next. Cycles: 0x4454 .. 0x4484 13, stub 1, #25,
+  3, (live: 2 + 0x333c's 24 + setters), 2, per child 3 + 0x4da8 + 3 + (object: 7 + method + 2 + (v0 != 0: 2); else 1)
+  + 3, 2, (no live child: 1), 9. `GOW_NATIVE_SMPD_GROUP=0`: declines as before.
+- **0x4ac8(slot)** (`smpdFn` case 0x4ac8, reached through cmd 0x4c): slot = 0x2730(a0 & 0xf) = SMPD 0x9ce4 + 0x24 i;
+  989snd **#11 0x97dc(slot +0)** (`unloadBank11`): 0 / -1 (error 0x14) and a bank not in its list (0x98bc on [0x1e5f8]
+  for SBv2 / 0x990c -> 0x99ac on [0x1e5fc] for SBlk, 12 + 6 per node before it; errors 0x15 / 0x16) decline; the
+  unload callback [0x1de78] +0 set declines; a free hook [0x1e5f0] other than SMPD 0x3a40 declines; then lock 0x1000
+  (SBv2) / 0x1001 (SBlk), **0xa114 / 0xa22c** (`bankUnlink`: out of the list (+0x30 links), **0xd708(bank, 1)**
+  (`bankStopAll`: under lock 0x50d every template, SBlk +0x16 x 12 bytes / SBv2 +0x14 x 0x1c bytes at +0x1c, through
+  0xf3f0 = the Engine's `stopTemplate`), CpuSuspendIntr / CpuResumeIntr (stubs), the SPU RAM +0x28 (SBv2) / +0x24 (SBlk)
+  of size +0x2c back by 0xfec4 (`spuFree` - 8, no #77 wrapper) unless +8 & 0x10), unlock and the free hook 0x3a40
+  (`smpdFreeHook`: the first block [0x8c80], the 19 x 0x1d00 pool, the bump area; FreeSysMemory declines; SBlk calls it
+  before the unlock, SBv2 after); **#15 0xa3a0** (`xref15`, the loader thread's transcription: a missing reference,
+  error 0x5a, declines); slot +0xc != 0: **0x4330(+0xc, +8)** (`smpdSpuFree`); +0 / +0xc / +8 = 0, byte +0x10 = 0,
+  +0x20 &= ~0x3fff; **0x2a10(1)** (`smpdStatusToEe`: the status block and its SIF DMA as IopNativeWrites::dma); returns
+  0. `GOW_NATIVE_SMPD_UNLOAD=0`: the IRX code.
+- Shadow lines (diagnostic): the SMPD shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`) prints `[smpd-shadow] group 0x4454
+  #n thread cycles .. (clock ..) predicted .. exact ..` for every group call it checks; the 989snd shadow
+  (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1`, which also checks every 0x68 / 0x4c sub-command against the native
+  prediction) prints the same for `w1410 group 0x4454` and `w13c0 unload 0x4ac8`. "thread cycles" is the calling
+  thread's instruction counter (iopn31's complete per-thread counter), "clock" the IOP clock (includes other threads).
+- PC (b2, 150 s, silent): native 0 IRX in all 30 windows; 989snd shadow s1: 0 mismatches in every command class (68:
+  63 456 calls, 4c: 24 468). The PC pad scripts reach neither path (no group call, no unload): verified on the console.
+
 ## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
 **Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the
 audio clock's watchdog ("Audio clock" above) cannot run while the EE thread holds the IOP lock. A 989snd batch RPC (cmd
