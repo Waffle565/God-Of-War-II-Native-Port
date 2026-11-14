@@ -2956,3 +2956,7 @@ phase 3, harmless).
   kernels' per-vertex loops are near their instruction floor in AoS form (a 4-vertex SoA form would drop the broadcasts
   and blends but needs transposes and a rewrite of each kernel); macValX's aarch64 difference (lane y U flag) to be
   understood before retrying; V3-8 unpacks (W from the destination) not done; tpart (1.2 ms/f) is per-op exact.
+- **New default update_nat30f** (CURRENT_DEFAULT committed first, 148afc0; installed by the restore-only session `inst`,
+  read back 068dd525...). **Merge request**: gow2-nat30-sw 33d852b into gow2-switch (fast-forward from 05cfcef; my files
+  only: ps2_vu1_native.h, ps2_vu1_pkt.inl, ps2_vu1_pkt_vtx.inl, ps2_vu1_pkt_clip.inl, ps2_vu1_pkt_part.inl). WSL keeps
+  /root/elf_update_nat30f.elf (the default's ELF); my other packages / ELFs deleted.
