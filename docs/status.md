@@ -3156,3 +3156,24 @@ CURRENT_DEFAULT when this section was started: update_iopn34a.
   r2 queued behind gow2-nat33's console run.
 - Scripts (not in git): port/iopn35/ (pcbuild2.sh, batt.sh, run1.sh, runcon.sh / waitrun.sh AGENT=gow2-iopn35,
   rsum.sh, iopms.sh). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.
+
+## VU1 worker: exact memos - the later tags' set-up (tagT) and whole runs frame to frame (agent gow2-nat33, 2026-11-15) - handoff (in progress)
+CURRENT_DEFAULT when this section was started: update_iopn34a (unchanged by me so far). Details: [vu1.md](vu1.md)
+"Optimization 8". Worktree **ext/PS2Recomp-nat33, branch `gow2-nat33`** (from gow2-switch 59304cf); build branches
+`gow2-nat33-sw*` = gow2-switch 982d175 + gow2-nat33 (merge commits, my files only: ps2_vu1_pkt.inl,
+ps2_vu1_pkt_setup.inl, ps2_vu1_pkt_memo.inl (new)). Switches: `GOW_VU1_MEMO33` bits (1 tagT memo, default on; 2 run
+memo, default off; 8 verify; 16 / 32 tools).
+- **tagT memo** (task 1): exact (x86 + aarch64 full checks with CARRYPOISON, KCHECK stag through the memo, kself with
+  replays, three planted errors caught); hit rate 70 % / ~100 % / 72 % of tagT calls (f1 / g1 / g2).
+- **Run memo** (task 2): read sets per kind from memoscan, proven by memorule on 43 434 runs of 12 recordings
+  (complement 4 patterns + key test: 0 differing); pktcheck with the memo on 0 differing, verify 0 mismatches; x86 +
+  aarch64 full checks with the memo on. Upper bound in the fight ~4 % of the packet path (kind 2 only repeats with
+  equal read-set bits); game: kinds 2 / 12 / 16 / 24 only.
+- Console a1 (update_nat33b, `1b 1x 1x 1b`, memo 1 vs 0; port/nat33/a1, not in git): ACCEPT ok, restored
+  update_iopn34a (read back 5afd8f33...). Gameplay VU us per run on 9.422 / 9.021 vs off 9.066 / 9.029 (no gain); fight
+  segment 9.64 / 9.10 vs 10.19 / 9.17 (content differs). update_nat33b's tagT memo had its two lambdas out of line
+  (calls with NEON spills, harness aarch64 objects); update_nat33c inlines them (tagT 15.4 KB vs 14.0 KB before).
+- Scripts (not in git): port/nat33/ (nat32's renamed; console_hw.sh from port/hw's (redacted) + 1x / 1y phases,
+  sdclean_pcs.sh, memo.sh, memochk.sh, probe.sh, rulerec.sh, bench.sh, syms*.sh, mksyms.sh).
+- Note: /root/elf_update_iopn34a.elf (the default's ELF) was found truncated to 0 bytes at 23:56 (not by my scripts);
+  the default's package port/switch/out/update_iopn34a is intact.
