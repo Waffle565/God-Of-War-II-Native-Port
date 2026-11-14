@@ -3008,7 +3008,7 @@ CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f fro
 - Scripts (not in git): port/iopn32/ (runcon.sh AGENT=gow2-iopn32 with IPv4 redaction, waitrun.sh, rsum.sh,
   soak1.sh, run1.sh, pcbuild.sh). port/hw/console_hw.sh: EXTRA_ENV now also in phases 2 / 3.
 
-## IOP: no IRX code in the shipped build, 989snd lock wait, audio-only IOP clock (agent gow2-iopn33, 2026-11-14) - in progress
+## IOP: no IRX code in the shipped build, 989snd lock wait, audio-only IOP clock (agent gow2-iopn33, 2026-11-14) - handoff
 CURRENT_DEFAULT when this section was started: update_iopn32b.
 - **Privacy** (main repo b58a7f1): `port/hw/console_hw.sh` / `tools/switch/g2run.sh` run every console tool through
   `port/hw/redact_run.py` and filter their own output (switch_ftp.py's `FTP <host>:<port> failed` had reached
@@ -3042,6 +3042,13 @@ CURRENT_DEFAULT when this section was started: update_iopn32b.
   IOP ms per 5 s (EE thread, inline) 410 / 420 vs Pb 451 / 405 (r1's 33a: 441 like Pb), runCycles calls per 5 s
   ~5 k vs 17-209 k, playback rate <= 1.0004-1.0009 vs <= 1.0046. Restored update_iopn32b, read back 94edb759....
 - **New default update_iopn33b**: gow2-switch fast-forwarded to 59304cf (merge-only: IOP files + ps2_iop_thread.cpp);
-  CURRENT_DEFAULT committed first, then installed by a restore-only session (port/iopn33/inst.log).
+  CURRENT_DEFAULT committed first (8547ab0), then installed by the restore-only session `inst` (port/iopn33/inst.log):
+  main md5 read back d1b70cc731fdb4fe4aa4d086c9163391; SD switch/gow2: log.txt, log_prev.txt, users, lang.
+  update_iopn33a package / ELF deleted (superseded); ELF /root/elf_update_iopn33b.elf kept (the default's).
+- Open / next ([iop-native.md](iop-native.md) "Remaining" item 2, "Next steps"): direct dispatch in the run loop under
+  PS2X_IOP_NO_IRX, RPC servers as direct handler calls, boot on the audio clock, the threads' guest CPU state / stacks
+  -> plain C++ state. The 0x105c0 contention was never seen in a native run (lock waits 0 in all 14 console runs and on
+  the PC); the wait is in place for it. PC out/build of ext/PS2Recomp-iop reconfigured back to PS2X_IOP_IRX=ON (the
+  oracle default; port/iopn33/b3 = the OFF build of 59304cf's PC side).
 - Scripts (not in git): port/iopn33/ (runcon.sh AGENT=gow2-iopn33, waitrun.sh, rsum.sh, soak1.sh, run1.sh, t1.sh,
-  pcbuild2.sh IRX=ON|OFF: reconfigures ext/PS2Recomp-iop/out/build, **currently OFF**).
+  pcbuild2.sh IRX=ON|OFF: reconfigures ext/PS2Recomp-iop/out/build, now ON).
