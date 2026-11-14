@@ -2786,7 +2786,16 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   boot; cov1 / cov2 did not hit it). **Merged** gow2-iop 51c9710 into gow2-switch = **c15d7d2** (IOP files:
   iop_native_snd989.cpp, iop_native_snd989_fillthread.cpp); package **update_iopn30c** (gow2-switch c15d7d2 = the
   default's 8d0943a + both batches, entry stub present; main md5 faa48539829dbf0820cd0a2b3156430d): console check r3
-  `M M 1 2 3 1b Pb Pb 1b` (Pb = update_iopn29) queued / running (port/iopn30/r3.log). update_iopn30b superseded by it.
+  `M M 1 2 3 1b Pb Pb 1b` (Pb = update_iopn29; port/iopn30/r3, not in git): ACCEPT ok in all 7 test runs, 0 989 ERROR
+  54 / 55 / OUT OF DATA in all 9, movie 3758 / ended=1 twice, missing_audible 0 / 0 (level min 4812 / 4038), save store
+  run1, Load slot 2 / migrated card -> gameplay; pairs gameplay VU 8.870 / 8.871 / 8.877 / 8.877 us/run, worker 16.05 /
+  16.14 / 16.29 / 15.98 ms/f, fight fps - / 37.2 / 39.6 / 40.1 (run1b's fight not found by fightsum). **Passed: new
+  default update_iopn30c** (CURRENT_DEFAULT committed first, 03dc369; installed by my restore-only session inst2, main
+  md5 read back faa48539...). update_iopn30a / 30b packages and ELFs deleted (superseded).
+- **Handoff (fresh agent)**: CURRENT_DEFAULT = update_iopn30c (gow2-switch c15d7d2), installed. gow2-iop = gow2-switch
+  c15d7d2. Local ext branch gow2-iopn30-sw (a6fcd97, the nat28 merge) is only history. Next: the request thread's
+  contended-lock IRX path (542 instructions in half the boots, above), then a 30-boot coverage of `instructions native=`,
+  then the IRX unload / HLE / run loop / clock removal; the VPK +35 cycles; the SPU-allocation helper 13-vs-8 question.
 - **Not done (next agent)**: IRX unload + IOP kernel HLE / run loop / clock removal (step 4's second half: a design
   task, GoW1 docs/native-port.md "Plan: the IOP OS HLE and the guest IOP clock"; keep the interrupts-off invariant and
   the sound ticks, GOW_IOP_TIMER_CATCHUP); first the request thread's contended-lock path above (an in-thread wait for
