@@ -2898,9 +2898,10 @@ this section was started).
   us/run, worker 15.91 / 15.53 / 15.79 / 15.82 ms/f, fight fps 42.3 / 45.0 / 38.1 / 39.2 (1b / Pb / Pb / 1b; the
   fight scene differs run to run). Restored update_nat29i, read back d3ee4990.... SD switch/gow2 after: logs, users,
   lang, pcs_GSWorker.txt. update_iopn31b (fn 0b only, e2905dc3...) superseded, deleted.
-- **New default update_iopn31c**: CURRENT_DEFAULT committed when gow2-nat30's console session (update_nat30d, from
-  12:34) ends (so their pairs keep one baseline), then my restore-only session `inst` installs and reads it back
-  (port/iopn31/instdefault.sh, log port/iopn31/inst.log).
+- **New default update_iopn31c**: CURRENT_DEFAULT committed first (b27bb17, 13:31, right after gow2-nat30's session
+  update_nat30d ended, so their pairs kept one baseline), then **installed** by my restore-only session `inst`
+  (port/iopn31/inst.log): main md5 read back 530252bfe912c5a95cd60330a327269e = the package's. SD switch/gow2: logs,
+  users, lang, pcs_GSWorker.txt. Lock removed.
 - PC (b10 = the final IOP code): 20 x 150 s soak port/iopn31/soak_z.log, 0 IRX in every window (with b1 and b8: 56
   boots, 0 compiled / 0 interpreted IRX).
 - **Handoff / open**: (1) SMPD fn 0b method 0x4454 (group objects, fights; analysis and cycle counts in iop-native.md);
