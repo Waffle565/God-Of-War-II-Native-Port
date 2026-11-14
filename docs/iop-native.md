@@ -1522,6 +1522,18 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   the stores (the Engine's `signal` list), as for the stream start #49.
 - Still IRX code after these (console r1): SMPD 0x4ac8 (a bank unload through cmd 0x4c: 989snd #11 / #15, SMPD 0x4330's
   SPU free, 0x2a10; once per Load boot, 2.9 k instructions).
+- update_iopn31c (console r2): save run **0 IRX windows**, movie runs 0, fight 1 window (121 k, was 11 windows / 556
+  k), Load boots the 2.9 k of 0x4ac8. The fight's burst is **SMPD fn 0b on a group object, method 0x4454** (16 stops
+  in one window; handle 0x8501000c = pool 0): self +0 a 989snd handle -> #25, a live sound gets the setters 0x333c
+  (args); then for the 8 child handles at self +8 .. +0x24: 0x4da8 lookup, the child's own method (vtable +4: this
+  delta +8, function +0xc; recursively, any class) with the same args, its v0 stored back into the slot (0 when the
+  lookup fails), live children counted; none live -> self +0 = 0; returns the sound. Cycles from the listing:
+  0x4454 .. 0x4484 13, stub 1, #25, 0x4488 .. 0x4490 3, (live: 2 + 0x333c's), 0x449c / 0x44a0 2, per child 0x44a4 ..
+  0x44ac 3 + 0x4da8 (12 for handle 0) + 0x44b0 .. 0x44b8 3 + (object: 0x44bc .. 0x44d4 7 + the method's + 0x44d8 / 0x44dc
+  2 + (v0 != 0: 2); else 0x44e8 1) + 0x44ec .. 0x44f4 3, 0x44f8 / 0x44fc 2, (no live child: 1), epilogue 9. Native
+  needs the children's Engine pieces to see each other's pending stores (one Engine overlay for the whole group, or a
+  decline when two of them touch the same 989snd sound); not done (gow2-iopn31): the PC pad scripts do not reach it,
+  verify with the SMPD shadow (`GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`) in a console 1b phase.
 
 ## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
 **Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the
