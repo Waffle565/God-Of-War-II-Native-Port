@@ -1913,15 +1913,15 @@ Lead: a console profile of update_nat29i (profile.md section 10) with the sample
   sign bit; the cull strip's `behind`, tclip's macW and the particle program's age test computed the whole MAC value
   (macBitsNeon: ~20 NEON instructions and an ADDV) for it. The particle test's fadd<8> takes fcar's exact carrier
   only for a FLT_MAX-sized operand (the +0 addend: no underflow), whose sign is the result's.
-- **The wind loops' MAC values in general registers** (`tv::macValX<1 / 3>`): Z / S / U / O of lane x (and y) per lane
-  from the raw bits, the same bits as `vu1n::macVal<M>` / `macValRt(r, M)` (Big overflow included), instead of
-  macBitsNeon's ~20 NEON operations and an ADDV.
 - **Four-vector unpacks** (`unpackFastT`'s `four`): V2-16, V4-8 and V4-16 without ROW (MODE 0) as one or two 16-byte
   loads widened into four vectors, in the CL == WL and CL > WL = 1 loops (the same words; exactly 4 * bpv bytes read).
 - **A/B switches as plain globals** (`tv::g_cull30`, set once by `tv::n30Switches()` from vu1pktGameRun): a guarded
   function-local static is an out-of-line call in the kernel, and every live NEON value (d8-d15 keep only 64 bits) is
   spilled around it.
 
+Also tried and taken out (ext ddde216, reverted 74896cf): the wind loops' MAC values of lane x / x, y in general
+registers (`macValX`, the formula of macBitsNeon<true> per lane): x86 checks 0 differing, but aarch64 kself 17 / 100000
+(MAC 0084 vs the oracle's 0484: lane y's U flag of a denormal), not understood yet.
 Tried and taken out (ext 6e8b8b6 / 7ea39c7 / 7a0c490, removed by 3e93379): **buffered Lit / Skin / Ad23 tags as two
 loops** (stage A of every vertex into `mids[]`, then stage B) and **Q after the loop** (`b<false>()` + `K::fin`, Q of
 four vertices per `rcpw4`, the last one to three padded with w = 1). Exact (KCHECK 0, planted errors caught in lit /
