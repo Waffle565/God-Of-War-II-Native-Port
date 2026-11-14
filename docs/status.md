@@ -2847,6 +2847,9 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
 - **Merge request**: gow2-nat29-sw 129c64e into gow2-switch (my files: ps2xIOP/src/disc_source.cpp, the env-gated
   diagnostics in ps2_iop_thread.{h,cpp}, ps2_runtime.cpp, EeScheduler.cpp, sound_engine.cpp, iop_emulator.cpp,
   iop_rpc.cpp, iop_native_snd989.cpp, plus gow2-nat28's four commits). Waiting for the coordinator's OK.
+- **Next** (fresh agent, step 3 not started): GSWorker -15 % per run for 50 fps (tpart::run 1.28 ms/f, clipTagsT 1.65,
+  Skin / Lit tagT; profile.md section 9), worktree ext/PS2Recomp-nat29 (branch gow2-nat29-sw = the default's source);
+  VU1 gates KCHECK / kself (incl. bound mode) / fullcheck x86 + aarch64 with CARRYPOISON, reccheck, planted errors.
 - **Note for the IOP agent**: GameThread lock waits from the IOP's per-call `std::unordered_map<uint32_t, uint8_t>`
   (iopSnd989Tick / Setters / SmpdStreamParams, ~0.25 ms/f + malloc / hash, docs/profile.md section 9) are yours to remove;
   also any other host I/O on the IOP under the EE's lock (a stream's first read is still synchronous).
