@@ -2784,7 +2784,9 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   when 989snd's lock 0x105c0 is held by another thread (its WaitSema path 0x105f4 / 0x106b4) and SMPD's read callback
   0x1db8 under SMPD's lock 0x5314 (entry log port/iopn30/runs/entry3.txt). Not caused by this batch (timing at the
   boot; cov1 / cov2 did not hit it). **Merged** gow2-iop 51c9710 into gow2-switch = **c15d7d2** (IOP files:
-  iop_native_snd989.cpp, iop_native_snd989_fillthread.cpp); package update_iopn30c from it: building.
+  iop_native_snd989.cpp, iop_native_snd989_fillthread.cpp); package **update_iopn30c** (gow2-switch c15d7d2 = the
+  default's 8d0943a + both batches, entry stub present; main md5 faa48539829dbf0820cd0a2b3156430d): console check r3
+  `M M 1 2 3 1b Pb Pb 1b` (Pb = update_iopn29) queued / running (port/iopn30/r3.log). update_iopn30b superseded by it.
 - **Not done (next agent)**: IRX unload + IOP kernel HLE / run loop / clock removal (step 4's second half: a design
   task, GoW1 docs/native-port.md "Plan: the IOP OS HLE and the guest IOP clock"; keep the interrupts-off invariant and
   the sound ticks, GOW_IOP_TIMER_CATCHUP); first the request thread's contended-lock path above (an in-thread wait for
