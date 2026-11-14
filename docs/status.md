@@ -2945,4 +2945,14 @@ phase 3, harmless).
 - During c1 the coordinator switched CURRENT_DEFAULT to **update_iopn31c** (gow2-switch 05cfcef). update_nat30d lacks
   iopn31's IOP work, so it is not installed; **update_nat30f** = gow2-nat30-sw 33d852b (built, JOBS 2) needs its check vs
   update_iopn31c before it can become the default.
-- **Check c2** (update_nat30f, main md5 068dd525..., vs update_iopn31c) `M 1 2 3 1b Pb Pb 1b`: running.
+- **Check c2** (update_nat30f = gow2-nat30-sw 33d852b, main md5 068dd525..., vs update_iopn31c; port/nat30/c2, not in
+  git) `M 1 2 3 1b Pb Pb 1b`: ACCEPT ok in all 8 runs, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie served 3758 /
+  ended=1 (level min 4973), save run1, Load slot 2 (run2) and the migrated card (run3) -> gameplay. Pairs (gameplay
+  segment, vu + vif us per run): **8.689 + 1.579 = 10.27 / 8.726 + 1.556 = 10.28 (1b) vs 8.881 + 1.649 = 10.53 / 8.847 +
+  1.641 = 10.49 (Pb): -2.2 %**; fight segment 10.81 / 10.48 vs 10.65 / 11.15 us per run, fight fps 39.0 / 40.0 vs 41.5 /
+  45.2 at 2174 / 2261 vs 2200 / 1704 runs per frame (the second default fight was a light one).
+- **Next** (fresh agent): the goal (-15 % worker per run) is not reached; this is -2 %. Per tag overhead is the big
+  item now (~44 % of Skin: set-up row spills, prime pass, store loop; tset::tagT / pathA / pro ~1.2 us per run); the
+  kernels' per-vertex loops are near their instruction floor in AoS form (a 4-vertex SoA form would drop the broadcasts
+  and blends but needs transposes and a rewrite of each kernel); macValX's aarch64 difference (lane y U flag) to be
+  understood before retrying; V3-8 unpacks (W from the destination) not done; tpart (1.2 ms/f) is per-op exact.
