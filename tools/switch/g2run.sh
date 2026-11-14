@@ -6,6 +6,7 @@
 set -u
 OUT=$1; ENVF=$2; ASECS=${3:-75}; FSECS=${4:-150}
 source tools/switch_lib.sh
+exec > >(python -I "/c/Users/lovas/Claude/God Of War II/port/hw/redact_run.py") 2>&1  # privacy (gow2-iopn33): console address / FTP login never in the output
 GAME_TID=0100D0D0600C0000
 mkdir -p "$OUT"
 sw_transfer >/dev/null; sw_ready "$OUT"

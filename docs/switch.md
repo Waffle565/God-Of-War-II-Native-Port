@@ -166,6 +166,12 @@ sampling bfd503c, P1-any-style pad + `[pad-sw]` log), same runner snapshot:
 data changes). Check on the console: no `[gs-dk] no deko3d build` lines at the title, `[vu1nat-run] native families
 mask 3f`, 6df5c750 under `nat` (not `rec`), `[gsw-split] job_ms` well below 4700; then gameplay fps.
 
+**Privacy (console scripts)**: the console's address and the FTP login (GoW1 `port/switch/bot_ip.txt`, `ftp_cred.txt`)
+never go into the terminal or a run file. `port/hw/console_hw.sh` and `tools/switch/g2run.sh` run every console tool
+(switch_ftp / switch_mtp / switch_bot / ftp_tree) through `port/hw/redact_run.py` (stdout / stderr redacted, exit code
+kept) and filter all of their own output through it (`switch_ftp.py`'s error text `FTP <host>:<port> failed` used to
+land in `final_ls.txt` and the run logs). Old run files were scrubbed 2026-11-14 (gow2-iopn33).
+
 ## First console test (when the user makes the console available; ask before using it)
 **Handheld mode only**: every console test and every fps measurement is done with the console in handheld mode, not
 docked. The game is optimized for handheld; docked runs at full power and overstates fps. Emulators that have a

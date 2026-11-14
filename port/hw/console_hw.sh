@@ -18,10 +18,22 @@ LOCK="$G2/port/switch/console.lock"
 EX=atmosphere/contents/0100D0D0600C0000/exefs
 def_now() { grep "^CURRENT_DEFAULT:" "$G2/docs/status.md" | head -1 | sed "s/^CURRENT_DEFAULT: *//; s/ .*//"; }  # only the CURRENT_DEFAULT line (coordinator rule)
 def_md5() { grep "^CURRENT_DEFAULT:" "$G2/docs/status.md" | head -1 | sed "s/.*main_md5=//; s/ .*//"; }
-TREE() { python -I "$G2/port/hw/ftp_tree.py" "$@"; }
+# TREE: defined after tools/switch_lib.sh (redacted)
 CARD=switch/gow2/hw_test.mcd
 MIG=switch/gow2/hw_mig.mcd
 source tools/switch_lib.sh
+# privacy (gow2-iopn33): the console address / FTP login never reach the terminal or a run file. Every console tool
+# runs through port/hw/redact_run.py (its stdout / stderr redacted, exit code kept), and all of this script's own
+# output is filtered too (sw_* helpers of tools/switch_lib.sh call python directly).
+RED="$G2/port/hw/redact_run.py"
+exec > >(python -I "$RED") 2>&1
+B() { for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
+F() {
+  local tool=tools/switch_mtp.py to=300 wait=10
+  [ "$SW_T" = ftp ] && { tool=tools/switch_ftp.py; to=600; wait=3; }
+  for k in 1 2 3; do timeout $to python -I "$RED" python -I $tool "$@" && return 0; [ "$1" = rm ] && return 1; sleep $wait; done; return 1
+}
+TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000
 mkdir -p "$R"
 [ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; exit 1; }
