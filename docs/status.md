@@ -2976,6 +2976,16 @@ git; nat30's scripts renamed, + cmpdis.sh / soaloops.sh / loops.py / loopdis.py:
   other group 0 differing.
 - Console a1 (update_nat31b = df8682d, `1b 1x 1x 1b`, 1x = SOA31=0, same binary; port/nat31/a1, not in git): gameplay
   VU **8.524 / 8.532 vs 8.552 / 8.553 us per run (-0.3 %)**; fight segment 9.21 / 8.54 vs 9.11 / 8.91; ACCEPT ok x4.
+- Console a2 / a3 (sampler, same binary, on / off; ns per VU run, gameplay): Skin 1013 / 960, 1070 / 982, 1059 / 987
+  (**SoA slower**), Lit 446 / 508, 478 / 477, 466 / 482, Ad23<true> 202 / 206, 220 / 205; a3 (update_nat31d = + AoS
+  tails, BoundOps prime) gameplay VU 8.896 / 8.921 vs 8.790 / 8.761 (+1.5 %). The SoA forms are off now (`kQuad =
+  false`, ext e866aec "SoA forms off"); the BoundOps prime pass kept alone: update_nat31e, A/B a4 queued.
+- Also (vu1.md): the macValX aarch64 difference is on denormal lanes (macValX Z + U, the inlined NEON formula Z only, x86
+  Z + U); cause still open.
+- Lesson: TaskStop on a background `waitrun.sh` leaves its lock-wait loop running; it started a stray nat31d session at
+  20:14 when the lock freed (stopped by TERM to its console_hw.sh at 20:20: trap restore, update_iopn33b read back).
+  Kill the loop's PID too.
+
 ## IOP: SMPD fn 0b group 0x4454 and the bank unload 0x4ac8 native, 0 IRX on the console (agent gow2-iopn32, 2026-11-14) - handoff
 CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f from gow2-nat30's install on (afternoon).
 - **Code** (ext gow2-iop b08d7b4, merged into gow2-switch = **bc4213b** on top of gow2-nat30's 33d852b, IOP files only;
