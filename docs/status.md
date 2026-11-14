@@ -2767,3 +2767,9 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   output-identical (storecheck; the chain bytes and event order unchanged), so it is timing (the faster EE thread during
   the movie). Bisect next (one of 09da22d / ee5995c / 5028afb / ccbd58b, movie runs `M M` each, compare the minimum
   `[audio-stats] level`), or find why the movie's audio producer falls behind when GameThread does less work.
+- Console state at handoff (03:25): gow2-iopn30 holds the lock (update_iopn30a); its exit restore re-reads CURRENT_DEFAULT
+  (update_iopn28) and installs it. My restore-only session `inst2` (port/nat28/inst2.log, phase "none", then
+  port/nat28/sdclean.sh) is queued behind the lock to read back md5 19c90f11...; next agent: confirm the installed main =
+  19c90f11... if inst2.log has no `readback` line. SD switch/gow2 was left with users / lang only after `inst`.
+  update_nat28b's package stays in port/switch/out/ (bisect base), its ELF WSL /root/elf_update_nat28b.elf;
+  update_nat28a package / ELF deleted.
