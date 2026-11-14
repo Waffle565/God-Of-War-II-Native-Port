@@ -2877,5 +2877,19 @@ this section was started).
   0x771c declines, 30 partial batches per save run), fights 36-86 k per window (batch loop with key-on paths), tick
   declines (stream replacement path 0x12e84 / 0x16a0c), a Load boot 2.9 k (SPU table 0xfec4 / 0x10044). Not reached
   by the PC pad scripts. Step 3 (IRX unload, IOP HLE / run loop / clock removal) waits for these.
-- Merged gow2-iop into gow2-switch = **a90b067** (IOP files only; gow2-iop fast-forwarded). Package update_iopn31a:
-  building.
+- Merged gow2-iop into gow2-switch = **a90b067** (IOP files only; gow2-iop fast-forwarded). PC check of the merged
+  tree (b8, 6 x 150 s): 0 IRX in every window.
+- **update_iopn31a** (gow2-switch a90b067, main md5 b15f0a3749c46e92751525452567cb60): console check r1 `M M 1 2 3 1b
+  Pb Pb 1b` (handheld, FTP; port/iopn31/r1, not in git; Pb = update_nat29i): ACCEPT ok in all 7 test runs, 0 989
+  ERROR / OUT OF DATA, missing_audible 0, interpreted 0 everywhere; movie 3758 / ended=1 twice with **0 IRX windows**;
+  IRX per run (windows / instructions): run1 3 / 112 k (was 7, the tick-thread loop and the 542 gone), run2 / run3 1 /
+  2.9 k, run1b 11 / 556 k, run1b_2 10 / 464 k (Pb: 16 / 637 k, 17 / 1.78 M); pairs gameplay VU 8.747 / 8.903 / 8.806 /
+  8.835 us/run, worker 15.70 / 15.59 / 15.66 / 15.69 ms/f, fight fps 40.5 / - / 39.7 / - (1b / Pb / Pb / 1b). Restored
+  update_nat29i, read back d3ee4990.... Not a default candidate (the decline fixes below came after it). One FTP
+  timeout in the run1 store copy-back (diagnostic only).
+- From r1's decline lines (ext db28249, 10c0b49; gow2-switch 078c818, **05cfcef**): fn 0b with handle 0 / pools 4..7,
+  grain 44, the looping stream restart 0x16a0c ([iop-native.md](iop-native.md)). **update_iopn31c** (gow2-switch
+  05cfcef, main md5 530252bfe912c5a95cd60330a327269e): check r2 queued behind gow2-nat30's console lock
+  (port/iopn31/waitrun.sh). update_iopn31b (fn 0b only, e2905dc3...) superseded.
+- The PC cannot replay the console's 1b phase yet (port/iopn31/runfight.sh: the debug save menu, game state 17, never
+  closes on the PC), so the fight-only paths are verified on the console only.
