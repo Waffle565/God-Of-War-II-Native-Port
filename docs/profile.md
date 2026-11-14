@@ -228,6 +228,21 @@ _memalign_r`), mutexLock / Unlock 0.55, condvar (processDueDeadlines) 2.9. **GST
 9.8, its poll loop 4.0, wait 3.9.
 So in fights the worker and GameThread are both at the limit (a 50 fps frame needs both near 18-19 ms busy), GSThread next.
 
+**Who copies / allocates / locks** (session p2: `GOW_PC_SAMPLE_LR` = memmove, malloc..free, mutexLock..Unlock ranges in turn,
+`GOW_PC_SAMPLE_SKIP=3`; ms/f in the fight): GameThread memmove = `appendGuestBytes <- sendDmaChain` 1.55 (all of it);
+GSWorker memmove = the XGKICK copy into the stage buffer (`_M_range_insert` from runUnlit<N>, ~0.6) + `ps2_gs_stage::push <-
+GifArbiter::submitAndDrain` 0.4 (DIRECT / non-direct PATH1); GSThread memmove = draw's vertex upload 1.1-1.4, UploadAligned
+0.39. In this newlib `malloc` is a tail call to `_memalign_r` (the "_memalign_r" samples are plain mallocs). Lock waits
+(ArbitrateLock, callers 4-5): GameThread the IOP's per-call `std::unordered_map<uint32_t, uint8_t>` (iopSnd989Tick /
+Setters / SmpdStreamParams, ~0.25 + its own malloc / hash time), EeScheduler::processPendingEvents' `std::deque` (built per
+call: libstdc++ allocates a map and a node at construction); GSThread GSTextureStore newRecord (from BeginTransfer) 0.43 and
+completeRecord 0.43. Fixed in gow2-nat28 (status.md): the deque only when events are queued, the store's scratch lists and
+kept buffers (best fit, 16 MB cap), sendDmaChain's per-tag calls inline for physical RAM. Console A/B (update_nat28a vs
+update_iopn28, two alternated pairs): GameThread 10.09 -> 8.87 and 10.26 -> 9.21 us per run (-10..12 %), GSThread 8.94 ->
+8.30, 9.15 -> 8.41 (-7..8 %), worker unchanged; the fights are now GSWorker-bound alone (95-96 %, GameThread 76-80 %).
+Left on GameThread: the chain copy itself (1.55: needs by-reference chains, i.e. DMA completion tied to the worker), dispatch
+1.1 (needs direct calls in the generated code: a full rebuild), the IOP maps (gow2-iop's files).
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
