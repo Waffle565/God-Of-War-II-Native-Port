@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn31c main_md5=530252bfe912c5a95cd60330a327269e source=gow2-switch 05cfcef (= update_nat29i's 129c64e + gow2-iop iopn31 20a88f9 .. 10c0b49: request thread lock waits, tick / loader thread stubs, exact fill / VPK / 0x3b cycles, fn 0b handle 0, grain 44, looping stream restart; gow2-iopn31 full handheld check r2 `M M 1 2 3 1b Pb Pb 1b`: ACCEPT ok, 0 989 ERROR / OUT OF DATA, movie 3758 / ended=1 x2, missing_audible 0, save / load / migrated card -> gameplay, IRX windows save 0 / fight 1 (Pb 15-16))
+CURRENT_DEFAULT: update_nat30f main_md5=068dd525c1c8d00aec3ddaa893ef6787 source=ext gow2-nat30-sw 33d852b (= gow2-switch 05cfcef / update_iopn31c + gow2-nat30: VU1 worker cull strip lean pass + clipFast2, single-bit MAC tests, four-vector unpacks; gow2-nat30 checks c1 (update_nat30d on 129c64e) and c2 `M 1 2 3 1b Pb Pb 1b`: ACCEPT ok, missing_audible 0, gameplay worker per run -2.2 %)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
