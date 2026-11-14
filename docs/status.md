@@ -2829,7 +2829,7 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   are mixed and the buffer drains by the read time (`[audio-low]` 1996 -> 972 at the same time stamps). It is not
   ee5995c / 5028afb (both output- and order-identical): every build has these reads, gow2-nat28's faster EE only made
   them coincide more often / longer (e1: 127 ms = two reads). docs/iop-native.md "Disc read-ahead".
-- **Fix** (ext gow2-nat29 ce85a1f + 68d6353, disc_source.cpp; diagnostics 447156d .. 5fdc3a0, env-gated): read-ahead in
+- **Fix** (ext gow2-nat29 ce85a1f + 68d6353, disc_source.cpp; diagnostics 447156d .. 19cbbe2 + 8976459, env-gated): read-ahead in
   `ExtractedDisc` (sequential reads <= 64 sectors queue the next 64 sectors of the file on a host thread with its own
   handles, 6 x 128 KiB slots; every file opened at construction). Same bytes: `GOW_DISC_PREFETCH_CHECK=1` run g1 2500+
   hits, 0 mismatches. Console (handheld, FTP): g2 "M M M M" (update_nat29g) movie min level 4916 / 5005 / 4979 / -,
