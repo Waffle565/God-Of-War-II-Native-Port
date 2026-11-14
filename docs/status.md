@@ -2740,3 +2740,22 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   (1.65), Skin / Lit tagT, the stage push of non-direct PATH1 / DIRECT (0.4). GameThread: the IOP's per-call
   unordered_maps (gow2-iop), the chain copy (1.55, by-reference needs DMA completion tied to the worker), dispatch (1.1,
   direct calls in the generated code: full rebuild).
+
+## IOP: "VPK " headers native, update_iopn30a (agent gow2-iopn30, 2026-11-14) - handoff
+The console default is the `CURRENT_DEFAULT:` line at the top of this file (since d09d5fc: update_nat28b, gow2-nat28 22b1e38).
+- **Step 1**: the console's main was installed and read back by my restore-only session u1 (`U`): readback = the
+  default of that moment, update_nat28b 8c52c6a6 (gow2-nat28 had switched CURRENT_DEFAULT; update_iopn28 is history).
+  User-save backup U (read only): port/hw/user_saves_backup/2026-11-14/ = 2 files (users/<uid>/user.txt, 7 + 10 bytes),
+  the same list / sizes as 2026-11-12's complete tree.txt; only the final `tree` listing hit an FTP timeout (the files
+  themselves came down). Complete.
+- **update_iopn29 superseded**: built from gow2-switch 8d0943a, it lacks the new default's gow2-nat28 22b1e38. Local
+  ext branch **gow2-iopn30-sw a6fcd97** = merge of gow2-switch 8d0943a and gow2-nat28 22b1e38 (clean, git merge-tree;
+  gow2-switch untouched, merge-only rule) -> **update_iopn30a** (build_iop_sw.sh BRANCH=gow2-iopn30-sw JOBS=1; main md5
+  6b0eed8721187409bfafaeae359cb7bc). Console check `M M 1 2 3 1b Pb Pb 1b` (Pb = update_nat28b): see below.
+- **Step 3: the fill-done thread's "VPK " header iterations native** (ext gow2-iop 7c9b75d, not merged yet):
+  [iop-native.md](iop-native.md) "The fill-done thread's "VPK " header". PC: RAM after the header = IRX except dead stack
+  and timer words; effcheck.py e1i / e1n ok; IRX coverage of the modelled path equal; **cycles +35 per header (1634 vs
+  1599, 1801 vs 1766): open** (suspect: the Engine's voiceAlloc steal path). Soak port/iopn30/soak.log (30 x 150 s,
+  sequential): see below.
+- Scripts (not in git): port/iopn30/ (runcon.sh AGENT=gow2-iopn30, soak1.sh with the "VPK native" count, chain30.sh),
+  binary b1 (7c9b75d + the diagnostic counters).
