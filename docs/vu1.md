@@ -1898,3 +1898,33 @@ structs). The factor test (`fac` / `lo`, FastOpsF's 2^-32 rule) and maddOne's ca
   ACCEPT ok in every run, intro movie 3758 / ended=1, 0 `989 ERROR` / OUT OF DATA / missing_audible in every log,
   save / load of the card copy; gameplay 8.849 / 9.507 (-6.9 %), fight 40.3 / 42.4 fps at 1841 / 1907 runs per frame
   (fight segment per run 9.97 / 10.01: this fight had less of the optimized kernels). **New default update_nat27c.**
+
+## Optimization 5: the cull strip's lean pass, single-bit MAC tests, four-vector unpacks; two-loop tags measured slower (agent gow2-nat30, 2026-11-14; ext gow2-nat30, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_clip.inl`, `ps2_vu1_pkt_part.inl`, `ps2_vu1_pkt.inl`, `ps2_vu1_native.h`)
+Lead: a console profile of update_nat29i (profile.md section 10) with the samples on the disassembly
+(`port/nat30/annot.py`). Kept (all exact; x86 + aarch64 full checks, planted errors caught):
+- **cull::strip<true> lean pass** (every pass after the first, vf0.x = +0): posB2 = the pass before's posB1 (a finite
+  `clampv(nrm(x) + 0)` y has y + 0 = y in every rounding mode), posB1 = posB + 0 and the depth from vf29 without nrm /
+  clampv (both are the pass before's fast-block results, finite within the blocks' bounds, else `bad` redoes the strip
+  exactly), nrm(negB) once per strip (the depth reads only negB.w, which the strip never writes); `clipFast2`: the two
+  outcodes of a pair against one |w| with one sum. `GOW_VU1_CULL30=0`: the old forms (A/B). strip<true> is
+  `VU1N_INLINE` now and the exact form `stripExact` out of line: with the lean pass strip<true> had grown past GCC's
+  inline limit, and out of line it kept the Pipe in memory around every store through `d` (uint8_t* aliases it).
+- **Single-bit MAC tests** (`vu1n::macSignW16`): an FMAND 16 after a w-lane FMAC reads only lane w's S flag, the raw
+  sign bit; the cull strip's `behind`, tclip's macW and the particle program's age test computed the whole MAC value
+  (macBitsNeon: ~20 NEON instructions and an ADDV) for it. The particle test's fadd<8> takes fcar's exact carrier
+  only for a FLT_MAX-sized operand (the +0 addend: no underflow), whose sign is the result's.
+- **Four-vector unpacks** (`unpackFastT`'s `four`): V2-16, V4-8 and V4-16 without ROW (MODE 0) as one or two 16-byte
+  loads widened into four vectors, in the CL == WL and CL > WL = 1 loops (the same words; exactly 4 * bpv bytes read).
+- **A/B switches as plain globals** (`tv::g_cull30`, set once by `tv::n30Switches()` from vu1pktGameRun): a guarded
+  function-local static is an out-of-line call in the kernel, and every live NEON value (d8-d15 keep only 64 bits) is
+  spilled around it.
+
+Tried and taken out (ext 6e8b8b6 / 7ea39c7 / 7a0c490, removed by 3e93379): **buffered Lit / Skin / Ad23 tags as two
+loops** (stage A of every vertex into `mids[]`, then stage B) and **Q after the loop** (`b<false>()` + `K::fin`, Q of
+four vertices per `rcpw4`, the last one to three padded with w = 1). Exact (KCHECK 0, planted errors caught in lit /
+skin / ad23), and the loops were short (Skin's BoundOps loop 133 instructions per vertex with ~22 reloads of spilled
+set-up rows -> stage A 50 and stage B 47 instructions, few reloads), but slower on the console: profile a2 (update_nat30b,
+same binary, gameplay segment, switches off / on, ns per VU run) Skin 994 / 1107, Lit 487 / 581, Ad23 190 / 234. Skin tags
+average 7-9 vertices (x86 probe on the recordings; Lit ~38) and ~44 % of the kernel's samples are per tag (prologue
+spills of the set-up rows, prime pass, the store loop, exit): three loops' set-ups cost more than the shorter loops saved.
+The cull lean pass in the same pair: 870 / 768 (-12 %).
