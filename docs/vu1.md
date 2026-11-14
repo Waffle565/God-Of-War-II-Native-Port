@@ -1931,3 +1931,7 @@ same binary, gameplay segment, switches off / on, ns per VU run) Skin 994 / 1107
 average 7-9 vertices (x86 probe on the recordings; Lit ~38) and ~44 % of the kernel's samples are per tag (prologue
 spills of the set-up rows, prime pass, the store loop, exit): three loops' set-ups cost more than the shorter loops saved.
 The cull lean pass in the same pair: 870 / 768 (-12 %).
+- **Console** (handheld, gpvu gameplay segment, vu + vif us per run, status.md gow2-nat30): update_nat30d (the kept changes on
+  129c64e) vs update_nat29i 10.22 / 10.22 vs 10.48 / 10.49 (-2.5 %: VU -2 %, VIF -5 %); update_nat30f (the same on
+  gow2-switch 05cfcef) vs update_iopn31c 10.27 / 10.28 vs 10.53 / 10.49 (-2.2 %); fights within their spread. Full checks
+  c1 / c2 passed (movie, save / load, ACCEPT); update_nat30f made the console default.
