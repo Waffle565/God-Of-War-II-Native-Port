@@ -2697,11 +2697,14 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   session), not reproduced. Pairs p1 "1b Pb Pb 1b" (Pb = update_nat27c): fight 38.2 / 36.9 fps (runs/f 2194 / 2132), 40.4 / 39.9 (2252 / 1919, 1 / 3
   fight windows); gameplay VU us/run 8.790 / 8.831, 8.853 / 8.854, worker 16.04 / 16.89, 16.12 / 16.42 ms/f: equal; 0
   ERROR / OUT OF DATA. **Passed: new default update_iopn28** (CURRENT_DEFAULT committed first, then installed).
-- **cmds 0x3b / 0x3e native** (ext gow2-iop b5fa691 (0x3b), 95d544f (0x3e), 178ac3c (0x3e cycles, logging); NOT
-  merged): [iop-native.md](iop-native.md) "cmds 0x3b / 0x3e". New Engine entries iopSnd989ExtVoices / PanSimple /
+- **cmds 0x3b / 0x3e native** (ext gow2-iop b5fa691 (0x3b), 95d544f (0x3e), 178ac3c (0x3e cycles, logging)): [iop-native.md](iop-native.md) "cmds 0x3b / 0x3e". New Engine entries iopSnd989ExtVoices / PanSimple /
   Curve; 0x1bfa0's end shared with 0x1c3d8 as Engine::panTail (same cycles for 0x1bfa0). Checks (PC, b4 = 178ac3c):
   RAM after each command = IRX except dead stack and run-to-run noise; cycles 0x3e 485 = 485, 0x3b 892 vs 891 (+1,
-  once at the boot, documented); effcheck.py ok; sequential soak (1 instance, the PC limit) SOAK_PENDING.
+  once at the boot, documented); effcheck.py ok (e4i / e4n); soak (port/iopn29/soak1.sh, sequential: 1 instance, the
+  PC limit) 30 runs x 150 s: 0 989 ERROR / OUT OF DATA, missing_audible 0, interpreted 0, preempted_off 0, fps 40.8-46.5
+  (PC timing unreliable under the user's load). **Merged** gow2-iop 178ac3c into gow2-switch = **8d0943a** (on 29c4089;
+  IOP files only: iop_native.h, iop_native_snd989{,_boot,_set}.cpp); gow2-iop fast-forwarded. Switch package
+  update_iopn29 (8d0943a, build_iop_sw.sh JOBS=1): BUILD_PENDING.
 - Not done (next agent): the fill-done thread's boot iterations (4 per 110 s, IRX from 0x157a0: request +0 0x10 header
   reads whose header word is "VPK " 0x56504b20, not "VAGp": a second stream header format; entry log t7: 0x105e0 /
   0x14888 / 0x150c4 / 0x15518 / 0x14a48 / 0x16268 / 0x16050 / 0x1932c / 0x163d4 / 0x18320 / 0x16998 / 0x10758, SMPD
