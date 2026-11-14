@@ -2837,7 +2837,16 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   files at construction); h1 "M M M M" (update_nat29h): **min level 4983 / 4954 / 4937 / 4942, missing_audible 0 in all**;
   the slow reads (26-133 ms) now show only on the read-ahead thread. **Gate passed.**
 - **Merge**: local ext branch **gow2-nat29-sw 129c64e** = gow2-switch c15d7d2 (update_iopn30c's source) + gow2-nat29 (clean
-  merge; gow2-switch untouched) -> update_nat29i (build_sw.sh, JOBS=1). Full check vs update_iopn30c: pending (below).
+  merge; gow2-switch untouched) -> **update_nat29i** (main md5 d3ee4990..., JOBS=1). **Full check c1** `M M 1 2 3 1b Pb Pb 1b`
+  (Pb = update_iopn30c; handheld, FTP; port/nat29/c1, not in git; some FTP timeouts while pulling card stores, not fatal):
+  ACCEPT ok in all 9 runs, 0 989 ERROR / OUT OF DATA / interpreted, missing_audible 0 everywhere, movie served 3758 /
+  ended=1 twice with min level 4874 / 4895; save run1, Load slot 2 run2 and the migrated card run3 -> gameplay (shots).
+  Pairs (gpvu.sh): gameplay VU 8.747 / 8.873 (1b) vs 8.885 / 8.858 (Pb) us/run, worker 15.62 / 15.62 vs 16.20 / 16.21 ms/f,
+  fight fps 42.7 / 41.8 vs 37.5 / 40.7: not worse. **New default update_nat29i** (CURRENT_DEFAULT committed first, e04b0ed;
+  installed by restore-only session `inst`, read back d3ee4990...; SD switch/gow2: log.txt / log_prev.txt / users / lang).
+- **Merge request**: gow2-nat29-sw 129c64e into gow2-switch (my files: ps2xIOP/src/disc_source.cpp, the env-gated
+  diagnostics in ps2_iop_thread.{h,cpp}, ps2_runtime.cpp, EeScheduler.cpp, sound_engine.cpp, iop_emulator.cpp,
+  iop_rpc.cpp, iop_native_snd989.cpp, plus gow2-nat28's four commits). Waiting for the coordinator's OK.
 - **Note for the IOP agent**: GameThread lock waits from the IOP's per-call `std::unordered_map<uint32_t, uint8_t>`
   (iopSnd989Tick / Setters / SmpdStreamParams, ~0.25 ms/f + malloc / hash, docs/profile.md section 9) are yours to remove;
   also any other host I/O on the IOP under the EE's lock (a stream's first read is still synchronous).
