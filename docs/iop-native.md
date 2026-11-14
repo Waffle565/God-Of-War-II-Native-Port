@@ -1636,6 +1636,39 @@ was seen once in 9 runs (before the files were opened at construction).
   rate <= 1.0004-1.0009 (EE+floor clock: <= 1.0045), buffer level 5824-5868 frames (5677-6042), IOP ms per 5 s the
   same (127-132 vs 131).
 
+## The IOP's cost on the EE thread (agent gow2-iopn34, ext gow2-iop)
+Where the ~410 ms per 5 s of IOP time on the console's GameThread went (update_nat29i sampler, fight, % of the whole
+thread): 7.5 % IOP in all; the native handlers' **byte overlay** (`Engine::r8` 1.31 %, plus a share of the thread's
+1.8 % malloc / free and the mutex waits behind them, gow2-nat29's note), `SoundEngine::step` 1.36 % (mixing that
+`sync()` does inline: the worker mixes only ~60 % of the samples on the console), the inline scaffolding
+(`runInline` 0.56, `audioGrant` 0.36, `audioDeficit` 0.20, `runCycles` 0.49, `IopTimrman::serviceDue` 0.27,
+`advanceIopEeCycles` / accrual 0.27), the override hash lookup 0.06, `step` 0.09. Changes:
+- **`IopByteOverlay`** (iop_native.h): the bytes a native prediction has stored over IOP RAM (989snd's Engine, SMPD's
+  `XMem`, the shadow states, the `seed` arguments) were a `std::unordered_map<uint32_t, uint8_t>`: one heap node per
+  stored byte, a modulo per lookup, four lookups per 32-bit read. Now open addressing (linear probing, multiplicative
+  hash) over a flat entry list; tables and entry lists are recycled per host thread (no allocation in steady state;
+  `clear()` empties newest first so every probe chain is intact). Same contents and lookups; iteration in store
+  order (nothing depends on the order). `Engine::r32` reads IOP RAM directly while the overlay is empty.
+- **Word-indexed tables** in the run loop: native overrides (`OverrideTable`, physical address >> 2 -> handler) and
+  the import-stub cache (`ImportCache`, index -> deque entry) instead of hash maps; 989snd's `reached()` statistics
+  keyed by the literal's address (was a `std::string` per call); the RPC send buffer reused; `IopTimrman::serviceDue`
+  returns at once before the earliest running timer's next event (`m_nextDue`, dropped by every schedule / stop).
+- **Audio-only EE batch** (ps2_iop_thread.cpp, inline mode = the Switch): with the audio clock as the only clock
+  ("The audio clock as the only IOP clock" above) EE time is no IOP time, so after the reference the EE checks the IOP
+  every `GOW_IOP_AUDIO_BATCH` IOP cycles (default 8192, ~0.22 ms of IOP time; `IopSubsystem::setIopCycleBatch`, also
+  the EE scheduler's quiet window) instead of every 512, and a batch while the device has requested no frames since
+  the deficit was last run to 0 returns before the lock, the grant and the run (handed time only grows, so the
+  deficit is still 0: the same IOP time as before). `GOW_IOP_AUDIO_BATCH=0`: 512 and no skip. Stats: `skipped n` in
+  the `[IOP:thread]` line (PC: ~4900 skipped of ~5000 batches per 5 s).
+- **RPC calls** were already direct: `IopRpcBridge::handleRpc` -> `executeGuestFunction(server.function)` reaches the
+  native server (0x1878 / SMPD's) in the first run-loop step (no IOP thread wakes, no scheduler pass); what follows is
+  the thread settle (`runReadyThreads`: the threads the call woke, SMPD's reader, run before the reply as on the real
+  IOP: the ordering the game relies on), which stays.
+PC (IRX=ON build, silent, 150 s, port/iopn34/battq.log): inline x2, inline `GOW_IOP_AUDIO_BATCH=0`, IOP thread, movie:
+0 989 ERROR, missing_audible 0, irx_reached 0, 4 VPK headers, playback rate as before; shadow (`GOW_NATIVE_SND989=0
+GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`, 180 s): 0 mismatches (the 20 interrupted-tick lines and 6
+interleaved reader pieces as in gow2-iopn23..32's shadow runs).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
