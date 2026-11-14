@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn29 main_md5=cd8dcb92932ae27675b532825c18bbad source=gow2-switch 8d0943a (= update_iopn28's 29c4089 + gow2-iop 178ac3c: 989snd cmds 0x3b / 0x3e native; gow2-iopn30 full handheld check r2 `M M 1 2 3 1b Pb Pb 1b`: ACCEPT ok, 0 989 ERROR / OUT OF DATA, movie 3758 / ended=1 x2, missing_audible 0, save / load / migrated card -> gameplay)
+CURRENT_DEFAULT: update_iopn30c main_md5=faa48539829dbf0820cd0a2b3156430d source=gow2-switch c15d7d2 (= update_iopn29's 8d0943a + gow2-iop 7c9b75d / 51c9710: the fill-done thread's "VPK " headers and entry native; gow2-iopn30 full handheld check r3 `M M 1 2 3 1b Pb Pb 1b`: ACCEPT ok, 0 989 ERROR / OUT OF DATA, movie 3758 / ended=1 x2, missing_audible 0, save / load / migrated card -> gameplay)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
