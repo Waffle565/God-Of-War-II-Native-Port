@@ -2965,26 +2965,34 @@ phase 3, harmless).
   users, lang.
 
 
-## VU1 worker: Skin / Lit / Ad23 four vertices per vector (SoA) (agent gow2-nat31, 2026-11-14) - in progress
-CURRENT_DEFAULT when this section was started: update_nat30f; update_iopn32b from gow2-iopn32's install (16:xx).
-Details: [vu1.md](vu1.md) "Optimization 6". Worktree **ext/PS2Recomp-nat31**, branch `gow2-nat31` (from gow2-switch
-bc4213b); my files: ps2_vu1_pkt_vtx.inl, ps2_vu1_pkt_soa.inl (new), ps2_vu1_pkt_stream.inl. Tools port/nat31/ (not in
-git; nat30's scripts renamed, + cmpdis.sh / soaloops.sh / loops.py / loopdis.py: loop sizes of the kernels' tagT).
-- 7a902e1 / df8682d / commit 3: the BoundOps passes of Skin, Lit, Ad23 / F46 as four vertices per vector
-  (`GOW_VU1_SOA31=0` = the AoS form). Exact: full.sh both CARRYPOISON 0 differing (7a902e1, df8682d), x86 KCHECK 0;
-  planted errors caught (skin st.z, lit st.y, ad23 carry w, an error in the per-vertex redo path); forced redo of every
-  other group 0 differing.
-- Console a1 (update_nat31b = df8682d, `1b 1x 1x 1b`, 1x = SOA31=0, same binary; port/nat31/a1, not in git): gameplay
-  VU **8.524 / 8.532 vs 8.552 / 8.553 us per run (-0.3 %)**; fight segment 9.21 / 8.54 vs 9.11 / 8.91; ACCEPT ok x4.
-- Console a2 / a3 (sampler, same binary, on / off; ns per VU run, gameplay): Skin 1013 / 960, 1070 / 982, 1059 / 987
-  (**SoA slower**), Lit 446 / 508, 478 / 477, 466 / 482, Ad23<true> 202 / 206, 220 / 205; a3 (update_nat31d = + AoS
-  tails, BoundOps prime) gameplay VU 8.896 / 8.921 vs 8.790 / 8.761 (+1.5 %). The SoA forms are off now (`kQuad =
-  false`, ext e866aec "SoA forms off"); the BoundOps prime pass kept alone: update_nat31e, A/B a4 queued.
-- Also (vu1.md): the macValX aarch64 difference is on denormal lanes (macValX Z + U, the inlined NEON formula Z only, x86
-  Z + U); cause still open.
+## VU1 worker: Skin / Lit / Ad23 four vertices per vector (SoA), BoundOps prime: both measured not faster (agent gow2-nat31, 2026-11-14) - handoff
+CURRENT_DEFAULT when this section was started: update_nat30f; then update_iopn32b, update_iopn33b (other agents' installs).
+Details: [vu1.md](vu1.md) "Optimization 6", [profile.md](profile.md) section 11. Worktree **ext/PS2Recomp-nat31**, branch
+`gow2-nat31` (from gow2-switch bc4213b; head 75f1d84); my files: ps2_vu1_pkt_vtx.inl, ps2_vu1_pkt_soa.inl (new),
+ps2_vu1_pkt_stream.inl. `gow2-nat31-sw` 2d43519 = gow2-switch 59304cf + gow2-nat31 up to e866aec (clean merge, my files
+only; built as update_nat31f, never run, deleted). Tools port/nat31/ (not in git): nat30's scripts renamed, + cmpdis.sh /
+soaloops.sh / loops.py / loopdis.py (loop sizes of the kernels' tagT), fcm.sh, rep31.py (CRLF-safe replacements).
+- **SoA forms** (Skin, Lit, Ad23 / F46 BoundOps passes, four vertices per vector; per-group test with in-place stores,
+  per-vertex exact redo; tails; `K::kQuad`): exact (full.sh both CARRYPOISON 0 differing on 7a902e1 / df8682d / 468db39;
+  KCHECK 0; planted errors caught incl. the redo path and the prime), but **not faster on the console**: a1 gameplay VU
+  -0.3 % (update_nat31b), a2 / a3 per kernel Skin +5..9 % slower, Lit -12 % / 0 %, Ad23 +2..7 %; a3 (nat31d) gameplay
+  +1.5 %. Now off (`kQuad = false`).
+- **BoundOps prime pass** (`K::primeOk`): exact (full.sh both on 468db39 / e866aec), a4 (update_nat31e, `1b 1x 1x 1b`, no
+  sampler) gameplay VU 8.742 / 8.810 vs 8.701 / 8.753 us per run: not faster. Default off since 75f1d84 (`GOW_VU1_SOA31=1`
+  enables it): with it off the code path is the AoS one as before.
+- **No default change, no merge request** (nothing faster). ACCEPT ok in every test run (a1-a4); every session restored the
+  CURRENT_DEFAULT of the moment with md5 read-back (update_iopn32b, update_iopn33b). My packages update_nat31a-f and their
+  ELFs deleted; note: prune_elf.sh (keep 4) removed /root/elf_update_nat30f.elf during my builds.
+- **macValX** (wind loops, Optimization 5): on aarch64 (qemu kself) it and the inlined NEON MAC formula disagree exactly on
+  denormal lanes (macValX Z + U, NEON Z only; x86 Z + U); the out-of-line macValRt computes U; cause open (vu1.md).
 - Lesson: TaskStop on a background `waitrun.sh` leaves its lock-wait loop running; it started a stray nat31d session at
   20:14 when the lock freed (stopped by TERM to its console_hw.sh at 20:20: trap restore, update_iopn33b read back).
   Kill the loop's PID too.
+- **Next** (fresh agent): the per-vertex AoS loops are at their floor on the A57 and wider vectors do not help; what is left
+  is per tag / per run work (Skin's set-up + prime ~18 % of its samples, tags without bounded() ~10 %, tset::tagT 0.5 us
+  per run, pathA / pro 0.7) and the non-kernel worker time (memmove 0.7 us per run: the XGKICK copy into the stage
+  buffer, unpackFastT); V3-8 unpack and the particle program (op by op) still open; 50 fps in fights needs ~-20 % of
+  the worker per run.
 
 ## IOP: SMPD fn 0b group 0x4454 and the bank unload 0x4ac8 native, 0 IRX on the console (agent gow2-iopn32, 2026-11-14) - handoff
 CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f from gow2-nat30's install on (afternoon).

@@ -1981,8 +1981,8 @@ form (namespace-scope global set at program start, read in the kernels as a plai
   a4 `1b 1x 1x 1b`, no sampler): gameplay VU 8.742 / 8.810 vs 8.701 / 8.753 us per run: not faster either (the FastOps
   tiny tests it drops sit off the critical path). Both are off by default (`GOW_VU1_SOA31=1` enables the prime pass;
   kQuad = true per kernel for SoA): the shipped path is the AoS one, unchanged. What the A57 rewards here is fewer
-  dependent operations per vertex and fewer per-tag passes, not wider vectors: the AoS loops already keep its two FP
-  pipes busy across one vertex's chains.
+  dependent operations per vertex and fewer per-tag passes, not wider vectors (apparently the AoS loops already overlap
+  one vertex's chains well enough; not measured per pipe).
 - **The wind loops' macValX difference (Optimization 5), explained in part**: with macValX restored and both formulas
   computed on the same value (aarch64 kself, qemu, diagnostic not kept), they disagree exactly on denormal lanes
   (0x80000001, 0x006f5642, 0x00011223, ...): macValX gives Z + U, the inlined `macBitsNeon<true>` Z without U; the x86

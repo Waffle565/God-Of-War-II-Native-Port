@@ -263,6 +263,14 @@ tagT 1.05, pathA 0.73, verticesColDiv 0.71, d3::vertices 0.56, Ad23T<true> 0.54,
 - `port/nat30/symlines.py`: OUTER=<file:line> (only the samples of one call site), MIDFILE / MIDMIN (the innermost frame
   in one file from a line on: a kernel's call sites instead of its helpers).
 
+## 11. The buffered kernels in SoA form, per kernel (agent gow2-nat31, 2026-11-14)
+Same session type (`port/nat31/console_hw.sh` phases 1b / 1x = one test binary with `GOW_VU1_SOA31` on / off, sampler
+on GSWorker; `port/nat31/cmpprof.py`, gameplay segment, ns per VU1 run; logs port/nat31/a2, a3, not in git). tagT<Skin>
+1013 / 960 (a2), 1070 / 982 and 1059 / 987 (a3); tagT<Lit> 446 / 508, 478 / 477, 466 / 482; tagT<Ad23<true>> 202 / 206,
+220 / 205; everything else within +-5 %. On the instructions (`port/nat31/annot.py`, update_nat31c): Skin's full-group
+SoA loop 39 % of its samples, the padded tail group 19 %, the set-up / prime part 18 % (95 FCMEQs: the FastOps prime's
+tiny tests), the AoS paths for tags without bounded() ~10 %. Conclusion and details: vu1.md "Optimization 6".
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
