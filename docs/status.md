@@ -2711,3 +2711,11 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   0x1db8 / 0x532c .. 0x5458), then the coverage run, IRX unload, HLE / run loop / clock removal.
 - Scripts (not in git): port/iopn29/ (iopn28's renamed; pcbuild.sh -m:1; soak1.sh = sequential soak; runcon.sh with
   AGENT=gow2-iopn29), binaries b2 (b5fa691 + 95d544f), b4 (178ac3c).
+- Console A/B (handheld, FTP, profsum per-run of the fight t=105-330 s; logs port/nat28/a1 a2, not in git): update_nat28a
+  (43d85c41, gow2-nat28 ccbd58b = b1a9550 + the four commits) vs the default of the moment (update_iopn28: the coordinator
+  switched CURRENT_DEFAULT during this session), us per VU1 run: a1 `1b Pb` GameThread 8.87 / 10.09, GSThread 8.30 / 8.94,
+  worker 11.21 / 11.38; a2 `Pb 1b` GameThread 10.26 / 9.21, GSThread 9.15 / 8.41, worker 10.82 / 11.36. **GameThread
+  -10..12 %, GSThread -7..8 %, worker unchanged** (noise); fight fps 39.9 / 41.6, 42.2 / 42.9 (runs/f 2137 / 2003, 1923 /
+  1987): the fights are now clearly GSWorker-bound (95-96 % busy, GameThread 76-80 %).
+- update_nat28b (8c52c6a6) = gow2-nat28 22b1e38 = the above merged with gow2-switch 29c4089 (update_iopn28's source; merge
+  into my branch only, gow2-switch untouched).
