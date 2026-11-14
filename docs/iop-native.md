@@ -14,8 +14,8 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
 | 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call, since gow2-iopn7 grain 4, SMPD fn 0c / 1c / 1d / 1f and cmds 0x0b / 0x64 / 0x4e; since gow2-iopn17..19 SMPD's boot 0x3050, the loader thread 0x4718 with 989snd #129, the tick thread 0x7810 / alarms 0x7844 / 0xf50 and 989snd's RPC function 0x1878: see "989snd / SMPD native pieces" |
-| IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged (needed while 989NOMID / SMPD run) |
-| IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"): the sound tick and mixing keep wall time while the EE stalls |
+| IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged: C++ HLE, it schedules the native thread state machines; **no IRX code in the Switch build since gow2-iopn33** (`PS2X_IOP_IRX=OFF`: no compiled modules, no interpreter; the IRX images are data) |
+| IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"); **since gow2-iopn33 the audio output alone after the first audible sample** (EE grants only for boot) |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image; **since gow2-hw1 (ext gow2-hw) the EE's libmc2 calls are native on a host save store `play.saves/` (plain files), the image migrated once and kept: [saves.md](saves.md)**; `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle) |
 | EE timers / IPU / DMA / GS privileged | native register services | unchanged, except (gow2-hw1) the movie DMA / display layer, the scratchpad copy and the GS FINISH handler: direct native calls, see "Direct hardware calls" below |
 
@@ -1775,6 +1775,18 @@ was seen once in 9 runs (before the files were opened at construction).
    / (d) above - the HLE kernel (already C++, but keyed by IOP thread ids, guest stacks and the run loop's per-PC
    dispatch of the override and import-stub addresses), the RPC servers reached through `executeGuestFunction`, and
    the IOP cycle clock: since gow2-iopn33 driven by the audio output alone after the first audible sample ("The audio clock as the only IOP clock"), the EE grants still run boot, and the IOP cycle counts still order the threads.
+   Next steps (each behind a switch, verified like gow2-iopn33's: PC soak + full console check): (1) **direct
+   dispatch**: the run loop's `step()` under `PS2X_IOP_NO_IRX` only ever finds an override or an import stub; the
+   kernel can call the thread's handler by its resume address directly (no `fetch32 == jr ra` / import-cache lookup
+   per entry, the shadow / cover / note2pitch hooks compiled out); (2) **RPC as direct calls**: `IopRpcBridge::
+   handleRpc` -> `executeGuestFunction(server.function)` -> the override at 0x1878 / SMPD's servers: call the
+   handler with a synthesized `IopNativeCall` and run the run loop only when it returns `jump` (cmd 0x68's glue);
+   (3) **boot on the audio clock** too (needs the 989snd server registered before the EE's first call: the
+   `989 ERROR 86` case), then no EE grants at all; (4) the threads' `IopCpuState` / guest stacks -> plain C++ state
+   (the state machines already keep their locals; the guest stack only carries the IRX frames they emulate). The
+   console IOP cost after (2)-(4): ~410 ms per 5 s on the EE thread in fights (update_iopn33b), mostly the native
+   handlers themselves (989snd's Engine / tick), not the scaffolding (runCycles calls dropped 17-360 k -> 5 k per
+   5 s with the audio clock for -7 %).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
