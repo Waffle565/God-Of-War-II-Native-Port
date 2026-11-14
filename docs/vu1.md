@@ -1936,7 +1936,7 @@ The cull lean pass in the same pair: 870 / 768 (-12 %).
   gow2-switch 05cfcef) vs update_iopn31c 10.27 / 10.28 vs 10.53 / 10.49 (-2.2 %); fights within their spread. Full checks
   c1 / c2 passed (movie, save / load, ACCEPT); update_nat30f made the console default.
 
-## Optimization 6: four vertices per vector (SoA) in the buffered kernels, BoundOps prime pass (agent gow2-nat31, 2026-11-14; ext gow2-nat31, `ps2_vu1_pkt_soa.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_stream.inl`)
+## Optimization 6: four vertices per vector (SoA) in the buffered kernels, measured slower; BoundOps prime pass (agent gow2-nat31, 2026-11-14; ext gow2-nat31, `ps2_vu1_pkt_soa.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_stream.inl`)
 The buffered kernels' x::BoundOps pass (Lit, Skin, Ad23 / F46: tagT's `kStream = false` path when facOk and bounded()
 hold) as `K::quad`: four vertices in the four lanes of each vector (`q4::tr4` / `tr3` / `tr2` transposes in, `tr4` out),
 one vector per AoS lane the kernel keeps, the set-up rows by element (`q4::mulE<c>`: FMUL by element) or broadcast
@@ -1968,6 +1968,17 @@ form (namespace-scope global set at program start, read in the kernels as a plai
 - Exact: full.sh both CARRYPOISON (x86 + aarch64) 0 differing, reccheck 181, kself 100000 / 0; planted errors caught:
   skin st.z lane, lit st.y lane, ad23 carry lane, an error in the per-vertex redo path (with every other group forced
   to redo: 0 differing without the error), an error in the BoundOps prime (lit / skin / ad23 / f46).
+- **Console (handheld, same binary, `GOW_VU1_SOA31` on / off; port/nat31/a1-a3, not in git)**: a1 (update_nat31b: SoA
+  with padded tails, per-group stores; no sampler, `1b 1x 1x 1b`) gameplay VU 8.524 / 8.532 vs 8.552 / 8.553 us per run
+  (-0.3 %). a2 (update_nat31c, sampler, ns per VU run in the gameplay segment): Skin 1013 / 960 (SoA slower), Lit 446 /
+  508, Ad23<true> 202 / 206; on the instructions the padded tail group was 19 % of Skin's samples and the FastOps prime
+  ~half of its 18 % set-up part. a3 (update_nat31d: + AoS tails of 1-2, BoundOps prime; sampler, two pairs): gameplay
+  VU 8.896 / 8.921 vs 8.790 / 8.761 (+1.5 %); Skin 1070 / 982 and 1059 / 987, Lit 478 / 477 and 466 / 482, Ad23<true>
+  220 / 205. **So the SoA forms are not faster on the A57**: Skin's SoA loop is 125 instructions per vertex against the
+  AoS 134 + its store loop, but with 82 q-register spills, the transposes and the by-element FMULs it ran no faster per
+  vertex, and its tags (7-9 vertices) leave a tail in most calls; Lit (tags ~38) gained in one session and not in the
+  other. The SoA forms are in the source but off (`K::kQuad = false`); the BoundOps prime pass (`K::primeOk`,
+  `hasPrime`) stays on its own (update_nat31e: its A/B below).
 - **The wind loops' macValX difference (Optimization 5), explained in part**: with macValX restored and both formulas
   computed on the same value (aarch64 kself, qemu, diagnostic not kept), they disagree exactly on denormal lanes
   (0x80000001, 0x006f5642, 0x00011223, ...): macValX gives Z + U, the inlined `macBitsNeon<true>` Z without U; the x86
