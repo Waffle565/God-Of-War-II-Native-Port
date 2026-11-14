@@ -1505,6 +1505,23 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   0x12e84 / 0x16a0c); (4) a Load boot: 2.9 k in 0xff3c / 0xfbdc / 0xffb4 (989snd's SPU table: 0xfec4 / 0x10044) with
   SMPD 0x2abc; (5) the request thread's contended lock (542, fixed). `[snd989-declines]` (PS2X_IOP_NATIVE_STATS, every
   2000 batches) lists the Engine decline lines a run had, for this inventory.
+- **Fixes for the console paths** (update_iopn31a's check r1 gave the decline lines): (a) **SMPD fn 0b with handle 0**
+  (ext db28249): when a wrapped sound ends, method 0x771c clears the object's handle (+0 = 0) and the game keeps sending
+  fn 0b with it; the IRX lookup 0x4da8(0) returns 0 at once (0x4db8 -> 0x4e58) and 0x33ec takes the #25 / no-sound path
+  (26 cycles to it), native now too (was `kDeclineHandle`: 14-15 partial batches per save / fight run). Pools 4..7 are
+  looked up like the IRX code reads them (table words past the four pools; an unaligned or out-of-RAM object address
+  declines). `[smpd] fn 0b declines` (PS2X_IOP_NATIVE_STATS) counts the native-mode decline paths. (b) **Grain type
+  44** (0x5aec, ext 10c0b49): a byte register copy, [g + 1] = [g + 0] (s8 indices: >= 0 the sound's +0x4c + i, < 0 the
+  global 0x1e47c + ~i), 17 / 18 cycles (fight sound starts through 0x68 fn 0a declined at `L100044`). (c) **The
+  looping stream's restart 0x16a0c** in the tick's stream end (`Engine::loopRestart`, was the decline `L11014`): every
+  channel object re-armed (+0 = (+0 & 0x3fd00) | 2, | 0x12 with sound +0x16 & 2; +0x10 / +0x3c 0x109 / 0x101, channel
+  0 0x309 / 0x301; +0xac = +0xa8 and the half flags from it; eight fields 0; +0x84 = +0x88 + 1), a plugin stream's
+  read position to the next half-buffer boundary + 0x800 (wrapped) and 0x15020(first, len, 0) (`pluginDone0`: the
+  plugin's +8 / +0xc, its semaphore +0x18 signalled), the refill nodes +0x10 / +0x3c queued (`refillQueue`), SignalSema
+  [0x1efe0]; then 0x12e84's tail from 0x13200. `GOW_NATIVE_SND_LOOPSTREAM=0` declines as before. Signals go out after
+  the stores (the Engine's `signal` list), as for the stream start #49.
+- Still IRX code after these (console r1): SMPD 0x4ac8 (a bank unload through cmd 0x4c: 989snd #11 / #15, SMPD 0x4330's
+  SPU free, 0x2a10; once per Load boot, 2.9 k instructions).
 
 ## Disc read-ahead (agent gow2-nat29, ext gow2-nat29)
 **Cause of the movie audio dips** (update_nat28b: buffer minimum 957-2013 frames, small gaps; update_iopn28: ~4030): the
