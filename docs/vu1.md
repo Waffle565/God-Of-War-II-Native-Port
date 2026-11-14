@@ -1935,3 +1935,38 @@ The cull lean pass in the same pair: 870 / 768 (-12 %).
   129c64e) vs update_nat29i 10.22 / 10.22 vs 10.48 / 10.49 (-2.5 %: VU -2 %, VIF -5 %); update_nat30f (the same on
   gow2-switch 05cfcef) vs update_iopn31c 10.27 / 10.28 vs 10.53 / 10.49 (-2.2 %); fights within their spread. Full checks
   c1 / c2 passed (movie, save / load, ACCEPT); update_nat30f made the console default.
+
+## Optimization 6: four vertices per vector (SoA) in the buffered kernels, BoundOps prime pass (agent gow2-nat31, 2026-11-14; ext gow2-nat31, `ps2_vu1_pkt_soa.inl`, `ps2_vu1_pkt_vtx.inl`, `ps2_vu1_pkt_stream.inl`)
+The buffered kernels' x::BoundOps pass (Lit, Skin, Ad23 / F46: tagT's `kStream = false` path when facOk and bounded()
+hold) as `K::quad`: four vertices in the four lanes of each vector (`q4::tr4` / `tr3` / `tr2` transposes in, `tr4` out),
+one vector per AoS lane the kernel keeps, the set-up rows by element (`q4::mulE<c>`: FMUL by element) or broadcast
+(`q4::dup<c>`), Q of four vertices in one vector FDIV (`q4::rcpv4`: vu1n::rcpv per lane). `GOW_VU1_SOA31=0`: the AoS
+form (namespace-scope global set at program start, read in the kernels as a plain load).
+- **Why it is exact.** Under BoundOps every operation is one plain IEEE operation per lane; a lane of an AoS result
+  depends only on that lane of its operands and on broadcast lanes, so the SoA form computes, for every kept lane, the
+  same operation on the same two scalars (products / sums are commutative bit for bit; NaN payloads cannot occur under
+  bounded(); MAX / MIN keep the kernel's operand order). The tracked values (fac / lo, maddOne's tinyOne, mulT's hot)
+  are the same lanes, so a group's test is the AoS test of those vertices.
+- **Per-group test, stores in place.** Each group of four has its own BoundOps test and stores its vertices in place
+  only when it passes (no out[] buffer, no store loop); a failed group's vertices are redone one by one with ExactOps.
+  Exact because a vertex's operations read only the tag's invariants (bounded() holds), its own inputs and its own
+  results: Skin / Lit carry nothing between vertices, and Ad23's carried vf7.w enters every vertex as min(c.w, I)
+  (min(min(a, I), I) = min(a, I) bit for bit, NaN included), so a vertex whose own tracked values pass has the exact
+  engine's results, and the whole-tag form's results are the exact ones either way. A vertex's loads and stores lie in
+  its own V qwords, so a group's stores never reach a later vertex's inputs (vertex n, loaded last, is never stored).
+  Only with the stream views (`sv::VtxView`; full groups on running pointers, `Vtx::step`).
+- **Tails**: three vertices: one group padded with vertex n - 1 (the same values again: the reductions unchanged, the
+  padded lanes' stores rewrite vertex n - 1 with its own outputs); one or two: the AoS form per vertex with its own
+  BoundOps test. (A padded group for every tail was 19 % of Skin's samples on the console: its tags average 7-9
+  vertices.) The exit's registers are lane 3 of the last group (vertex n - 1), f9 / f8 from its ST loaded before the
+  stores, Q lane 3.
+- **Prime pass under BoundOps** (`K::primeOk`): b() of the entry registers was FastOps with its per-FMAC tiny test (95
+  FCMEQs in Skin's set-up part); where the registers b() reads are zero or >= 2^-32 and within the bounds a() gives them
+  (Skin: acc <= 2^100, f1.xyz <= 2^27, f1.w <= 2^13, f6 <= 2^60, f8 <= 2^31; Lit: acc, f1 <= 2^27, f4 <= 2^46; Ad23:
+  f2.xyz <= 2^27, f2.w <= 2^11, f3 <= 2^101, g6 <= 2^62) the kernel's bound proof covers b() of them, so BoundOps (its
+  ok() failing: FastOps as before).
+- Exact: full.sh both CARRYPOISON (x86 + aarch64) 0 differing, reccheck 181, kself 100000 / 0; planted errors caught:
+  skin st.z lane, lit st.y lane, ad23 carry lane, an error in the per-vertex redo path (with every other group forced
+  to redo: 0 differing without the error), an error in the BoundOps prime (lit / skin / ad23 / f46).
+- Loop sizes (devkitA64, `port/nat31/soaloops.sh`): Skin's SoA loop 458 instructions per four vertices with the stores
+  (AoS: the BoundOps loop 134 per vertex + the store loop), Lit 366, F46 385.
