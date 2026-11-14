@@ -1,7 +1,7 @@
 # Status
 
 ## CURRENT CONSOLE DEFAULT (single source of truth)
-CURRENT_DEFAULT: update_iopn28 main_md5=19c90f112e1d56fd606d65aee329f99e source=gow2-switch 29c4089 (= gow2-nat27 648ea16 / update_nat27c 0708b45 via b1a9550 + iopn27/28 IOP: cmd 0x00 init, cmd 0x68 glue, cmd 0x3c native; gow2-iopn29 check: r1 / m1 / m2 / p1)
+CURRENT_DEFAULT: update_nat28b main_md5=8c52c6a687561f06761aeafb5a5f5c03 source=gow2-nat28 22b1e38 (= gow2-switch 29c4089 (update_iopn28) + gow2-nat28 09da22d / ee5995c / 5028afb / ccbd58b: texture store buffer reuse, EeScheduler event deque, sendDmaChain inline RAM path; gow2-nat28 full check f1 + movie repeats m1 passed)
 
 LANG_OVERLAY (sdmc:/switch/gow2/lang/, gow2-lang2 2026-11-13, not restored by restore scripts): English unchanged (GODOFWAR_nx.toc fbce1a14, R_PERMA_nx.WAD 5edcf418, R_SHELLA_nx.WAD f8a47f69, en_en_nx.layout 50994eae) + European languages (docs/texts.md): it/fr/de/es/ru: GODOFWAR_<l>_nx.toc it 20f5bee6 fr 46b951ec de 090491c3 es ee669ba2 ru d3f74d2a, R_PERMA_<l>_nx.WAD it be946644 fr 1f11e40b de 9a41ebd0 es 664f697b ru ed8c764b, R_SHELLA_ru_nx.WAD 08b439d2, <l>_<l>_nx.layout it e8339118 fr 80cf1241 de b715f99a es b7446ecd ru 0876736a; source port/switch/out/lang_eu1/ (make_overlay.py --eu disc_eu); before: the 4 English files only (port/texts/con2/lang_before/).
 
