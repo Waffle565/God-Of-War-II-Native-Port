@@ -1398,6 +1398,45 @@ voices fed from an SPU block; the other modes use the core input / sound DMA and
 - 989snd's loader RPC server function 0x1964: never called by GoW II ("the RPC threads" above; 0 entries in this
   session's entry log too): left as IRX code that never runs, nothing to convert.
 
+## The fill-done thread's "VPK " header (agent gow2-iopn30, ext gow2-iop 7c9b75d)
+The fill-done thread's last IRX iterations (4 per boot, the New Game load's two streams, each twice): a header read
+whose header word is "VPK " (0x56504b20, little-endian fields), a stream of n channels, instead of "VAGp". Native
+since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=0`: the IRX iteration).
+- Header: +4 the data size, +0xc the buffer size (must equal stream +0xc, else error 0x43), +0x10 the rate, +0x14 n,
+  +0x18 + 4 k channel k's +4 / +5 bytes and +6 halfword.
+- Path 0x15ed0 .. 0x16548: [sp+0x38] = (sound +0x6c == stream); 989snd's lock 0x105c0(0x58), the voice lock 0x19abc(1,
+  0x5c); 0x192e0(stream, n): n consecutive objects of the stream list [0x1efb8] (+0xcc links, [0x1ef60] entries) that are
+  free (+0 & 1) with their list index in the sound group's range [0x1ef1c + 4 g] (lh min / max), or the stream itself
+  (0x1940c / 0x194a4), +0 / +0xc8 cleared; every chain object +0 = stream +0 | 2, [sp+0x3c] = 0 when the stream is in
+  the chain; per channel k: +0xd0 the sound (+0 |= 0x10 when sound +0x16 & 2), +0xc8 the chain link, +0x88, +0x7c the
+  voice (k = 0: the stream's, which then gets -1 unless it is the object itself; k > 0: 0x1a0b0(group, 0x7f, 1)), the
+  voice record marks (+8 = 4, +0xc = the sound), +0xb4 / +0xac / +0xa8 / +0x3c 0x101 (k = 0: 0x301) / +0xb0 / +0x10
+  0x109 (k = 0: 0x309) / +0xb8 the rate / +8 the pitch (signed (rate << 12) * 0x057619f1 >> 42), the state bits 4 / 0x20
+  (or +0x3c | 4), +4 / +5 / +6 from the header, nine fields cleared; k = 0 also +0x84 / +0x88 and, for a plugin stream
+  (+0 & 0x1c000), +0x94 .. +0xa4 copied, +0xa0 advanced to the next half-buffer boundary + 0x800 (wrapped) and 0x15020(obj,
+  len, 0) (the plugin position). Then the stream retired ([sp+0x3c]: +0 = 1, +0x7c = -1), sound +4 / +0x34 (or +0x6c),
+  the voice bits of the chain in sound +0x18.. (voice / 24, voice % 24), the current request = chain head + 0x10, its
+  +0x3c queued (0x18308) when the data is longer than half the buffer, 0x1486c(0) (the request thread's native
+  dispatcher, else an IRX call with the resume state AfterVpk1486c), 0x19c14, 0x10744.
+- Declined (the IRX iteration from 0x157a0, decided before the first store): [sp+0x30] set, sound +0x38 != -1 (error
+  0x6a), the size word, n = 0 or > 24, the stream's voice not 0..47, either lock held by another thread, no chain (error
+  0x44), the chain head's +0x3c already queued, a plugin with a callback (+0x14) or a zero half buffer, an Engine
+  decline or a voice not found (error 0x7a). The voices come from one Engine piece `iopSnd989ChainVoices` (the marks in
+  the IRX order between the 0x1a0b0 calls); its LIBSD calls (the voices it steals: 3 per header here) are made after its
+  stores with their own cycles, as cmd 0x3b's apply. The locks are taken with their semaphores (WaitSema / SignalSema
+  through the kernel, never blocking: free was checked). [sp+0x28] = 1 (CpuSuspendIntr's old-state word, as the HLE).
+- Verification (PC, `GOW_SND_VPK_DUMP=<prefix>`: IOP RAM and the iteration's thread instructions when the thread is
+  back at its loop top; runs v1i (IRX) / v1n (native)): RAM after the first header equal except dead stack (the
+  callees' frames below the thread's sp) and the timer words 0x7027c / 0x70294; later dumps differ only by run-to-run
+  timing words (voice record +0x1c clock stamps etc.). The IRX path per `PS2X_IOP_COVER` (summed with the delay-slot
+  entries) is the one modelled: 0x192e0 177 = 177, voice lock / unlock 69 = 69, 0x18308 29 = 29. **Cycles: native
+  1634 / 1801 vs IRX 1599 / 1766 (+35 per header, both kinds; with the IRX 0x1486c: +36)**: open. Not in 0x192e0, the
+  locks, 0x18308 or the 0x15b70 .. 0x16578 body; the suspect is the Engine's voiceAlloc on the voice-stealing path
+  (Engine piece 160 vs the IRX 0x1a0b0 / 0x19db8 code's 146 instructions + 3 LIBSD calls). Next agent: an exact IRX
+  trace of one header (e.g. a thread-instruction checkpoint at 0x15fa0 / 0x16118 in the IRX run) to place the 35.
+- After this the fill-done thread has no IRX iterations left on the PC boot + gameplay runs (soak: "VPK native"
+  per run in port/iopn30/soak.log).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
