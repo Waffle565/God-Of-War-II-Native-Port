@@ -2705,7 +2705,14 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   (PC timing unreliable under the user's load). **Merged** gow2-iop 178ac3c into gow2-switch = **8d0943a** (on 29c4089;
   IOP files only: iop_native.h, iop_native_snd989{,_boot,_set}.cpp); gow2-iop fast-forwarded. Switch package
   update_iopn29 (8d0943a, build_iop_sw.sh JOBS=1, all stubs generated; main md5 cd8dcb92932ae27675b532825c18bbad):
-  built, console check CONSOLE_PENDING.
+  built, console check NOT run (gow2-nat28 held the lock from 00:40, still at 01:45).
+- **Install of update_iopn28**: CURRENT_DEFAULT was committed (a33e9b6) before the install; my restore-only session
+  (port/iopn29/runcon.sh inst " ") found the console locked by gow2-nat28, whose restore (console_hw.sh / prof.sh read
+  the CURRENT_DEFAULT line) installs or checks it. Next agent: confirm the installed main md5 = 19c90f11... (a
+  restore-only session `UPD=update_iopn28 port/iopn29/runcon.sh inst " "` prints the readback).
+- **Next (fresh agent)**: console check of update_iopn29 (`UPD=update_iopn29 port/iopn29/runcon.sh r2 "U M 1 2 3"`, then
+  p2 "1b Pb Pb 1b" vs update_iopn28; csum.sh, fightsum.py / gpvu.sh); if clean, new default per rule. Then the fill-done
+  thread's VPK header iterations (below), coverage run, IRX unload, HLE / run loop / clock removal.
 - Not done (next agent): the fill-done thread's boot iterations (4 per 110 s, IRX from 0x157a0: request +0 0x10 header
   reads whose header word is "VPK " 0x56504b20, not "VAGp": a second stream header format; entry log t7: 0x105e0 /
   0x14888 / 0x150c4 / 0x15518 / 0x14a48 / 0x16268 / 0x16050 / 0x1932c / 0x163d4 / 0x18320 / 0x16998 / 0x10758, SMPD
