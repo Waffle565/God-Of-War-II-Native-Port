@@ -2846,7 +2846,9 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   installed by restore-only session `inst`, read back d3ee4990...; SD switch/gow2: log.txt / log_prev.txt / users / lang).
 - **Merge request**: gow2-nat29-sw 129c64e into gow2-switch (my files: ps2xIOP/src/disc_source.cpp, the env-gated
   diagnostics in ps2_iop_thread.{h,cpp}, ps2_runtime.cpp, EeScheduler.cpp, sound_engine.cpp, iop_emulator.cpp,
-  iop_rpc.cpp, iop_native_snd989.cpp, plus gow2-nat28's four commits). Waiting for the coordinator's OK.
+  iop_rpc.cpp, iop_native_snd989.cpp, plus gow2-nat28's four commits). **Merged** (coordinator's OK): gow2-switch
+  fast-forwarded c15d7d2 -> **129c64e** (no other commits on it meanwhile, no conflicts); this exact tree was built as
+  update_nat29i (JOBS=1, BUILD_DONE) = the default.
 - **Next** (fresh agent, step 3 not started): GSWorker -15 % per run for 50 fps (tpart::run 1.28 ms/f, clipTagsT 1.65,
   Skin / Lit tagT; profile.md section 9), worktree ext/PS2Recomp-nat29 (branch gow2-nat29-sw = the default's source);
   VU1 gates KCHECK / kself (incl. bound mode) / fullcheck x86 + aarch64 with CARRYPOISON, reccheck, planted errors.
