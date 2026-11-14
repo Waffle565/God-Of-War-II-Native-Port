@@ -245,6 +245,24 @@ Left on GameThread: the chain copy itself (1.55: needs by-reference chains, i.e.
 Not the default yet: with these changes the intro movie's audio buffer level dips lower (minimum ~960-2000 against
 4000+, small gaps in 2 of 4 movie runs; status.md gow2-nat28), so update_nat28b was taken back as the default. Cause and fix (gow2-nat29): SD stream reads under the EE's IOP lock, now read ahead on a host thread (iop-native.md "Disc read-ahead"); the changes are in the default since update_nat29i.
 
+## 10. Re-profile on update_nat29i, the worker's kernels on their instructions (agent gow2-nat30, 2026-11-14)
+Same session as sections 8 / 9 (`port/nat30/prof.sh` / `runprof.sh`, default clocks, handheld, installed default, card
+copy); run s1 (sampler on GameThread / GSWorker / GSStage / GSThread), logs `port/nat30/p1/` (not in git), symbols
+`port/nat30/syms_nat29i.txt.gz`, ELF WSL `/root/elf_update_nat29i.elf`. Fight (t = 105-330 s) 43.5 fps, 1854 runs per
+frame: GSWorker job 20.97 ms/f (91 %; vu 17.81 + vif 3.16; 11.31 us per run), GameThread 18.55 (81 %), GSThread 16.86.
+GSWorker ms/f: Skin tagT 1.90, clipTagsT 1.61, memmove 1.35, condvar wait 1.34, tpart::run 1.20, tset::tagT 1.11, Lit
+tagT 1.05, pathA 0.73, verticesColDiv 0.71, d3::vertices 0.56, Ad23T<true> 0.54, pro 0.51, walk 0.48, Skin28 0.41, run
+0.41, tclip::strip 0.41, wind 0.77, unpackFastT ~1.4.
+- **On the instructions** (`port/nat30/annot.py`: the samples per instruction of one function's disassembly): Skin's
+  BoundOps loop was 133 instructions per vertex (the A57's reorder buffer holds 128) with ~22 reloads of spilled set-up
+  rows; 8 % of the kernel's samples sat on the `fcmpe` behind Q's scalar FDIV, i.e. the loop ran one vertex's FMAC chain
+  at a time. rcpv was 11.6 % of Skin, 17 % of Lit; Skin's prime pass (FastOps, one b() per tag) 11.6 %, its
+  FastOpsF / FastOps tags (bounded() or facOk false) 11 %. The cull strip spent ~20 instructions per vertex on
+  `macValRt(depth, 8) & 16` (the whole MAC value for one sign bit) and ~15 on nrm / clampv of values that are already
+  normal. The particle program's age test did the same (fadd<8> + macVal for one bit). -> vu1.md "Optimization 5".
+- `port/nat30/symlines.py`: OUTER=<file:line> (only the samples of one call site), MIDFILE / MIDMIN (the innermost frame
+  in one file from a line on: a kernel's call sites instead of its helpers).
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
