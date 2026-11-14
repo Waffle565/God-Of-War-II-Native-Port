@@ -2960,3 +2960,5 @@ phase 3, harmless).
   read back 068dd525...). **Merge request**: gow2-nat30-sw 33d852b into gow2-switch (fast-forward from 05cfcef; my files
   only: ps2_vu1_native.h, ps2_vu1_pkt.inl, ps2_vu1_pkt_vtx.inl, ps2_vu1_pkt_clip.inl, ps2_vu1_pkt_part.inl). WSL keeps
   /root/elf_update_nat30f.elf (the default's ELF); my other packages / ELFs deleted.
+- Open: the SD's switch/gow2 had a stray `pcs_GSWorker.txt` at the install (inst/final_ls.txt; possibly from a2's sampler
+  runs): to delete under the console lock (port/nat30/sdclean_pcs.sh waits for the lock; not run, the console was busy).
