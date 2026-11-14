@@ -2962,3 +2962,22 @@ phase 3, harmless).
   /root/elf_update_nat30f.elf (the default's ELF); my other packages / ELFs deleted.
 - Open: the SD's switch/gow2 had a stray `pcs_GSWorker.txt` at the install (inst/final_ls.txt; possibly from a2's sampler
   runs): to delete under the console lock (port/nat30/sdclean_pcs.sh waits for the lock; not run, the console was busy).
+
+## IOP: SMPD fn 0b group 0x4454 and the bank unload 0x4ac8 native, 0 IRX on the console (agent gow2-iopn32, 2026-11-14) - handoff
+CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f since gow2-nat30's install (14:xx).
+- **Code** (ext gow2-iop b08d7b4, merged into gow2-switch = **bc4213b** on top of gow2-nat30's 33d852b, IOP files only;
+  gow2-iop fast-forwarded): SMPD fn 0b's group method 0x4454 and SMPD 0x4ac8 (989snd #11 / #15, 0x4330, 0x2a10) in
+  989snd's Engine ([iop-native.md](iop-native.md) "SMPD fn 0b's group method 0x4454 and the bank unload 0x4ac8").
+- PC (b2, silent): native 150 s 0 IRX; 989snd shadow 0 mismatches; soak port/iopn32/soak.log 6 x 150 s: 0 IRX in
+  every window, 0 989 ERROR, missing_audible 0.
+- **Console shadow** (update_iopn32a = gow2-iop b08d7b4, session shA `1b 3`, IRX code + 989snd shadow): 13 group calls
+  and 1 unload, **all cycle-exact on the calling thread** (unload 2850), 0 mismatches in every command class.
+- **update_iopn32a check r1** `M M 1 2 3 1b Pb Pb 1b` (handheld, FTP; port/iopn32/r1, not in git; correctness only: no
+  VU files of update_nat30f; Pb = update_nat30f): ACCEPT ok in all 7 test runs, **0 IRX windows in every test run**
+  (movies x2, save run1, Load run2 / run3, fights run1b x2; update_iopn31c had fight 1 window ~100-120 k and Load 2.9 k),
+  0 interpreted, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2, native save store everywhere; Pb_2 1
+  window / 88.5 k (the default's 0x4454). Restored update_nat30f, read back 068dd525....
+- update_iopn32b (gow2-switch bc4213b, main md5 94edb759b3f2844f9177eb76931dffba): the default candidate, check r2 vs
+  update_nat30f queued (port/iopn32/r2).
+- Scripts (not in git): port/iopn32/ (runcon.sh AGENT=gow2-iopn32 with IPv4 redaction, waitrun.sh, rsum.sh,
+  soak1.sh, run1.sh, pcbuild.sh). port/hw/console_hw.sh: EXTRA_ENV now also in phases 2 / 3.
