@@ -1913,6 +1913,9 @@ Lead: a console profile of update_nat29i (profile.md section 10) with the sample
   sign bit; the cull strip's `behind`, tclip's macW and the particle program's age test computed the whole MAC value
   (macBitsNeon: ~20 NEON instructions and an ADDV) for it. The particle test's fadd<8> takes fcar's exact carrier
   only for a FLT_MAX-sized operand (the +0 addend: no underflow), whose sign is the result's.
+- **The wind loops' MAC values in general registers** (`tv::macValX<1 / 3>`): Z / S / U / O of lane x (and y) per lane
+  from the raw bits, the same bits as `vu1n::macVal<M>` / `macValRt(r, M)` (Big overflow included), instead of
+  macBitsNeon's ~20 NEON operations and an ADDV.
 - **Four-vector unpacks** (`unpackFastT`'s `four`): V2-16, V4-8 and V4-16 without ROW (MODE 0) as one or two 16-byte
   loads widened into four vectors, in the CL == WL and CL > WL = 1 loops (the same words; exactly 4 * bpv bytes read).
 - **A/B switches as plain globals** (`tv::g_cull30`, set once by `tv::n30Switches()` from vu1pktGameRun): a guarded
