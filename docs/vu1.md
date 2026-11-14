@@ -1975,7 +1975,6 @@ form (namespace-scope global set at program start, read in the kernels as a plai
   (integer CMEQ / CMTST) computes U correctly, and the MAC formula instances next to windTag's ADDVs are integer
   compares too (no FCMEQ #0.0 fold found), so the cause is still open: next step a lane-by-lane dump of the inlined
   instance's operands (or the same check on the console, not under qemu). The recordings never hit such a lane (full
-  checks 0 differing on both). macValX stays out until the NEON form is fixed
-  to integer compares (then both agree) and checked.
+  checks 0 differing on both). macValX stays out until the two forms agree on such lanes.
 - Loop sizes (devkitA64, `port/nat31/soaloops.sh`): Skin's SoA loop 458 instructions per four vertices with the stores
   (AoS: the BoundOps loop 134 per vertex + the store loop), Lit 366, F46 385.
