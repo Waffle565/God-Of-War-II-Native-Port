@@ -2760,7 +2760,13 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   it contains gow2-nat28's update_nat28b changes, which the coordinator took back. Restore: update_iopn28 read back
   19c90f11; SD left with log.txt / log_prev.txt only.
 - **update_iopn29** (gow2-switch 8d0943a = update_iopn28's 29c4089 + cmds 0x3b / 0x3e): the default candidate; console
-  check r2 `M M 1 2 3 1b Pb Pb 1b` queued behind gow2-nat28's lock (03:28).
+  check r2 `M M 1 2 3 1b Pb Pb 1b` (Pb = update_iopn28; port/iopn30/r2, not in git): ACCEPT ok in all 7 test runs, 0 989
+  ERROR 54 / 55 / OUT OF DATA in all 9, movie served 3758 / ended=1 twice, missing_audible 0 / 0 (level min 4015 / 4050
+  after the start, in update_iopn28's range), save store run1, Load slot 2 run2 / migrated card run3 -> gameplay; pairs
+  gameplay VU 8.874 / 8.870 / 8.875 / 8.811 us/run, worker 16.12 / 16.05 / 16.18 / 16.34 ms/f, fight fps 37.9 / 38.0 /
+  36.6 / 38.1 (1b / Pb / Pb / 1b): equal. **Passed: new default update_iopn29** (CURRENT_DEFAULT committed first,
+  2111587); install by the next restore (gow2-nat29 held the lock, 04:26) and my restore-only session port/iopn30/inst.log
+  (readback line there).
 - **Step 3: the fill-done thread's "VPK " header iterations native** (ext gow2-iop 7c9b75d, not merged yet):
   [iop-native.md](iop-native.md) "The fill-done thread's "VPK " header". PC: RAM after the header = IRX except dead stack
   and timer words; effcheck.py e1i / e1n ok; IRX coverage of the modelled path equal; **cycles +35 per header (1634 vs
