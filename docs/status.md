@@ -2780,6 +2780,7 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
 - Console state at handoff (03:25): gow2-iopn30 holds the lock (update_iopn30a); its exit restore re-reads CURRENT_DEFAULT
   (update_iopn28) and installs it. My restore-only session `inst2` (port/nat28/inst2.log, phase "none", then
   port/nat28/sdclean.sh) is queued behind the lock to read back md5 19c90f11...; next agent: confirm the installed main =
-  19c90f11... if inst2.log has no `readback` line. SD switch/gow2 was left with users / lang only after `inst`.
+  19c90f11... if inst2.log has no `readback` line. (Done 03:40: inst2 read back 19c90f11... = update_iopn28; SD switch/gow2
+  users / lang only.) SD switch/gow2 was left with users / lang only after `inst`.
   update_nat28b's package stays in port/switch/out/ (bisect base), its ELF WSL /root/elf_update_nat28b.elf;
   update_nat28a package / ELF deleted.
