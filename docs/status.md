@@ -2765,8 +2765,8 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   after the start, in update_iopn28's range), save store run1, Load slot 2 run2 / migrated card run3 -> gameplay; pairs
   gameplay VU 8.874 / 8.870 / 8.875 / 8.811 us/run, worker 16.12 / 16.05 / 16.18 / 16.34 ms/f, fight fps 37.9 / 38.0 /
   36.6 / 38.1 (1b / Pb / Pb / 1b): equal. **Passed: new default update_iopn29** (CURRENT_DEFAULT committed first,
-  2111587); install by the next restore (gow2-nat29 held the lock, 04:26) and my restore-only session port/iopn30/inst.log
-  (readback line there).
+  2111587); **installed and read back** by my restore-only session after gow2-nat29's (port/iopn30/inst.log: main md5
+  cd8dcb92932ae27675b532825c18bbad = the package's).
 - **Step 3: the fill-done thread's "VPK " header iterations native** (ext gow2-iop 7c9b75d, not merged yet):
   [iop-native.md](iop-native.md) "The fill-done thread's "VPK " header". PC: RAM after the header = IRX except dead stack
   and timer words; effcheck.py e1i / e1n ok; IRX coverage of the modelled path equal; **cycles +35 per header (1634 vs
