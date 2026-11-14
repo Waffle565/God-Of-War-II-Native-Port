@@ -49,12 +49,27 @@ int main(int argc, char **argv)
     if (!f)
         return 1;
     const long maxRuns = argc > 2 ? std::atol(argv[2]) : 1L << 40;
-    uint32_t hdr[4];
-    if (std::fread(hdr, 4, 4, f) != 4 || hdr[0] != 0x52464956u)
-        return std::fprintf(stderr, "not a VIFR file\n"), 1;
-    const uint32_t S = hdr[2], R = hdr[3];
-    if (S != sizeof(VU1State) || R != 92u)
-        return std::fprintf(stderr, "state size %u\n", S), 1;
+    // a VIFR stream (its MSCAL records) or a replay recording (.rec: one record per run, tools/vu1/harness)
+    uint32_t hdr[4] = {};
+    const bool vifr = std::fread(hdr, 4, 4, f) == 4 && hdr[0] == 0x52464956u;
+    uint32_t S = sizeof(VU1State), R = 92u;
+    if (vifr)
+    {
+        S = hdr[2], R = hdr[3];
+        if (S != sizeof(VU1State) || R != 92u)
+            return std::fprintf(stderr, "state size %u\n", S), 1;
+    }
+    else
+        std::fseek(f, 0, SEEK_SET);
+    struct RecR
+    {
+        uint32_t magic, maxCycles;
+        uint64_t hash;
+        VU1State state;
+        uint8_t code[PS2_VU1_CODE_SIZE];
+        uint8_t data[16384];
+    };
+    auto rr = std::make_unique<RecR>();
     std::vector<uint8_t> payload, pkO, pkA, pkB;
     auto mem = std::make_unique<uint8_t[]>(16384), outA = std::make_unique<uint8_t[]>(16384), outB = std::make_unique<uint8_t[]>(16384),
          mp = std::make_unique<uint8_t[]>(16384), prev = std::make_unique<uint8_t[]>(16384);
@@ -81,19 +96,29 @@ int main(int argc, char **argv)
     long run = 0;
     for (;;)
     {
-        uint32_t kh[2];
-        if (std::fread(kh, 4, 2, f) != 2)
-            break;
-        payload.resize(kh[1]);
-        if (kh[1] && std::fread(payload.data(), 1, kh[1], f) != kh[1])
-            break;
-        if (kh[0] != 2u)
-            continue;
+        VU1State st;
+        const uint8_t *code, *data;
+        if (vifr)
+        {
+            uint32_t kh[2];
+            if (std::fread(kh, 4, 2, f) != 2)
+                break;
+            payload.resize(kh[1]);
+            if (kh[1] && std::fread(payload.data(), 1, kh[1], f) != kh[1])
+                break;
+            if (kh[0] != 2u)
+                continue;
+            std::memcpy(&st, payload.data() + 16, S);
+            code = payload.data() + 16 + S + R, data = code + 16384;
+        }
+        else
+        {
+            if (std::fread(rr.get(), sizeof(RecR), 1, f) != 1)
+                break;
+            st = rr->state, code = rr->code, data = rr->data;
+        }
         if (run++ >= maxRuns)
             break;
-        VU1State st;
-        std::memcpy(&st, payload.data() + 16, S);
-        const uint8_t *code = payload.data() + 16 + S + R, *data = code + 16384;
         std::memcpy(mem.get(), data, 16384);
         VU1State so = st;
         int kind = -1;

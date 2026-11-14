@@ -2050,3 +2050,69 @@ matrix): no shortcut.
 Tools: `tools/vu1/pkt/partest.cpp` (footprint proof, pair hazards with the header word histogram, memo keys and
 packet repeats, PAR_TRACE / PAR_MEMODIFF), `tools/vu1/pkt/parsim.py` (the schedule; SELFUNPACK=1 SCAN=0.3), traces
 `port/nat32/par/` (not in git).
+## Optimization 8: memos of exact results - the later tags' set-up (tagT) and whole runs frame to frame (agent gow2-nat33, 2026-11-14; ext gow2-nat33, `ps2_vu1_pkt_setup.inl`, `ps2_vu1_pkt_memo.inl` (new), `ps2_vu1_pkt.inl`)
+Brief: stack exact gains on the GS worker (profile.md section 12): (1) reuse the per-tag / per-run set-up within an
+object, (2) a frame-to-frame memo of whole runs with a proven read set per kind. `GOW_VU1_MEMO33` = bits (read at
+start, plain global `tv::tset::g_memo33`): 1 the tagT memo (default on), 2 the run memo, 8 verify every run memo hit and
+store (the run as well on the real block, compared: packets, qw 0..927, 930.w / 967.w; the run's result kept), 16 store
+on the first sighting (tools), 32 every kind of the run memo's rule (tools). The 5 s `GOW_VU1PKT_STATS=1` line ends with
+`tag memo <hits>/<calls>` and the run memo's counters.
+
+**Where the set-up repeats** (x86 probes on vif_f1 / g1 / g2, `-DVU1PKT_PROBE33`, not kept): tagT (1.11 ms/f, ~2400
+calls per fight frame, ~460 ns each) sees the same matrix rows, flags and run context as the last call on the same
+header buffer and matrix offset in 73 % / 70 % / 74 % of its calls (`same rows` = the same tag matrix of the next batch
+of the same object: one object is drawn as several batches on one header buffer); its other outputs (the integers, the
+blends) are batch-specific and cheap. pathA (0.73 ms/f, once per run) sees equal inputs in 44 % / 62 % / 41 %, but its
+expensive part is a few calls among ~40 dependent short operations: not done. pro (0.51 ms/f) reads the batch's tag and
+sphere: never equal.
+
+**(1) tagT's memo (`tset::TagRec`, `TagCache`).** tagT's expensive results are pure functions of values: ERLENG of the
+first row, the second matrix (`secondMatrixV`), the light rows of both matrices (`lightRows3V`), the scaled rows of
+both (`scaleRows4V`). Their inputs: the tag's four rows H.row(16 + tag.w + 0..3), the run's l362 / l456 (the first
+tag's 83-85 / 79-81, the same for every tag of a run), the second matrix's rows in memory, constants (the loi values),
+and the path (vi10's flag bits, full, p11d0). Per header buffer (two slots by address) a cache keeps the run's context
+(l362 / l456 bits; another context bumps its generation: every entry empty) and 128 entries by matrix offset & 127,
+each with the rows' bits, vi10, full / p11d0, the second matrix's rows and the results of every call its path made
+(acc and the MAC raw value with each). A call whose rows, vi10 and path are the entry's bits takes the results, site
+by site in the code's order; at the second matrix's site its rows must also be the entry's, else the call computes and
+records from there on (the results before are still the entry's: same inputs). Everything else of tagT runs as before
+(the integers, `a.tag`, the blends, texGen's products, the stride). Bits compared, never hashed. Exact: x86 + aarch64
+full checks (pktcheck, KCHECK: stag compares every typed tagT, now through the memo, with the Op oracle; FORCE_DECLINE,
+reccheck 181, kself 100000 / 0 with half of the stag cases replaying a recorded entry), CARRYPOISON; planted errors
+caught by KCHECK (stag): P x (1 + 2^-23) on a hit (5336 / 4199 / 6074 bad), a lane of the replayed light rows, lane w of
+the replayed scaled row 3. Hit rate (pktcheck): 70.5 % (f1), ~100 % (g1), 72 % (g2).
+
+**(2) the run memo (`vu1pkt::memo`).** A run of the main program depends on its footprint (input region + ITOP header
+buffer, Optimization 7), its kind and TOP / ITOP / pc; its effects are its packets and its stores into the footprint.
+- *Repeats* (`tools/vu1/pkt/memotest.cpp`, x86 ns per run): runs whose packets + stores equal an earlier run's are 8.0 %
+  (f1) / 11.2 % (g1) / 15.0 % (g2) of the packet path's time (7.7 % / - / 5.8 % with TOP / ITOP / pc in the result);
+  kinds 4 / 5 / 6 / 33 (lit, skin, the generic loops: half the fight's time) never repeat. The inputs of such pairs
+  differ in header rows the batch does not use (another object's matrices), the bookkeeping rows 79-85, 69.y / z / w,
+  stream lanes the loops never read.
+- *Read sets* (`memoscan.cpp`: every word of the footprint changed alone, three patterns, every run of the three
+  recordings: per kind which places a run reads): rows 79-94 never; 0..15 (the header packet), 64..68, 69.x (69.y for
+  the generic entries), 70..78 or 76..78 by kind, each tag's matrix 16 + tag.w + 0..3 and the second matrix (rows
+  16..19 when 69.x bit 14 is set: its address 16(ITOP + (float(tag.w) + 2^33)) = ITOP + 16 under round-to-zero),
+  tag 0 whole and the later tags' x / y / w, the sphere, the vertex streams but s0.z (and s0.xyz / s2 for the kinds
+  7 / 29 / 32). `memo::readSet` builds R from that rule (kinds 2, 4, 7-19, 24, 29, 32; never 3 / 31 (the clipper writes
+  outside the footprint), 5 / 6 / 28 / 33-35 (whole bone palettes), 254 / 255).
+- *Proof* (`memorule.cpp`, every memoizable run of vif_f1 / g1 / g2): (a) complement: everything in the footprint
+  outside R changed at once, four patterns (NaN-like poison, mantissa change, sign flip, the run before's words): the
+  same return, packets and stores (a changed word stored by neither run or by both with the same value), 0 differing in
+  all 43 434 memoizable runs of the three VIF streams (10 895) and the nine replay recordings par_f1, rec_a / b / g1-g4 /
+  live / hw (32 539; `port/nat33/rulerec.sh`); (b) key: runs whose R bits (and kind / pc / TOP / ITOP) equal an earlier run's have its effects (packets;
+  every word either run stored holds the same value after both), 0 differing. The first form of the rule (rows 1..15
+  only while the header packet's tag is not marked sent) failed (a): rows 1..15 are read in every run.
+- *The memo*: a direct-mapped table (8192 slots) by a sampled hash of R (every qword of spans up to 8, every 4th of the
+  vertex block; a hit compares the whole key bit for bit); the first sighting notes the hash, the second stores (the
+  key bits, the run's packets, its stores as 32-bit words), the third on takes them. The stores come from a run on the
+  block with every footprint word outside R poisoned (R's proof: the same packets and stores as on the real words): a
+  store = a poisoned word the run left different or a word of R it changed (a store of the value already there is a
+  word of R: equal on every hit), then the poisoned words it did not store are put back. Only kinds 2 / 12 / 16 / 24 are
+  memoized in the game (`kindOn`: the kinds whose runs repeat with equal R bits on the recordings; for the others the
+  key costs more than their repeats give).
+- Exact on the recordings: pktcheck with the memo on (bits 0x13: store on the first sighting, hits applied, every run's
+  packets and carried state compared with the family oracle) 0 differing; verify mode (0x1b) 0 mismatches in 4465 /
+  2180 / 4249 memo runs (stores + hits); x86 + aarch64 full checks with the memo on (CARRYPOISON).
+- Hits on the recordings: kind 2 runs whose R repeats: 4.1 % (f1) / 3.0 % (g2) of the packet path's x86 time, kind 12
+  0.2 %; g1 0 (kinds 3 / 7: different R each run). Upper bound of the run memo in the fight ~4 % of the packet path.
