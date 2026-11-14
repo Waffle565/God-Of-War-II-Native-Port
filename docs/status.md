@@ -2768,3 +2768,18 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   sequential): see below.
 - Scripts (not in git): port/iopn30/ (runcon.sh AGENT=gow2-iopn30, soak1.sh with the "VPK native" count, chain30.sh),
   binary b1 (7c9b75d + the diagnostic counters).
+
+- **Default reverted to update_iopn28** (CURRENT_DEFAULT restored before reinstalling): the install session `inst` ran
+  the full phase list on update_nat28b again (ACCEPT ok, 0 989 ERROR, saves fine) but its runM had audio gaps again
+  (missing_audible 57 / 61 / 64). The movie's audio buffer level runs lower with nat28b in **every** movie run: minimum
+  level 957 / 961 / 1996 / 2013 (f1, inst, m1 x2) against 4034-4830 for update_iopn28 / update_nat27c (iopn29 m1 / m2,
+  nat27 f1); fights and gameplay unchanged (4160-4990 in all pairs, 0 gaps). Cause not found: the four commits are
+  output-identical (storecheck; the chain bytes and event order unchanged), so it is timing (the faster EE thread during
+  the movie). Bisect next (one of 09da22d / ee5995c / 5028afb / ccbd58b, movie runs `M M` each, compare the minimum
+  `[audio-stats] level`), or find why the movie's audio producer falls behind when GameThread does less work.
+- Console state at handoff (03:25): gow2-iopn30 holds the lock (update_iopn30a); its exit restore re-reads CURRENT_DEFAULT
+  (update_iopn28) and installs it. My restore-only session `inst2` (port/nat28/inst2.log, phase "none", then
+  port/nat28/sdclean.sh) is queued behind the lock to read back md5 19c90f11...; next agent: confirm the installed main =
+  19c90f11... if inst2.log has no `readback` line. SD switch/gow2 was left with users / lang only after `inst`.
+  update_nat28b's package stays in port/switch/out/ (bisect base), its ELF WSL /root/elf_update_nat28b.elf;
+  update_nat28a package / ELF deleted.
