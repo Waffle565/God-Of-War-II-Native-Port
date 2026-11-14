@@ -2964,6 +2964,18 @@ phase 3, harmless).
   `pcs_GSWorker.txt` on the SD deleted under the lock (port/nat30/sdclean_pcs.sh); switch/gow2 now: log.txt, log_prev.txt,
   users, lang.
 
+
+## VU1 worker: Skin / Lit / Ad23 four vertices per vector (SoA) (agent gow2-nat31, 2026-11-14) - in progress
+CURRENT_DEFAULT when this section was started: update_nat30f; update_iopn32b from gow2-iopn32's install (16:xx).
+Details: [vu1.md](vu1.md) "Optimization 6". Worktree **ext/PS2Recomp-nat31**, branch `gow2-nat31` (from gow2-switch
+bc4213b); my files: ps2_vu1_pkt_vtx.inl, ps2_vu1_pkt_soa.inl (new), ps2_vu1_pkt_stream.inl. Tools port/nat31/ (not in
+git; nat30's scripts renamed, + cmpdis.sh / soaloops.sh / loops.py / loopdis.py: loop sizes of the kernels' tagT).
+- 7a902e1 / df8682d / commit 3: the BoundOps passes of Skin, Lit, Ad23 / F46 as four vertices per vector
+  (`GOW_VU1_SOA31=0` = the AoS form). Exact: full.sh both CARRYPOISON 0 differing (7a902e1, df8682d), x86 KCHECK 0;
+  planted errors caught (skin st.z, lit st.y, ad23 carry w, an error in the per-vertex redo path); forced redo of every
+  other group 0 differing.
+- Console a1 (update_nat31b = df8682d, `1b 1x 1x 1b`, 1x = SOA31=0, same binary; port/nat31/a1, not in git): gameplay
+  VU **8.524 / 8.532 vs 8.552 / 8.553 us per run (-0.3 %)**; fight segment 9.21 / 8.54 vs 9.11 / 8.91; ACCEPT ok x4.
 ## IOP: SMPD fn 0b group 0x4454 and the bank unload 0x4ac8 native, 0 IRX on the console (agent gow2-iopn32, 2026-11-14) - handoff
 CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f from gow2-nat30's install on (afternoon).
 - **Code** (ext gow2-iop b08d7b4, merged into gow2-switch = **bc4213b** on top of gow2-nat30's 33d852b, IOP files only;
