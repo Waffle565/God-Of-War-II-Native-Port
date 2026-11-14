@@ -3130,3 +3130,29 @@ CURRENT_DEFAULT when this section was started: update_iopn33b.
   (the SoundMix worker on core 0 mixes only part of the samples; a register read forces the rest inline).
 - Scripts (not in git): port/iopn34/ (pcbuild2.sh, batt.sh PC battery, runcon.sh / waitrun.sh AGENT=gow2-iopn34,
   rsum.sh, iopms.sh = fight fps + IOP ms per run). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.
+
+## IOP: mixer lanes (no inline mixing on the EE thread), boot on the audio clock (agent gow2-iopn35, 2026-11-14) - handoff
+CURRENT_DEFAULT when this section was started: update_iopn34a.
+- **Why the EE mixed** ([iop-native.md](iop-native.md) "Mixer lanes, boot on the audio clock"): structural, not core 0
+  being full: 989snd reads ENVX / NAX ~40 000 times per 5 s and every read needed the mix up to it, so the EE mixed
+  ~170 000 of 240 000 samples per 5 s even on the PC; console (update_iopn34a fight): + 50-107 ms per 5 s waiting for
+  the worker's running batches.
+- **Code** (ext gow2-iop 4440098, 5d00b48, fb40159): SoundEngine front lane (control state only, answers the reads on
+  the caller) + back lane (the SoundMix worker mixes from a queue of the writes stamped with the sound clock, handed
+  with try_lock every GOW_SOUND_BATCH = 256 samples; Switch runtime 32 -> 256); mixBlock (voice by voice, same sums);
+  boot on the audio clock (default, GOW_IOP_BOOT_CLOCK=ee = before) with the bind to 989snd running IOP time until its
+  server registers (the 989 ERROR 86 case, reproduced with GOW_IOP_BIND_WAIT_MS=0). Checks: GOW_SND_LANE_CHECK=1
+  (1.2 M reads, 0 mismatches), GOW_SND_MIX_CHECK=1 (7 M samples, 0 mismatches).
+- PC (IRX=ON, silent, port/iopn35/batt_a/b/c.log): inline / old batch / IOP thread / GOW_SOUND_THREAD=0 / movie /
+  shadow: 0 989 ERROR, missing_audible 0, irx_reached 0, shadow 0 call mismatches; inline samples 0, waits 0; IOP time
+  on the EE thread `[IOP:native]` total 110 -> 66 ms per 5 s.
+- **update_iopn35a** (lanes only, gow2-iop 5d00b48, main md5 fc0510ef3cfbb967253912582389cebc): check r1 `M M 1 2 3 1b
+  Pb Pb 1b` passed (port/iopn35/r1, not in git): ACCEPT ok x7, 0 IRX, 0 989 ERROR / OUT OF DATA, missing_audible 0,
+  movie ended=1 x2, save / Load / migrated card; fight fps 1b 44.1 / 41.0 vs Pb (update_iopn34a) 39.7 / 38.8; IOP per
+  5 s on the EE thread in fights: `[IOP:native]` total 158-162 vs 312-326 ms (-50 %), `[gow-perf]` iop_ms 226-227 vs
+  334-350; movie iop_ms 99-100 (iopn34: 110-112); mixer thread on core 0 400-614 ms per 5 s (wall), waits 0. Restored
+  update_iopn34a (read back 5afd8f33...). Not installed (superseded by 35b).
+- **update_iopn35b** (35a + boot clock + mixBlock, gow2-iop fb40159, main md5 cd8942d65e867ef9b9f08eed06c048bf): check
+  r2 queued behind gow2-nat33's console run.
+- Scripts (not in git): port/iopn35/ (pcbuild2.sh, batt.sh, run1.sh, runcon.sh / waitrun.sh AGENT=gow2-iopn35,
+  rsum.sh, iopms.sh). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.

@@ -1673,6 +1673,53 @@ Console (update_iopn34a, handheld, check r1 `M M 1 2 3 1b Pb Pb 1b`, Pb = update
 5 s on the EE thread in fights: `[IOP:native]` time total 323 vs 431-433 ms (-25 %), `[gow-perf]` iop_ms 351-356 vs
 585-595 (-40 %); movie iop_ms 110 vs 162-174. The default since then.
 
+## Mixer lanes, boot on the audio clock (agent gow2-iopn35, ext gow2-iop 4440098 .. fb40159)
+**Why the EE thread mixed**: the SoundMix worker (core 0) was handed the mix in batches, but every register access
+of the driver had to see the state after exactly the samples before it, so `sync()` mixed the rest on the caller.
+`GOW_SND_SYNC_DIAG` (PC, update_iopn34a code): ~67 000 engine calls per 5 s, of which 22 000-25 000 `ENVX` reads
+(sceSdGetParam id 5, 989snd's voice checks) and 17 000 `NAX` reads; the reads alone made the caller mix 165 000-170 000
+of the 240 000 samples per 5 s, **also on the PC** (the worker had all the CPU it wanted): structural, not core 0 being
+full. The IOP runs in bursts on the EE thread (the audio clock hands it its time at once), so a batch handed to the
+worker is needed microseconds later by the next read. Console (update_iopn34a, fight): worker 60 000-90 000 samples
+per 5 s, the EE mixed the rest and waited 50-107 ms per 5 s in 250-430 waits for running batches.
+**The mixer lanes** (sound_engine.h / .cpp): the engine keeps its state twice. The **back lane** mixes (the worker);
+the **front lane** runs on the caller with the control state only (per voice: pitch counter, block flags from the
+block headers in its own copy of the sample RAM, NAX / LSA / ENDX, the ADSR envelope; no ADPCM decode, no
+interpolation, no mix) and answers every read at once, advanced voice by voice to the caller's clock (the voices'
+control state is independent of each other and of the mix). Writes (params, switches, addresses, core attributes,
+sample RAM writes / clears with a copy of their bytes, sceSdInit) go to the front lane at once and into a command
+queue stamped with the caller's sound clock; every `GOW_SOUND_BATCH` samples (default 256; the Switch runtime sets
+256, was 32) the queue and the clock are handed to the worker under a `try_lock` (the caller never blocks: a failed
+try hands them with the next batch); the worker mixes up to each command's cycle, applies it, mixes up to the clock.
+Same command order at the same sample positions = the same output as inline mixing. A **core input stream** (the
+ring is in IOP RAM, filled while it plays) still mixes on the caller from its start until it has played out
+(`drain()` first; GoW II never starts one in the runs here: its movies play on voices). `GOW_SOUND_THREAD=0`: no
+worker, the back lane mixes on the caller (no front lane). **`GOW_SND_LANE_CHECK=1`**: no worker, both lanes kept and
+every read answered by both and compared (`[snd-lane] check reads= mismatches=`).
+**Voice-by-voice mixing** (`SoundEngine::mixBlock`): up to 64 samples per voice in one run (volumes, VMIX bits and the
+master volumes cannot change inside one mixTo: the commands come between them), then the streams, master volumes and
+limiter per sample; the same integer sums in another order. `GOW_SND_MIX_CHECK=1` mixes every batch both ways from the
+same state and compares the samples and the voice states (`[snd-mixcheck]`); the per-sample `step()` stays for the
+per-sample diagnostics (GOW_SND_CLIPSTATS / VOICEDUMP / GOW_AUDIO_RAW).
+**Boot on the audio clock** (ps2_iop_thread.cpp, default; `GOW_IOP_BOOT_CLOCK=ee`: the EE grants until the first
+audible sample, as gow2-iopn33 / 34): the audio clock's reference is the device's first request
+(`SoundEngine::deviceFrames`, every frame asked for, not only once audible), so no EE time becomes IOP time at any
+point. The `989 ERROR 86` case: the HLE routes 989snd's sids 0x123456 / 0x123457 to the silent placeholder service as
+soon as the module is loaded, so on the audio clock the EE's bind came before 989snd's start had registered its RPC
+server and the calls reached the placeholder (reproduced: `GOW_IOP_BIND_WAIT_MS=0` -> `989 ERROR 86 0 0 0 0`). Now
+`PS2Runtime::canBindIopRpc` (boot clock on, the sid routed to the placeholder, no emulated server yet:
+`IopSubsystem::rpcServerPending`) runs IOP time under the bind's Exclusive scope in 1 ms steps until the server
+registers (`PS2IopThread::runUntil`, counted as handed time so the audio floor then waits for the device; bound
+`GOW_IOP_BIND_WAIT_MS`, default 2000; a sid that times out is left to the clock): `[IOP:thread] bind wait: registered
+after 1.0 ms of IOP time` on every PC run. Output buffer during gameplay 3800-4100 frames (the EE-granted boot had
+built ~5800), playback rate <= 1.0011-1.0015 (was up to 1.0056).
+**PC (IRX=ON, silent, port/iopn35/batt_*.log)**: lane check 1.2 M reads 0 mismatches; mix check 7 M samples 0
+mismatches; inline (the Switch mode) / inline `GOW_IOP_AUDIO_BATCH=0` / IOP thread / `GOW_SOUND_THREAD=0` / movie /
+shadow (snd989 + SMPD, 180 s): 0 989 ERROR, missing_audible 0, irx_reached 0, VPK headers as before (4, movie 2), shadow
+0 call mismatches (the same 20 interrupted-tick lines as gow2-iopn34's). `[snd-sync]`: inline samples 0 (was ~175 000
+per 5 s), worker 240 000, waits 0. IOP time on the EE thread per 5 s: `[IOP:native]` time total 110 -> 66 ms, movie
+108 -> 56; mixer thread 81 -> 50 ms (mixBlock).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
