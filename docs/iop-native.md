@@ -1668,6 +1668,10 @@ PC (IRX=ON build, silent, 150 s, port/iopn34/battq.log): inline x2, inline `GOW_
 0 989 ERROR, missing_audible 0, irx_reached 0, 4 VPK headers, playback rate as before; shadow (`GOW_NATIVE_SND989=0
 GOW_SND989_SHADOW=1 GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1`, 180 s): 0 mismatches (the 20 interrupted-tick lines and 6
 interleaved reader pieces as in gow2-iopn23..32's shadow runs).
+Console (update_iopn34a, handheld, check r1 `M M 1 2 3 1b Pb Pb 1b`, Pb = update_iopn33b): all checks clean (0 IRX, 0
+989 ERROR, missing_audible 0, movie ended, save / Load / migrated card); fight fps 41.6 / 40.4 vs Pb 41.0 / 38.9; IOP per
+5 s on the EE thread in fights: `[IOP:native]` time total 323 vs 431-433 ms (-25 %), `[gow-perf]` iop_ms 351-356 vs
+585-595 (-40 %); movie iop_ms 110 vs 162-174. The default since then.
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
@@ -1820,6 +1824,13 @@ interleaved reader pieces as in gow2-iopn23..32's shadow runs).
    console IOP cost after (2)-(4): ~410 ms per 5 s on the EE thread in fights (update_iopn33b), mostly the native
    handlers themselves (989snd's Engine / tick), not the scaffolding (runCycles calls dropped 17-360 k -> 5 k per
    5 s with the audio clock for -7 %).
+   **gow2-iopn34** ("The IOP's cost on the EE thread" above): (1) done as word-indexed override / import tables
+   (the per-call hash lookups and the per-byte overlay maps gone; console -25 % IOP time, update_iopn34a); (2) the RPC
+   path already calls the native server in the first run-loop step, what remains is the thread settle, kept for its
+   ordering; (3) open: boot on the audio clock needs the EE's bind / first 989snd call to wait (run IOP time) until
+   989snd's server has registered instead of reaching the stub service, then the reference can be the device's first
+   request; (4) open, no measurable cost behind it. Left on the EE thread: the native handlers (~320 ms per 5 s) and
+   the inline share of the mixing (`SoundEngine::sync` when the SoundMix worker on core 0 has not caught up).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:

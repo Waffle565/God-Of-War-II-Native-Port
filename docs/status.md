@@ -3095,3 +3095,38 @@ section 12 (breakdown, core loads, choice), [vu1.md](vu1.md) "Optimization 7" (m
   worker idle (2 ms/f) down.
 - Tools (not in git except tools/vu1/pkt/*): port/nat32/ (nat31's scripts renamed: sync.sh -> /root/g2pk32, harness
   pkx32; par/ the PAR_TRACE traces). WSL: /root/g2pk32 (29 MB), /root/vu1h/*_pkx32. No Switch build, no ELF / package.
+
+## IOP: the IOP's cost on the EE thread -25 % (byte overlay, word-indexed tables, audio-only EE batch) (agent gow2-iopn34, 2026-11-14) - handoff
+CURRENT_DEFAULT when this section was started: update_iopn33b.
+- **Where the IOP time went** (update_nat29i sampler, fight; [iop-native.md](iop-native.md) "The IOP's cost on the EE
+  thread"): the native handlers' per-byte `std::unordered_map` overlay (`Engine::r8` 1.31 % of GameThread + malloc /
+  free / mutex behind it: gow2-nat29's note), inline mixing in `SoundEngine::sync` 1.36 %, the inline scaffolding
+  (runInline / audioGrant / audioDeficit / runCycles / serviceDue / accrual ~2.2 %), hash lookups ~0.1 %.
+- **Code** (ext gow2-iop 982d175; gow2-switch fast-forwarded to it, merge-only: IOP files + ps2_iop_thread.*):
+  `IopByteOverlay` (open addressing, buffers recycled per thread) for 989snd's Engine / SMPD's XMem / shadows / seeds;
+  override and import-stub tables indexed by word address; `reached()` keyed by literal; RPC send buffer reused;
+  timrman `m_nextDue`; inline audio-only clock: EE batch `GOW_IOP_AUDIO_BATCH` (default 8192 IOP cycles, 0 = 512 as
+  before) and no lock / grant / run while the device has requested no new frames (same IOP time).
+- PC (IRX=ON, silent, port/iopn34/battq.log): inline x2, inline old batch, IOP thread, movie: 0 989 ERROR,
+  missing_audible 0, irx_reached 0, 4 VPK headers, rate as before; shadow snd989 + SMPD 180 s: 0 mismatches. A first
+  build hung at boot (overlay `clear()` broke linear-probe chains, stale slots in recycled tables): fixed (clear newest
+  first), randomized overlay-vs-unordered_map test with ASan/UBSan 0 differences.
+- **update_iopn34a** (gow2-iopn34-sw = gow2-switch 982d175, main md5 5afd8f33038196f0835de8711e10e12a): **check r1
+  `M M 1 2 3 1b Pb Pb 1b` passed** (handheld, FTP, 21:00-22:05; port/iopn34/r1, not in git; Pb = update_iopn33b):
+  ACCEPT ok x7, irx_reached=0 / 0 IRX windows, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2, save
+  run1 / Load run2 / migrated card run3 -> gameplay (load_5 shots), native save store; fight fps 1b 41.6 / Pb 41.0 /
+  Pb 38.9 / 1b 40.4 (run1 39.9); **IOP per 5 s on the EE thread in fights (t >= 105 s): `[IOP:native]` time total
+  323 / 323 vs Pb 431 / 433 ms (-25 %), `[gow-perf]` iop_ms 351 / 356 vs 595 / 585 (-40 %)**; movie iop_ms 110 / 112
+  (gow2-iopn33's r2: 162 / 174). Restored update_iopn33b (read back d1b70cc7...).
+- **New default update_iopn34a**: CURRENT_DEFAULT committed first (f9dd7cf), installed by the restore-only session
+  `inst` (port/iopn34/inst.log): main md5 read back 5afd8f33038196f0835de8711e10e12a. SD switch/gow2 after it: log.txt,
+  log_prev.txt, users, lang **and pcs_GSWorker.txt (1.2 MB, a sampler file from another agent's run, not deleted)**.
+  ELF /root/elf_update_iopn34a.elf kept (the default's).
+- Not done / open ([iop-native.md](iop-native.md) "Remaining" item 2): RPC calls already reach the native server in
+  the first run-loop step (no thread wake); the remaining settle is the ordering the game relies on (kept). Boot on
+  the audio clock needs the EE's bind / first 989snd call to wait for the server's registration (the `989 ERROR 86`
+  case) instead of the stub service; the threads' guest CPU state / stacks -> C++ state is a kernel refactor with no
+  measurable cost left behind it. Biggest IOP item left on the EE thread: the inline mixing in `SoundEngine::sync`
+  (the SoundMix worker on core 0 mixes only part of the samples; a register read forces the rest inline).
+- Scripts (not in git): port/iopn34/ (pcbuild2.sh, batt.sh PC battery, runcon.sh / waitrun.sh AGENT=gow2-iopn34,
+  rsum.sh, iopms.sh = fight fps + IOP ms per run). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.
