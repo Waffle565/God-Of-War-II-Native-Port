@@ -1443,6 +1443,11 @@ since 7c9b75d (`vpk()` in iop_native_snd989_fillthread.cpp; `GOW_NATIVE_SND_VPK=
   ("instructions native=") 0, interpreted 0, no entry-log line (b1 before it: 15 = this prologue, once). Not run and so
   not converted: 989snd's loader RPC server 0x1964 (never called by GoW II, see "cmds 0x3b / 0x3e"), the error / decline
   paths listed in each section (IRX code kept as the fallback; none taken in these runs), the CD recovery 0x230.
+- **Not yet zero over many boots**: in 15 of 30 soak runs (port/iopn30/soak2.log, `instructions native=` per 5 s window)
+  the first window ran 542 compiled instructions (twice in 3 runs): the request thread (t5) hands 0x15518 -> 0x15158 ->
+  0x15020 -> 0x1486c to the IRX code when 989snd's lock 0x105c0 is held by another thread (the WaitSema path 0x105f4 /
+  0x106b4; SMPD's read callback 0x1db8 then takes SMPD's lock 0x5314, 0x532c .. 0x5458). Fix: an in-thread lock wait
+  with a resume state in iop_native_snd989_request.cpp (as the SMPD reader / transfer threads wait).
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still

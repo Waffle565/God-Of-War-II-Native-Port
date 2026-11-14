@@ -2778,10 +2778,18 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   14f190c, JOBS=1; main md5 ac807b80fa43dffdbceb9d7807e158a0): built, console check not run yet.
 - **Step 4, coverage**: the fill-done thread's entry 0x1573c native (ext gow2-iop 51c9710; tools/iop/native_overrides.txt
   line since=51c9710, 8757176): PC coverage run cov2 (195 s boot + gameplay) = **0 compiled and 0 interpreted IRX
-  instructions** (iop-native.md). Soak port/iopn30/soak2.log (b2, 30 x 150 s): running; merge into gow2-switch after it.
+  instructions** (iop-native.md). Soak port/iopn30/soak2.log (b2, 30 x 150 s): 0 989 ERROR / OUT OF DATA, interpreted 0,
+  missing_audible 0, 4 native VPK headers per run, fps 55.5-58.2; **but 15 of 30 runs ran 542 compiled IRX instructions
+  (once or twice) in the first 5 s**: the request thread (t5) calling 0x15518 / 0x15158 / 0x15020 / 0x1486c as IRX code
+  when 989snd's lock 0x105c0 is held by another thread (its WaitSema path 0x105f4 / 0x106b4) and SMPD's read callback
+  0x1db8 under SMPD's lock 0x5314 (entry log port/iopn30/runs/entry3.txt). Not caused by this batch (timing at the
+  boot; cov1 / cov2 did not hit it). **Merged** gow2-iop 51c9710 into gow2-switch = **c15d7d2** (IOP files:
+  iop_native_snd989.cpp, iop_native_snd989_fillthread.cpp); package update_iopn30c from it: building.
 - **Not done (next agent)**: IRX unload + IOP kernel HLE / run loop / clock removal (step 4's second half: a design
   task, GoW1 docs/native-port.md "Plan: the IOP OS HLE and the guest IOP clock"; keep the interrupts-off invariant and
-  the sound ticks, GOW_IOP_TIMER_CATCHUP); the SPU-allocation helper 13-vs-8 cycle question; the VPK +35 cycles.
+  the sound ticks, GOW_IOP_TIMER_CATCHUP); first the request thread's contended-lock path above (an in-thread wait for
+  0x105c0 / SMPD 0x5314 with a resume state, as the transfer / reader threads do), then a coverage run that also counts
+  `instructions native=` over 30 boots; the SPU-allocation helper 13-vs-8 cycle question; the VPK +35 cycles.
 - Scripts (not in git): port/iopn30/ (runcon.sh AGENT=gow2-iopn30, soak1.sh with the "VPK native" count, chain30.sh),
   binary b1 (7c9b75d + the diagnostic counters).
 
