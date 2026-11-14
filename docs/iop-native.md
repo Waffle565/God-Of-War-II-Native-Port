@@ -1600,6 +1600,31 @@ time, `[ee-lag]` catch-ups above 3 fields and `[audio-low]` levels below 3000 fr
 Left: a stream's first read (not predictable) still reads under the lock; one cold 198 ms read at the title music start
 was seen once in 9 runs (before the files were opened at construction).
 
+## 989snd's recursive lock in the RPC lock wait, no IRX code in the shipped build (agent gow2-iopn33, ext gow2-iop)
+- **The RPC lock wait now covers every lock the handlers take** (iop_native_snd989.cpp `waitLocksFree`): the batch /
+  single-command lock wait (gow2-iopn15) waited only for 989snd's sound-RAM lock 0xfba4 (sema 0x1ee7c, owner 0x1ee80,
+  depth 0x1ee84) and SMPD's 0x5314, but the Engine's `lock` (L205, the decline the console shadow saw once: SMPD fn 0b
+  on the stream class 0x117c) is 989snd's **recursive lock 0x105c0** (sema 0x1f1a8, owner 0x1ef14, depth 0x1ee8c), and
+  `vlock` the **voice lock 0x19abc** (0x1f020 / 0x1f01c / 0x1f02c): contended, either one handed the rest of the batch
+  to the IRX loop (in a build without IRX code: the guard below). Both are waited for now, the same way (outside a
+  thread the kernel runs the other threads until the semaphore is free, the count goes straight back, the command is
+  predicted again). Busy = owned by a thread and either held (depth != 0) or its count already taken by a thread woken
+  as the new owner by an in-thread wait (gow2-iopn31's request thread, the fill-done thread) that has not run yet
+  (depth 0, owner -1, count 0: the Engine declines there too). `GOW_NATIVE_LOCKWAIT=1`: only the two old locks;
+  `=0`: no wait. Stats: `[snd989-batch] ... lock waits n served n (fba4 n 105c0 n voice n smpd n)`.
+  PC: the contention does not occur on the PC (A/B 150 s with the request / fill / loader / transfer threads as IRX,
+  also interpreted under PS2X_IOP_COVER: 0 partial batches, 0 waits either way); the console's check logs count it.
+- **No IRX code in the shipped build** (CMake `PS2X_IOP_IRX`, default **OFF on the Switch**, ON on the PC): the
+  compiled IRX modules (`iopn_*.cpp`, 18 MB of generated source: 989NOMID 10 MB, SMPD 2.8 MB, LIBSD, the five pad /
+  card modules) are not built and the run loop has no interpreter fallback (`PS2X_IOP_NO_IRX`); the registry is
+  `iop_native_none.cpp`. Every IOP entry the game reaches is a native override or an import stub; reaching IRX code
+  anyway is an error: `[IOP] IRX code reached at <pc> (ra, thread, IOP clock): not in this build` (first 32),
+  `irx_reached=` in the `[IOP:native]` stats line, and the thread goes dormant (a call returns) like a stopped CPU,
+  never guessed. The IRX images stay loaded as **data**: the native code reads 989snd's / SMPD's tables and state at
+  base + offset, the import stubs (`jr ra` in the module text) still route the native code's kernel calls. The oracles
+  (`GOW_NATIVE_*=0`, the shadows, PS2X_IOP_COVER, `GOW_NATIVE_PADMC=0` / `GOW_NATIVE_LIBSD=0`) need a
+  `-DPS2X_IOP_IRX=ON` build (the PC default).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
@@ -1734,6 +1759,11 @@ was seen once in 9 runs (before the files were opened at construction).
    (exact against the IRX code since gow2-iopn31) only order the threads and pace the tick; the audio clock drives the
    tick and the refills. The interpreters and the compiled IRX code stay as the PC verification oracles (`GOW_NATIVE_*=0`,
    the shadows, PS2X_IOP_COVER).
+   **Done (gow2-iopn33)**: the IRX code itself is out of the shipped build (`PS2X_IOP_IRX=OFF`, "No IRX code in the
+   shipped build" above): no compiled IRX module, no interpreter; the IRX images are data only. Still to do: (a) / (b)
+   / (d) above - the HLE kernel (already C++, but keyed by IOP thread ids, guest stacks and the run loop's per-PC
+   dispatch of the override and import-stub addresses), the RPC servers reached through `executeGuestFunction`, and
+   the IOP cycle clock (EE grants + the audio floor).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:

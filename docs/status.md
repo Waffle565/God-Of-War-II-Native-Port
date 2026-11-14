@@ -3007,3 +3007,23 @@ CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f fro
   in the shadow runs; would hand one batch to the IRX loop).
 - Scripts (not in git): port/iopn32/ (runcon.sh AGENT=gow2-iopn32 with IPv4 redaction, waitrun.sh, rsum.sh,
   soak1.sh, run1.sh, pcbuild.sh). port/hw/console_hw.sh: EXTRA_ENV now also in phases 2 / 3.
+
+## IOP: no IRX code in the shipped build, 989snd lock wait, audio-only IOP clock (agent gow2-iopn33, 2026-11-14) - in progress
+CURRENT_DEFAULT when this section was started: update_iopn32b.
+- **Privacy** (main repo b58a7f1): `port/hw/console_hw.sh` / `tools/switch/g2run.sh` run every console tool through
+  `port/hw/redact_run.py` and filter their own output (switch_ftp.py's `FTP <host>:<port> failed` had reached
+  `final_ls.txt` and run logs); 25 old run files under port/ scrubbed (none tracked, none in git history).
+- **Code** (ext gow2-iop 8826402; build branch gow2-iopn33-sw = gow2-switch bc4213b + it, a fast-forward):
+  (1) the RPC lock wait now also waits for 989snd's recursive lock 0x105c0 and the voice lock (the shadow's L205
+  decline: SMPD fn 0b on the stream class while another thread holds 0x105c0; the wait had checked the sound-RAM lock
+  only); (2) CMake `PS2X_IOP_IRX` (OFF on the Switch): no compiled IRX modules, no interpreter, IRX code reached =
+  `[IOP] IRX code reached ...` + `irx_reached=` and the thread stops ([iop-native.md](iop-native.md) "989snd's recursive
+  lock in the RPC lock wait, no IRX code in the shipped build"). Switch ELF text 103.5 -> 97.2 MB, main 50.6 -> 48.7 MB.
+- PC (b2 = PS2X_IOP_IRX=OFF, silent): soak port/iopn33/soak.log 6 x 150 s: 0 IRX windows, irx_reached=0, 0 989 ERROR,
+  missing_audible 0, 4 native VPK headers each; movie run (GOW_MOVIE_NOW) irx_reached=0, 0 errors. Negative check
+  (GOW_NATIVE_SND_TICKTHREAD=0, the IRX tick loop): guard fires once (`IRX code reached at 0x2d910`), game goes on.
+  Lock-wait A/B with IRX request / fill / loader / transfer threads (also interpreted, PS2X_IOP_COVER): no contention
+  on the PC either way (0 partial batches); the console logs count it (`lock waits ... 105c0 n`).
+- Package update_iopn33a (gow2-iopn33-sw 8826402, main md5 7727b2fa2f8071027672cef3f7f50e3b): console check pending.
+- Scripts (not in git): port/iopn33/ (runcon.sh AGENT=gow2-iopn33, waitrun.sh, rsum.sh, soak1.sh, run1.sh, t1.sh,
+  pcbuild2.sh IRX=ON|OFF: reconfigures ext/PS2Recomp-iop/out/build, **currently OFF**).
