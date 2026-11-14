@@ -2727,3 +2727,16 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file.
   1987): the fights are now clearly GSWorker-bound (95-96 % busy, GameThread 76-80 %).
 - update_nat28b (8c52c6a6) = gow2-nat28 22b1e38 = the above merged with gow2-switch 29c4089 (update_iopn28's source; merge
   into my branch only, gow2-switch untouched).
+- **Full check f1 `M 1 2 3 Pb 1b` of update_nat28b: passed** (ACCEPT ok every run, movie served 3758 / ended=1, 0 989
+  ERROR / OUT OF DATA, save run1 / load run2 / migrated card run3 to gameplay). runM had two tiny audio gaps
+  (missing_audible 45 / 68 samples); repeats m1 `M M`: 0 / 0 (a one-off, as gow2-iopn29's 4171 / 4178). Pair f1 `Pb 1b`
+  (Pb = update_iopn28): GameThread 9.55 / 8.95 us per run (-6 %), GSThread 9.07 / 8.35 (-8 %), worker 10.62 / 10.73; fight
+  fps 39.9 / 42.7 (fightsum 36.8 / 40.4, runs/f 2171 / 2230). **New default update_nat28b** (CURRENT_DEFAULT committed
+  first, d09d5fc; installed by a restore-only session).
+- **Merge needed**: gow2-nat28 (22b1e38) is not in gow2-switch (merge-only, coordinator's OK). gow2-iopn29 built
+  update_iopn29 from gow2-switch 8d0943a without it: a later default from gow2-switch must merge gow2-nat28 first.
+- **Next** (fresh agent): the fights are GSWorker-bound alone now (95-96 %; GameThread 76-84 %, GSThread 71-77 %); the
+  worker needs ~-15 % per run for 50 fps: tpart::run (1.28 ms/f, per-op exact: a BoundOps form with a proof), clipTagsT
+  (1.65), Skin / Lit tagT, the stage push of non-direct PATH1 / DIRECT (0.4). GameThread: the IOP's per-call
+  unordered_maps (gow2-iop), the chain copy (1.55, by-reference needs DMA completion tied to the worker), dispatch (1.1,
+  direct calls in the generated code: full rebuild).
