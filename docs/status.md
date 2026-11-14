@@ -2765,7 +2765,10 @@ The console default is the `CURRENT_DEFAULT:` line at the top of this file (sinc
   [iop-native.md](iop-native.md) "The fill-done thread's "VPK " header". PC: RAM after the header = IRX except dead stack
   and timer words; effcheck.py e1i / e1n ok; IRX coverage of the modelled path equal; **cycles +35 per header (1634 vs
   1599, 1801 vs 1766): open** (suspect: the Engine's voiceAlloc steal path). Soak port/iopn30/soak.log (30 x 150 s,
-  sequential): see below.
+  sequential, the PC limit): 0 989 ERROR / OUT OF DATA, interpreted 0, missing_audible 0, preempted_off 0, 4 native VPK
+  headers and **0 IRX fill-done iterations in every run**, fps 55.4-57.3 (PC timing unreliable). **Merged** gow2-iop
+  7c9b75d into gow2-switch = **14f190c** (IOP files only: iop_native.h, iop_native_snd989_fillthread.cpp,
+  iop_native_snd989_set.cpp; no new override stub); gow2-iop fast-forwarded. Package update_iopn30b from it: building.
 - Scripts (not in git): port/iopn30/ (runcon.sh AGENT=gow2-iopn30, soak1.sh with the "VPK native" count, chain30.sh),
   binary b1 (7c9b75d + the diagnostic counters).
 
