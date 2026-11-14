@@ -1718,7 +1718,9 @@ was seen once in 9 runs (before the files were opened at construction).
    "Audio clock" above, becomes the only clock: no EE grants, no IopRun batches, no watchdog).
    Precondition (gow2-iopn31): zero compiled / interpreted IRX on the console too, not only the PC (the console's
    save / Load / fight content reaches paths the PC pad scripts do not: "Zero IRX code on every boot" above; still
-   open after update_iopn31c: SMPD 0x4ac8, whatever its check r2 lists). What the shipped path then still takes from
+   open after update_iopn31c: SMPD 0x4ac8, whatever its check r2 lists). **Met by update_iopn32b** (gow2-iopn32: 0 IRX
+   windows in every console test run: save, fight, Load, movie; one rare decline left: fn 0b on a stream object while
+   989snd's lock is held by another thread). What the shipped path then still takes from
    the guest IOP, i.e. the work of this step: (a) **the threads**: every native thread (989snd tick 0x7810, request
    0x13ae8, fill-done 0x1573c, voice-transfer 0x170e8, stream loader 0x16c9c; SMPD reader 0x5900, CD 0xda4, transfer
    0x5cb8, loader 0x4718) is a resumable state machine keyed by its IOP thread id, scheduled by the HLE kernel

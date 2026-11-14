@@ -2965,7 +2965,7 @@ phase 3, harmless).
   users, lang.
 
 ## IOP: SMPD fn 0b group 0x4454 and the bank unload 0x4ac8 native, 0 IRX on the console (agent gow2-iopn32, 2026-11-14) - handoff
-CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f since gow2-nat30's install (14:xx).
+CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f from gow2-nat30's install on (afternoon).
 - **Code** (ext gow2-iop b08d7b4, merged into gow2-switch = **bc4213b** on top of gow2-nat30's 33d852b, IOP files only;
   gow2-iop fast-forwarded): SMPD fn 0b's group method 0x4454 and SMPD 0x4ac8 (989snd #11 / #15, 0x4330, 0x2a10) in
   989snd's Engine ([iop-native.md](iop-native.md) "SMPD fn 0b's group method 0x4454 and the bank unload 0x4ac8").
@@ -2978,7 +2978,20 @@ CURRENT_DEFAULT when this section was started: update_iopn31c; update_nat30f sin
   (movies x2, save run1, Load run2 / run3, fights run1b x2; update_iopn31c had fight 1 window ~100-120 k and Load 2.9 k),
   0 interpreted, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2, native save store everywhere; Pb_2 1
   window / 88.5 k (the default's 0x4454). Restored update_nat30f, read back 068dd525....
-- update_iopn32b (gow2-switch bc4213b, main md5 94edb759b3f2844f9177eb76931dffba): the default candidate, check r2 vs
-  update_nat30f queued (port/iopn32/r2).
+- **update_iopn32b** (gow2-switch bc4213b, main md5 94edb759b3f2844f9177eb76931dffba): **check r2 `M M 1 2 3 1b Pb Pb
+  1b` passed** (handheld, FTP, 15:45-16:42; port/iopn32/r2, not in git; Pb = update_nat30f): ACCEPT ok in all 7 test
+  runs, **0 IRX windows (0 compiled / 0 interpreted IRX instructions) in every test run**: movies x2 (ended=1), save
+  run1 (save menu 11 -> 17 -> 19 -> 20 -> 11), Load run2 / migrated card run3 -> gameplay (load_5 shots), fights run1b
+  x2; Pb_2 1 window / 130.6 k (the default's 0x4454); 0 989 ERROR / OUT OF DATA, missing_audible 0, native save store
+  everywhere; fight fps (tools/switch/fightsum.py) 40.0 / - / 38.0 / 40.9 (1b / Pb (no fight window) / Pb / 1b),
+  worker 23.90 / 25.20 / 23.37 ms/f. Restored update_nat30f, read back 068dd525....
+- **New default update_iopn32b**: CURRENT_DEFAULT committed first (2b1329e), then installed by the restore-only session
+  `inst` (port/iopn32/inst.log): main md5 read back 94edb759b3f2844f9177eb76931dffba. SD switch/gow2: log.txt,
+  log_prev.txt, users, lang. update_iopn32a package / ELF deleted; ELF /root/elf_update_iopn32b.elf kept (the default's).
+- **Goal "0 IRX in every console phase" reached** (save, fight, Load, movie). Open / next (iop-native.md "Remaining"
+  item 2): remove the IRX code, the IOP kernel HLE, run loop and IOP clock from the shipped path (threads as a host
+  scheduler, RPC servers as direct calls, module start from the data image, the audio clock as the only clock); not
+  started here. Rare decline left: fn 0b on a stream object while 989snd's lock is held by another thread (seen once
+  in the shadow runs; would hand one batch to the IRX loop).
 - Scripts (not in git): port/iopn32/ (runcon.sh AGENT=gow2-iopn32 with IPv4 redaction, waitrun.sh, rsum.sh,
   soak1.sh, run1.sh, pcbuild.sh). port/hw/console_hw.sh: EXTRA_ENV now also in phases 2 / 3.
