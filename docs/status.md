@@ -2889,7 +2889,25 @@ this section was started).
   timeout in the run1 store copy-back (diagnostic only).
 - From r1's decline lines (ext db28249, 10c0b49; gow2-switch 078c818, **05cfcef**): fn 0b with handle 0 / pools 4..7,
   grain 44, the looping stream restart 0x16a0c ([iop-native.md](iop-native.md)). **update_iopn31c** (gow2-switch
-  05cfcef, main md5 530252bfe912c5a95cd60330a327269e): check r2 queued behind gow2-nat30's console lock
-  (port/iopn31/waitrun.sh). update_iopn31b (fn 0b only, e2905dc3...) superseded.
+  05cfcef, main md5 530252bfe912c5a95cd60330a327269e): **console check r2 `M M 1 2 3 1b Pb Pb 1b` passed** (handheld,
+  FTP, 11:38-13:30; port/iopn31/r2, not in git; Pb = update_nat29i): ACCEPT ok in all 7 test runs, 0 989 ERROR / OUT
+  OF DATA, missing_audible 0, interpreted 0, native save store in every run; movie 3758 / ended=1 twice; save run1
+  (save menu 11 -> 17 -> 19 -> 20 -> 11), Load slot 2 run2 and the migrated card run3 -> gameplay; **IRX windows /
+  instructions: movies 0, save run 0 (31a: 3 / 112 k), Load 1 / 2.9 k (SMPD 0x4ac8), fights 1 / 121 k and 1 / 98 k
+  (SMPD fn 0b group method 0x4454; Pb: 15 / 586 k, 16 / 846 k)**; pairs gameplay VU 8.875 / 8.811 / 8.832 / 8.853
+  us/run, worker 15.91 / 15.53 / 15.79 / 15.82 ms/f, fight fps 42.3 / 45.0 / 38.1 / 39.2 (1b / Pb / Pb / 1b; the
+  fight scene differs run to run). Restored update_nat29i, read back d3ee4990.... SD switch/gow2 after: logs, users,
+  lang, pcs_GSWorker.txt. update_iopn31b (fn 0b only, e2905dc3...) superseded, deleted.
+- **New default update_iopn31c**: CURRENT_DEFAULT committed when gow2-nat30's console session (update_nat30d, from
+  12:34) ends (so their pairs keep one baseline), then my restore-only session `inst` installs and reads it back
+  (port/iopn31/instdefault.sh, log port/iopn31/inst.log).
+- PC (b10 = the final IOP code): 20 x 150 s soak port/iopn31/soak_z.log, 0 IRX in every window (with b1 and b8: 56
+  boots, 0 compiled / 0 interpreted IRX).
+- **Handoff / open**: (1) SMPD fn 0b method 0x4454 (group objects, fights; analysis and cycle counts in iop-native.md);
+  (2) SMPD 0x4ac8 (bank unload, once per Load boot); (3) then step 3 (IRX unload, IOP HLE / run loop / clock: the
+  work list in iop-native.md "Remaining" item 2). The PC runner cannot replay the console 1b phase (no native libmc2
+  on the PC build: the save menu stays at state 17), so these fight / Load paths need console runs (SMPD shadow for
+  0x4454). Scripts (not in git): port/iopn31/ (runcon.sh AGENT=gow2-iopn31, soak1.sh, waitrun.sh, runfight.sh,
+  instdefault.sh). PC binaries b1 (20a88f9), b10 (10c0b49).
 - The PC cannot replay the console's 1b phase yet (port/iopn31/runfight.sh: the debug save menu, game state 17, never
   closes on the PC), so the fight-only paths are verified on the console only.
