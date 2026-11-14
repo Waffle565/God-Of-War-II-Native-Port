@@ -1977,8 +1977,12 @@ form (namespace-scope global set at program start, read in the kernels as a plai
   220 / 205. **So the SoA forms are not faster on the A57**: Skin's SoA loop is 125 instructions per vertex against the
   AoS 134 + its store loop, but with 82 q-register spills, the transposes and the by-element FMULs it ran no faster per
   vertex, and its tags (7-9 vertices) leave a tail in most calls; Lit (tags ~38) gained in one session and not in the
-  other. The SoA forms are in the source but off (`K::kQuad = false`); the BoundOps prime pass (`K::primeOk`,
-  `hasPrime`) stays on its own (update_nat31e: its A/B below).
+  other. The SoA forms are in the source but off (`K::kQuad = false`). The BoundOps prime pass alone (update_nat31e,
+  a4 `1b 1x 1x 1b`, no sampler): gameplay VU 8.742 / 8.810 vs 8.701 / 8.753 us per run: not faster either (the FastOps
+  tiny tests it drops sit off the critical path). Both are off by default (`GOW_VU1_SOA31=1` enables the prime pass;
+  kQuad = true per kernel for SoA): the shipped path is the AoS one, unchanged. What the A57 rewards here is fewer
+  dependent operations per vertex and fewer per-tag passes, not wider vectors: the AoS loops already keep its two FP
+  pipes busy across one vertex's chains.
 - **The wind loops' macValX difference (Optimization 5), explained in part**: with macValX restored and both formulas
   computed on the same value (aarch64 kself, qemu, diagnostic not kept), they disagree exactly on denormal lanes
   (0x80000001, 0x006f5642, 0x00011223, ...): macValX gives Z + U, the inlined `macBitsNeon<true>` Z without U; the x86
