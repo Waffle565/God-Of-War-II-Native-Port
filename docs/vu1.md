@@ -2165,3 +2165,12 @@ Input: the re-profile on update_iopn35b ([profile.md](profile.md) section 14): f
   KCHECK ad23 / f46). Not observable on the recordings: scaleRows4V's MAC source from row 2 instead of row 3 (no code
   reads those flags before the next FMAC). KCHECK cannot see errors inside the groups (the Op oracle shares them); the
   recordings and reccheck do.
+- **Console c1** (update_nat34c, handheld, FTP, `1b Pb Pb 1b 1x 1y`, port/nat34/c1, not in git; all `ACCEPT ok`; restored
+  update_iopn35b, read back cd8942d6...). gpvu gameplay segment (same path every run), us per VU1 run vu + vif:
+  **1b 8.316 + 1.598 = 9.91 / 8.337 + 1.538 = 9.88 vs Pb 8.731 + 1.552 = 10.28 / 8.695 + 1.608 = 10.30: -3.9 % (VU -4.5 %)**;
+  fight segment (profsum t = 105-330 s) vu + vif per run 10.18 / 10.41 vs 10.83 / 10.84 (-5.0 %), worker 19.99 / 19.60 vs
+  20.35 / 21.26 ms/f, **fight fps 47.2 / 48.0 vs 46.6 / 44.7** (runs per frame 1965 / 1883 vs 1880 / 1961). 1x (change 2
+  off, `GOW_VU1_SET34=0`): gameplay VU 8.462, i.e. change 2 ~-1.6 % of VU, changes 1 + 3 ~-2.9 %. 1y (sampler, GSWorker,
+  memmove's callers by `GOW_PC_SAMPLE_LR`): memmove 1.36 ms/f = the kick copy into the stage buffer (vector insert from
+  runUnlit<N>) ~38 %, ps2_gs_stage::push <- GifArbiter::submitAndDrain (DIRECT / PATH2 packets) ~25 %, pathAChecked's SetA
+  copies ~4 %, the rest small pieces.
