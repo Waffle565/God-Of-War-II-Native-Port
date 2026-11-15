@@ -1832,7 +1832,8 @@ cmd 0x5a's VoiceTrans (0xb484's size), the stream loader's VoiceTrans (0x16fe4),
 counted (`iopStackArgRamReads`, ` stack_arg_ram_reads=` in the stats line: 0 expected). Dead frame stores dropped
 without the IRX code (step 5, only stack bytes): the fill-done thread's entry frame (saved s0-s7 / fp / ra: only the IRX
 loop of a hand-over reads them), the fifth
-argument words the voice-transfer / stream loader threads store for IRX callees, cmd 0x68's glue word for SMPD's boot.
+argument words the voice-transfer / stream loader threads store for IRX callees, cmd 0x68's glue word for SMPD's boot
+(and, PC only since 8cf0292, the request / SMPD loader threads' words for IRX callees and the loader's GetOtherData mode).
 **Not done (steps 5 / 6, what still uses the guest stack without the IRX code)**: guest data structures the native code
 builds on its thread / call stack and passes by pointer (CreateThread / CreateSema parameter blocks, the RPC server and
 queue data of 989snd's RPC threads, sceCdRead's mode block, LIBSD 23's attribute block below sp in the Engine's apply),
