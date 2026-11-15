@@ -1792,6 +1792,28 @@ identical b1 / b1 / n1, at the first eight cmd 0x0a returns one byte apart (0x44
 Switch ELF (update_iopn36a, gow2-iop 18ec947, main md5 f562926267345dd5efa5112b40aaef2a): no `IopCpuCore` /
 `iopExecute` symbols (update_iopn35b: 3).
 
+## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
+The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
+by sample: pitch counter, the decoded-sample index (a block header read every 28 samples) and the ADSR envelope, ~160
+samples per control step, ~1500 control steps per 5 s, all on the EE thread. `SoundEngine::controlVoiceBulk` runs the
+same state in stretches: the samples before the next one whose pitch step decodes a block are pitch arithmetic at once
+(`decodedIndex += (pitchCounter + n x pitch) >> 12`), the envelope by its ticks (`envelopeRun`: one exact
+`stepEnvelope` sample, then the samples up to the next tick only count, unless the phase check would fire without a
+tick); the sample that decodes a block, a tick, a phase change and the end of a voice are stepped exactly as before
+(the envelope ends a voice inside a stretch: the pitch then goes up to that sample). `GOW_SND_CTRL_BULK=0`: per sample
+as before; `GOW_SND_CTRL_CHECK=1`: every control step both ways from the same state, the voice / ENDX compared
+(`[snd-ctrl] check`); `GOW_SND_CTRL_TIME=1`: the control steps' time per 5 s (`[snd-ctrl] time`, also on the console).
+PC (IRX=ON, silent, port/iopn36/chk_b2.log): ctrl check inline + movie 163 M voice-samples 0 mismatches, lane check
+(`GOW_SND_LANE_CHECK=1`) 1.03 M reads 0 mismatches, 0 989 ERROR, missing_audible 0, irx_reached 0; front lane 18-29 ->
+3.4-6.4 ms per 5 s, `[IOP:native]` cpu 43-53 -> 30-32 ms per 5 s.
+**Console (handheld, FTP, check `M M 1 2 3 1b Pb Pb 1b`, Pb = update_iopn35b)**: update_iopn36a (steps 1 + 2 only,
+r1) and update_iopn36b (+ the stretches, r2): every run ACCEPT ok, irx_reached 0, 0 989 ERROR / OUT OF DATA,
+missing_audible 0, movie ended x2, save / Load / migrated card -> gameplay. **IOP per 5 s on the EE thread in fights:
+`[IOP:native]` total 95-97 (36b) vs 154-156 (36a) vs Pb 152-166 ms, `[gow-perf]` iop_ms 165-176 vs 222-227 vs
+210-235** (36b: -38 % / -22 % against the default); `[snd-ctrl] time` on the console 10-18 ms per 5 s in fights.
+Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall.sh): r2 1b 39.3 / 48.4 vs Pb 43.7 /
+41.0, r1 1b 47.6 / 48.0 vs Pb 43.4 / 45.3 (VU1-worker-bound fights, run-to-run spread +-4 fps).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by

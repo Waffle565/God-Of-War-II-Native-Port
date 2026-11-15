@@ -3219,7 +3219,13 @@ without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); 
 - **Front lane by stretches** (ext gow2-iop 8472cef, the iopn35 follow-up): the control steps (pitch, envelope) run
   to the next block decode / envelope tick at once; exact (163 M voice-samples, 1.03 M lane reads, 0 mismatches); PC
   front lane 18-29 -> 3.4-6.4 ms per 5 s. **update_iopn36b** (36a + this, main md5 ad010bacc1c2a8fc2ab4abc557452789):
-  console check r2 running (03:45).
+  **check r2 `M M 1 2 3 1b Pb Pb 1b` passed** (03:45-04:41, port/iopn36/r2): ACCEPT ok x7, irx_reached 0, 0 989 ERROR /
+  OUT OF DATA, missing_audible 0 in every run (Pb too), movie ended=1 x2, save / Load / migrated card -> gameplay
+  (load_5 shots); **IOP per 5 s on the EE thread in fights: `[IOP:native]` total 95-97 vs Pb 152-161 ms (-38 %),
+  `[gow-perf]` iop_ms 165-176 vs 210-227 (-22 %)**, movie iop_ms 90-95 (36a 100-103); front lane (`[snd-ctrl] time`)
+  10-18 ms per 5 s in fights; fight fps over all windows from the 23rd 1b 39.3 / 48.4 vs Pb 43.7 / 41.0 (VU1-bound
+  fights, +-4 fps spread; r1: 47.6 / 48.0 vs 43.4 / 45.3). Restored update_iopn35b (read back cd8942d6...).
+- **Merged**: gow2-switch fast-forwarded fb40159 -> 8472cef (= gow2-iop; only my IOP / sound-engine files).
 
 ## VU1 worker: re-profile after the mixer lanes, guarded statics off the run path (agent gow2-nat34, 2026-11-15) - handoff (in progress)
 CURRENT_DEFAULT when this section was started: update_iopn35b. Worktree **ext/PS2Recomp-nat34, branch `gow2-nat34`** (from
