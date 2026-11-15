@@ -3285,3 +3285,13 @@ port/hw/redact_run.py, symprof.py, ldar.sh, ann.sh, rep.py).
   the CURRENT_DEFAULT, so c2's Pb and its restore were update_iopn36b (read back ad010bac...). update_nat34c lacks
   iopn36's IOP work: **not installed**. Merge build **gow2-nat34-sw f5c1285** = gow2-switch 8472cef + gow2-nat34 4414121
   (clean merge, commit-tree; my files only) -> update_nat34e, to be checked against update_iopn36b.
+
+## IOP threads as native bodies, steps 3-6 (agent gow2-iopn37, 2026-11-15) - handoff (in progress)
+CURRENT_DEFAULT when this section was started: update_iopn36b. Plan: [iop-native.md](iop-native.md) "The IOP threads
+without the R3000 model: plan". Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn37/ (not in git: iopn36's renamed,
+build_sw.sh prunes only its own ELFs).
+- **Step 3** (ext gow2-iop 1466e3c, [iop-native.md](iop-native.md) "Step 3 done"): without the IRX code an IOP thread /
+  call is a stack of native bodies (`IopContext::frames`), no pc / ra; the handlers' continuation (stay / continueAt /
+  returnTo / jump) is one source for both builds (R3000 pc / $ra with the IRX code). PC NO_IRX: gameplay / IOP thread /
+  movie 0 989 ERROR, irx_reached 0, missing_audible 0; IOP RAM at cmd 0x00 + 8 x cmd 0x0a byte-identical to the build
+  before. **update_iopn37a** (main md5 197cb6a773cd143fbb23c0401a3b30ff): console check r1 queued behind gow2-nat34.

@@ -1791,6 +1791,34 @@ interrupted-tick lines as gow2-iopn34 / 35); the NO_IRX PC build n1 (inline x2 /
 identical b1 / b1 / n1, at the first eight cmd 0x0a returns one byte apart (0x44f88, also between two b1 runs: timing).
 Switch ELF (update_iopn36a, gow2-iop 18ec947, main md5 f562926267345dd5efa5112b40aaef2a): no `IopCpuCore` /
 `iopExecute` symbols (update_iopn35b: 3).
+**Step 3 done (gow2-iopn37, ext gow2-iop)**: without the IRX code the IOP threads and calls are stacks of native
+bodies, not a program counter. `IopContext` (NO_IRX) has no `pc` / `ra`: `frames[]` (`IopFrame`: the function pointer
+the body was reached by, the C++ handler resolved from it once, `resumed`), `depth`, `root` (the bottom frame's caller:
+the kernel's thread-return / call-return marker). StartThread and `callFunction` (RPC server functions, interrupt
+handlers, alarms, module starts, callbacks) start a context with one frame; the run loop's `step()` calls the top
+frame's handler (no per-step address lookup, no import-stub decode, no shadow / note2pitch hooks: those are oracle-only)
+and moves the stack by the body's continuation, which is the same source in both builds (`IopNativeCall`):
+`entry()` (the function pointer: module base / identity), `resumed()` (stayed / continued there / its callee returned),
+`caller()`, `stay()`, `continueAt(x)`, `returnTo(saved caller)`, `jump` (call a body next). With the IRX code these are
+the R3000's pc / $ra exactly as before (bit-identical oracle); without it: Return / ReturnTo pop, Stay keeps the frame
+(resumed), At replaces it (resumed), `jump` pushes. `caller()` without the IRX code is the frame below's function
+pointer (or root), i.e. the value $ra had: the bodies' own saved frames and the one stack word that stores it (the
+fill-done thread's entry frame) are unchanged; `returnTo` checks it against the frame below (`[IOP] body at ... returned
+to ...` if not: none). A function pointer with no body is `irx_reached` as before; an import stub reached as a function
+pointer would be served and counted (`import_entries=`: 0, none in the game).
+The live chains in the shipped build (`GOW_IOP_CHAINLOG=<file>`: entry, call, caller, thread per 5 s window; PC
+NO_IRX, gameplay + movie): the RPC function 0x1878 -> the command wrappers (0x113c 64 764, 0x177c 4896, 0x1110 888,
+0x518, 0x13c0, 0x310, 0xffc, 0x1044, 0x1084, 0x1410) -> 989snd + 0x1d35c; cmd 0x68's glue 0x1410 -> SMPD 0x3050 ->
+0x1d370 -> 0x1d35c (depth 3, the deepest); the tick thread 0x7810 -> the tick 0x108c4 (18 147 per 150 s); the fill-done
+thread 0x15778 / the voice-transfer thread 0x170e8 (and its resume 0x1d360) -> 0x178e8 -> 0x1d36c / 0x1d360; every
+other thread / handler returns or stays.
+`PS2X_IOP_NATIVE_STATS` (NO_IRX) adds ` | bodies <module>+<offset>=<ms>/<calls>` (the eight largest host times per
+window) to the `[IOP:native]` line, and `[IOP:kernel] thread <id> entry <x> stack <lo>-<hi>` per CreateThread (RAM
+compares that exclude the stacks).
+PC (port/iopn37, silent): NO_IRX n1 (gameplay inline / IOP thread / movie, 150 s each): 0 989 ERROR, missing_audible 0,
+irx_reached 0, import_entries 0, no frame-return mismatch, VPK headers 4 / 4 / 2; IOP RAM (2 MB, stacks included) at
+cmd 0x00's return and the first eight cmd 0x0a returns byte-identical to the NO_IRX build before (n0; two n0 runs differ
+in the one timing byte 0x44f88). Switch ELF update_iopn37a (gow2-iop 1466e3c, main md5 197cb6a773cd143fbb23c0401a3b30ff).
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
