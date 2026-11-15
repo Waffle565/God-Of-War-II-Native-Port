@@ -3279,3 +3279,9 @@ port/hw/redact_run.py, symprof.py, ldar.sh, ann.sh, rep.py).
   memmove's callers by `GOW_PC_SAMPLE_LR`): memmove 1.36 ms/f = the kick copy into the stage buffer (vector insert from
   runUnlit<N>) ~38 %, ps2_gs_stage::push <- GifArbiter::submitAndDrain (DIRECT / PATH2 packets) ~25 %, pathAChecked's SetA
   copies ~4 %, the rest small pieces.
+- **Check c2** (update_nat34c, `M M 1 2 3 1b Pb`, port/nat34/c2, not in git): ACCEPT ok x6 test runs, 0 989 ERROR / OUT OF
+  DATA, missing_audible 0, movie ended=1 x2, save (run1), Load slot 2 (run2) and the migrated card (run3) -> gameplay
+  (shots); gameplay VU per run 1b 8.379 vs Pb 8.651. During c1 / c2 gow2-iopn36 made **update_iopn36b** (gow2-switch 8472cef)
+  the CURRENT_DEFAULT, so c2's Pb and its restore were update_iopn36b (read back ad010bac...). update_nat34c lacks
+  iopn36's IOP work: **not installed**. Merge build **gow2-nat34-sw f5c1285** = gow2-switch 8472cef + gow2-nat34 4414121
+  (clean merge, commit-tree; my files only) -> update_nat34e, to be checked against update_iopn36b.
