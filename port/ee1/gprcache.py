@@ -146,6 +146,5 @@ res.append('#ifndef EE1_DRY_MACROS')
 res += [f'#pragma pop_macro("{r}")' for r in reversed(RD)]
 res.append('#endif')
 res.append('#pragma pop_macro("EE1_RELOAD")\n#pragma pop_macro("EE1_FLUSH")')
-open(out, 'w', newline='
-').write('\n'.join(res) + '\n')
+open(out, 'w', newline='\n').write('\n'.join(res) + '\n')
 print(f'ok {name}: gpr {len(g)} (128-bit {len(h)}) vf {len(v)} f {len(f)} acc {int(acc)} sync {n_sync} ret {n_ret}')
