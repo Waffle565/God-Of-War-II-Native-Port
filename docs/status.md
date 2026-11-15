@@ -3316,6 +3316,8 @@ build_sw.sh prunes only its own ELFs).
   to nat34e: same symbol sizes; within the +-4 fps run spread seen before, but lower in both pairs) and run1 (save
   screen) one 5 s window with 14 missing audible samples (level down to 1011 frames). Restored update_nat34e (read back
   18c0bc7c...). Not installed yet: extra paired check r4 `Pb 1b 1b Pb` queued (behind gow2-nat35).
+- **Merged**: gow2-switch (gow2-nat34 had merged f5c1285 into it) fast-forwarded f5c1285 -> 71ed310 (= gow2-iopn37-sw:
+  + my IOP commits through cdf570a; the PC-only fb2b0a2 / 8cf0292 stay on gow2-iop).
 - **Step 5, the fill-done thread's locals** (ext gow2-iop fb2b0a2, PC only, not in update_iopn37b): its IRX frame words
   +0x28 .. +0x44 as C++ state without the IRX code; PC NO_IRX clean, IOP RAM identical; needs a console check. Also
   PC only: 8cf0292 (the request / SMPD loader threads' fifth-argument words for IRX callees not written, the SMPD
