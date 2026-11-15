@@ -3397,3 +3397,22 @@ console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fns
   ~15 -> ~6-8, GSThread ~17-19 -> ~12-13, GPU 15.2 -> ~16 ms/f: fights ~50-55 fps (GameThread then limits).
 - Next: phase 0 (PC tools only): `sendDmaChain` tag / REF-share / per-address hash census, and an OUTPOISON replay of
   the to-be-converted runs on the recordings; then phase 1 (Skin + Skin28 per object), `GOW_GPU_MESH`.
+
+## GPU meshes: phase 0 census (agent gow2-gpu6, 2026-11-15) - handoff
+- Results and design corrections: [gpu-mesh.md](gpu-mesh.md) section 6. **GO for phase 1.** Vertex streams are 99.91 %
+  from REF blocks that never changed while loaded (610 s PC run: menus, intro scenes / movie, combat tutorial, arena
+  fights). 0.00 % of the vertex-stream bytes come from a changed block. All UNPACK bytes together are 94.5 % stable; the
+  rest is per-frame V4-32 data (Skin's bone palette 6 %, the winding kinds 8 / 13 almost entirely). OUTPOISON replay
+  (f1 / g1 / g2, every kind but 254 / 255 converted): only the particle program reads converted data (the 8-qword quad
+  q565..571 / q795..801, last written by lit, Skin28 or kind 3), plus one kind-3 state word (q930). Header windows must
+  stay CPU-UNPACKed.
+- Corrections: key per REF block {addr, qwc, hash} and route per run kind (60 % of the REF tags are not inside CALLed
+  lists); skip only UNPACKs into the input slots; per-frame STROW + ROW-reading UNPACKs: shader constant or a CPU
+  fallback (kind 3: 5 %, Skin / Skin28: < 0.1 %); materialise the particle quad for any kind; kinds 8 / 13 are dynamic.
+- Ext worktree **ext/PS2Recomp-gpu6, branch gow2-gpu6** (from gow2-switch 71ed310), not merged. Commits: 7e2a891 / 317e164 /
+  6d4790f `GOW_MESH_CENSUS=1`; 4fd7dc6 / 5fadf5c replay `GOW_VU1N_REPLAY_PAR_OUTPOISON` (+ the MSVC fix of the cold lambda
+  in ps2_vu1_pkt_vtx.inl); **b16842e + 49c6f6d `GOW_PC_NOPAD=1`** (the PC runner opens no input device: glfwInit before
+  InitWindow with dinput8 / xinput unloadable, rumble off; `[nopad]` lines; for every PC run while the user plays).
+  PC build: `port/gpu6/pcbuild.sh` (its build folder was seeded from ext/PS2Recomp-iop's with the paths rewritten).
+- Open (not covered): a level change that evicts and reuses mesh addresses (death / restart, area load); console:
+  nothing run. Next: phase 1 (Skin + Skin28) with corrections 1-4 and 7.

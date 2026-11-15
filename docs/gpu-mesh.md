@@ -8,6 +8,10 @@ send only matrices / camera / lights; deko3d vertex shaders do the rest. Exactne
 (`God Of War/docs/vu1-gpu.md`, read only): the backend reads CPU positions per draw, and the vertex math alone was too
 small a share there (6.7 %); in GoW II it is ~45-50 % of the critical thread ([profile.md](profile.md) section 12).
 
+**Phase 0 (section 6, gow2-gpu6): GO for phase 1**: 99.9 % of the vertex-stream bytes come from REF blocks that never
+change while loaded; only the particle program (and one kind-3 state word) reads converted runs' data; design
+corrections in section 6.
+
 **Verdict: feasible, and the first GPU design whose cost model pays.** The mesh vertex data is static (pre-built VIF
 packets in the WAD, sent by DMA REF tags), so the per-vertex CPU work disappears on all three CPU threads that touch
 vertices (GSWorker, GSStage, GSThread), not only on the worker. Expected fights (default clocks, handheld): worker
@@ -164,6 +168,111 @@ per family / per object with a fallback; (3) depth equality between texture laye
 (4) the worker still runs ~2.7 ms of exact set-up plus the VIF walk, so the worker floor is ~13-15 ms, not 0;
 (5) memory: all loaded meshes as decoded vertex buffers (int16 / int8 streams kept compact: about the size of their
 REF blocks, a few MB per level; evict with the WAD).
+
+## 6. Phase 0 results (agent gow2-gpu6, 2026-11-15, PC only)
+**Verdict: GO for phase 1**, with the design corrections at the end of this section. The stop criterion did not trigger:
+99.9 % of the vertex-stream bytes come from REF blocks whose bytes never changed while loaded.
+
+**Tools** (ext worktree `ext/PS2Recomp-gpu6`, branch gow2-gpu6, not merged; scripts in `port/gpu6/`):
+- `GOW_MESH_CENSUS=1` (PC instrumentation, `ps2xRuntime/src/lib/gow_mesh_census.h`). `sendDmaChain` tags every byte range
+  of a VIF1 chain with its source: the 8 transferred tag bytes, a by-reference block (REF / REFE / REFS), an inline block
+  (CNT / NEXT / CALL) or the scratchpad. Each block, keyed by guest address + qwc, is hashed at every sighting:
+  "stable" = same bytes as at its last sighting, "first" = new key, "changed" = other bytes at the same key. The GS
+  worker (packet walker off in this mode) gives each UNPACK's payload bytes these classes and books them at the next
+  MSCAL / MSCNT to that run's nrun kind (`vu1pktGameRun`'s classify; 253 MSCNT, 254 movie, 255 particles). Chain
+  streaming and the chain copier are off in this mode. Every 10 s it prints `[mesh-census]` (per kind: bytes by class,
+  vertex streams = everything but V4-32, ROW / mask use), `[mesh-blocks]` / `[mesh-tags]` / `[mesh-chg]` (block table,
+  tag ids, the most-changed REF blocks) and `[mesh-row]`. `port/gpu6/censum.py <log> [t0 t1]` summarises a log.
+- Replay `GOW_VU1N_REPLAY_PAR_OUTPOISON=<kinds|all>` (+ `_OUTPOISON_HDR=all`), next to KICKPOISON in
+  `ps2_vu1_native.inl`. It models what the mesh path leaves in VU memory. After each run of a converted kind, every
+  qword the VIF wrote for it (its streams) and every qword it stored (its outputs) is poisoned, except header windows
+  (itop + 0..85: this run's only, or with `_HDR=all` every itop seen so far). A VIF write or a run of a kind that is not
+  converted clears the poison. Each run is replayed with the live poison XORed, and if its packets change the qwords
+  that matter are bisected (`[vu1n-opq]`, summary `[vu1n-op]`). Harness: `port/gpu6/harness.sh` (WSL x86, `h_gpu6`),
+  `port/gpu6/op.sh <rec prefix> <kinds> <name>`. Recordings: `port/vu1rec/par_f1` (fight), and `par_g1` / `par_g2`
+  made from `vif_g1` / `vif_g2.vifr` with `tools/vu1/vifr2rec.py` (in `port/gpu6/rec/`, not in git).
+- Runs: `port/gpu6/run.sh <name> <s>`. This runs New Game without Skip Cutscenes: title / menus, the in-engine scenes
+  and the intro movie (kind 254 present), the combat tutorial and arena fights from ~165 s (blind pad script), then a
+  static screen from ~460 s (no new blocks). Runs used: long1 (610 s) and row1 (330 s, ROW counters). Both were silent,
+  in a background window, with `GOW_PC_NOPAD=1`.
+
+**1. Where the VU1 input comes from** (long1, all 610 s; KB = UNPACK payload over the run):
+| kind (family) | UNPACK MB | stable % (all bytes) | vertex-stream MB | stable % (vertex streams) | rest |
+|---|---|---|---|---|---|
+| 2 (3d0d1206 unlit) | 5290 | 99.35 | 4920 | 99.87 | 0.61 % changed (V4-32) |
+| 3 (7ab32108 noDiv) | 2122 | 97.47 | 1921 | 99.89 | 2.5 % changed (V4-32) |
+| 4 (93febeec Lit) | 4045 | 98.18 | 3749 | 99.92 | 1.8 % changed |
+| 5 (39f38df4 Skin) | 1818 | 93.86 | 1502 | 99.91 | **6.1 % changed = the per-frame bone palette blocks (V4-32, sent by REF)** |
+| 6 (6df5c750 Skin28) | 2553 | 97.97 | 2228 | 99.97 | 2.0 % changed |
+| 7 | 887 | 99.93 | 858 | 99.94 | |
+| 11 (kCullClip) | 4280 | 99.08 | 3614 | 99.92 | |
+| 12 (colDiv) | 754 | 96.95 | 679 | 99.85 | |
+| 28 (F46) | 123 | 98.32 | 105 | 99.88 | |
+| 33 / 18 / 15 / 16 / 17 / 29 / 31 / 35 | 980 / 821 / 289 / 129 / 83 / 89 / 54 / 44 | 98.4 / 99.6 / 91.1 / 98.0 / 97.5 / 99.9 / 96.5 / 97.5 | | 99.76-99.98 | 15 / 16: 15 % / 5 % inline but stable |
+| 9 / 14 (winding, V4-32 only) | 244 / 762 | 99.8 / 99.9 | 0 | | static V4-32 positions |
+| **8 / 13 (winding, V4-32 only)** | 244 / 762 | **2.7 / 0.4** | 0 | | **97-99 % from REF blocks rewritten every frame (EE-built)** |
+| 10 (V4-32 only) | 721 | 94.1 | 0.3 | | 5.9 % changed |
+| 255 particles | 408 | 60.5 | | | 32.5 % changed (per-frame records), as expected |
+| 254 movie | 0.9 | 99.9 inline | | | |
+- All kinds but 253-255 together: 27.1 GB of UNPACK payload, **94.5 % stable**. The vertex streams (21.7 GB) are
+  **99.91 % stable**. Vertex-stream bytes from a *changed* REF block: **0.00 % in every kind**. Inline (CNT) vertex
+  bytes: 0.02-0.10 % per kind ("inC", per-frame, small). First sightings: 0.00-0.04 % (streaming).
+- **Blocks while loaded**: 51 434 REF blocks (34.1 MB) were seen. 30 551 of them (15.9 MB) changed at least once,
+  21 134 three times or more, and those are the per-frame V4-32 buffers (palettes, records). No block that carried
+  vertex streams changed between two sightings in 610 s.
+- **Tags** (610 s): REF 28.7 M (39 GB), of which 11.6 M (40 %) inside a CALLed list; CNT 3.5 M (0.29 GB);
+  CALL 3.9 M; RET 0.35 M. So **60 % of the REF tags are in the per-frame chain itself**, not in a CALLed mesh tag list.
+- **ROW / mask** (row1): UNPACKs that read a ROW set by a per-frame (non-REF) STROW are 5.2 % of kind 3's bytes, 0.9 %
+  of kind 12's, 0.66 % of kind 18's, 0.63 % of kind 2's and 0.33 % of kind 11's; 0.01-0.08 % for kinds 4 / 5 / 6. The
+  per-frame ROW values really vary (39 k distinct in 320 s). Masked UNPACKs (mask lanes from ROW / COL, or MODE != 0)
+  are 10 % of kinds 2 / 3 and 30 % of kind 17. Most of them use static rows.
+
+**2. Who reads the converted runs' data** (OUTPOISON, 6000 consecutive runs per recording, every kind but 254 / 255
+converted = 5958 / 5900 / 5940 runs, `_HDR=all`):
+| recording | runs whose packets change | readers |
+|---|---|---|
+| par_f1 (fight) | 3 | particle program only: q565 / 567 / 569 / 571 and q795 / 797 / 799 / 801 (inputs and outputs of the lit run, kind 4, that last used those slots), the frame's first particle run |
+| par_g1 (gameplay) | 20 | 12 particle runs (the same 8 qwords, last written by kind 3, 4 or 6), and 8 kind-3 runs (7ab32108): **q930, one word that each pc 0x00 / pc 0x18 run stores and the next run of that kind reads**, once per frame (a state word, not vertex data) |
+| par_g2 (gameplay) | 4 | particle program only (kind 4's quad) |
+- Phase 1 alone (kinds 5, 6 converted): f1 0, g2 0, g1 4 (the particle quad, last written by Skin28).
+- With only the run's own header window kept (`_HDR=own`), f1 gives 21 more runs. They all read q587, row 0 of the
+  header buffer at itop 587, which the VIF wrote before an earlier batch that had another itop. So header buffers must
+  stay UNPACKed on the CPU whatever block they come from.
+- Nothing else reads converted outputs or streams: the in-place outputs, the V3 W lanes and the leftover slot data are
+  dead for every other run.
+
+**3. Mesh identification**: the key {guest address, qwc} of a REF block plus its content hash is stable for the
+whole level. No vertex-carrying block changed its bytes at the same key in 610 s, including the gameplay and fights
+with streaming (0.3-9 MB of new REF blocks per 10 s while playing, all new keys). A full level change with eviction
+(death / restart, area load reusing addresses) did not happen in these runs, so it is not covered. The content hash at
+first sighting plus a re-check is still needed there.
+
+**Design corrections for phase 1 onwards**
+1. **Identity per REF block, routing per run kind, not per CALL target.** 60 % of the REF tags sit in the per-frame
+   chain, not in a CALLed list, so "the object = the CALLed tag list" does not hold for most draws. The mesh cache is
+   keyed by {REF guest address, qwc, hash}. A batch is the REF blocks between two MSCALs, and the decision is per run
+   (kind + its batch's blocks all cached). The texture-layer rule (all layers on one path) becomes: a kind is on the GPU
+   path whole, with no per-batch mixing within a kind except for the fallbacks below.
+2. **Only UNPACKs into the input slots are skipped.** UNPACKs into any header window (itop + 0..85 of every itop in
+   use) always run on the CPU, whatever their source. The V4-32 REF blocks that change per frame (Skin's bone palette:
+   6 % of its bytes; similar for the other kinds) are per-frame constants for the set-up, which stays exact on the CPU.
+3. **Per-frame ROW**: an UNPACK that reads ROW (MODE != 0 or a mask lane = ROW) after a STROW from the per-frame part
+   makes the decoded stream depend on that frame. Either pass ROW as a per-call constant and apply mask / mode in the
+   vertex shader, or send those batches down the CPU path (fallback reason `row`). That is 0.01-0.08 % of Skin / Skin28 /
+   Lit bytes (negligible for phase 1) but 5 % of kind 3's.
+4. **The particle quad**: before a particle run, the 8 qwords q565..571 / q795..801 must hold what the CPU path would
+   have left there. The run that left them can be a lit, a Skin28 or a kind-3 run, not only 93febeec. So the mesh
+   path computes (materialises) those slots on the CPU for the last GPU-path run that covered them, or only for the run
+   before each particle run.
+5. **Kind 3's q930** (phase 2): one stored word is read by the next run of the same kind. Its store must stay on the
+   CPU (check whether it belongs to the set-up).
+6. **Winding kinds 8 / 13 are not static**: their V4-32 input comes from REF blocks the EE rewrites every frame
+   (~25 / ~80 KB per gameplay frame, estimated from 244 / 762 MB over ~300 s at ~30 fps). In phase 3 they need a per-frame vertex upload, or they stay on the CPU. Kinds 9 / 14 use
+   static V4-32 data.
+7. **Change detection**: no vertex block changed while loaded, so invalidation is rare. Hash once at first sighting.
+   On later sightings do a cheap check (e.g. hash of the first / last qwords plus a sample; a full re-hash every N
+   frames in a verify mode), plus invalidation on native disc reads into the range. Phase 4's "skip the copy of cached
+   REF blocks" depends on this check.
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
