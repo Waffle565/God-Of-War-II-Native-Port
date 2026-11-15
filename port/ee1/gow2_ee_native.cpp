@@ -24,6 +24,13 @@
 #include "ps2_syscalls.h"
 #include "ps2_stubs.h"
 
+// register-locals versions (gen_xf.py / gprcache.py): the generated SET_GPR_* on host locals
+#define EE1_SET_S32(l, v) do { l = (uint64_t)(int64_t)(int32_t)(v); } while (0)
+#define EE1_SET_ZE32(l, v) do { l = (uint64_t)(uint32_t)(v); } while (0)
+#define EE1_SET_U64(l, v) do { l = (uint64_t)(v); } while (0)
+#define EE1_SET_VEC(l, h, v) do { const __m128i _ee1v = (v); l = (uint64_t)PS2_EXTRACT_EPI64_0(_ee1v); h = (uint64_t)PS2_EXTRACT_EPI64_1(_ee1v); } while (0)
+#define EE1_SET_R0(z, v) do { } while (0)
+
 namespace ee1
 {
     // ---- dry-run environment -------------------------------------------------------------------------------------
@@ -31,7 +38,7 @@ namespace ee1
     struct DryCall { uint32_t target, source, fall, kind; uint64_t lo[32]; uint32_t pc; };
     struct DryLog
     {
-        static constexpr int kWrites = 512, kCalls = 64, kChecks = 4096;
+        static constexpr int kWrites = 1024, kCalls = 512, kChecks = 8192;
         DryWrite w[kWrites]; int nw = 0;
         DryCall c[kCalls]; int nc = 0;
         uint32_t chk[kChecks]; int nchk = 0;
@@ -63,8 +70,9 @@ namespace ee1
     template <typename T> static inline void dryStore(uint32_t addr, T v) { dryWrite(addr, sizeof(T), &v); }
     static inline bool dryCheckpoint(uint32_t cycles)
     {
-        if (g_dry->nchk < DryLog::kChecks) g_dry->chk[g_dry->nchk++] = cycles; else g_dry->skip = true;
-        return false;
+        if (g_dry->nchk < DryLog::kChecks) { g_dry->chk[g_dry->nchk++] = cycles; return false; }
+        g_dry->skip = true; // e.g. a poll loop: end the dry run ("due")
+        return true;
     }
     static inline bool dryDispatch(R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall, uint32_t kind)
     {
@@ -86,6 +94,8 @@ namespace ee1
                                  GuestBranchKind kind, const char *) { return dryDispatch(ctx, target, source, fall, (uint32_t)kind); }
         bool eeCheckpointDue(uint32_t cycles = 32u) { return dryCheckpoint(cycles); }
         bool isStopRequested() const { return false; }
+        struct Sched { uint64_t advanceQuietRepeated(uint32_t, uint64_t) { return 0u; } } sched; // always the full path
+        Sched &eeScheduler() { return sched; }
 #define EE1_DRY_LS(N, T) \
         T Load##N(uint8_t *, R5900Context *, uint32_t) { g_dry->skip = true; return T{}; } \
         void Store##N(uint8_t *, R5900Context *, uint32_t, T) { g_dry->skip = true; }
@@ -134,6 +144,21 @@ namespace ee1
             std::fprintf(stderr, "[ee-native] MISMATCH %s: %s idx=%d (native writes %d calls %d checks %d / recompiled %d %d %d) a0=%08x a1=%08x sp=%08x\n",
                          s.name, what, idx, g_dryA.nw, g_dryA.nc, g_dryA.nchk, g_dryB.nw, g_dryB.nc, g_dryB.nchk,
                          (unsigned)GPR_U32((&in), 4), (unsigned)GPR_U32((&in), 5), (unsigned)GPR_U32((&in), 29));
+    }
+
+    using DryFn = void (*)(uint8_t *, R5900Context *, DryRuntime *);
+    // Both recompiled forms of one function (the original and its register-locals version) on dry copies.
+    PS2_NOINLINE static void checkPair(Stats &s, uint8_t *rdram, R5900Context *ctx, DryFn orig, DryFn xf)
+    {
+        ++s.calls;
+        static R5900Context a, b; // EE executor thread only
+        a = *ctx; b = *ctx;
+        DryRuntime dr;
+        g_dry = &g_dryA; g_dryA.reset(); xf(rdram, &a, &dr);
+        g_dry = &g_dryB; g_dryB.reset(); orig(rdram, &b, &dr);
+        g_dry = nullptr;
+        compare(s, a, b, *ctx);
+        report(s);
     }
 
     // ---- memory access of the native functions ----------------------------------------------------------------------
@@ -197,6 +222,10 @@ namespace ee1
     static inline uint64_t s32(uint32_t v) { return (uint64_t)(int64_t)(int32_t)v; }
     static inline void setLo(R5900Context *ctx, int r, uint64_t v) { Ps2SetGprLow64Bits(ctx, r, v); }
 } // namespace ee1
+
+#define EE1_XF_REAL
+#include "ee1xf_all.inc"
+#undef EE1_XF_REAL
 
 // ---- the recompiled originals, compiled a second time against the dry environment ---------------------------------
 #pragma push_macro("READ8")
@@ -267,6 +296,9 @@ namespace ee1
 #define sub_0027CC00_0x27cc00 ee1DryOrig_0027CC00
 #include "sub_0027CC00_0x27cc00.cpp"
 #undef sub_0027CC00_0x27cc00
+#define EE1_XF_DRY
+#include "ee1xf_all.inc"
+#undef EE1_XF_DRY
 #pragma pop_macro("PS2Runtime")
 #pragma pop_macro("FAST_WRITE128")
 #pragma pop_macro("FAST_WRITE64")
@@ -642,6 +674,12 @@ namespace ee1
         ctx->pc = GPR_U32(ctx, 31);
     }
 
+} // namespace ee1
+#define EE1_XF_GLUE
+#include "ee1xf_all.inc"
+#undef EE1_XF_GLUE
+namespace ee1
+{
     static void applyEe1(PS2Runtime &runtime)
     {
         const char *v = std::getenv("GOW_EE_NATIVE");
@@ -652,6 +690,8 @@ namespace ee1
             for (const uint32_t a : {0x0027CB48u, 0x0027CB90u, 0x0027CBD4u}) runtime.replaceFunction(a, native27CB48);
         if (runtime.lookupFunction(0x0027CC00u) != nullptr)
             for (const uint32_t a : {0x0027CC00u, 0x0027CC60u, 0x0027CC9Cu}) runtime.replaceFunction(a, native27CC00);
+        const char *xf = std::getenv("GOW_EE_XF");
+        if (!(xf && xf[0] == '0')) applyXf(runtime);
         if (!std::getenv("GOW_DL_DIAG")) // GOW_DL_DIAG wraps 0x18ADD0 itself (gow2_overrides.cpp)
             for (const uint32_t a : {0x0018ADD0u, 0x0018ADE8u, 0x0018ADECu}) runtime.replaceFunction(a, native18ADD0);
     }
