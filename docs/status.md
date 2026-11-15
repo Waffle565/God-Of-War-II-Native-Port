@@ -3294,7 +3294,15 @@ build_sw.sh prunes only its own ELFs).
   call is a stack of native bodies (`IopContext::frames`), no pc / ra; the handlers' continuation (stay / continueAt /
   returnTo / jump) is one source for both builds (R3000 pc / $ra with the IRX code). PC NO_IRX: gameplay / IOP thread /
   movie 0 989 ERROR, irx_reached 0, missing_audible 0; IOP RAM at cmd 0x00 + 8 x cmd 0x0a byte-identical to the build
-  before. **update_iopn37a** (main md5 197cb6a773cd143fbb23c0401a3b30ff): console check r1 queued behind gow2-nat34.
+  before; IRX=ON oracle battery as before (shadows 0 mismatches), its whole IOP RAM identical. **update_iopn37a** (main md5
+  197cb6a773cd143fbb23c0401a3b30ff): console check r1 `M M 1 2 3 1b Pb Pb 1b` (port/iopn37/r1) running.
+- **Steps 4 + 5, partly** (ext gow2-iop cdf570a, [iop-native.md](iop-native.md) "Steps 4 + 5"): the fifth+ arguments of
+  the native import / LIBSD calls as a C++ span without the IRX code (`IopStackArgs`), dead IRX frame stores not written;
+  plus the Engine reads skip the overlay for lines it holds no byte of (PC tick 23 -> 16 ms per 5 s) and the RPC resume's
+  getenv once. PC: NO_IRX 0 989 ERROR / irx_reached 0, RAM identical outside the stacks; IRX=ON identical, shadows 0
+  mismatches. **update_iopn37b** (main md5 22f8e39af91dbcf2e74dca855d7a7511): console check r2 queued after r1.
+- Console finding (37a, fight): native bodies on the EE thread per 5 s: 989snd batch 0x177c ~105 ms (90 % SMPD fn 0b),
+  tick 0x108c4 ~72 ms ([iop-native.md](iop-native.md) "Perf found on the way").
 - **Trial 4, measured slower, not kept** (ext gow2-nat34-c4 679ccf6, update_nat34d = changes 1-3 + 4 on fb40159): the set-up
   groups' cold calls by value (a Rows4 struct returned) so the caller's raw / acc / rows never have their address taken
   (tagT stored its MAC source `raw` to one stack slot 4 times). Console d1 (`1b Pb 1b`, Pb = update_iopn36b, port/nat34/d1):

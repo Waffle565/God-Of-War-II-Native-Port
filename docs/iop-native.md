@@ -1761,14 +1761,14 @@ dead), then the console check; an env switch where the step changes behaviour):
    (kernel, imports, RPC, run loop, native handlers) reaches them only through named accessors (`a0()`, `v0()`,
    `sp()`, `ra()`, `arg(i)`, ...), which in IRX=ON builds are the gpr array (bit-identical oracle). The s-register
    frame saves exist only in IRX=ON builds (hand-over to IRX code). NO_IRX has no `IopCpuState` type at all.
-3. **Threads as C++ bodies** (next): the kernel keeps per thread a native body (handler + resume tag + a C++ frame
+3. **Threads as C++ bodies** (done, gow2-iopn37): the kernel keeps per thread a native body (handler + resume tag + a C++ frame
    stack in place of the ra chain and the synthetic resume addresses), the run loop calls it directly (no pc lookup);
    thread kind by thread kind behind a `GOW_IOP_CTHREAD` mask: 989snd tick 0x7810, request 0x13ae8, fill-done
    0x1573c, voice transfer 0x170e8, stream loader 0x16c9c, SMPD reader 0x5900 / CD 0xda4 / transfer 0x5cb8 / loader
    0x4718, the RPC threads 0x18e0 / 0x1a60; interrupt handlers / RPC server functions / module starts as direct calls.
-4. **Imports with C++ signatures** (next): the kernel / ioman / cdvd / sifcmd calls the native code makes take their
+4. **Imports with C++ signatures** (stack arguments done, gow2-iopn37; register arguments still through the context): the kernel / ioman / cdvd / sifcmd calls the native code makes take their
    arguments as C++ values (stack arguments as a span), no context; the import stubs serve only the IRX=ON oracle.
-5. **Dead guest stacks** (next): the frames / fifth-argument stores become C++ arguments of the native callees; the
+5. **Dead guest stacks** (partly, gow2-iopn37: see "Steps 4 + 5"): the frames / fifth-argument stores become C++ arguments of the native callees; the
    stack allocations stay (heap layout), their contents are no longer written in NO_IRX; RAM compare excluding them.
 6. Then the call context of step 2 is only the threads' C++ state (arguments of the next entry), no sp / ra / pc.
 **Steps 1 + 2 done (gow2-iopn36, ext gow2-iop)**: `emulator/core/iop_context.h` is the one type the shared code uses
@@ -1818,7 +1818,42 @@ compares that exclude the stacks).
 PC (port/iopn37, silent): NO_IRX n1 (gameplay inline / IOP thread / movie, 150 s each): 0 989 ERROR, missing_audible 0,
 irx_reached 0, import_entries 0, no frame-return mismatch, VPK headers 4 / 4 / 2; IOP RAM (2 MB, stacks included) at
 cmd 0x00's return and the first eight cmd 0x0a returns byte-identical to the NO_IRX build before (n0; two n0 runs differ
-in the one timing byte 0x44f88). Switch ELF update_iopn37a (gow2-iop 1466e3c, main md5 197cb6a773cd143fbb23c0401a3b30ff).
+in the one timing byte 0x44f88); IRX=ON b1 (inline x2 / IOP thread / no sound thread / snd989 + SMPD shadows 180 s / movie):
+as before (0 989 ERROR, missing_audible 0, irx_reached 0, shadow 0 call mismatches, the same 20 interrupted-tick lines),
+its IOP RAM at the same points byte-identical to the NO_IRX builds'. Switch ELF update_iopn37a (gow2-iop 1466e3c, main md5 197cb6a773cd143fbb23c0401a3b30ff).
+**Steps 4 + 5, the import ABI part (gow2-iopn37, ext gow2-iop)**: the fifth and further arguments of the native code's
+import / native-LIBSD calls are C++ values without the IRX code: `IopStackArgs<Memory>(cpu, memory, frame, {...})` in
+the scope of the call (iop_context.h) stores them where o32 has them (frame + 16) with the IRX code (the oracle's IOP RAM
+as before) and puts a span on the context without it (IOP RAM not written); the readers take them through
+`iopStackArg(cpu, memory, i)` (stdio printf, sysclib sprintf, sifcmd SendCmd / RegisterRpc, the native LIBSD argument
+reader). Converted callers: 989snd's RPC threads (RegisterRpc's callback / buffer / queue), 0x2018's error printf,
+cmd 0x5a's VoiceTrans (0xb484's size), the stream loader's VoiceTrans (0x16fe4), SMPD's loader (0x99fc), SMPD's TOC walk
+(three printfs, the date sprintf into 0x9bb0). A stack argument no caller gave is still read from IOP RAM at sp + 16 and
+counted (`iopStackArgRamReads`, ` stack_arg_ram_reads=` in the stats line: 0 expected). Dead frame stores dropped
+without the IRX code (step 5, only stack bytes): the fill-done thread's entry frame (saved s0-s7 / fp / ra: only the IRX
+loop of a hand-over reads them; its two locals +0x2c / +0x30 stay, the native thread keeps state there), the fifth
+argument words the voice-transfer / stream loader threads store for IRX callees, cmd 0x68's glue word for SMPD's boot.
+**Not done (steps 5 / 6, what still uses the guest stack without the IRX code)**: guest data structures the native code
+builds on its thread / call stack and passes by pointer (CreateThread / CreateSema parameter blocks, the RPC server and
+queue data of 989snd's RPC threads, sceCdRead's mode block, LIBSD 23's attribute block below sp in the Engine's apply),
+locals the native threads keep in their IRX frame (the fill-done thread's +0x2c / +0x30 / +0x40, the request / loader
+threads' frames), SMPD's boot (its whole IRX-shaped frame tree: TOC sector buffer, directory stack), and the Engine's
+overlay frame (the tick's `localLo` / `localHi` are sp-relative addresses, never written to RAM). Each is a C++ object in
+place of the stack bytes (sp then only the address of the guest structures that must stay guest-visible: the RPC data);
+then IopContext keeps no sp (step 6).
+PC (port/iopn37): NO_IRX n2 / n3 (gameplay / IOP thread / movie): 0 989 ERROR, missing_audible 0, irx_reached 0; IOP
+RAM at cmd 0x00 + 8 x cmd 0x0a identical to the step-3 build outside the thread stacks (`[IOP:kernel]` ranges) and the
+call stacks (0x1fe000-0x1fff00): the differences inside are exactly the dropped stores (RegisterRpc's queue word, the
+fill-done thread's saved $ra marker, the TOC sprintf's date words); IRX=ON b2 / b3: the whole IOP RAM identical to b1,
+shadows 0 call mismatches. `stack_arg_ram_reads=1`: one boot printf outside a thread (`[IOP] stdio:4 read a stack
+argument from IOP RAM`) whose format takes more arguments than the native caller passes, as the IRX code's did.
+**Perf found on the way** (the `bodies` / `[snd989-batch] command time` lines): on the console (update_iopn37a, fight)
+the native bodies on the EE thread are 989snd's batch 0x177c ~100-112 ms and the tick 0x108c4 ~70-76 ms per 5 s; in
+the batch, cmd 0x68's SMPD fn 0b (0x33ec: 73 % soundSet = 989snd #25 + the setters, 22 % stream) takes ~90 % of the
+time (PC: 260 ms per 22 k calls, 11.8 us each). Done: the Engine's reads skip the overlay probe for 16-byte lines it
+holds no byte of (`Engine::lineDirty`, a 4096-bit map built from the overlay's entries in store order: exact), PC tick
+23 -> 16 ms per 5 s, batch unchanged (fn 0b's cost is not overlay reads); the RPC resume (every 989snd RPC) read
+`PS2X_IOP_CMD0_DUMP` with getenv on every call (65 k per 5 s while loading): read once.
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
@@ -2015,6 +2050,14 @@ Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall
    RAM); the other pieces still write their emulated frames (fill-done / request / stream / loader thread prologues,
    fifth-argument stores at sp + 0x10 for 0xb484 / 0x99fc / 0x16fe4, cmd 0x68's glue) and the import ABI reads stack
    arguments (sifcmd 12 / 17, printf / sprintf varargs) - those become C++ arguments first.
+   **gow2-iopn37** ("Step 3 done", "Steps 4 + 5" above): step 3 done (no pc / ra without the IRX code: frame stacks
+   of native bodies), the stack-argument half of step 4 and the dead frame stores of step 5. Next, in this order: (a)
+   the native threads' locals in their IRX frames into their C++ state (fill-done +0x2c / +0x30 / +0x40, the request /
+   loader frames); (b) the parameter blocks passed by pointer (CreateThread / CreateSema, sceCdRead's mode, LIBSD 23's
+   attribute block) as C++ values of typed imports (`callImport` keyed by library name + ordinal and the register
+   context is the rest of step 4); (c) SMPD's boot frame tree; (d) the Engine's sp-relative overlay frame; then step 6.
+   Perf: SMPD fn 0b in 989snd's batches (soundSet / stream paths, ~11.8 us per call on the PC) is the largest native
+   cost on the EE thread, then the tick.
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
