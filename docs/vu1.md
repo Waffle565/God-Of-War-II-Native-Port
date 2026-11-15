@@ -2201,3 +2201,26 @@ Input: the re-profile on update_iopn35b ([profile.md](profile.md) section 14): f
   help it), memmove 1.4-1.5 (kick copy ~38 %, DIRECT / PATH2 stage pushes ~25 %: one copy each, the chain buffer is
   reused), clipTagsT 1.3, tpart::run 1.2 (48 KB, per-op exact), tset::tagT 1.1 (ERLENG's sqrt + divide ~11 % of it),
   condvar (EE jobs) 1.2. By-value cold calls (trial 4) were slower: GCC's spills move rather than vanish.
+
+## Optimization 10: code layout, address-free hot state, the particle program's clean values (agent gow2-nat35, 2026-11-15; ext gow2-nat35)
+- **Layout** (switch/hot_order.ld, docs/switch.md "Code layout"): the sampler profile's hot functions first in .text
+  (GSWorker, GSStage, GSThread, GameThread) by `ld --section-ordering-file`. Console s1: gameplay VU1 run vu + vif
+  9.94 / 9.97 vs 10.06 / 10.05 us (-1.0 %) with identical object code: nat34's merged-vs-branch gap was layout.
+- **clipTagsT**: the fast cull strip on copies of the Pipe / Setup (the originals go by reference to the out-of-line
+  stripExact, so they lived in memory and every byte store through d reloaded them); cull::run VU1N_INLINE (left out of
+  line it made the store hook an indirect call).
+- **Skin28** (the only streaming kernel): only the FastOpsF step inline, FastOps / the exact redo in one cold lambda on
+  copies of the step's state (same choice and order); fastIn inline. tagT<Skin28> 11.6 -> 8.2 KB.
+- **tpart**: `C` / `CM<M>` types for values with no exponent-255 lane (add / sub / mul results, madd / msub's written
+  lanes): n() of them is the value (nrm is the identity there); mat0-3 / proj normalised once per run, the seed kept
+  normalised, each loaded value normalised once. The compiler enforces it (a V never converts to C, put<M> into a C only
+  from lanes clean in the source). 48.5 -> 45.5 KB.
+- **VU1N_COLD** (noinline + cold) on the exact fallbacks (maddExact, maddExact1, fcarExact, stripExact, logFull).
+- Exact: full.sh both CARRYPOISON 0 differing, reccheck 181, kself 0; a planted sprite lane error: KCHECK part 9 / 17 /
+  16 runs. **Measured: the code changes together ~0** on top of the layout (s1: 9.97 / 9.97 vs layout-only 9.94 / 9.97):
+  the static sp-access counts moved (Skin28 538 / 342 -> 380 / 266 loads / stores) but the hot loops were already
+  limited by their live NEON values, not by these spills. GOW_CHAIN_STREAM_FIRST_KB=16 (the worker starts a chain
+  earlier) ~0: the worker's idle is EE time between chains, not the first piece's latency.
+- Not done: tset::tagT's sqrt / divide (exact only as IEEE sqrt + div; one vector sqrt of two lanes would save ~0.05
+  ms/f); memmove (the kick copy is the one copy out of VU memory, which the kernels must write anyway; the DIRECT / PATH2
+  stage pushes would need the stage to own the chain buffer: not removable without changing its buffer ownership).
