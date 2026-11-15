@@ -3207,3 +3207,14 @@ off), 8 verify (every run-memo hit / store also run and compared), 16 / 32 tools
 ## IOP threads without the R3000 model (agent gow2-iopn36, 2026-11-15) - handoff (in progress)
 CURRENT_DEFAULT when this section was started: update_iopn35b. Plan: [iop-native.md](iop-native.md) "The IOP threads
 without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn36/ (not in git).
+
+## VU1 worker: re-profile after the mixer lanes, guarded statics off the run path (agent gow2-nat34, 2026-11-15) - handoff (in progress)
+CURRENT_DEFAULT when this section was started: update_iopn35b. Worktree **ext/PS2Recomp-nat34, branch `gow2-nat34`** (from
+gow2-switch fb40159). Scripts port/nat34/ (not in git: nat33's renamed, prof.sh's console tools through
+port/hw/redact_run.py, symprof.py, ldar.sh, ann.sh, rep.py).
+- **Re-profile p1** (installed update_iopn35b, b1 plain + s1 sampler; [profile.md](profile.md) section 14): fights are
+  GSWorker-bound alone (b1 96 %, 24.3 ms/f, 39.5 fps; s1 93 %, 42.5 fps); GameThread 66-72 % (IOP 1.1 ms/f, the rest of
+  its wait is the VBlank pacing), GSThread 68-81 %, core 3 ~30 % free. Default restored, read back cd8942d6...
+- **Change 1** (ext gow2-nat34 cf6b686): the worker's env switches as plain globals read on first use (2 % of the
+  worker's samples on guard LDARs + 0.41 ms/f in out-of-line accessors). Pure refactor of when the environment is read:
+  no env off switch possible (the A/B is binary against the default).
