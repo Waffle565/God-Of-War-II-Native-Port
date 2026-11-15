@@ -3226,3 +3226,16 @@ port/hw/redact_run.py, symprof.py, ldar.sh, ann.sh, rep.py).
 - **Change 1** (ext gow2-nat34 cf6b686): the worker's env switches as plain globals read on first use (2 % of the
   worker's samples on guard LDARs + 0.41 ms/f in out-of-line accessors). Pure refactor of when the environment is read:
   no env off switch possible (the A/B is binary against the default).
+- **Change 2** (ext gow2-nat34 e9efb80): the set-up groups (secondMatrixV / lightRows3V / scaleRows4V) with only their
+  BoundOps path inline, the FastOpsF / FastOps / exact redo paths in one cold out-of-line `...VFull` (the whole group
+  again from its by-value inputs: same results); `GOW_VU1_SET34=0` = always VFull. tagT 15.5 -> 4.4 KB, pathA 16.3 -> 7.0
+  KB (aarch64 harness object vs the Switch ELF of change 1).
+- Exact (changes 1 + 2): full.sh both CARRYPOISON (x86 + aarch64): pktcheck / KCHECK / FORCE_DECLINE 0 packets / carried
+  differing, reccheck 181, kself 100000 / 0. Planted: lightRows3V's hot path with row m0 for row 1 caught (g1: 105 packets,
+  1288 runs' carried state); the last FMAC's MAC source (scaleRows4V raw = row 2) not observable on the recordings
+  (nothing reads those flags before the next FMAC). KCHECK cannot see the groups (the Op oracle shares them).
+- Builds (JOBS 2): update_nat34a = change 1 (main 806ae16f...), update_nat34b = changes 1 + 2 (main 84e42b3a...).
+- **Incident**: my nat34a build's prune_elf.sh removed /root/elf_update_iopn35b.elf (the default's ELF; the package in
+  port/switch/out/update_iopn35b is intact, md5 cd8942d6...): a 0-byte elf_update_iopn34a.elf and iopn36's two ELFs took
+  the newest-4 slots. prune_elf.sh fixed (51264ec): the CURRENT_DEFAULT's ELF is never pruned, empty ELFs take no slot.
+  The default's symbols survive as port/nat34/syms_update_iopn35b.txt.gz (made before the prune).
