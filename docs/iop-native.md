@@ -1719,6 +1719,14 @@ shadow (snd989 + SMPD, 180 s): 0 989 ERROR, missing_audible 0, irx_reached 0, VP
 0 call mismatches (the same 20 interrupted-tick lines as gow2-iopn34's). `[snd-sync]`: inline samples 0 (was ~175 000
 per 5 s), worker 240 000, waits 0. IOP time on the EE thread per 5 s: `[IOP:native]` time total 110 -> 66 ms, movie
 108 -> 56; mixer thread 81 -> 50 ms (mixBlock).
+**Console (handheld, FTP, check `M M 1 2 3 1b Pb Pb 1b`, Pb = update_iopn34a)**: update_iopn35a (lanes only, r1) and
+update_iopn35b (+ boot clock + mixBlock, r2): every run ACCEPT ok, 0 IRX, 0 989 ERROR / OUT OF DATA, missing_audible 0,
+movie ended, save / Load / migrated card -> gameplay; `bind wait: registered after 1.0 ms` in every 35b run. Fight
+(fightsum): r1 1b 44.1 / 41.0 vs Pb 39.7 / 38.8, r2 1b 43.2 (run1 41.9) vs Pb 40.4 fps. **IOP per 5 s on the EE thread
+in fights: `[IOP:native]` time total 155-164 vs 312-327 ms (-50 %), `[gow-perf]` iop_ms 218-234 vs 334-354 (-35 %),
+sync waits 0 vs 608-772 ms**; movie iop_ms 99-103. SoundMix worker on core 0 (wall time, incl. waits behind GSThread):
+fight 381-516 ms per 5 s with all 240 000 samples (35a), 281-381 (35b, mixBlock); movie 58. update_iopn35b is the
+default since then.
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
@@ -1878,6 +1886,12 @@ per 5 s), worker 240 000, waits 0. IOP time on the EE thread per 5 s: `[IOP:nati
    989snd's server has registered instead of reaching the stub service, then the reference can be the device's first
    request; (4) open, no measurable cost behind it. Left on the EE thread: the native handlers (~320 ms per 5 s) and
    the inline share of the mixing (`SoundEngine::sync` when the SoundMix worker on core 0 has not caught up).
+   **gow2-iopn35** ("Mixer lanes, boot on the audio clock" above): the inline mixing is gone (front / back lanes: the
+   EE answers the driver's reads from a control-only lane, the worker mixes everything; console fight IOP time on the
+   EE thread -50 %); (3) done: boot on the audio clock with the bind to 989snd running IOP time until its server
+   registers - no EE time is IOP time at any point now. Open: (4) the threads' `IopCpuState` / guest stacks (246
+   references in the kernel HLE and the import modules; no measurable cost behind it); left on the EE thread ~160 ms
+   per 5 s in fights: the native handlers (989snd's Engine / tick, SMPD) and the front lane's control steps.
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:

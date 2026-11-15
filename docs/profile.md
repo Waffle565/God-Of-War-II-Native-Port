@@ -135,6 +135,10 @@ IOP runs inline on GameThread: `iop_ms` 3.8 ms/f in fights (14 % of core 1), 2.5
 is IOP code proper (SoundEngine::step, the IOP engine's r8, runInline, audioGrant), the rest is the native IRX chunks'
 share of dispatch / memory. The SDL audio callback thread is unnamed (not sampled); `[audio-stats]` missing=0 in all
 windows. The GoW II IopRun thread exists but idles (`GOW_IOP_THREAD=0`).
+Since update_iopn34a / 35b (gow2-iopn34 / 35, [iop-native.md](iop-native.md) "The IOP's cost on the EE thread",
+"Mixer lanes"): the EE thread no longer mixes or waits for the mixer; IOP per 5 s in fights `[IOP:native]` total ~160 ms
+(was ~430), `iop_ms` 218-234 (was ~590). The SoundMix worker (core 0, default priority, behind GSThread) mixes all
+samples: 281-381 ms wall per 5 s in fights.
 
 ## 6. Optimization candidates, ranked (fight, default clocks)
 Gains are per frame on the named thread; fps only moves when the critical thread (GSWorker) moves.

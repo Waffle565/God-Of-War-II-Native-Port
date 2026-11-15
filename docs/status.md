@@ -3152,8 +3152,18 @@ CURRENT_DEFAULT when this section was started: update_iopn34a.
   5 s on the EE thread in fights: `[IOP:native]` total 158-162 vs 312-326 ms (-50 %), `[gow-perf]` iop_ms 226-227 vs
   334-350; movie iop_ms 99-100 (iopn34: 110-112); mixer thread on core 0 400-614 ms per 5 s (wall), waits 0. Restored
   update_iopn34a (read back 5afd8f33...). Not installed (superseded by 35b).
-- **update_iopn35b** (35a + boot clock + mixBlock, gow2-iop fb40159, main md5 cd8942d65e867ef9b9f08eed06c048bf): check
-  r2 queued behind gow2-nat33's console run.
+- **update_iopn35b** (35a + boot clock + mixBlock, gow2-iop fb40159 = gow2-switch fb40159 (fast-forward, merge-only),
+  main md5 cd8942d65e867ef9b9f08eed06c048bf): **check r2 `M M 1 2 3 1b Pb Pb 1b` passed** (00:04-01:00, port/iopn35/r2):
+  ACCEPT ok x7, 0 IRX, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2, save / Load / migrated card ->
+  gameplay (load_5 shots), `bind wait: registered after 1.0 ms` in every run; fight fps (fightsum) 1b 43.2, run1 41.9
+  vs Pb 40.4 (1b_2 / Pb_2 had no worker-bound windows; all windows from t >= 110 s: 1b 47.0 / 48.1 vs Pb 42.3 / 48.0);
+  **IOP per 5 s on the EE thread in fights: `[IOP:native]` total 155-164 vs Pb 322-327 ms, `[gow-perf]` iop_ms 218-234
+  vs 348-354, sync waits 0 vs 608-772 ms**; SoundMix worker 281-381 ms wall per 5 s (35a 381-516). Restored
+  update_iopn34a (read back 5afd8f33...).
+- **New default update_iopn35b**: CURRENT_DEFAULT committed first (91d8d0d); install by the restore-only session `inst`
+  (port/iopn35/inst.log) queued behind gow2-nat33's run (which also restores whatever CURRENT_DEFAULT names).
+- Not done: task 3 (IOP threads' `IopCpuState` / guest stacks -> C++ state): 246 references across the kernel HLE and
+  the import modules, no measurable cost behind it, not safely verifiable in this session; left for a later agent.
 - Scripts (not in git): port/iopn35/ (pcbuild2.sh, batt.sh, run1.sh, runcon.sh / waitrun.sh AGENT=gow2-iopn35,
   rsum.sh, iopms.sh). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.
 
