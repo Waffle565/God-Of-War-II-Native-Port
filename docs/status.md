@@ -3160,8 +3160,10 @@ CURRENT_DEFAULT when this section was started: update_iopn34a.
   **IOP per 5 s on the EE thread in fights: `[IOP:native]` total 155-164 vs Pb 322-327 ms, `[gow-perf]` iop_ms 218-234
   vs 348-354, sync waits 0 vs 608-772 ms**; SoundMix worker 281-381 ms wall per 5 s (35a 381-516). Restored
   update_iopn34a (read back 5afd8f33...).
-- **New default update_iopn35b**: CURRENT_DEFAULT committed first (91d8d0d); install by the restore-only session `inst`
-  (port/iopn35/inst.log) queued behind gow2-nat33's run (which also restores whatever CURRENT_DEFAULT names).
+- **New default update_iopn35b**: CURRENT_DEFAULT committed first (91d8d0d), installed by the restore-only session
+  `inst` (port/iopn35/inst.log, 01:58): main md5 read back cd8942d65e867ef9b9f08eed06c048bf. SD switch/gow2 after it:
+  log.txt, log_prev.txt, users, lang and pcs_GSWorker.txt (another agent's sampler file, not deleted). ELF
+  /root/elf_update_iopn35b.elf kept (the default's); my 35a ELF / package deleted.
 - Not done: task 3 (IOP threads' `IopCpuState` / guest stacks -> C++ state): 246 references across the kernel HLE and
   the import modules, no measurable cost behind it, not safely verifiable in this session; left for a later agent.
 - Scripts (not in git): port/iopn35/ (pcbuild2.sh, batt.sh, run1.sh, runcon.sh / waitrun.sh AGENT=gow2-iopn35,
