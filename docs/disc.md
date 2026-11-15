@@ -25,7 +25,8 @@ Only its data is used (the USA executable stays the game): GODOFWAR.TOC (same fo
   L = U (UK English), F, G, I, S, R; R_PERME.WAD = the language-free part of the USA R_PERMA; R_LANGSELECT.WAD (the
   boot language menu);
 - voices: every USA `<name>.VAG` plus `<name>.VA1` .. `.VA5` (dubbed speech, five languages) and other PSS / PSW
-  movie files; the level WADs differ in size from the USA ones (a later build). Not used (docs/texts.md).
+  movie files (six sound tracks per speaking PSS; details and how the port uses them: [lang-audio.md](lang-audio.md));
+  the level WADs differ in size from the USA ones (a later build), not used.
 
 ## SCUS-97481 (USA)
 `SYSTEM.CNF`: `BOOT2 = cdrom0:\SCUS_974.81;1`, `VER = 1.01`, `VMODE = NTSC`.
