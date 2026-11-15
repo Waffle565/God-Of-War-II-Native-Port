@@ -3387,7 +3387,12 @@ console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fns
   44.2, 1x 49.1 / 49.3, Pb 45.6 / 48.4; heavy 2b 44.6 / 44.6, 1b 42.0 / 38.9, 1x 45.9 / 44.0, Pb 42.7 / 40.7.
   So the merged-vs-branch gap of nat34 was layout: with the hot functions packed the same sources run ~1 % faster.
 - Merge build **gow2-nat35-sw 0bd2c05** = gow2-switch 71ed310 + gow2-nat35 211a11d (clean) -> update_nat35e (main
-  b33a3283...): full handheld check e1 queued (`M M 1 2 3 1b Pb Pb 1b`).
+  b33a3283...). **Check e1 passed** (`M M 1 2 3 1b Pb Pb 1b`, Pb = update_nat34e, port/nat35/e1, not in git): ACCEPT ok x7,
+  irx_reached=0, 0 989 ERROR / OUT OF DATA and missing_audible 0 in all 9 runs, movie ended=1 x2, save (run1), Load slot
+  2 (run2) and the migrated card (run3) -> gameplay (load_5 shots); restored update_nat34e (read back 18c0bc7c...).
+  Gameplay vu + vif per run **1b 9.93 / 9.92 vs Pb 10.03 / 10.02 (-1.0 %)**; fight light fps 49.7 / 49.7 vs 47.9 / 44.9,
+  heavy 44.7 / 43.4 vs 43.6 / 43.0. During e1 gow2-iopn37 made update_iopn37c (= gow2-switch 71ed310, update_nat35e's
+  base) the CURRENT_DEFAULT: pair e2 (`1b Pb Pb 1b` against it) queued before any install.
 
 ## GPU meshes: feasibility study (agent gow2-gpu5, 2026-11-15) - handoff
 - Study only (no code, builds or runs): [gpu-mesh.md](gpu-mesh.md). The mesh vertex data is static model data (WAD
