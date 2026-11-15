@@ -3528,23 +3528,24 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
 
 ## EE game code (agent gow2-ee1, 2026-11-15) - handoff
 - Goal: GameThread < ~14 ms/f in heavy fights (60 fps). Ext worktree ext/PS2Recomp-ee1, branch gow2-ee1 (gow2-switch
-  336e648 + gpu6 b16842e / 49c6f6d GOW_PC_NOPAD + 4fd7dc6's MSVC lambda fix). Merge-only, ask the coordinator.
-- Profile on the default update_lang3b (profile.md 15): fight GameThread busy 15.9 ms/f (b1, 47.2 fps) = EE code 11.7,
-  memmove 1.7, dispatch 1.3, VIF/DMA chain 0.9, IOP 0.6; wait 5.3-5.6. EE code is flat (top 10 = 3.1 ms/f). ~36 % of
-  the generated code's samples are guest-register traffic through R5900Context (loads 22 %, stores 14 %): the
-  generic lever is guest registers as locals in the recompiler (est. 2.5-4 ms/f), not single rewrites.
-- Frame pacing (play.md "Frame pacing"): a 60 fps game with a measured step (frame clock 0x18A0E0, target word
-  0x2D80B8 = 60, never written); "30 fps" on hardware is the VSync quantisation of slow frames. Nothing to force.
-- Code: port/ee1/gow2_ee_native.cpp (docs/ee-native.md): native 0x27CB48 and 0x27CC00 (listener list walks), check
-  mode GOW_EE_NATIVE=2 (dry runs of both versions compared), 0x18ADD0 with the countdown skip, GOW_EE_PACE=1 probe.
-  Compiles with devkitA64 (standalone); not built into a package yet.
-- Next: build update_ee1a (port/ee1/build_sw.sh, JOBS=1, after the other agents' builds; private copies /root/src-ee1
-  + /root/ee1-switch-build from the clip pair, /root/g2sw/inputs-ee1); console: port/ee1/runcon.sh with UPD=update_ee1a,
-  phases "1y 1b 1x 1x 1b" with EXTRA_ENV3="GOW_EE_NATIVE=2 GOW_EE_PACE=1" (check), EXTRA_ENV="GOW_EE_NATIVE=1",
-  EXTRA_ENV2="GOW_EE_NATIVE=0" (A/B: GameThread ee ms/f from profsum.py).
+  336e648 + gpu6 b16842e / 49c6f6d GOW_PC_NOPAD + 4fd7dc6's MSVC lambda fix); the EE work itself is in this repo
+  (port/ee1/gow2_ee_native.cpp, gprcache.py, gen_xf.py), built in through the inputs (port/ee1/build_sw.sh). Merge-only.
+- Profile on update_lang3b (profile.md 15): fight GameThread busy 15.9 ms/f = EE code 11.7, memmove 1.7, dispatch 1.3,
+  VIF/DMA 0.9, IOP 0.6; ~36 % of the generated code's samples are guest-register traffic through R5900Context.
+- Frame pacing (play.md): 60 fps game with a measured step (0x18A0E0, target word 0x2D80B8 = 60, confirmed on the
+  console); "30 fps" on hardware is the VSync quantisation of slow frames. Nothing to force.
+- Done (docs/ee-native.md): native 0x27CB48 / 0x27CC00, 0x18ADD0 countdown skip, register locals for 33 of the top 40
+  generated functions, check mode GOW_EE_NATIVE=2 (0 mismatches in 186 716 checked calls on the console), A/B
+  GOW_EE_NATIVE=0. **Console update_ee1b (md5 39f1ac7f...): fight GameThread -1.1 ms/f (busy 14.6 vs 15.8, max clocks),
+  gameplay -0.9**; all phases ACCEPT ok; default restored (md5 read back). Candidate, not the default.
+- Next: (1) full handheld check of update_ee1b (port/ee1/runcon.sh "U P M 1 2 3 1b Pb", default-clock pair) -> if it
+  passes: CURRENT_DEFAULT line, install, read back, merge request; (2) per-function sampler A/B (s1 runs with
+  GOW_PC_SAMPLE on both settings) to drop register locals where they spill (0x1759C0, 0x112380, 0x228F90 ...);
+  (3) register locals in the recompiler itself for all functions (gprcache.py's rules as emitter options), the
+  quiet-checkpoint accessor public in ps2_runtime.h (one full rebuild), more functions; (4) dispatchGuestBranch fast
+  path for JAL to known functions (~0.5 ms/f).
 - To clean when done: /root/src-ee1, /root/ee1-switch-build, /root/g2sw/inputs-ee1, /root/elf_update_ee1*.elf,
   port/switch/out/update_ee1*.
-
 ## GPU meshes: phase 1 on the console (agent gow2-gpu8, 2026-11-15) - handoff
 - Ext **gow2-gpu7** now ca125db (f45f881 + merge of gow2-switch 336e648 + gpu8: GOW_GPU_MESH_TEE same-frame tool,
   GOW_GPU_MESH_TIME / CPUIF / LOGAB debug switches, AFAIL workaround). Not merged; no default change; console clean

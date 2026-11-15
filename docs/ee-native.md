@@ -68,3 +68,25 @@ checks that each transformed function's source equals the build's runner file.
 Static result (devkitA64 -O2): context loads about halved in small functions (0x143F28 411 -> 199, 0x140FF8 300 ->
 203), code 2-25 % larger; functions with ~20+ live GPRs spill to the host stack instead (0x1759C0: 26 GPRs), so the
 console A/B decides which ones keep it.
+
+## Console results (update_ee1b, 2026-11-15, port/ee1/c1, handheld, console_hw.sh max clocks, fight t 105-330 s)
+Package update_ee1b (main md5 39f1ac7f0931330f6ee55f45490982d4; ext gow2-ee1 e4934d8 + port/ee1 at a5da738, inputs
+inputs-ee1 = inputs-iop + the overrides copy + gow2_ee_native.inc + 33 ee1xf_*.inc), phases `1y 1b 1x 1x 1b`, all
+ACCEPT ok, default update_lang3b restored (md5 read back).
+- Check (1y, GOW_EE_NATIVE=2): 0x27CB48 5819 calls checked, 0x27CC00 5816, register locals 28 functions seen,
+  186 716 calls checked, **0 mismatches**; 1055 skipped (0x103C30 / 0x10D2E8: scratchpad accesses, not dry-runnable).
+  `[ee-pace]`: target_fps=60, flags 0x5 (play.md "Frame pacing" confirmed at run time).
+- A/B, GameThread in fights (ms/f, profsum.py):
+
+| run | env | fps | ee | busy (ee + iop) | per VU1 run ee+iop (us) |
+|---|---|---|---|---|---|
+| 1b | native + register locals | 46.8 | 13.54 | 14.30 | 7.74 |
+| 1x | GOW_EE_NATIVE=0 (generated) | 43.7 | 14.91 | 15.72 | 8.03 |
+| 1x_2 | GOW_EE_NATIVE=0 | 40.5 | 14.99 | 15.80 | 7.43 |
+| 1b_2 | native + register locals | 40.9 | 14.16 | 14.98 | 7.21 |
+
+  **GameThread -1.1 ms/f in fights** (busy 14.64 vs 15.76 averaged; ee 13.85 vs 14.95; both pairs lower: -1.42 / -0.82),
+  gameplay 12.41 vs 13.33. fps follows the content (GSWorker-bound, 87-91 %). Per VU1 run the difference is ~3 %
+  (the fights differed in VU1 runs per frame), so -0.6..-1.4 ms/f is the honest range.
+- Not done yet: the full handheld check (U P M 1 2 3 + paired Pb) and a per-function sampler A/B (which of the 33
+  keep their gain; the big ones spill, docs above). No default change.
