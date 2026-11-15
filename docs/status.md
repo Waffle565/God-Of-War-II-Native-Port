@@ -3315,7 +3315,11 @@ build_sw.sh prunes only its own ELFs).
   171 / 183 vs 174 / 175; but fight fps (windows from the 23rd) 1b 44.2 / 46.0 vs Pb 47.4 / 48.4 (VU / GS code identical
   to nat34e: same symbol sizes; within the +-4 fps run spread seen before, but lower in both pairs) and run1 (save
   screen) one 5 s window with 14 missing audible samples (level down to 1011 frames). Restored update_nat34e (read back
-  18c0bc7c...). Not installed yet: extra paired check r4 `Pb 1b 1b Pb` queued (behind gow2-nat35).
+  18c0bc7c...). Extra pair **r4 `Pb 1b 1b Pb`** (11:03-11:40, port/iopn37/r4): ACCEPT ok x2, 0 989 ERROR, missing_audible
+  0, fight fps 1b 49.2 / 47.0 vs Pb 45.1 / 45.1, `[IOP:native]` total 88 / 91 vs 96 / 96; over r3 + r4 the fight fps
+  are equal (1b 46.6 vs Pb 46.5 mean of four), the IOP time on the EE thread lower. Restored update_nat34e (read back
+  18c0bc7c..., after two FTP 451 retries). **-> install update_iopn37c** (port/iopn37/install.sh, when the console is
+  free: CURRENT_DEFAULT line committed first, then a restore-only session, md5 read back).
 - **Merged**: gow2-switch (gow2-nat34 had merged f5c1285 into it) fast-forwarded f5c1285 -> 71ed310 (= gow2-iopn37-sw:
   + my IOP commits through cdf570a; the PC-only fb2b0a2 / 8cf0292 stay on gow2-iop).
 - **Step 5, the fill-done thread's locals** (ext gow2-iop fb2b0a2, PC only, not in update_iopn37b): its IRX frame words
