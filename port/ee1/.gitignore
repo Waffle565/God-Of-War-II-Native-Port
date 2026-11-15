@@ -1,2 +1,5 @@
 xf/
 p1/
+c*/
+*.log
+*.txt.gz
