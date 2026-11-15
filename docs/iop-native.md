@@ -1728,6 +1728,50 @@ sync waits 0 vs 608-772 ms**; movie iop_ms 99-103. SoundMix worker on core 0 (wa
 fight 381-516 ms per 5 s with all 240 000 samples (35a), 281-381 (35b, mixBlock); movie 58. update_iopn35b is the
 default since then.
 
+## The IOP threads without the R3000 model: plan (agent gow2-iopn36, ext gow2-iop from fb40159)
+Goal (zero-emulation rule): nothing of an IOP CPU in the shipped build (`PS2X_IOP_IRX=OFF`): the native IOP side is
+ordinary C++ threads driven by the host scheduler and the audio clock. What guest-visible IOP RAM the EE or SIF reads
+stays byte-identical; the IRX=ON PC build keeps the CPU model as the oracle (compiled IRX code, interpreter, shadows).
+
+**Inventory (fb40159, outside the compiled IRX `iopn_*.cpp`)**: what a NO_IRX build still takes from the guest CPU:
+- *The instruction model*: `IopCpuCore` (the interpreter, iop_cpu.cpp + iop_cpu_exec.h) is still linked; `IopCpuState`
+  carries cop0 (Status / Cause / EPC), the load / branch delay state, hi / lo, an exception flag and `overrideBypass`.
+  In a NO_IRX build these are reached only by `checkInterrupt` (cop0 Status is never set by the HLE, so it never
+  fires: interrupts reach their handlers through the HLE intrman), `branchPending = false` stores and the bypass flag.
+- *The register file as the call ABI*: ~640 `gpr[]` uses in the kernel HLE, the import modules, the RPC service, the
+  run loop and the native handlers: a0-a3 (arguments of an override / import), v0 / v1 (results), gp (RPC server
+  registration, callbacks), sp (frames, fifth+ arguments at sp + 0x10, printf varargs), ra (the return / resume key),
+  s0-s7 / fp (only prologue frames a hand-over to IRX code needs: the fill-done thread's entry).
+- *The pc as the dispatch key*: every thread / call continues at an address the run loop looks up in the word-indexed
+  override / import tables (gow2-iopn34); the native threads chain to other overrides through `call.jump` with ra =
+  their own entry or a synthetic resume address in 989snd's image (0x1d35c .. 0x1d36c).
+- *Guest stacks in IOP RAM*: thread stacks (CreateThread's sysmem allocations: their addresses are guest-visible
+  through the heap layout, so the allocations stay) and callFunction's call stacks (fixed region below 0x1fff00);
+  written by the native code's IRX-shaped frames (saved registers, fifth-argument stores) and read by the import ABI
+  (stack arguments) and by native callees that take an argument from the frame.
+
+**Steps** (each verified on its own: IRX=ON PC battery (inline / IOP thread / movie / snd989 + SMPD shadows), a NO_IRX
+PC build's soak, a deterministic RAM compare at a boot point (`PS2X_IOP_CMD_DUMP`, excluding the stacks a step makes
+dead), then the console check; an env switch where the step changes behaviour):
+1. **No instruction model in the shipped build** (iopn36 a): NO_IRX builds compile neither the interpreter nor the
+   R3000 state: no `IopCpuCore`, no cop0 / hi / lo / delay slots / exceptions / bypass, no `checkInterrupt` (the HLE
+   intrman is the only interrupt path). No behaviour change (the removed paths were dead in NO_IRX).
+2. **The register file -> a C++ call context** (iopn36 b): `IopContext` in NO_IRX = the call's arguments a0-a3, the
+   results v0 / v1, gp, the stack pointer and the return / resume key and pc (no 32-register array); all shared code
+   (kernel, imports, RPC, run loop, native handlers) reaches them only through named accessors (`a0()`, `v0()`,
+   `sp()`, `ra()`, `arg(i)`, ...), which in IRX=ON builds are the gpr array (bit-identical oracle). The s-register
+   frame saves exist only in IRX=ON builds (hand-over to IRX code). NO_IRX has no `IopCpuState` type at all.
+3. **Threads as C++ bodies** (next): the kernel keeps per thread a native body (handler + resume tag + a C++ frame
+   stack in place of the ra chain and the synthetic resume addresses), the run loop calls it directly (no pc lookup);
+   thread kind by thread kind behind a `GOW_IOP_CTHREAD` mask: 989snd tick 0x7810, request 0x13ae8, fill-done
+   0x1573c, voice transfer 0x170e8, stream loader 0x16c9c, SMPD reader 0x5900 / CD 0xda4 / transfer 0x5cb8 / loader
+   0x4718, the RPC threads 0x18e0 / 0x1a60; interrupt handlers / RPC server functions / module starts as direct calls.
+4. **Imports with C++ signatures** (next): the kernel / ioman / cdvd / sifcmd calls the native code makes take their
+   arguments as C++ values (stack arguments as a span), no context; the import stubs serve only the IRX=ON oracle.
+5. **Dead guest stacks** (next): the frames / fifth-argument stores become C++ arguments of the native callees; the
+   stack allocations stay (heap layout), their contents are no longer written in NO_IRX; RAM compare excluding them.
+6. Then the call context of step 2 is only the threads' C++ state (arguments of the next entry), no sp / ra / pc.
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by

@@ -3189,3 +3189,7 @@ memo, default off; 8 verify; 16 / 32 tools).
   sdclean_pcs.sh, memo.sh, memochk.sh, probe.sh, rulerec.sh, bench.sh, syms*.sh, mksyms.sh).
 - Note: /root/elf_update_iopn34a.elf (the default's ELF) was found truncated to 0 bytes at 23:56 (not by my scripts);
   the default's package port/switch/out/update_iopn34a is intact.
+
+## IOP threads without the R3000 model (agent gow2-iopn36, 2026-11-15) - handoff (in progress)
+CURRENT_DEFAULT when this section was started: update_iopn35b. Plan: [iop-native.md](iop-native.md) "The IOP threads
+without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn36/ (not in git).
