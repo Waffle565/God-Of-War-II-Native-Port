@@ -3338,3 +3338,4 @@ build_sw.sh prunes only its own ELFs).
   help it), memmove 1.4-1.5 (kick copy ~38 %, DIRECT / PATH2 stage pushes ~25 %: one copy each, the chain buffer is
   reused), clipTagsT 1.3, tpart::run 1.2 (48 KB, per-op exact), tset::tagT 1.1 (ERLENG's sqrt + divide ~11 % of it),
   condvar (EE jobs) 1.2. By-value cold calls (trial 4) were slower: GCC's spills move rather than vanish.
+- **Merged** (coordinator OK): gow2-switch fast-forwarded 8472cef -> **f5c1285** (= gow2-nat34-sw, tree identical to update_nat34e's, the default).
