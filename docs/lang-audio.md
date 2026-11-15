@@ -87,3 +87,5 @@ In the language overlay (`sdmc:/switch/gow2/lang/<l>_<l>_nx.layout`, chosen from
   V (New Game, no skip, 330 s): `overlay read: VOICE_it_nx.bin` + the Italian dub, movie ended, 0 errors. The movie
   pacing is the USA one in both languages (frame 3750 at 125.2 s wall in M and ME). Default restored (md5 read-back).
   Overlay files on the SD: 149, sizes all equal to lang_eu3 (FTP tree listing), md5 read-back file by file in con2.
+- Default since 2026-11-15: update_lang3b (gow2-switch 336e648 with GOWDUB2), full handheld check chk2 passed
+  (status.md CURRENT_DEFAULT); the overlay above is installed (LANG_OVERLAY line, md5 read-back of all 149 files).

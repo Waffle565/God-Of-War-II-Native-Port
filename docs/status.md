@@ -2519,6 +2519,10 @@ Details: [lang-audio.md](lang-audio.md).
 - Runtime: ext **gow2-lang3 3c113e2** (disc_source.cpp GOWDUB2), merged into **gow2-switch 3c113e2** (fast-forward,
   coordinator's OK); update_lang3a (main 6bbbf901...) = that head with the default's inputs. Console check con1:
   Italian intro movie + voices, English via GOW_TEXT=en, 0 989 ERROR / OUT OF DATA, missing_audible 0.
+- **New default update_lang3b** (gow2-switch 336e648 = iopn38 + 3c113e2, inputs-iop, main 25f8b175...): full handheld
+  check chk2 `U P M 1 2 3 1b Pb` vs update_iopn38a: ACCEPT ok x5, irx_reached=0, 0 989 ERROR / OUT OF DATA / MISSING
+  FILE, missing_audible 0, Italian intro movie ended=1, fight 1b 43.6 vs Pb 44.5 fps; CURRENT_DEFAULT committed
+  (e9cbb4d), installed, md5 read-back ok. SD switch/gow2: users, lang, logs. update_lang3a (lang3 on 71ed310) dropped.
 - Scripts: port/lang3/ (build_sw.sh private build lang3, console_lang3.sh, lang_verify.sh); tools/lang_audio/.
   WSL private copies /root/src-lang3 + /root/lang3-switch-build (15 GB) can go once nobody needs them.
 
