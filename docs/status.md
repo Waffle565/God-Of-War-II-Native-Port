@@ -3244,3 +3244,14 @@ port/hw/redact_run.py, symprof.py, ldar.sh, ann.sh, rep.py).
   port/switch/out/update_iopn35b is intact, md5 cd8942d6...): a 0-byte elf_update_iopn34a.elf and iopn36's two ELFs took
   the newest-4 slots. prune_elf.sh fixed (51264ec): the CURRENT_DEFAULT's ELF is never pruned, empty ELFs take no slot.
   The default's symbols survive as port/nat34/syms_update_iopn35b.txt.gz (made before the prune).
+- **Change 3** (ext gow2-nat34 4414121): the buffered kernels' tag (tv::tagT for the kernels with a bound proof: Skin,
+  Lit, Ad23) with only the BoundOps loop inline, FastOpsF / FastOps and the exact redo in one cold out-of-line lambda (same
+  choice and order). BoundOps takes 95-98 % of the tags on the recordings (f1: skin 2649 / 150, ad23 2098 / 36, lit 1933
+  / 0; probe in the harness only). Switch ELF: tagT<Skin> 12.2 -> 3.9 KB, <Lit> 9.9 -> 3.6, <Ad23> 12.0 -> 4.1 (+ the cold
+  lambdas). Exact: full.sh both CARRYPOISON 0 differing, reccheck 181, kself 0; planted (the cold lambda doing nothing)
+  caught: f1 84 / g2 280 packets differ, KCHECK ad23 / f46 differences. No env switch (the inline copies would have to stay).
+- update_nat34c = changes 1-3 (main 72c9785a...). Console session c1 queued (`1b Pb Pb 1b 1x 1y`; 1x GOW_VU1_SET34=0, 1y
+  sampler on GSWorker with memmove's callers) behind gow2-iopn36's sessions.
+- My build script now prunes only my own ELFs (KEEP=99 for the shared prune_elf.sh, then the newest 2 of
+  elf_update_nat34*): the shared prune in my nat34c build also removed /root/elf_update_iopn36a.elf (gow2-iopn36's,
+  superseded by its 36b) before I noticed.
