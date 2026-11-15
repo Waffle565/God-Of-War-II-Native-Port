@@ -3344,3 +3344,25 @@ build_sw.sh prunes only its own ELFs).
   reused), clipTagsT 1.3, tpart::run 1.2 (48 KB, per-op exact), tset::tagT 1.1 (ERLENG's sqrt + divide ~11 % of it),
   condvar (EE jobs) 1.2. By-value cold calls (trial 4) were slower: GCC's spills move rather than vanish.
 - **Merged** (coordinator OK): gow2-switch fast-forwarded 8472cef -> **f5c1285** (= gow2-nat34-sw, tree identical to update_nat34e's, the default).
+
+## VU1 worker: code layout, cold paths, the particle program's clean values (agent gow2-nat35, 2026-11-15) - handoff (in progress)
+CURRENT_DEFAULT when this section was started: update_nat34e. Worktree **ext/PS2Recomp-nat35, branch `gow2-nat35`** (from
+gow2-switch f5c1285). Scripts port/nat35/ (not in git: nat34's renamed; runcon.sh through port/hw/redact_run.py;
+console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fnstat.sh, a2l.sh / a2l2.sh, bucket.py).
+- **Layout** (ext 11937da, a6d38f1): the console sampler profile's hot functions packed at the start of .text in profile
+  order (GSWorker 140 functions / 615 KB, GSStage, GSThread, GameThread 95 %: 905 sections, ~10 MB), by
+  `ld --section-ordering-file` (binutils 2.46; every function has its own section through -ffunction-sections; .crt0 kept
+  first or the entry moves) = `switch/hot_order.ld` from `port/nat35/mkorder.py` on update_nat34e's run e1/1y; CMake
+  `PS2X_SWITCH_HOT_ORDER`. Same object code, only addresses. No env switch possible. GCC emits no `.cold` parts without
+  a profile; nat34's cold lambdas already sit in .text.unlikely. update_nat35a = layout only (main d6ca8b1c...).
+- **Code** (ext 097df40, e565bcf): clipTagsT's fast cull strip on copies of the pipe / rows whose address is never taken
+  (they went by reference to the out-of-line stripExact: memory-resident, reloaded after every byte store through d),
+  cull::run always inline (it went out of line in update_nat35b, the store hook then an indirect call); Skin28's stream loop
+  with only the FastOpsF step inline (FastOps / exact redo in one cold lambda on copies; fastIn inline): tagT<Skin28> 11.6
+  -> 8.2 KB + a 2.2 KB cold lambda; the particle program (tpart) with its clean values typed (C / CM<M>: n() of a clamped
+  result is the value itself, mat0-3 / proj normalised once per run, the seed kept normalised, loaded values normalised
+  once): tpart::run 48.5 -> 45.5 KB. Plus `GOW_CHAIN_STREAM_FIRST_KB` (ext eb66abd; default = the piece size, unchanged).
+  x86 pktcheck + KCHECK 0 differing; planted sprite lane error caught by KCHECK part (9 / 17 / 16 runs).
+  update_nat35c = all of it (main c779df55...).
+- Console session s1 queued (`1b Pb 2b 1x 2b Pb 1b 1x`: 1b = update_nat35c, 2b = update_nat35a, 1x = nat35c with
+  GOW_CHAIN_STREAM_FIRST_KB=16) behind gow2-iopn37's lock.
