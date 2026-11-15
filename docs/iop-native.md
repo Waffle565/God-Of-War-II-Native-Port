@@ -1771,6 +1771,26 @@ dead), then the console check; an env switch where the step changes behaviour):
 5. **Dead guest stacks** (next): the frames / fifth-argument stores become C++ arguments of the native callees; the
    stack allocations stay (heap layout), their contents are no longer written in NO_IRX; RAM compare excluding them.
 6. Then the call context of step 2 is only the threads' C++ state (arguments of the next entry), no sp / ra / pc.
+**Steps 1 + 2 done (gow2-iopn36, ext gow2-iop)**: `emulator/core/iop_context.h` is the one type the shared code uses
+for a thread's / call's state (`IopContext`; the kernel's `IopThread::cpu`, `IopNativeCall::cpu`, every import /
+kernel / RPC dispatcher, `IopNativeServices::callImport` / `signalSemaphore` / the waits). With the IRX code
+(IRX=ON) it is the R3000 state of `iop_cpu.h` (`IopCpuState` is its alias for the compiled IRX code and the
+interpreter) and the accessors `v0() v1() a0()..a3() arg(i) gp() sp() ra()` are its registers, so the PC oracle runs
+the same instructions as before. Without it (the Switch) it is a small C++ struct: `pc` (the resume key), `stopped` /
+`yielded`, four arguments, two results, gp, sp, ra - no register array, no cop0 / hi / lo / delay slots / exception
+flag / bypass; `iop_cpu.h` is an `#error` there and `iop_cpu.cpp` (the interpreter) is not built (CMake), nor is
+`checkInterrupt` (the R3000 interrupt entry: only IRX code sets cop0 Status). `IOP_IRX_ONLY(...)` keeps the statements
+only IRX code reads ($zero, `branchPending`, `overrideBypass`, the s-registers of the three hand-over frames: 989snd's
+batch hand-over to its IRX loop, SMPD's #48 error block, the fill-done thread's s7). The fill-done thread's entry
+frame still gets its s0-s7 / fp words (0 without the IRX code: a thread starts with them 0), so its stack bytes are
+unchanged. The conversion was mechanical (`gpr[2]` -> `v0()`, ... over the 38 shared files; 640 uses).
+PC (port/iopn36/batt_b1.log, batt_n1.log, dumps/; silent): the IRX=ON build b1 (inline / IOP thread / snd989 + SMPD
+shadows 180 s / movie) as before: 0 989 ERROR, missing_audible 0, irx_reached 0, shadow 0 call mismatches (the same 20
+interrupted-tick lines as gow2-iopn34 / 35); the NO_IRX PC build n1 (inline x2 / IOP thread / movie, 150 s): the same
+(0 989 ERROR, missing_audible 0, irx_reached 0, VPK headers 4 / movie 2); IOP RAM (2 MB) at cmd 0x00's return
+identical b1 / b1 / n1, at the first eight cmd 0x0a returns one byte apart (0x44f88, also between two b1 runs: timing).
+Switch ELF (update_iopn36a, gow2-iop 18ec947, main md5 f562926267345dd5efa5112b40aaef2a): no `IopCpuCore` /
+`iopExecute` symbols (update_iopn35b: 3).
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
