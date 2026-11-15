@@ -3372,8 +3372,18 @@ console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fns
   once): tpart::run 48.5 -> 45.5 KB. Plus `GOW_CHAIN_STREAM_FIRST_KB` (ext eb66abd; default = the piece size, unchanged).
   x86 pktcheck + KCHECK 0 differing; planted sprite lane error caught by KCHECK part (9 / 17 / 16 runs).
   update_nat35c = all of it (main c779df55...).
-- Console session s1 queued (`1b Pb 2b 1x 2b Pb 1b 1x`: 1b = update_nat35c, 2b = update_nat35a, 1x = nat35c with
-  GOW_CHAIN_STREAM_FIRST_KB=16) behind gow2-iopn37's lock.
+- **Cold fallbacks** (ext 211a11d): `VU1N_COLD` (noinline + cold) on maddExact, maddExact1, fcarExact, cull::stripExact,
+  Undo::logFull. update_nat35d = layout + all code changes (main 22c13db7...). full.sh both CARRYPOISON on nat35c and
+  nat35d: 0 packets / carried differing, reccheck 181, kself 100000 / 0.
+- **Console s1** (09:50-10:50, `1b Pb 2b 1x 2b Pb 1b 1x`, 1b = update_nat35d, 2b = update_nat35a (layout only), 1x = nat35d
+  + GOW_CHAIN_STREAM_FIRST_KB=16; port/nat35/s1, not in git; ACCEPT ok x6, restored update_nat34e, read back 18c0bc7c...).
+  gpvu gameplay vu + vif per run: **2b (layout) 9.94 / 9.97, 1b 9.98 / 9.97, 1x 9.93 / 9.97 vs Pb 10.06 / 10.05: layout
+  -1.0 %, the code changes ~0 on top** (clipTagsT / Skin28 / tpart / cold hints: no measurable gain), chain-first ~0.
+  Fight (lhsum.py, windows by runs/frame >= 2000 = heavy; content differs per run): light fps 2b 48.9 / 48.2, 1b 46.6 /
+  44.2, 1x 49.1 / 49.3, Pb 45.6 / 48.4; heavy 2b 44.6 / 44.6, 1b 42.0 / 38.9, 1x 45.9 / 44.0, Pb 42.7 / 40.7.
+  So the merged-vs-branch gap of nat34 was layout: with the hot functions packed the same sources run ~1 % faster.
+- Merge build **gow2-nat35-sw 0bd2c05** = gow2-switch 71ed310 + gow2-nat35 211a11d (clean) -> update_nat35e (main
+  b33a3283...): full handheld check e1 queued (`M M 1 2 3 1b Pb Pb 1b`).
 
 ## GPU meshes: feasibility study (agent gow2-gpu5, 2026-11-15) - handoff
 - Study only (no code, builds or runs): [gpu-mesh.md](gpu-mesh.md). The mesh vertex data is static model data (WAD
