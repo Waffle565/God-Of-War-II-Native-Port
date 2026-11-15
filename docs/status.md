@@ -3369,7 +3369,7 @@ build_sw.sh prunes only its own ELFs).
   condvar (EE jobs) 1.2. By-value cold calls (trial 4) were slower: GCC's spills move rather than vanish.
 - **Merged** (coordinator OK): gow2-switch fast-forwarded 8472cef -> **f5c1285** (= gow2-nat34-sw, tree identical to update_nat34e's, the default).
 
-## VU1 worker: code layout, cold paths, the particle program's clean values (agent gow2-nat35, 2026-11-15) - handoff (in progress)
+## VU1 worker: code layout, cold paths, the particle program's clean values (agent gow2-nat35, 2026-11-15) - handoff
 CURRENT_DEFAULT when this section was started: update_nat34e. Worktree **ext/PS2Recomp-nat35, branch `gow2-nat35`** (from
 gow2-switch f5c1285). Scripts port/nat35/ (not in git: nat34's renamed; runcon.sh through port/hw/redact_run.py;
 console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fnstat.sh, a2l.sh / a2l2.sh, bucket.py).
@@ -3404,7 +3404,20 @@ console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fns
   2 (run2) and the migrated card (run3) -> gameplay (load_5 shots); restored update_nat34e (read back 18c0bc7c...).
   Gameplay vu + vif per run **1b 9.93 / 9.92 vs Pb 10.03 / 10.02 (-1.0 %)**; fight light fps 49.7 / 49.7 vs 47.9 / 44.9,
   heavy 44.7 / 43.4 vs 43.6 / 43.0. During e1 gow2-iopn37 made update_iopn37c (= gow2-switch 71ed310, update_nat35e's
-  base) the CURRENT_DEFAULT: pair e2 (`1b Pb Pb 1b` against it) queued before any install.
+  base) the CURRENT_DEFAULT: pair e2 (`1b Pb Pb 1b` against it) before any install.
+- **Pair e2** (update_nat35e vs update_iopn37c, port/nat35/e2, not in git; ACCEPT ok x2, 0 989 ERROR / OUT OF DATA,
+  missing_audible 0; restored update_iopn37c, read back 60c93991...): gameplay vu + vif **1b 9.91 / 9.93 vs Pb 9.91 /
+  9.95: -0.1 %, no gain**. update_iopn37c (same sources as update_nat35e minus gow2-nat35) already runs as fast as the
+  ordered layout: the -1 % against update_nat34e was a layout difference between binaries, which the hot-function order
+  fixes in place (no lottery from later merges) but does not beat. Fight fps (light 48.3 / 49.1 vs 46.4 / 46.9, heavy
+  46.9 / 45.4 vs 42.9 / 43.6) differ by content (1b had 2 / 5 heavy windows, Pb 27 / 17): not counted.
+- **Result: not installed, no default change.** gow2-nat35-sw 0bd2c05 (= gow2-switch 71ed310 + gow2-nat35, clean) is
+  available if the coordinator wants the deterministic layout (neutral in speed); not a merge request for speed.
+  Kept: port/switch/out/update_nat35e, /root/elf_update_nat35e.elf; my other packages / ELFs deleted. SD switch/gow2:
+  log.txt, log_prev.txt, users, lang.
+- **Next** (fresh agent): the worker's kernels are limited by their live NEON values (register pressure), not by the
+  spills these changes removed; layout is no longer a variable. What remains for fights is structural (vu1.md
+  Optimization 7: per-kind read-set memo, a GS frontend fast path to free core 3).
 
 ## GPU meshes: feasibility study (agent gow2-gpu5, 2026-11-15) - handoff
 - Study only (no code, builds or runs): [gpu-mesh.md](gpu-mesh.md). The mesh vertex data is static model data (WAD

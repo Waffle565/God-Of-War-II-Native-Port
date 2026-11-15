@@ -2205,7 +2205,9 @@ Input: the re-profile on update_iopn35b ([profile.md](profile.md) section 14): f
 ## Optimization 10: code layout, address-free hot state, the particle program's clean values (agent gow2-nat35, 2026-11-15; ext gow2-nat35)
 - **Layout** (switch/hot_order.ld, docs/switch.md "Code layout"): the sampler profile's hot functions first in .text
   (GSWorker, GSStage, GSThread, GameThread) by `ld --section-ordering-file`. Console s1: gameplay VU1 run vu + vif
-  9.94 / 9.97 vs 10.06 / 10.05 us (-1.0 %) with identical object code: nat34's merged-vs-branch gap was layout.
+  9.94 / 9.97 vs 10.06 / 10.05 us (-1.0 %) against update_nat34e with identical object code: nat34's merged-vs-branch
+  gap was layout. But against update_iopn37c (pair e2) the full candidate update_nat35e is -0.1 %: that binary's
+  unordered layout happens to be as good; the ordering removes the layout lottery, it does not beat a good draw.
 - **clipTagsT**: the fast cull strip on copies of the Pipe / Setup (the originals go by reference to the out-of-line
   stripExact, so they lived in memory and every byte store through d reloaded them); cull::run VU1N_INLINE (left out of
   line it made the store hook an indirect call).
