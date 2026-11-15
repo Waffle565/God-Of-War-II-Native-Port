@@ -2507,6 +2507,21 @@ Details: [vu1.md](vu1.md) "Optimization 2". The console default is the `CURRENT_
 - Tools: tools/switch/gpvu.sh (VIF us / run, worker ms/f, stream wait; gameplay + fight segments); port/nat25/ (sync, quick,
   full, step1 / step2, build_sw (BRANCH default gow2-nat25), runcon (UPD required), seqa.sh "<name>:<phases>[:<env>]" ...).
 
+## Dubbed voices and movies from the PAL disc (agent gow2-lang3, 2026-11-15) - handoff
+Details: [lang-audio.md](lang-audio.md).
+- PAL disc: per language VA1-VA5 / VP1-VP5 next to 167 VAG + 3 VPK (Italian = 3), and six sound tracks in 31 of the 43
+  PSS (same length and alignment as the USA track; USA video kept, 30 fps pacing unchanged). Nothing else is
+  localized on the PAL disc (level WADs / other VPKs language-free), so all dubbed speech is covered; 12 movies have no
+  speech; the PSW (16:9) files are not played by the game.
+- Overlay (`make_overlay.py --eu disc_eu --movie-langs it,fr,de,es`, port/switch/out/lang_eu3/, 659 MB): per language
+  `VOICE_<l>_nx.bin` + TOC repoint (no runtime change), `<l>_mov/*.dub` GOWDUB2 movie dubs (it fr de es; Russian keeps
+  English movies). **Installed** (LANG_OVERLAY line, 9bbdfb2), md5 read-back port/lang3/con2.
+- Runtime: ext **gow2-lang3 3c113e2** (disc_source.cpp GOWDUB2), merged into **gow2-switch 3c113e2** (fast-forward,
+  coordinator's OK); update_lang3a (main 6bbbf901...) = that head with the default's inputs. Console check con1:
+  Italian intro movie + voices, English via GOW_TEXT=en, 0 989 ERROR / OUT OF DATA, missing_audible 0.
+- Scripts: port/lang3/ (build_sw.sh private build lang3, console_lang3.sh, lang_verify.sh); tools/lang_audio/.
+  WSL private copies /root/src-lang3 + /root/lang3-switch-build (15 GB) can go once nobody needs them.
+
 ## European languages from the PAL disc (agent gow2-lang2, 2026-11-13) - handoff
 Details: [texts.md](texts.md) "Languages" and "European languages: checks", [disc.md](disc.md) SCES-54206.
 - PAL disc: zip CRC verified, ISO in `iso/` (SHA1 26d7bdfb...), files in `disc_eu/` (gitignored); the zip moved to
