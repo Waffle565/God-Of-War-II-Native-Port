@@ -377,6 +377,93 @@ content, port/nat34/c1/run1y): tagT<Skin> 1.65 ms/f (+ its cold lambda 0.19), ta
 (its hottest instructions now follow ERLENG's square root / divide, ~11 %), Skin28 0.79, verticesColDiv 0.78, pathA 0.75,
 tclip::strip 0.70, d3::vertices 0.59, pro 0.54, walk 0.51; vu1pktGameRun 0.52 -> 0.29.
 
+## 15. GameThread on update_lang3b: what the EE time is made of (agent gow2-ee1, 2026-11-15)
+Session as section 14 (`port/ee1/prof.sh` / `runprof.sh` = nat34's), installed default update_lang3b, handheld,
+default clocks, card copy; runs b1 (plain) and s1 (sampler on GameThread only, 1000 Hz, 218 136 samples in the fight
+window), logs `port/ee1/p1/` (not in git), symbols `port/ee1/syms_update_lang3b.txt.gz`, tables
+`port/ee1/p1/s1/ee_fight.{txt,csv}` (eeprof.py), `eeinline_fight.txt` (eeinline.py), host-instruction classes
+`port/ee1/insclass.py`.
+
+| | fight b1 (47.2 fps, 21.19 ms) | fight s1 (44.1 fps, 22.67 ms) | gameplay b1 (51.8 fps) |
+|---|---|---|---|
+| GameThread busy (ee + iop) | **15.90 ms/f** (75 %) = 15.13 + 0.77 | 17.06 = 16.28 + 0.78 | 13.59 = 12.96 + 0.63 |
+| guest_wait (VBlank pacing) | 5.30 | 5.61 | 5.72 |
+| GSWorker job | 19.96 (94 %, still the limit) | 21.22 | 14.97 |
+
+GameThread split (s1 fight, ms per frame of the 22.67 ms frame):
+
+| part | ms/f | what |
+|---|---|---|
+| recompiled EE game functions (sub_*, incl. inlined runtime macros) | **11.69** | flat: top 10 = 3.1, top 40 = 5.6 (47.6 % of EE code) |
+| wait (svc 0x1c condvar in EeScheduler::processDueDeadlines) | 5.40 | the VBlank pacing wait, spare time |
+| memmove (the VIF1 chain copy) | 1.74 | runtime |
+| dispatch / scheduler (dispatchGuestBranch 1.06, EeScheduler) | 1.31 | runtime, ~every guest JAL / JALR |
+| VIF / DMA chain (sendDmaChain 0.90) | 0.90 | runtime |
+| IOP (native IRX, sound engine, Engine::r8 0.15) | 0.64 | |
+| other runtime / locks / malloc / syscalls / guest memory helpers | 0.88 | |
+
+Gameplay (t 35-60 s): EE code 9.02, wait 5.93, memmove 1.30, dispatch 1.16, IOP 0.65, VIF/DMA 0.63 ms/f.
+
+### Top EE functions, fight (self ms/f; guest size, calls = JAL/JALR sites, vu0 = COP2 macro instructions)
+| # | function | ms/f | guest instr | calls | vu0 | fpu | note |
+|---|---|---|---|---|---|---|---|
+| 1 | sub_00170DB8 | 0.777 | 2386 | 25 | 652 | 43 | 26 % NEON, 23 % memory macros |
+| 2 | sub_001759C0 | 0.368 | 732 | 10 | 18 | 1 | 43 % memory macros |
+| 3 | sub_0027CB48 | 0.284 | 46 | 1 JALR | 0 | 0 | listener-list walk calling each handler; **native in gow2-ee1** |
+| 4 | sub_00112380 | 0.274 | 4372 | 12 | 0 | 566 | FPU heavy |
+| 5 | sub_00143F28 | 0.252 | 156 | 1 | 112 | 0 | VU0 macro |
+| 6 | sub_00166D50 | 0.198 | 189 | 3 | 3 | 1 | |
+| 7 | sub_001034C8 | 0.174 | 291 | 0 (leaf) | 123 | 32 | |
+| 8 | sub_00173B28 | 0.171 | 480 | 11 | 0 | 0 | |
+| 9 | sub_0027CC00 | 0.159 | 52 | 1 | 0 | 0 | 50 % memory macros |
+| 10 | sub_00179E08 | 0.151 | 294 | 3 | 0 | 21 | |
+| 11 | sub_00165960 | 0.148 | 464 | 11 | 121 | 6 | |
+| 12 | sub_00228F90 | 0.137 | 2727 | 136 | 424 | 79 | |
+| 13 | sub_00179C50 | 0.133 | 106 | 0 (leaf) | 61 | 2 | segment vs triangle test (collision) |
+| 14 | sub_0018ADD0 | 0.129 | 20 | 0 | 0 | 0 | **a spin** on the GS FINISH word 0x2D8104 (58 % checkpoint clock, 32 % atomics); **countdown skip in gow2-ee1** |
+| 15 | sub_00140FF8 | 0.118 | 138 | 1 | 0 | 0 | 76 % memory macros |
+| 16-20 | sub_00146818 0.117, sub_0027D6B0 0.115, sub_001549A0 0.114, sub_00118070 0.112, sub_00145458 0.102 | | | | | | |
+| 21-25 | sub_0016A578 0.099, sub_00104580 0.096 (leaf, 1256 instr, 438 vu0), sub_0010D2E8 0.091, sub_00135E48 0.087, sub_001660A0 0.087 | | | | | | |
+
+Gameplay has the same leaders (0x170DB8 0.44, 0x1759C0 0.30, 0x112380 0.22, 0x27CB48 0.20, 0x1034C8 0.19, 0x143F28 0.19,
+0x18ADD0 0.13 ms/f).
+
+### Generic cost inside the generated code (insclass.py, the top 60 functions = 55 % of EE code samples)
+| host instruction under the sample | share |
+|---|---|
+| guest RAM load (`ldr [rdram, w, uxtw]`) | 34.6 % |
+| **context load** (`ldr [ctx, #off]`: a guest register read back from R5900Context) | **22.2 %** |
+| **context store** (every guest register write is a store) | **13.6 %** |
+| ALU / moves | 13.2 % |
+| NEON / FP (VU0 macro, COP1, MMI) | 10.2 % |
+| host stack | 3.2 % |
+| branches / calls | 2.3 % |
+| guest RAM store | 0.8 % |
+
+(A sample lands on the instruction after a stall, so a load that misses shows on its consumer; the classes are
+indicative.) About a third of the generated code's time is the guest register file living in memory: every guest
+instruction is `ldr` operands from ctx, op, `str` result, and the next instruction reloads what was just stored. Why the
+compiler cannot keep them in host registers (devkitA64 -O2 experiments on sub_0027CB48 / sub_001759C0,
+`port/ee1/` notes in docs/ee-native.md):
+- every guest load / store has an out-of-line slow path (special address -> `runtime->LoadN/StoreN`); that call may
+  write any escaped memory, so at the join after it every guest register is reloaded from ctx. `__restrict` on the
+  `rdram` parameter, typed (non-char) guest stores, or scalar GPR reads change nothing measurable for that reason;
+  declaring the read slow path `pure` removed ~11 % of the instructions of sub_0027CB48 (static) but is not safe for
+  I/O reads in general;
+- a 32-bit result is written as a 64-bit memcpy into the 128-bit register and read back as a lane of the 128-bit
+  value, which the compiler does not forward even inside one block.
+The memory access check itself is already one compare (sw-dips work); FPU / VU0 clamping is ~5 % of NEON time.
+**The generic lever is a recompiler change: guest registers as function locals** (load the used GPRs at entry and at
+every resume label, write the dirty ones back before a dispatch, a checkpoint, a slow path and the return). That
+removes most of the 36 % context traffic in every function at once (est. 2.5-4 ms/f of the 11.7) and is a
+native-path change, not emulation. Smaller generic items: dispatchGuestBranch (1.06 ms/f self: ring buffer, perf
+hook, current-function word, table lookup, checkpoint per call) -> an inline direct-call fast path for JAL to a known
+generated function (~0.5 ms/f); the VIF1 chain memmove 1.74 + sendDmaChain 0.90 ms/f (gpu-mesh.md phase 4: skip the copy
+of cached REF blocks).
+
+Hand rewrites of single functions: each of the top functions is 0.1-0.8 ms/f, so -3 ms needs ~15-25 of them; the
+first ones are in docs/ee-native.md.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
