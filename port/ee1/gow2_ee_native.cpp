@@ -23,6 +23,9 @@
 #include <ps2_recompiled_stubs.h>
 #include "ps2_syscalls.h"
 #include "ps2_stubs.h"
+#if __has_include("ps2_register_locals.h") // gow2-ee2: register locals in the recompiler (before PS2Runtime is renamed for the dry runs)
+#include "ps2_register_locals.h"
+#endif
 
 // register-locals versions (gen_xf.py / gprcache.py): the generated SET_GPR_* on host locals
 #define EE1_SET_S32(l, v) do { l = (uint64_t)(int64_t)(int32_t)(v); } while (0)
@@ -148,6 +151,7 @@ namespace ee1
     };
     // dry runs: never quiet, so every checkpoint is the full (recorded) one (found by ADL for a DryRuntime *)
     static inline bool ee1Quiet(DryRuntime *, uint32_t) { return false; }
+    static inline bool ps2RlQuiet(DryRuntime *, uint32_t) { return false; } // the recompiler's register-locals functions (gow2-ee2)
 
     // ---- statistics ------------------------------------------------------------------------------------------------
     struct Stats { const char *name; uint64_t calls = 0, checked = 0, mismatches = 0, skipped = 0; std::chrono::steady_clock::time_point last{}; };
@@ -344,7 +348,9 @@ namespace ee1
 #undef sub_0027CC00_0x27cc00
 #define EE1_XF_DRY
 #define EE1_DRY_MACROS
+#define PS2_RL_DRY
 #include "ee1xf_all.inc"
+#undef PS2_RL_DRY
 #undef EE1_DRY_MACROS
 #undef EE1_XF_DRY
 #pragma pop_macro("PS2Runtime")
