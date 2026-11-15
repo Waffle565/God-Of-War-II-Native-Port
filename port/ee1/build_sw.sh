@@ -1,6 +1,6 @@
 #!/bin/bash
 # gow2-ee1 (from port/lang3/build_sw.sh): Switch build of ext branch gow2-ee1 in the private copies /root/src-ee1 +
-# /root/ee1-switch-build (made once from the gpu7 pair; tools/switch/build_private.sh, JOBS 1) with
+# /root/ee1-switch-build (made once from the clip pair; tools/switch/build_private.sh, JOBS 1) with
 # /root/g2sw/inputs-ee1 = inputs-iop (the default's inputs) + this repo's port/overrides/gow2_overrides.cpp (checked by
 # diff) + port/ee1/gow2_ee_native.cpp as runner/gow2_ee_native.inc, included at the end of the overrides copy (a new
 # .cpp in the runner would shift the unity batches and rebuild most of the generated code), then the update package.
@@ -9,8 +9,8 @@ set -euo pipefail
 G2="/mnt/c/Users/lovas/Claude/God Of War II"
 free -g | sed -n 2p
 df -h / | tail -1
-[ -d /root/src-ee1 ] || cp -a /root/src-gpu7 /root/src-ee1
-[ -d /root/ee1-switch-build ] || cp -a /root/gpu7-switch-build /root/ee1-switch-build
+[ -d /root/src-ee1 ] || cp -a /root/src-clip /root/src-ee1
+[ -d /root/ee1-switch-build ] || cp -a /root/clip-switch-build /root/ee1-switch-build
 IN=/root/g2sw/inputs-ee1
 [ -d $IN ] || cp -a /root/g2sw/inputs-iop $IN
 cp "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp

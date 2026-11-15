@@ -3525,3 +3525,22 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   Skin28 (GPU clipping), a cheaper key, skipping the input UNPACKs.
 - To clean when done: /root/src-gpu7, /root/gpu7-switch-build, /root/g2sw/inputs-gpu7 (if made), port/gpu6/rec,
   /root/g2gpu6, ext/PS2Recomp-gpu7/out (4.2 GB PC build).
+
+## EE game code (agent gow2-ee1, 2026-11-15) - handoff
+- Goal: GameThread < ~14 ms/f in heavy fights (60 fps). Ext worktree ext/PS2Recomp-ee1, branch gow2-ee1 (gow2-switch
+  336e648 + gpu6 b16842e / 49c6f6d GOW_PC_NOPAD + 4fd7dc6's MSVC lambda fix). Merge-only, ask the coordinator.
+- Profile on the default update_lang3b (profile.md 15): fight GameThread busy 15.9 ms/f (b1, 47.2 fps) = EE code 11.7,
+  memmove 1.7, dispatch 1.3, VIF/DMA chain 0.9, IOP 0.6; wait 5.3-5.6. EE code is flat (top 10 = 3.1 ms/f). ~36 % of
+  the generated code's samples are guest-register traffic through R5900Context (loads 22 %, stores 14 %): the
+  generic lever is guest registers as locals in the recompiler (est. 2.5-4 ms/f), not single rewrites.
+- Frame pacing (play.md "Frame pacing"): a 60 fps game with a measured step (frame clock 0x18A0E0, target word
+  0x2D80B8 = 60, never written); "30 fps" on hardware is the VSync quantisation of slow frames. Nothing to force.
+- Code: port/ee1/gow2_ee_native.cpp (docs/ee-native.md): native 0x27CB48 and 0x27CC00 (listener list walks), check
+  mode GOW_EE_NATIVE=2 (dry runs of both versions compared), 0x18ADD0 with the countdown skip, GOW_EE_PACE=1 probe.
+  Compiles with devkitA64 (standalone); not built into a package yet.
+- Next: build update_ee1a (port/ee1/build_sw.sh, JOBS=1, after the other agents' builds; private copies /root/src-ee1
+  + /root/ee1-switch-build from the clip pair, /root/g2sw/inputs-ee1); console: port/ee1/runcon.sh with UPD=update_ee1a,
+  phases "1y 1b 1x 1x 1b" with EXTRA_ENV3="GOW_EE_NATIVE=2 GOW_EE_PACE=1" (check), EXTRA_ENV="GOW_EE_NATIVE=1",
+  EXTRA_ENV2="GOW_EE_NATIVE=0" (A/B: GameThread ee ms/f from profsum.py).
+- To clean when done: /root/src-ee1, /root/ee1-switch-build, /root/g2sw/inputs-ee1, /root/elf_update_ee1*.elf,
+  port/switch/out/update_ee1*.
