@@ -135,6 +135,37 @@ vid VSync wait (0x186D38) `EeScheduler::catchUpToWall` brings guest time up to t
 frame; lags below 1/8 field are left alone, lags above 250 ms (host stalls) are dropped. `GOW_FCLK_CATCHUP=0` turns
 it off; `[gow2-fps]` prints `caught_up_fields/s`.
 
+## Frame pacing: how the game picks 60 / 30 fps and what is frame-rate dependent (gow2-ee1, 2026-11-15, read from the code)
+GoW II has no per-scene 30 / 60 fps mode: it is a 60 fps game with a variable time step, the same engine code as GoW1
+(GoW1 docs/benchmark.md "Fixed frame step", 0x17D778).
+- **Frame clock 0x18A0E0** (called from 0x187498 / 0x187540; a copy of its first half is inlined in vid::WaitForDMAComplete
+  0x186E08): T0 COUNT (0x10000000, BUSCLK/256) extended to 64 bit (last raw 0x2FD2F8, high part 0x336F20), ticks since
+  the previous frame start (0x2D80F0) -> 0x2D80EC; `fields = clamp(ticks / 96.1 / 100, 1, 4)` (NTSC constant only,
+  no PAL branch), then `max(fields, 60 / target)`; **step = fields / 60 -> 0x2D80D8**, **scaled step = step x 0x2D80BC
+  x 0x2D80C0 -> 0x2D80DC**. Flags 0x2D80E0 (initial 5): bit 0 = measure (else the step is the minimum), bit 1 = one-shot
+  "use the minimum" (cleared by the clock).
+- **Target fps 0x2D80B8 = 60** (initial .data value) and no instruction in the 6588 generated functions writes it (no
+  direct store, no address build of 0x2D80B8): the minimum step is always 1 field. The time scale 0x2D80C0 is written
+  only by 0x24C398 (slow motion / pause effects); 0x2D80BC is never written (1.0).
+- **Who uses the step**: 36 functions read the step 0x2D80D8 and 77 the scaled step 0x2D80DC (animation, camera,
+  effects, the object updates 0x193218..0x1FFB48 ...): the logic is dt-scaled, not frame-counted.
+- **Pacing**: vid::WaitForDMAComplete 0x186E08 waits for the GS FINISH flag (0x2D8104), then the vid VSync wait 0x186D38
+  with `a0 = 60 / target = 1`: wait until at least one VBlank has been counted (0x2D8108, incremented by the VBlank
+  handler 0x18A3C8) since the last wait, then clear the count. On the PS2 a frame that misses a field therefore shows for
+  2 fields (30 fps), 3 (20 fps)...; the measured step follows, so game speed is the same at any rate. That quantised
+  drop is the "30 / 60 depending on scene" seen on hardware; it is load, not a mode.
+- **In the port**: `gow2VsyncWait` (gow2_overrides.cpp) replaces 0x186D38 and paces on the host; with `catchUpToWall`
+  (above) guest T0 follows the wall clock, so at 40 fps the game measures 1.5 fields per frame and steps 25 ms: correct
+  speed, no slow motion, not quantised to 30.
+- **What forcing 60 in fights would mean**: nothing to force; the game asks for 60 everywhere. Showing 60 needs every
+  frame's work under 16.7 ms on every thread (GameThread, GSWorker, GSStage, GSThread, GPU). The only pacing lever the
+  game has is the other way: target 30 (0x2D80B8 = 30 -> minimum step 2 fields) would halve the game's frames per second
+  at the same game speed; not wanted. Below 1 field the clock still counts 1 field (the [1, 4] clamp), so a host frame
+  shorter than 16.7 ms only adds game time if the host does not wait for the VBlank grid (it does: catchUpToWall keeps
+  guest time on the wall clock).
+- Not checked at run time yet: the value of 0x2D80B8 / the step in fights (static reading only; a `[gow2-fps]` field for
+  them is planned in the next ee1 build).
+
 ## Movie in real time
 The movie's playing loop (0x191620..0x191828 in the movie function 0x1910A8) never waits on a VBlank, so guest time
 advanced only by executed cycles and by the VSync waits of the MPEG stub's picture pacing: 26 pictures/s (0.85x) and
