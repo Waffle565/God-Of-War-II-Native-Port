@@ -3204,7 +3204,7 @@ off), 8 verify (every run-memo hit / store also run and compared), 16 / 32 tools
   hit rate; .vifr and .rec), in git. Scripts (not in git): port/nat33/ (console_hw.sh = port/hw's (redacted) + phases
   1x / 1y, runcon.sh / waitrun.sh AGENT=gow2-nat33, memo.sh, memochk.sh, rulerec.sh, probe.sh (the -DVU1PKT_PROBE33
   probe, patch in my scratch only), bench.sh, syms*.sh, mksyms.sh, annrun.sh, sdclean_pcs.sh, cmpprof.py, annot.py).
-## IOP threads without the R3000 model (agent gow2-iopn36, 2026-11-15) - handoff (in progress)
+## IOP threads without the R3000 model (agent gow2-iopn36, 2026-11-15) - handoff
 CURRENT_DEFAULT when this section was started: update_iopn35b. Plan: [iop-native.md](iop-native.md) "The IOP threads
 without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn36/ (not in git).
 - **Steps 1 + 2** (ext gow2-iop 18ec947, [iop-native.md](iop-native.md) "Steps 1 + 2 done"): no R3000 model in the
@@ -3226,6 +3226,15 @@ without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); 
   10-18 ms per 5 s in fights; fight fps over all windows from the 23rd 1b 39.3 / 48.4 vs Pb 43.7 / 41.0 (VU1-bound
   fights, +-4 fps spread; r1: 47.6 / 48.0 vs 43.4 / 45.3). Restored update_iopn35b (read back cd8942d6...).
 - **Merged**: gow2-switch fast-forwarded fb40159 -> 8472cef (= gow2-iop; only my IOP / sound-engine files).
+- **New default update_iopn36b**: CURRENT_DEFAULT committed first (2995f22) after gow2-nat34's session, installed by
+  the restore-only session `inst` (port/iopn36/inst.log, 05:35): main md5 read back ad010bacc1c2a8fc2ab4abc557452789.
+  SD switch/gow2 after it: log.txt, log_prev.txt, users, lang. ELF /root/elf_update_iopn36b.elf and package
+  port/switch/out/update_iopn36b kept (the default's); my 36a ELF / package and PC exe copies deleted.
+- Not done: steps 3-6 of the plan (threads as C++ bodies, imports with C++ signatures, dead guest stacks, no sp / ra /
+  pc); the ~95 ms per 5 s left on the EE thread in fights are the native handlers (989snd's Engine / tick, SMPD).
+- Scripts (not in git): port/iopn36/ (pcbuild2.sh, batt.sh, chk.sh, dumprun.sh + cmpram.py, syn.sh (g++ syntax check of
+  every ps2xIOP TU, NO_IRX or not), build_sw.sh, runcon.sh / waitrun.sh AGENT=gow2-iopn36, rsum.sh, iopms.sh,
+  fpsall.sh, install.sh). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.
 
 ## VU1 worker: re-profile after the mixer lanes, guarded statics off the run path (agent gow2-nat34, 2026-11-15) - handoff (in progress)
 CURRENT_DEFAULT when this section was started: update_iopn35b. Worktree **ext/PS2Recomp-nat34, branch `gow2-nat34`** (from
