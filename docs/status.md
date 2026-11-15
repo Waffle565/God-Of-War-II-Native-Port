@@ -3309,7 +3309,13 @@ build_sw.sh prunes only its own ELFs).
   CURRENT_DEFAULT meanwhile (ext gow2-nat34-sw f5c1285), which 37b lacks; deleted.
 - **Merge** ext **gow2-iopn37-sw 71ed310** = gow2-nat34-sw f5c1285 + gow2-iop cdf570a (commit-tree; disjoint files: my 18
   IOP files, nat34's 8 VU / GS files) -> **update_iopn37c** (main md5 60c939914382891cee17a172a7fd002d): console check r3
-  `M M 1 2 3 1b Pb Pb 1b` (Pb = update_nat34e) running since 08:55. gow2-switch not moved yet (8472cef).
+  `M M 1 2 3 1b Pb Pb 1b` (Pb = update_nat34e, 08:55-09:50, port/iopn37/r3): ACCEPT ok x7, irx_reached 0, 0 989 ERROR /
+  OUT OF DATA, movie ended=1 x2 with missing_audible 0, save / Load / migrated card -> gameplay, `[IOP:native]` total
+  1b 85 / 89 vs Pb 95 / 95 ms per 5 s (tick 0x108c4 49-57 vs ~72 ms: the Engine read fast path), `[gow-perf]` iop_ms
+  171 / 183 vs 174 / 175; but fight fps (windows from the 23rd) 1b 44.2 / 46.0 vs Pb 47.4 / 48.4 (VU / GS code identical
+  to nat34e: same symbol sizes; within the +-4 fps run spread seen before, but lower in both pairs) and run1 (save
+  screen) one 5 s window with 14 missing audible samples (level down to 1011 frames). Restored update_nat34e (read back
+  18c0bc7c...). Not installed yet: extra paired check r4 `Pb 1b 1b Pb` queued (behind gow2-nat35).
 - **Step 5, the fill-done thread's locals** (ext gow2-iop fb2b0a2, PC only, not in update_iopn37b): its IRX frame words
   +0x28 .. +0x44 as C++ state without the IRX code; PC NO_IRX clean, IOP RAM identical; needs a console check. Also
   PC only: 8cf0292 (the request / SMPD loader threads' fifth-argument words for IRX callees not written, the SMPD
