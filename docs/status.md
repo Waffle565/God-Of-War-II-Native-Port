@@ -3210,11 +3210,16 @@ without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); 
 - **Steps 1 + 2** (ext gow2-iop 18ec947, [iop-native.md](iop-native.md) "Steps 1 + 2 done"): no R3000 model in the
   shipped build - `IopContext` (args, results, gp, sp, ra, pc) instead of the register file / cop0 / delay slots, the
   interpreter not built. PC: IRX=ON battery + NO_IRX soak passed, IOP RAM at cmd 0x00 identical. **update_iopn36a**
-  (main md5 f562926267345dd5efa5112b40aaef2a): console check r1 running.
+  (main md5 f562926267345dd5efa5112b40aaef2a): **check r1 `M M 1 2 3 1b Pb Pb 1b` passed** (02:49-03:45,
+  port/iopn36/r1, not in git): ACCEPT ok x7, irx_reached 0, 0 989 ERROR / OUT OF DATA, missing_audible 0 in every test
+  run, movie ended=1 x2, save / Load / migrated card -> gameplay (load_5 shots), `bind wait: registered after 1.0 ms`;
+  fight fps 1b 45.1 / 45.7 vs Pb 42.0 / 42.8; IOP per 5 s on the EE thread (fight) `[IOP:native]` total 154-156 vs
+  159-166 ms, `[gow-perf]` iop_ms 222-227 vs 227-235 (no change expected: a refactor); Pb_2 (the default) had one 5 s
+  window with 594 missing audible samples. Restored update_iopn35b (read back cd8942d6...). Not installed (36b).
 - **Front lane by stretches** (ext gow2-iop 8472cef, the iopn35 follow-up): the control steps (pitch, envelope) run
   to the next block decode / envelope tick at once; exact (163 M voice-samples, 1.03 M lane reads, 0 mismatches); PC
   front lane 18-29 -> 3.4-6.4 ms per 5 s. **update_iopn36b** (36a + this, main md5 ad010bacc1c2a8fc2ab4abc557452789):
-  console check r2 queued after r1.
+  console check r2 running (03:45).
 
 ## VU1 worker: re-profile after the mixer lanes, guarded statics off the run path (agent gow2-nat34, 2026-11-15) - handoff (in progress)
 CURRENT_DEFAULT when this section was started: update_iopn35b. Worktree **ext/PS2Recomp-nat34, branch `gow2-nat34`** (from
