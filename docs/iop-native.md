@@ -1895,6 +1895,12 @@ ERROR, missing_audible 0, irx_reached 0, VPK headers 4 / 4 / 2, `imports missing
 0x44f88; n2 (+ the parameter blocks): the same results, RAM identical to n1 outside the call stacks 0x1fe000-0x1fff00
 (the dropped CreateSema / CreateThread blocks); IRX=ON b1: inline / snd989 + SMPD shadows 180 s / movie 0 989 ERROR, missing_audible 0, irx_reached 0, shadow 0 call mismatches (the same 20 interrupted-tick write lines as before); its RAM identical to n1's outside the thread /
 call stacks (the stores iopn37's steps drop without the IRX code).
+Console (handheld, FTP): **update_iopn38a** (ext gow2-iopn38-sw 0e6ea82 = gow2-switch 71ed310 + these IOP files and
+iopn37's PC-only fb2b0a2 / 8cf0292; main md5 7187a192a4fa96ba8c6700d30b26077e), check r1 `M M 1 2 3 1b Pb Pb 1b` vs
+update_iopn37c (port/iopn38/r1): ACCEPT ok x7, irx_reached 0, 0 989 ERROR / OUT OF DATA, missing_audible 0 in every
+run, movie ended=1 x2, save / Load / migrated card -> gameplay; `[IOP:native]` total in fights 1b 86 / 86 vs Pb 84 / 87
+ms per 5 s (a refactor: no change expected), `[gow-perf]` iop_ms 177 / 178 vs 168 / 186, fight fps (windows from the
+23rd) 1b 46.3 / 47.5 vs Pb 42.6 / 47.5. update_iopn38a became the default (gow2-iopn38).
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
