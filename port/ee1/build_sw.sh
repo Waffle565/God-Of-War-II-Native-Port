@@ -17,6 +17,12 @@ cp "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 diff -q "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 printf '\n// gow2-ee1: hand-written native EE functions (port/ee1/gow2_ee_native.cpp, docs/ee-native.md)\n#include "gow2_ee_native.inc"\n' >> $IN/runner/gow2_overrides.cpp
 cp "$G2/port/ee1/gow2_ee_native.cpp" $IN/runner/gow2_ee_native.inc
+# register-locals versions (port/ee1/gen_xf.py from port/output): the generated files they came from must be the build's
+for f in "$G2"/port/ee1/xf/ee1xf_sub_*.inc; do
+  g=$(basename "$f" .inc); g=${g#ee1xf_}
+  cmp -s "$G2/port/output/$g.cpp" "$IN/runner/$g.cpp" || { echo "xf source $g differs from the build's runner"; exit 1; }
+done
+cp "$G2"/port/ee1/xf/*.inc $IN/runner/
 KEEP=99 INPUTS=$IN JOBS=${JOBS:-1} bash "$G2/tools/switch/build_private.sh" ee1 ${BRANCH:-gow2-ee1}
 ELF=/root/elf_ee1.elf bash "$G2/port/switch/nsp/make_update.sh" "$1"
 mv /root/elf_ee1.elf /root/elf_$1.elf
