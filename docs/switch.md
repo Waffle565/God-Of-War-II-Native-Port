@@ -140,6 +140,19 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   but the Install options screen showed "Skip if already installed" On before installing. The HOME tile showed the
   storm icon at once, the game started to the title menu, the NSP was deleted from `sdmc:/nsp/`. The console's GoW II
   is now v131072: the next icon/name change needs `VERSION=196608`, any later full NSP at least 131072.
+- **Code layout** (gow2-nat35): the link takes `switch/hot_order.ld` (CMake `PS2X_SWITCH_HOT_ORDER`, empty = off) as
+  `ld --section-ordering-file` (binutils >= 2.43; devkitA64 has 2.46): the hot functions of a console sampler run
+  (`GOW_PC_SAMPLE`), GSWorker's first, then GSStage, GSThread and GameThread's, are placed at the start of `.text` in
+  that order, every function being its own section through `-ffunction-sections`. The file starts with
+  `KEEP (*(.crt0))`: the ordered sections are inserted before everything else in `.text`, and without it the entry
+  point moves. newlib's memcpy / memmove (assembly, a plain `.text`) are named by their archive member
+  (`*libc.a:libc_a-memcpy.o`). Regenerate after a big change of the worker's code:
+  `port/nat35/mksymsm.sh <update>` (WSL; the default's ELF), then `python -I port/nat35/mkorder.py
+  port/nat35/symsm_<update>.txt.gz ext/<worktree>/switch/hot_order.ld 105000 330000 <run>/pcs_GSWorker.txt.gz
+  <run>/pcs_GSStage.txt.gz <run>/pcs_GSThread.txt.gz <run>/pcs_GameThread.txt.gz:95`; a name the build no longer has
+  is ignored by the linker. Same object code; only addresses change. GCC emits no `.cold` function parts without a
+  profile; functions marked `cold` (the VU1 exact fallbacks, `VU1N_COLD`) go to `.text.unlikely`, which switch.ld
+  places as one block after the ordered hot functions (not between them).
 - First full build: ~36 min at JOBS=10 (WSL peak ~6.5 GB; 24 jobs reached 14 GB and was stopped). An unchanged rerun
   is a no-op ("ninja: no work to do"). ELF `/root/gow2-switch-build/ps2xRuntime/ps2EntryRunner.elf` (1.2 GB with
   symbols, for addr2line on crash offsets), NRO next to it (100 MB; GoW1 ~70 MB).
