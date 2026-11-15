@@ -23,7 +23,7 @@ the two dub tables below. The language global is [0x2d7a44] in the USA ELF (0, n
 - The dub files are VAGp like the English ones, often at another sample rate (e.g. 01GAA: English 44100 Hz, Italian
   22050 Hz, half the bytes). 989snd takes the rate from the header of the file it streams (989NOMID 0x15c3c: rate at
   +0x10, pitch = rate * 4096 / 48000), so a dub file can stand in for the English one under its name.
-- Size per language: 8.2 - 8.4 MB (VA) + ~1.3 MB (VP).
+- Size per language: 9.5 - 10.4 MB (VA + VP, sector-aligned).
 
 ### Movies (PSS)
 - Same 43 PSS names on both discs; the European disc has only 9 of the 39 PSW files (the 16:9 variants; the USA game
@@ -31,7 +31,7 @@ the two dub tables below. The language global is [0x2d7a44] in the USA ELF (0, n
   disc (MPEG frame rate code 3) against 29.97 on the USA one (code 4): the European video cannot replace the USA one
   without changing the player's pacing.
 - Sound: private stream 1 packets with the 4-byte header `ff a1 00 <track>`; the USA movies have track 0 only, the
-  European ones **six tracks 0..5** in 30 of the 43 movies (13 movies without speech have track 0 only). The track
+  European ones **six tracks 0..5** in 31 of the 43 movies (12 movies without speech have track 0 only). The track
   played is the decoder's channel = mpeg struct +0x148 = movie request +0x9c = `[0x2d79c0 + 4 * language]` (USA;
   European 0x2d7340) = -1 1 2 3 -1 -1 5 4: **track 1 French, 2 German, 3 Italian, 4 Spanish, 5 Russian**, track 0
   English (channel -1 = the first). Path: 0x190c74 (`sw v0, 0x9c(s0)`) -> 0x191368 -> 0x191a28 -> create 0x191ca0
@@ -41,7 +41,7 @@ the two dub tables below. The language global is [0x2d7a44] in the USA ELF (0, n
   USA PSS is 18 bytes shorter at the end; its PSW matches), so the tracks are aligned to the same movie start and
   length: a dubbed track can replace the USA track byte for byte and the USA video / pacing stay as they are. Tracks
   1..5 have the English length except in DEATHLASTSPARTAN (Italian 1856 bytes shorter) and INTROATROPOS (5440 shorter).
-- Sound bytes per language: ~150 MB over the 30 speaking PSS (the whole movies: ~2.2 GB).
+- Sound bytes per language: 146 MB over the 31 speaking PSS (the whole movies: ~2.2 GB).
 
 ## How the port uses them
 In the language overlay (`sdmc:/switch/gow2/lang/<l>_<l>_nx.layout`, chosen from the console language,
@@ -55,3 +55,25 @@ In the language overlay (`sdmc:/switch/gow2/lang/<l>_<l>_nx.layout`, chosen from
   is already ADPCM, so the dub file (`GOWDUB2`) holds the raw track bytes and the runtime copies them (GoW1's `GOWDUB1`
   holds ADPCM decoded into the movie's PCM). Builds without `GOWDUB2` support skip such a dub ("not a dub file") and
   play English.
+
+## Tools and checks
+- `python -I tools/pad_icons/make_overlay.py disc <out> --eu disc_eu --movies [--psw] [--langs it,...]` writes the
+  overlay with voices and movie dubs (`port/switch/out/lang_eu2/`, gitignored; ~4 min). English files and the language
+  WADs are byte-identical to lang_eu1; only the language TOCs and layouts change, plus `VOICE_<l>_nx.bin` (9.5 - 10.4 MB)
+  and `<l>_mov/` (31 dubs, 146 MB) per language. PSW dubs only with `--psw` (the game plays the PSS, below).
+- `python -I tools/lang_audio/gow2_lang_audio.py overlay disc disc_eu <overlay> <l>`: every TOC file as the runtime
+  serves it (layout files over the PAKs) against the expected bytes (the dub for the 170 dubbed VAG / VPK, the USA file
+  otherwise) and every dub applied to its USA movie (video bytes unchanged, track 0 = the European track). 2026-11-15:
+  fr de it es ru: 0 mismatches, 31 of 31 dubs good. `check <usa> <eu> <l> [MOVIE ...]` does the same from the discs.
+- The runtime side (ext `ps2xIOP/src/disc_source.cpp` GOWDUB2) was checked with a stand-alone reader (disc_source.cpp
+  + a 30-line main reading a movie in 16-sector reads, the read-ahead on): ATLASHAND, DEATHLASTSPARTAN and INTROHUD
+  served through the it layout have the md5 of the Python `apply_dub` result.
+- `python -I tools/lang_audio/pcm_match.py <GOW_AUDIO_PCM dump> disc_eu <movie> <track> ...`: decodes a track and
+  finds it in a run's PCM dump (start / middle / end windows: offset, drift, correlation).
+- PC run 2026-11-15 (gstex runner, silent, `tools/texts/run_pc.sh` NXLANG=it, New Game, 360 s; the movie dub as a
+  whole dubbed INTROHUD copy at the movie's LSN since that runner predates GOWDUB2; same bytes as the GOWDUB2 result):
+  `[disc] overlay read: ...VOICE_it_nx.bin` (dubbed voices streamed), the intro movie `served=3758 ended=1`, 0 `989
+  ERROR` / OUT OF DATA / MISSING FILE, `missing_audible=0` in every window. pcm_match on the dump: the movie starts at
+  33.6 s of the dump; at the speech windows the Italian track correlates 0.65-0.87 against 0.17-0.34 for English
+  (equal at music-only windows), offsets within +-0.1 s (the output resampler's jitter) from the first window to the
+  last (115 s: -2 ms): in sync to the end.
