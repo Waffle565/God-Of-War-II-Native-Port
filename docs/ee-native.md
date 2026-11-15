@@ -49,3 +49,22 @@ Leaves (simplest to check): 0x1034C8 (0.17 ms/f, 291 instr, VU0), 0x179C50 (0.13
 0x104580 (0.10, 1256, VU0). Short ones with one call: 0x143F28 (0.25, VU0), 0x27CC00 (0.16), 0x140FF8 (0.12),
 0x145458 (0.10). The large ones (0x170DB8 0.78 ms/f / 2386 instr, 0x112380 0.27 / 4372, 0x228F90 0.14 / 2727) are
 better served by the generic change (guest registers as locals in the recompiler, profile.md 15).
+
+## Register locals (the generic lever, profile.md 15)
+`port/ee1/gprcache.py` rewrites one generated function so that the guest GPRs (low 64 bits; the high halves stay in
+the context, only 128-bit operations use them), vf1..vf31, ACC and f0..f31 are C++ locals: loaded at entry (before the
+resume switch), written back before every statement that hands `ctx` to the runtime (dispatchGuestBranch, syscalls,
+breaks, exceptions, MMI / FPU helpers) and before every return, reloaded after it; a checkpoint takes its quiet fast
+path inline (EeCheckpointClock::advanceQuiet through a member pointer, ps2_runtime.h unchanged) and flushes / reloads
+only around a full checkpoint. READn are inline calls instead of the macros' capturing lambdas (a captured local is
+stack resident). Not flushed: the special-address slow path of a memory access (LoadN / StoreN read only ctx->pc; an
+address-error exception there would see stale registers, never taken by a working game). Anything the script does not
+understand leaves the function as generated.
+`port/ee1/gen_xf.py <generated dir> <ee_fight.csv> <N> port/ee1/xf` transforms the hottest functions (33 of the top 40
+of profile.md 15 today; skipped: f_acc users, an unusual sync statement) and writes the glue: each runs through
+`xfWrap_<fn>`, `GOW_EE_XF=0` keeps the generated ones, `GOW_EE_NATIVE=2` compares both forms on dry runs
+(`[ee-native] xf <fn> ...`). `port/ee1/xf/` is generated from the game code: not in git (regenerate it). The build
+checks that each transformed function's source equals the build's runner file.
+Static result (devkitA64 -O2): context loads about halved in small functions (0x143F28 411 -> 199, 0x140FF8 300 ->
+203), code 2-25 % larger; functions with ~20+ live GPRs spill to the host stack instead (0x1759C0: 26 GPRs), so the
+console A/B decides which ones keep it.
