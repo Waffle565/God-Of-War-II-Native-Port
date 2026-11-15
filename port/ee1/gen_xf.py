@@ -47,5 +47,6 @@ for fn, entry, resumes in names:
 L.append('    std::fprintf(stderr, "[ee-native] register locals: %d of %d functions (GOW_EE_XF=0 off)\\n", n, ' + str(len(names)) + ');\n}')
 L.append('} // namespace ee1')
 L.append('#endif')
-open(os.path.join(out, 'ee1xf_all.inc'), 'w').write('\n'.join(L) + '\n')
+open(os.path.join(out, 'ee1xf_all.inc'), 'w', newline='
+').write('\n'.join(L) + '\n')
 print(f'{len(names)} functions -> {out}/ee1xf_all.inc')
