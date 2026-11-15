@@ -145,7 +145,8 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
   symbols, for addr2line on crash offsets), NRO next to it (100 MB; GoW1 ~70 MB).
 - Disk space: the WSL disk image (`%LOCALAPPDATA%\wsl\{...}\ext4.vhdx`) lives on C: and only grows. Every build copies its
   ELF to `/root/elf_<tag>.elf` (~1 GB); `tools/switch/prune_elf.sh` (run by build_private.sh; agents' own build scripts
-  must call it too) keeps the newest 4. On 2026-11-12 225 ELFs (211 GB) and 136 old GoW1 build trees (45 GB) filled C:,
+  must call it too) keeps the newest 4 non-empty ones and never the CURRENT_DEFAULT's `elf_<default>.elf` (gow2-nat34,
+  after a prune removed the default's ELF behind a 0-byte one). On 2026-11-12 225 ELFs (211 GB) and 136 old GoW1 build trees (45 GB) filled C:,
   the WSL root fs went read-only and every build failed. The image is sparse since then (`wsl --manage Ubuntu
   --set-sparse true`); space freed inside WSL is reused before the image grows. Keep C: above ~10 GB free.
 
