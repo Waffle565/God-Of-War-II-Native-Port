@@ -3374,3 +3374,12 @@ console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fns
   update_nat35c = all of it (main c779df55...).
 - Console session s1 queued (`1b Pb 2b 1x 2b Pb 1b 1x`: 1b = update_nat35c, 2b = update_nat35a, 1x = nat35c with
   GOW_CHAIN_STREAM_FIRST_KB=16) behind gow2-iopn37's lock.
+
+## GPU meshes: feasibility study (agent gow2-gpu5, 2026-11-15) - handoff
+- Study only (no code, builds or runs): [gpu-mesh.md](gpu-mesh.md). The mesh vertex data is static model data (WAD
+  MESH objects = pre-built VIF packets in REF-only tag lists ending in RET, UNPACK targets = the three input slots;
+  mogaika's format), so meshes can live in GPU vertex / index buffers with only the per-batch `Setup` constants sent per
+  frame; GS side gets one in-order mesh command per batch. Estimate after phases 1-3: worker ~24 -> ~15-16, GSStage
+  ~15 -> ~6-8, GSThread ~17-19 -> ~12-13, GPU 15.2 -> ~16 ms/f: fights ~50-55 fps (GameThread then limits).
+- Next: phase 0 (PC tools only): `sendDmaChain` tag / REF-share / per-address hash census, and an OUTPOISON replay of
+  the to-be-converted runs on the recordings; then phase 1 (Skin + Skin28 per object), `GOW_GPU_MESH`.
