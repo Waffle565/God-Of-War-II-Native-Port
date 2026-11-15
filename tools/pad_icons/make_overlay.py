@@ -16,7 +16,13 @@ fr de it es ru from that disc's R_PLOC<L>.WAD (tools/texts/gow2_langs.py): R_PER
 <l>_<l>_nx.layout (the runtime's name for text <l> / voice <l>; the voices stay the USA disc's English ones), and
 R_SHELLA_ru_nx.WAD for Russian (its font); the other languages share R_SHELLA_nx.WAD with English.
 
+Dubbed voices and movies (docs/lang-audio.md, tools/lang_audio/gow2_lang_audio.py): with --eu each language also gets
+VOICE_<l>_nx.bin (the European dubs of the VAG / VPK streams, sector-aligned, past the WADs; its TOC points the USA
+names at them) and, with --movies, <l>_mov/<NAME>.PSS.dub (GOWDUB2: the language's sound track for the USA movie) with
+a `dub <lsn> <size> <file>` line per speaking movie (--psw: the 16:9 PSW files too; the game plays the PSS).
+
 usage: python -I tools/pad_icons/make_overlay.py <disc folder> <out folder> [--eu <European disc folder>]
+           [--movies] [--psw] [--langs it,fr,...]
 """
 import os
 import struct
@@ -28,6 +34,9 @@ import gow2_pad_icons  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'texts'))
 import gow2_texts  # noqa: E402  (the Switch wording of the message table, docs/texts.md)
 import gow2_langs  # noqa: E402  (the European disc's languages)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lang_audio'))
+import gow2_lang_audio  # noqa: E402  (dubbed voices and movie tracks)
 
 SECTOR = 2048
 SPLIT = 10_000_000
@@ -61,7 +70,7 @@ def disc_file(disc, name):
         return f.read(size)
 
 
-def make(disc, out, lang='en', eu=None):
+def make(disc, out, lang='en', eu=None, movies=False, psw=False):
     layout, sectors = read_layout(disc)
     toc_lsn, toc_size = layout['GODOFWAR.TOC']
     paks = [layout['PART1.PAK'], layout['PART2.PAK']]
@@ -100,21 +109,71 @@ def make(disc, out, lang='en', eu=None):
             struct.pack_into('<I', toc, table + 4 * (first + c), SPLIT + offset)
         lines.append(f'file {next_lsn} {len(new)} {outname}')
         next_lsn += (len(new) + SECTOR - 1) // SECTOR
+    if lang != 'en':
+        next_lsn = voices(disc, eu, lang, out, toc, n, entries, paks, next_lsn, lines)
+        if movies:
+            lines += dubs(disc, eu, lang, out, entries, paks, psw)
     tocname = f'GODOFWAR{tag}_nx.toc'
     open(os.path.join(out, tocname), 'wb').write(toc)
     what = 'USA disc with Switch button icons' if lang == 'en' else \
-        f'USA disc, {lang} text from the European disc, Switch button icons and wording'
+        f'USA disc, {lang} text, voices and movie sound from the European disc, Switch button icons and wording'
     head = [f'# {lang}_{lang}_nx: {what} (tools/pad_icons/make_overlay.py)',
             f'sectors {next_lsn}', f'file {toc_lsn} {len(toc)} {tocname}']
     open(os.path.join(out, f'{lang}_{lang}_nx.layout'), 'w', newline='\n').write('\n'.join(head + lines) + '\n')
     print(f'{out}: {lang}_{lang}_nx.layout, {len(FILES)} WADs past LSN {sectors}')
 
 
-def main(disc, out, eu=None):
+def voices(disc, eu, lang, out, toc, n, entries, paks, next_lsn, lines):
+    """VOICE_<l>_nx.bin at next_lsn, the TOC's VAG / VPK entries pointed at its dubs; returns the next free LSN"""
+    table = 4 + 36 * n
+    blob = bytearray()
+    for name, data in gow2_lang_audio.voices(disc, eu, lang):
+        i = entries[name]
+        size, copies, first = struct.unpack_from('<III', toc, 4 + 36 * i + 24)
+        offset = next_lsn + len(blob) // SECTOR - paks[1][0]
+        struct.pack_into('<I', toc, 4 + 36 * i + 24, len(data))
+        for c in range(copies):
+            struct.pack_into('<I', toc, table + 4 * (first + c), SPLIT + offset)
+        blob += data + bytes(-len(data) % SECTOR)
+    if not blob:
+        return next_lsn
+    end = next_lsn + len(blob) // SECTOR - paks[1][0]
+    if end * SECTOR >= 1 << 32:
+        raise SystemExit(f'{lang} voices: past 4 GiB of PART2')
+    name = f'VOICE_{lang}_nx.bin'
+    open(os.path.join(out, name), 'wb').write(blob)
+    lines.append(f'file {next_lsn} {len(blob)} {name}')
+    return next_lsn + len(blob) // SECTOR
+
+
+def dubs(disc, eu, lang, out, entries, paks, psw):
+    """<l>_mov/<NAME>.dub per speaking movie; returns the layout's dub lines"""
+    toc, n, _ = read_toc(disc)
+    folder = f'{lang}_mov'
+    os.makedirs(os.path.join(out, folder), exist_ok=True)
+    lines = []
+    for name, src in gow2_lang_audio.speaking_movies(disc, eu):
+        if name.endswith('.PSW') and not psw:
+            continue
+        movie = disc_file(disc, name)
+        dub = gow2_lang_audio.dub_file(movie, disc_file(eu, src), gow2_lang_audio.DIGIT[lang])
+        if dub is None:
+            continue  # no speech: one track only
+        size, copies, first = struct.unpack_from('<III', toc, 4 + 36 * entries[name] + 24)
+        pak, sector = divmod(struct.unpack_from('<I', toc, 4 + 36 * n + 4 * first)[0], SPLIT)
+        lsn = paks[pak][0] + sector
+        path = f'{folder}/{name}.dub'
+        open(os.path.join(out, path), 'wb').write(dub)
+        lines.append(f'dub {lsn} {size} {path}')
+    return lines
+
+
+def main(disc, out, eu=None, movies=False, psw=False, langs=None):
     make(disc, out)
     if eu:
         for lang in gow2_langs.LETTER:
-            make(disc, out, lang, eu)
+            if not langs or lang in langs:
+                make(disc, out, lang, eu, movies, psw)
 
 
 if __name__ == '__main__':
@@ -124,6 +183,13 @@ if __name__ == '__main__':
         k = a.index('--eu')
         eu = a[k + 1]
         del a[k:k + 2]
+    langs = None
+    if '--langs' in a:
+        k = a.index('--langs')
+        langs = a[k + 1].split(',')
+        del a[k:k + 2]
+    flags = {f for f in ('--movies', '--psw') if f in a}
+    a = [x for x in a if x not in flags]
     if len(a) != 2:
         sys.exit(__doc__)
-    main(a[0], a[1], eu)
+    main(a[0], a[1], eu, '--movies' in flags, '--psw' in flags, langs)
