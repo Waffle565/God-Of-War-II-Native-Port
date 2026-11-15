@@ -2139,3 +2139,29 @@ Console tag memo hit rate 71.6 % (`tag memo` counters, 213 k tagT calls per 5 s)
   slot lookup is paid by every kind-2 / 12 / 16 / 24 run. With the upper bound at ~4 % of the packet path (kind 2's
   repeats), a cheaper store (footprint-only copies, SIMD lane masks, a store on the third sighting) could at best break
   even in fights; not pursued.
+
+## Optimization 9: guarded statics off the run path, the set-up groups' and kernels' cold paths out of line (agent gow2-nat34, 2026-11-15; ext gow2-nat34, `ps2_vu1_pkt*.inl`, `ps2_vu1_nat_lit.inl`, `gs_stage.cpp`, `ps2_memory.cpp`)
+Input: the re-profile on update_iopn35b ([profile.md](profile.md) section 14): fights are GSWorker-bound alone (96 %).
+- **Change 1, the switches** (cf6b686): every environment switch the run path reads (tv::tvOn / kcheckOn / ktimeOn,
+  sv::tv2Mask / svStatsOn, carryPoisonOn, pktForceDecline, the particle decline, vu1pktGameRun's typed / stats / n30
+  switches; vu1pkt::stats() and game() as namespace-scope objects; the GS stage's stage() / maxQueuedBytes and
+  PS2Memory::gifDirectBuffer's switch) is a plain global read on first use (byte -1 = not read, as vu1hle::timeKernels)
+  instead of a function-local static. A guarded static costs an acquire load (LDAR) on every call (2.0 % of the worker's
+  fight samples sat on them) and, where the accessor was not inlined (tvOn, tv2Mask, svStatsOn, stats() ... 0.41 ms/f in
+  the accessors alone), a call that spills the caller's live NEON values. The environment is read once either way, so
+  the values are the same; no env off switch is possible.
+- **Change 2, the set-up groups** (e9efb80): nlit::Op::secondMatrixV / lightRows3V / scaleRows4V (shared by tset::tagT,
+  pathA, the Op forms) keep only their BoundOps path inline; the FastOpsF / FastOps paths and the exact redo are the whole
+  group as before in one cold out-of-line `...VFull`, re-run from the by-value inputs (pure functions: the same results).
+  tset::tagT 15.5 -> 4.8 KB, pathA 16.3 -> 7.3 KB in the Switch ELF (nat33: 43 % of tagT's samples were stores, the spills
+  of the three inlined forms + redo). `GOW_VU1_SET34=0`: every call through VFull (set by n30Switches; the tools keep 1).
+- **Change 3, the buffered kernels' tag** (4414121): tv::tagT<K> for the kernels with a bound proof (Skin, Lit, Ad23)
+  keeps only the BoundOps loop inline; FastOpsF / FastOps and the exact redo (same choice, same order) run in one cold
+  out-of-line lambda. BoundOps takes 95-98 % of the tags (recordings: f1 skin 2649 / 150, ad23 2098 / 36, lit 1933 / 0).
+  tagT<Skin> 12.2 -> 3.9 KB, <Lit> 9.9 -> 3.6, <Ad23> 12.0 -> 4.1. No env switch (the inline copies would have to stay).
+- Exact: full.sh both CARRYPOISON (x86 + aarch64) after change 2 and after change 3: pktcheck / KCHECK / FORCE_DECLINE 0
+  packets / carried qwords differing, reccheck 181 lines, kself 100000 / 0. Planted: lightRows3V's hot path with row m0
+  for row 1 (g1: 105 packets, 1288 runs' carried state), the kernels' cold lambda doing nothing (f1 84 / g2 280 packets,
+  KCHECK ad23 / f46). Not observable on the recordings: scaleRows4V's MAC source from row 2 instead of row 3 (no code
+  reads those flags before the next FMAC). KCHECK cannot see errors inside the groups (the Op oracle shares them); the
+  recordings and reccheck do.
