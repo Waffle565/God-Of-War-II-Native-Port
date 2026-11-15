@@ -1856,6 +1856,11 @@ time (PC: 260 ms per 22 k calls, 11.8 us each). Done: the Engine's reads skip th
 holds no byte of (`Engine::lineDirty`, a 4096-bit map built from the overlay's entries in store order: exact), PC tick
 23 -> 16 ms per 5 s, batch unchanged (fn 0b's cost is not overlay reads); the RPC resume (every 989snd RPC) read
 `PS2X_IOP_CMD0_DUMP` with getenv on every call (65 k per 5 s while loading): read once.
+**Console (handheld, FTP)**: update_iopn37a (step 3 alone, check r1 vs update_iopn36b) and update_iopn37c (gow2-switch
+71ed310 = update_nat34e's sources + steps 3 / 4 / 5 + the Engine read fast path, check r3 + pair r4 vs update_nat34e):
+every run ACCEPT ok, irx_reached 0, 0 989 ERROR / OUT OF DATA, movie ended x2 with missing_audible 0, save / Load /
+migrated card -> gameplay; `[IOP:native]` total in fights 85-91 vs 95-96 ms per 5 s (the tick 49-57 vs ~72), fight fps
+equal over four pairs (46.6 vs 46.5). update_iopn37c became the default (gow2-iopn37).
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample

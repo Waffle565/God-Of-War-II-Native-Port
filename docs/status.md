@@ -3286,7 +3286,7 @@ port/hw/redact_run.py, symprof.py, ldar.sh, ann.sh, rep.py).
   iopn36's IOP work: **not installed**. Merge build **gow2-nat34-sw f5c1285** = gow2-switch 8472cef + gow2-nat34 4414121
   (clean merge, commit-tree; my files only) -> update_nat34e, to be checked against update_iopn36b.
 
-## IOP threads as native bodies, steps 3-6 (agent gow2-iopn37, 2026-11-15) - handoff (in progress)
+## IOP threads as native bodies, steps 3-6 (agent gow2-iopn37, 2026-11-15) - handoff
 CURRENT_DEFAULT when this section was started: update_iopn36b. Plan: [iop-native.md](iop-native.md) "The IOP threads
 without the R3000 model: plan". Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn37/ (not in git: iopn36's renamed,
 build_sw.sh prunes only its own ELFs).
@@ -3318,8 +3318,20 @@ build_sw.sh prunes only its own ELFs).
   18c0bc7c...). Extra pair **r4 `Pb 1b 1b Pb`** (11:03-11:40, port/iopn37/r4): ACCEPT ok x2, 0 989 ERROR, missing_audible
   0, fight fps 1b 49.2 / 47.0 vs Pb 45.1 / 45.1, `[IOP:native]` total 88 / 91 vs 96 / 96; over r3 + r4 the fight fps
   are equal (1b 46.6 vs Pb 46.5 mean of four), the IOP time on the EE thread lower. Restored update_nat34e (read back
-  18c0bc7c..., after two FTP 451 retries). **-> install update_iopn37c** (port/iopn37/install.sh, when the console is
-  free: CURRENT_DEFAULT line committed first, then a restore-only session, md5 read back).
+  18c0bc7c..., after two FTP 451 retries).
+- **New default update_iopn37c**: CURRENT_DEFAULT committed first (964dc01) after gow2-nat35's session, installed by the
+  restore-only session `inst` (port/iopn37/inst.log, 12:37): main md5 read back 60c939914382891cee17a172a7fd002d. SD
+  switch/gow2 after it: log.txt, log_prev.txt, users, lang. ELF /root/elf_update_iopn37c.elf and package
+  port/switch/out/update_iopn37c kept (the default's); my 37a / 37b ELFs and packages deleted.
+- Not done (next, [iop-native.md](iop-native.md) "Remaining", gow2-iopn37 paragraph): the rest of step 4 (typed imports
+  instead of `callImport` by library name + ordinal with the register context), step 5 (parameter blocks passed by
+  pointer, SMPD's boot frame tree, the request / loader frames, the Engine's sp-relative overlay frame; fb2b0a2 / 8cf0292
+  on gow2-iop are PC-verified only and need a console check), step 6 (no sp). Perf: SMPD fn 0b in 989snd's batches
+  (~100 ms per 5 s on the console's EE thread in fights) is the largest native cost, then the tick (~50 ms).
+- Scripts (not in git): port/iopn37/ (pcbuild2.sh, batt.sh, run1.sh, dumprun.sh + cmpram.py, syn.sh, build_sw.sh (prunes
+  only its own ELFs), runcon.sh / waitrun.sh AGENT=gow2-iopn37, rsum.sh, iopms.sh, fpsall.sh, install.sh). PC out/build of
+  ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON (built before GOW_PC_NOPAD existed: cherry-pick gow2-gpu6 b16842e + 49c6f6d
+  before the next PC run).
 - **Merged**: gow2-switch (gow2-nat34 had merged f5c1285 into it) fast-forwarded f5c1285 -> 71ed310 (= gow2-iopn37-sw:
   + my IOP commits through cdf570a; the PC-only fb2b0a2 / 8cf0292 stay on gow2-iop).
 - **Step 5, the fill-done thread's locals** (ext gow2-iop fb2b0a2, PC only, not in update_iopn37b): its IRX frame words
