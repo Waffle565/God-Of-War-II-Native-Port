@@ -94,15 +94,15 @@ namespace ee1
     };
 
     // ---- statistics ------------------------------------------------------------------------------------------------
-    struct Stats { const char *name; uint64_t calls = 0, checked = 0, mismatches = 0, skipped = 0; };
+    struct Stats { const char *name; uint64_t calls = 0, checked = 0, mismatches = 0, skipped = 0; std::chrono::steady_clock::time_point last{}; };
     static int g_mode = 1; // set once in applyEe1 (a plain variable: no guard load per call)
     static int mode() { return g_mode; }
     static void report(Stats &s)
     {
-        static auto last = std::chrono::steady_clock::now();
         const auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration<double>(now - last).count() < 5.0) return;
-        last = now;
+        if (s.last.time_since_epoch().count() == 0) s.last = now;
+        if (std::chrono::duration<double>(now - s.last).count() < 5.0) return;
+        s.last = now;
         std::fprintf(stderr, "[ee-native] %s calls=%llu checked=%llu mismatches=%llu skipped=%llu\n", s.name,
                      (unsigned long long)s.calls, (unsigned long long)s.checked, (unsigned long long)s.mismatches,
                      (unsigned long long)s.skipped);
@@ -264,6 +264,9 @@ namespace ee1
 #define sub_0027CB48_0x27cb48 ee1DryOrig_0027CB48
 #include "sub_0027CB48_0x27cb48.cpp"
 #undef sub_0027CB48_0x27cb48
+#define sub_0027CC00_0x27cc00 ee1DryOrig_0027CC00
+#include "sub_0027CC00_0x27cc00.cpp"
+#undef sub_0027CC00_0x27cc00
 #pragma pop_macro("PS2Runtime")
 #pragma pop_macro("FAST_WRITE128")
 #pragma pop_macro("FAST_WRITE64")
@@ -416,6 +419,155 @@ namespace ee1
         fn27CB48(env, ctx);
     }
 
+    // ---- 0x27CC00: the pop of 0x27CB48 (rank 9 in fights): obj = a0 + 0x48, s0 = obj[(int8)depth * 4] (0 if the
+    // depth byte is negative), depth -= 1; walk s0's list as 0x27CB48 and call vt[0x8C] (a0 = listener + (s16)vt[0x88])
+    // of every listener whose id (*(u16 *)(e + 2) & 0xFFF, e = *(node + 8); table 0x362C48[id]) differs from s0's;
+    // returns v0 = s0.
+    template <class Env>
+    static void fn27CC00(Env &env, R5900Context *ctx)
+    {
+        using K = PS2Runtime::GuestBranchKind;
+        uint64_t v0 = GPR_U64(ctx, 2), v1 = GPR_U64(ctx, 3), a0 = GPR_U64(ctx, 4), s0 = GPR_U64(ctx, 16),
+                 s1 = GPR_U64(ctx, 17), sp = GPR_U64(ctx, 29), ra = GPR_U64(ctx, 31);
+        auto sync = [&] {
+            setLo(ctx, 2, v0); setLo(ctx, 3, v1); setLo(ctx, 4, a0); setLo(ctx, 16, s0); setLo(ctx, 17, s1);
+            setLo(ctx, 29, sp); setLo(ctx, 31, ra);
+        };
+        auto reload = [&] {
+            v0 = GPR_U64(ctx, 2); v1 = GPR_U64(ctx, 3); a0 = GPR_U64(ctx, 4); s0 = GPR_U64(ctx, 16); s1 = GPR_U64(ctx, 17);
+            sp = GPR_U64(ctx, 29); ra = GPR_U64(ctx, 31);
+        };
+        if (ctx->pc == 0x27cc60u) goto loop;
+        if (ctx->pc == 0x27cc9cu) goto next;
+        ctx->pc = 0x27cc00u;
+        sp = s32((uint32_t)sp - 0x40u);
+        a0 = s32((uint32_t)a0 + 0x48u);
+        env.template wr<__m128i>(((uint32_t)sp + 0x30u) & ~0xFu, GPR_VEC(ctx, 16), 0x27cc08u, sync);
+        env.template wr<__m128i>(((uint32_t)sp + 0x20u) & ~0xFu, GPR_VEC(ctx, 17), 0x27cc0cu, sync);
+        env.template wr<uint64_t>((uint32_t)sp + 0x10u, ra, 0x27cc10u, sync);
+        v0 = s32((uint32_t)(int32_t)(int8_t)env.template rd<uint8_t>((uint32_t)a0 + 0x80u, 0x27cc14u, sync));
+        {
+            const bool taken = (int64_t)v0 < 0;
+            v0 = s32((uint32_t)v0 << 2);
+            if (taken) goto zero;
+        }
+        v0 = s32((uint32_t)a0 + (uint32_t)v0);
+        ctx->pc = 0x27CC28u;
+        ctx->in_delay_slot = true;
+        ctx->branch_pc = 0x27CC24u;
+        s0 = s32(env.template rd<uint32_t>((uint32_t)v0, 0u, sync));
+        ctx->in_delay_slot = false;
+        goto have;
+    zero:
+        s0 = 0u;
+    have:
+        v0 = (uint32_t)env.template rd<uint8_t>((uint32_t)a0 + 0x80u, 0x27cc34u, sync);
+        v1 = s32((uint32_t)s0 + 0x80u);
+        v0 = s32((uint32_t)v0 - 1u);
+        env.template wr<uint8_t>((uint32_t)a0 + 0x80u, (uint8_t)v0, 0x27cc40u, sync);
+        v0 = (uint32_t)env.template rd<uint16_t>((uint32_t)s0 + 2u, 0x27cc44u, sync);
+        env.template wr<uint32_t>((uint32_t)sp, (uint32_t)v1, 0x27cc48u, sync);
+        s1 = v0 & 0xFFFu;
+        v0 = s32(env.template rd<uint32_t>((uint32_t)s0 + 0x80u, 0x27cc50u, sync));
+        {
+            const bool taken = v0 == v1;
+            ctx->pc = 0x27CC58u;
+            ctx->in_delay_slot = true;
+            ctx->branch_pc = 0x27CC54u;
+            env.template wr<uint32_t>((uint32_t)sp + 4u, (uint32_t)v0, 0u, sync);
+            ctx->in_delay_slot = false;
+            if (taken) goto exit;
+        }
+    loop:
+        v0 = s32(env.template rd<uint32_t>((uint32_t)sp + 4u, 0x27cc60u, sync));
+        v0 = s32(env.template rd<uint32_t>((uint32_t)v0 + 8u, 0x27cc64u, sync));
+        v0 = (uint32_t)env.template rd<uint16_t>((uint32_t)v0 + 2u, 0x27cc68u, sync);
+        v1 = v0 & 0xFFFu;
+        {
+            const bool taken = v1 == s1;
+            v0 = s32(0x360000u);
+            if (taken) goto next;
+        }
+        v1 = s32((uint32_t)v1 << 2);
+        v0 = s32((uint32_t)v0 + 11336u);
+        v1 = s32((uint32_t)v1 + (uint32_t)v0);
+        v1 = s32(env.template rd<uint32_t>((uint32_t)v1, 0x27cc84u, sync));
+        v0 = s32(env.template rd<uint32_t>((uint32_t)v1 + 32u, 0x27cc88u, sync));
+        a0 = s32((uint32_t)(int32_t)(int16_t)env.template rd<uint16_t>((uint32_t)v0 + 136u, 0x27cc8cu, sync));
+        v0 = s32(env.template rd<uint32_t>((uint32_t)v0 + 140u, 0x27cc90u, sync));
+        {
+            const uint32_t target = (uint32_t)v0;
+            ctx->pc = 0x27CC94u;
+            ra = 0x27CC9Cu;
+            a0 = s32((uint32_t)v1 + (uint32_t)a0);
+            sync();
+            ctx->pc = target;
+            if (!env.dispatch(target, 0x27CC94u, 0x27CC9Cu, K::IndirectCall, "JALR")) return;
+            ctx->pc = 0x27CC9Cu;
+            reload();
+        }
+    next:
+        v0 = s32(env.template rd<uint32_t>((uint32_t)sp + 4u, 0x27cca0u, sync));
+        v1 = s32(env.template rd<uint32_t>((uint32_t)sp, 0x27cca4u, sync));
+        v0 = s32(env.template rd<uint32_t>((uint32_t)v0, 0x27cca8u, sync));
+        {
+            const bool taken = v0 != v1;
+            ctx->pc = 0x27CCB0u;
+            ctx->in_delay_slot = true;
+            ctx->branch_pc = 0x27CCACu;
+            env.template wr<uint32_t>((uint32_t)sp + 4u, (uint32_t)v0, 0u, sync);
+            ctx->in_delay_slot = false;
+            if (taken)
+            {
+                ctx->pc = 0x27CC60u;
+                sync(); // the scheduler may look at the context in a due checkpoint
+                if (env.checkpoint(21u)) return;
+                goto loop;
+            }
+        }
+    exit:
+        {
+            v0 = s0;
+            const __m128i s1q = env.template rd<__m128i>(((uint32_t)sp + 0x20u) & ~0xFu, 0x27ccb8u, sync);
+            setLo(ctx, 2, v0); // the context as at 0x27ccbc for a slow path of the next load
+            ctx->r[17] = s1q;
+            s1 = GPR_U64(ctx, 17);
+            const __m128i s0q = env.template rd<__m128i>(((uint32_t)sp + 0x30u) & ~0xFu, 0x27ccbcu, sync);
+            ctx->r[16] = s0q;
+            s0 = GPR_U64(ctx, 16);
+            ra = env.template rd<uint64_t>((uint32_t)sp + 0x10u, 0x27ccc0u, sync);
+            sync();
+            ctx->pc = 0x27CCC4u;
+            const uint32_t target = (uint32_t)ra;
+            setLo(ctx, 29, s32((uint32_t)sp + 0x40u));
+            ctx->pc = target;
+        }
+    }
+
+    static Stats g_st27CC00{"0x27CC00"};
+    PS2_NOINLINE static void check27CC00(uint8_t *rdram, R5900Context *ctx)
+    {
+        ++g_st27CC00.calls;
+        if (ctx->pc == 0x27cc00u)
+        {
+            static R5900Context a, b; // EE executor thread only
+            a = *ctx; b = *ctx;
+            g_dry = &g_dryA; g_dryA.reset();
+            { DryEnv env{rdram, &a}; fn27CC00(env, &a); }
+            g_dry = &g_dryB; g_dryB.reset();
+            { DryRuntime dr; ee1DryOrig_0027CC00(rdram, &b, &dr); }
+            g_dry = nullptr;
+            compare(g_st27CC00, a, b, *ctx);
+        }
+        report(g_st27CC00);
+    }
+    static void native27CC00(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        if (PS2_UNLIKELY(mode() == 2)) check27CC00(rdram, ctx);
+        RealEnv env{rdram, ctx, runtime};
+        fn27CC00(env, ctx);
+    }
+
     // ---- 0x18ADD0: wait while the GS FINISH flag word 0x2D8104 is 1 (busy), a 20000-iteration countdown between
     // polls. As gow2_overrides' gow2CountdownSkip (0x186E08): the countdown iterations whose checkpoint fast path
     // passes anyway are taken in one step (EeScheduler::advanceQuietRepeated), so the poll / the next full checkpoint
@@ -498,6 +650,8 @@ namespace ee1
         if (m == 0) return;
         if ((g_orig27CB48 = runtime.lookupFunction(0x0027CB48u)) != nullptr)
             for (const uint32_t a : {0x0027CB48u, 0x0027CB90u, 0x0027CBD4u}) runtime.replaceFunction(a, native27CB48);
+        if (runtime.lookupFunction(0x0027CC00u) != nullptr)
+            for (const uint32_t a : {0x0027CC00u, 0x0027CC60u, 0x0027CC9Cu}) runtime.replaceFunction(a, native27CC00);
         if (!std::getenv("GOW_DL_DIAG")) // GOW_DL_DIAG wraps 0x18ADD0 itself (gow2_overrides.cpp)
             for (const uint32_t a : {0x0018ADD0u, 0x0018ADE8u, 0x0018ADECu}) runtime.replaceFunction(a, native18ADD0);
     }

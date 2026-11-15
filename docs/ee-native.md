@@ -41,6 +41,7 @@ function does is the same in both and not part of the check.
 | function | what | state |
 |---|---|---|
 | 0x27CB48 | walk a listener list (obj = a0 + 0x48: depth byte +1, a1 pushed on obj's stack; nodes from *(a1 + 0x80) back to a1 + 0x80) and call each handler whose id differs (table 0x362C48, handler = vt[0x84], a0 = listener + vt[0x80]); loop state in the guest frame as in the original | native, check mode; 783 host instructions incl. slow paths against 2129 generated, the loop body without context traffic |
+| 0x27CC00 | the pop of 0x27CB48: s0 = obj[(int8)depth * 4] (0 if negative), depth -1, the same list walk calling vt[0x8C] (a0 = listener + vt[0x88]) of each listener whose id (*(u16 *)(e + 2) & 0xFFF) differs; returns v0 = s0 | native, check mode |
 | 0x18ADD0 | wait while the GS FINISH word 0x2D8104 is 1 (busy), 20000-iteration countdown between polls | generated code + the countdown skip of gow2_overrides' 0x186E08 (`advanceQuietRepeated`: same guest cycles, the host sleeps at the scheduler deadline instead of spinning) |
 
 ## Candidates (profile.md 15)
