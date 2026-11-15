@@ -371,6 +371,12 @@ GameThread (s1): EE code 11.73 ms/f, memmove 1.71 (the VIF1 chain copy), dispatc
 IOP 0.86 (SoundEngine::controlVoice 0.25, Engine::r8 0.18), condvar 5.92. GSThread: submitKicks 3.72, addVertexC 2.77,
 memmove 2.78, draw 2.41, BeginTransfer 0.62, CLUT ~1.4. GSStage: vertexKick's guards 1.6 % of core 3 (not limiting).
 
+After gow2-nat34's changes 1-3 (update_nat34c, console c1 run 1y: sampler on GSWorker, fight t = 105-330 s, 44.4 fps
+content, port/nat34/c1/run1y): tagT<Skin> 1.65 ms/f (+ its cold lambda 0.19), tagT<Lit> 1.36, memmove 1.36 (kick copy
+~38 %, GS stage pushes of DIRECT / PATH2 packets ~25 %), clipTagsT 1.25, condvar 1.22, tpart::run 1.20, tset::tagT 1.08
+(its hottest instructions now follow ERLENG's square root / divide, ~11 %), Skin28 0.79, verticesColDiv 0.78, pathA 0.75,
+tclip::strip 0.70, d3::vertices 0.59, pro 0.54, walk 0.51; vu1pktGameRun 0.52 -> 0.29.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
