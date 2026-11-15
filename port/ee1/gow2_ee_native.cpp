@@ -28,7 +28,46 @@
 #define EE1_SET_S32(l, v) do { l = (uint64_t)(int64_t)(int32_t)(v); } while (0)
 #define EE1_SET_ZE32(l, v) do { l = (uint64_t)(uint32_t)(v); } while (0)
 #define EE1_SET_U64(l, v) do { l = (uint64_t)(v); } while (0)
-#define EE1_SET_VEC(l, h, v) do { const __m128i _ee1v = (v); l = (uint64_t)PS2_EXTRACT_EPI64_0(_ee1v); h = (uint64_t)PS2_EXTRACT_EPI64_1(_ee1v); } while (0)
+// the high 64 bits of a GPR stay in the context (only 128-bit operations use them)
+static PS2_FORCEINLINE uint64_t ee1Hi(const R5900Context *c, int r) { uint64_t v; std::memcpy(&v, reinterpret_cast<const unsigned char *>(&c->r[r]) + 8, 8); return v; }
+static PS2_FORCEINLINE void ee1SetHi(R5900Context *c, int r, uint64_t v) { std::memcpy(reinterpret_cast<unsigned char *>(&c->r[r]) + 8, &v, 8); }
+#define EE1_HI(r) ee1Hi(ctx, (r))
+// The checkpoint's quiet fast path inline (PS2Runtime::eeCheckpointDue = !m_eeClock.advanceQuiet(c) && full): a failed
+// advanceQuiet changes nothing, so eeCheckpointDue after it runs the same full checkpoint. m_eeClock is private: the
+// explicit-instantiation access idiom reads the member pointer without changing ps2_runtime.h (which every generated
+// file includes).
+namespace ee1
+{
+    struct ClockTag { using type = EeCheckpointClock PS2Runtime::*; friend type clockMember(ClockTag); };
+    template <typename Tag, typename Tag::type M> struct ClockRob { friend typename Tag::type clockMember(Tag) { return M; } };
+    template struct ClockRob<ClockTag, &PS2Runtime::m_eeClock>;
+}
+// READn of the register-locals functions: the generated macro's semantics without a lambda
+template <typename T> PS2_NOINLINE static T ee1RdSlow(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint32_t pc)
+{
+    if (PS2Runtime::isSpecialAddress(addr))
+    {
+        if (const uint8_t *p = Ps2ScratchpadFastPtr(addr, sizeof(T))) { T v; std::memcpy(&v, p, sizeof(T)); return v; }
+        if (pc != 0xFFFFFFFFu) ctx->pc = pc;
+        if constexpr (sizeof(T) == 1) return runtime->Load8(rdram, ctx, addr);
+        else if constexpr (sizeof(T) == 2) return runtime->Load16(rdram, ctx, addr);
+        else if constexpr (sizeof(T) == 4) return runtime->Load32(rdram, ctx, addr);
+        else if constexpr (sizeof(T) == 8) return runtime->Load64(rdram, ctx, addr);
+        else return runtime->Load128(rdram, ctx, addr);
+    }
+    if constexpr (sizeof(T) == 1) return Ps2FastRead8(rdram, addr);
+    else if constexpr (sizeof(T) == 2) return Ps2FastRead16(rdram, addr);
+    else if constexpr (sizeof(T) == 4) return Ps2FastRead32(rdram, addr);
+    else if constexpr (sizeof(T) == 8) return Ps2FastRead64(rdram, addr);
+    else return Ps2FastRead128(rdram, addr);
+}
+template <typename T> static PS2_FORCEINLINE T ee1Rd(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint32_t pc)
+{
+    if (PS2_RAM_DIRECT(addr, T)) { T v; std::memcpy(&v, rdram + addr, sizeof(T)); return v; }
+    return ee1RdSlow<T>(rdram, ctx, runtime, addr, pc);
+}
+static PS2_FORCEINLINE bool ee1Quiet(PS2Runtime *rt, uint32_t cycles) { return (rt->*clockMember(ee1::ClockTag{})).advanceQuiet(cycles); }
+#define EE1_SET_VEC(l, r, v) do { const __m128i _ee1v = (v); l = (uint64_t)PS2_EXTRACT_EPI64_0(_ee1v); ee1SetHi(ctx, (r), (uint64_t)PS2_EXTRACT_EPI64_1(_ee1v)); } while (0)
 #define EE1_SET_R0(z, v) do { } while (0)
 
 namespace ee1
@@ -94,14 +133,21 @@ namespace ee1
                                  GuestBranchKind kind, const char *) { return dryDispatch(ctx, target, source, fall, (uint32_t)kind); }
         bool eeCheckpointDue(uint32_t cycles = 32u) { return dryCheckpoint(cycles); }
         bool isStopRequested() const { return false; }
-        struct Sched { uint64_t advanceQuietRepeated(uint32_t, uint64_t) { return 0u; } } sched; // always the full path
-        Sched &eeScheduler() { return sched; }
+
+        // anything else that leaves the function's own work: not comparable on a dry run
+        template <class... A> void handleBreak(A &&...) { g_dry->skip = true; }
+        template <class... A> void handleSyscall(A &&...) { g_dry->skip = true; }
+        template <class... A> void SignalException(A &&...) { g_dry->skip = true; }
+        template <class... A> void clearLLBit(A &&...) { g_dry->skip = true; }
+        template <class... A> void executeVU0Microprogram(A &&...) { g_dry->skip = true; }
 #define EE1_DRY_LS(N, T) \
         T Load##N(uint8_t *, R5900Context *, uint32_t) { g_dry->skip = true; return T{}; } \
         void Store##N(uint8_t *, R5900Context *, uint32_t, T) { g_dry->skip = true; }
         EE1_DRY_LS(8, uint8_t) EE1_DRY_LS(16, uint16_t) EE1_DRY_LS(32, uint32_t) EE1_DRY_LS(64, uint64_t) EE1_DRY_LS(128, __m128i)
 #undef EE1_DRY_LS
     };
+    // dry runs: never quiet, so every checkpoint is the full (recorded) one (found by ADL for a DryRuntime *)
+    static inline bool ee1Quiet(DryRuntime *, uint32_t) { return false; }
 
     // ---- statistics ------------------------------------------------------------------------------------------------
     struct Stats { const char *name; uint64_t calls = 0, checked = 0, mismatches = 0, skipped = 0; std::chrono::steady_clock::time_point last{}; };
@@ -297,7 +343,9 @@ namespace ee1
 #include "sub_0027CC00_0x27cc00.cpp"
 #undef sub_0027CC00_0x27cc00
 #define EE1_XF_DRY
+#define EE1_DRY_MACROS
 #include "ee1xf_all.inc"
+#undef EE1_DRY_MACROS
 #undef EE1_XF_DRY
 #pragma pop_macro("PS2Runtime")
 #pragma pop_macro("FAST_WRITE128")
