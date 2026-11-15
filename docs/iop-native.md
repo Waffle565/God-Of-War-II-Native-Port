@@ -1901,6 +1901,36 @@ update_iopn37c (port/iopn38/r1): ACCEPT ok x7, irx_reached 0, 0 989 ERROR / OUT 
 run, movie ended=1 x2, save / Load / migrated card -> gameplay; `[IOP:native]` total in fights 1b 86 / 86 vs Pb 84 / 87
 ms per 5 s (a refactor: no change expected), `[gow-perf]` iop_ms 177 / 178 vs 168 / 186, fight fps (windows from the
 23rd) 1b 46.3 / 47.5 vs Pb 42.6 / 47.5. update_iopn38a became the default (gow2-iopn38).
+**LIBSD as typed calls + step 5 parts (gow2-iopn39, ext gow2-iop a868547)**: the native LIBSD has no register context
+on the native path: `iopNativeLibsd(services, memory, IopLibsdCall, v0, cycles)` (iop_native.h) takes one call as C++
+values (`IopLibsdCall`: ordinal, `a[0..4]` in o32 order, the caller's gp for sceSdSetTransIntrHandler, LIBSD 23's
+attribute block `attr` by value); the exports are typed functions of that record (iop_native_overrides.cpp `SdCall`,
+`sdEntry`: the result is the return value, a setter leaves v0). `iopNativeLibsdImport` is only the register-context
+entry of the IRX stubs / LIBSD.IRX overrides (`sdFromRegs`: a0-a3, VoiceTrans's fifth word from the stack, the block
+read at a1). `IopNativeServices::callLibsd(IopLibsdCall, v0)` (989snd's stream / loader threads) charges LIBSD's
+cycles on the IOP clock as the "libsd" import dispatch did. Every native caller passes C++ values (989snd boot / cmd 0x5a
+/ fill thread / Engine apply / stream loader, SMPD's loader): VoiceTrans's fifth argument as `a[4]`, its o32 stack word
+(0xb484 / 0x16fe4 / 0x99fc frames) and LIBSD 23's block below sp (the Engine apply, a1 = its address) only with the IRX
+code (`iopOracleStackArgs`); without it a1 of LIBSD 23 is 0 (GOW_SND_LIBSDLOG prints `sd 23 <core> 0`).
+Step 5 parts in the same commit (all IRX-shaped stack data, written only with the IRX code): CpuSuspendIntr's state
+word (`iopCpuSuspendIntr(.., stateAt, state)`: CpuResumeIntr takes the C++ value; 8 sites in 989snd's boot, 3 in SMPD's),
+USec2SysClock's clock (`iopUsecToSysClockLow`: 989snd's tick timer, SMPD's timer), sceCdRead's mode blocks (SMPD boot
+0x1bc {0x14, 0, 0}, the CD thread's 0x1a5c {1, 0, 0}), the CreateThread / CreateSema blocks of 989snd's 0x74e4 (tick
+thread + `sema()`) and of cmd 0x68's four stream threads / five semaphores. A CreateSema block whose option word the
+IRX code leaves unwritten passes 0 without the IRX code (the kernel keeps it only for ReferSemaStatus, which no native
+code calls); with the IRX code it still reads the stack's word.
+Kept as they are: 989snd's RPC-thread CreateSema block at f + 0x18 (it overlaps the RPC queue at f + 0x20, guest data
+the HLE fills in place), the RPC server / queue data, SMPD's boot frame tree, the request / loader frames, the Engine's
+overlay frame; IopContext still has sp (step 6 not started).
+PC (port/iopn39, silent, GOW_PC_NOPAD=1): NO_IRX n1 vs n0 (= gow2-iop b21b310): IOP RAM at cmd 0x00 + 8 x cmd 0x0a
+identical outside the call stacks 0x1fe000-0x1fff00 and the timing byte 0x44f88 (thread stacks identical too; the
+differences inside are the dropped suspend / block / VoiceTrans words); gameplay inline / IOP thread / movie 0 989
+ERROR, missing_audible 0, irx_reached 0, VPK headers 4 / 4 / 2, imports missing 0, stack_arg_ram_reads=0; LIBSD
+trace (GOW_SND_LIBSDLOG, 60 s): the first 928 calls (boot, effect attributes, the first transfers) identical but for
+LIBSD 23's a1, later order differs by run timing as between any two runs. IRX=ON b1: inline / snd989 + SMPD shadows
+180 s / movie 0 989 ERROR, missing_audible 0, irx_reached 0, shadows 0 call mismatches; its RAM identical to n1's
+outside the stacks (excl.txt) but for the timing word 0x44f88..8b. (fps of the NO_IRX runs 7 fps for n0 and n1 alike:
+the PC was loaded at the time.)
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
@@ -2111,6 +2141,10 @@ Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall
    23's attribute block), then the remaining IRX-shaped stack data (CpuSuspendIntr state words, USec2SysClock clocks,
    sceCdRead's mode, 989snd's CreateSema blocks, SMPD's boot frame tree, the request / loader frames, the Engine's
    overlay frame), then step 6 (no sp).
+   **gow2-iopn39** ("LIBSD as typed calls + step 5 parts" above): the native LIBSD takes C++ values (IopLibsdCall),
+   CpuSuspendIntr / USec2SysClock / sceCdRead mode / 0x74e4's and cmd 0x68's thread / sema blocks only with the IRX
+   code. Next: SMPD's boot frame tree, the request / loader frames, the Engine's overlay frame (localLo / localHi), the
+   remaining sp-relative frame addresses the bodies compute (`t.sp - ...`), then step 6 (no sp in IopContext).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
