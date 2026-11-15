@@ -2507,6 +2507,13 @@ Details: [vu1.md](vu1.md) "Optimization 2". The console default is the `CURRENT_
 - Tools: tools/switch/gpvu.sh (VIF us / run, worker ms/f, stream wait; gameplay + fight segments); port/nat25/ (sync, quick,
   full, step1 / step2, build_sw (BRANCH default gow2-nat25), runcon (UPD required), seqa.sh "<name>:<phases>[:<env>]" ...).
 
+## PAL movie pictures with text (agent gow2-lang4, 2026-11-15) - handoff
+Details: [lang-audio.md](lang-audio.md) "Movie pictures with text". User asked to play the PAL video where the
+picture has translated text. Result: **no movie has translated text** on the PAL disc (one picture stream per movie,
+no subtitle stream; all 43 movies compared frame by frame with tools/lang_audio/movie_frames.py, port/lang4/scan.tsv,
+frames port/lang4/frames/ gitignored). The only text is BONUSCREDITS, English on both. Nothing to change: no runtime
+change, no build, no console run, overlay untouched (LANG_OVERLAY as gow2-lang3).
+
 ## Dubbed voices and movies from the PAL disc (agent gow2-lang3, 2026-11-15) - handoff
 Details: [lang-audio.md](lang-audio.md).
 - PAL disc: per language VA1-VA5 / VP1-VP5 next to 167 VAG + 3 VPK (Italian = 3), and six sound tracks in 31 of the 43

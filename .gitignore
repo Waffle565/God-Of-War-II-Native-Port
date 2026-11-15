@@ -35,3 +35,6 @@ port/vu1rec/
 # Switch packaging: RomFS hard links to disc/ (game data)
 port/switch/nsp/romfs/
 port/nat20/head.tar
+
+# Movie picture comparisons (game imagery)
+port/lang4/frames/

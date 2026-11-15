@@ -43,6 +43,24 @@ the two dub tables below. The language global is [0x2d7a44] in the USA ELF (0, n
   1..5 have the English length except in DEATHLASTSPARTAN (Italian 1856 bytes shorter) and INTROATROPOS (5440 shorter).
 - Sound bytes per language: 146 MB over the 31 speaking PSS (the whole movies: ~2.2 GB).
 
+### Movie pictures with text (checked 2026-11-15, gow2-lang4): nothing translated
+- The European disc has **one picture stream per movie** for all languages: the TOC holds only the 43 `<name>.PSS`
+  (+ 9 PSW), no per-language movie files, and every PSS has only packets of stream 0xE0 (video), 0xBD (the six
+  sound tracks) and 0xBE (padding): no sub-picture or subtitle stream. So no movie picture can carry a translated text.
+- `python -I tools/lang_audio/movie_frames.py scan disc disc_eu <out>` decoded all 43 movies of both discs (PyAV,
+  offline) and compared the pictures every 0.2 s of movie time (grey 160x112, 10x8 blocks, a block counted when it
+  differs by > 30 levels for >= 1.6 s; result `port/lang4/scan.tsv`). 26 movies show no lasting difference; the others
+  were looked at side by side (`movie_frames.py shot`, USA left / European right, `port/lang4/frames/`, gitignored):
+  the differences are another cut or timing of the same shot (BKDRAGINTRO, DEATHKRATOS, ATLASTITANWAR, ITEMLIGHTNING,
+  TRANSLATOR2DEATH, ISLEKICKDOOR, RHODESRETURN, GAIAPEPTALK, DEATHATHENA, ENDMOVIE) or another picture size
+  (ISLEHORSEPULL: 464 of the European pictures are 640x512). No text.
+- The only text in the movies is **BONUSCREDITS** (staff credits): **English on both discs**; the European list has
+  other names / timing (e.g. at 120 s: USA producers, European voice-over staff) but is not translated. ENDMOVIE ends
+  on black, no title card.
+- So the port keeps the USA video for every movie (with the language's sound track, below). Not needed but noted: the
+  runtime's picture pacing already follows the stream's frame-rate code (ext `MPEG.cpp` `mpegPictureIntervalQ32`,
+  25 fps = 2.4 fields per picture), untested with a 25 fps movie.
+
 ## How the port uses them
 In the language overlay (`sdmc:/switch/gow2/lang/<l>_<l>_nx.layout`, chosen from the console language,
 [texts.md](texts.md)):
