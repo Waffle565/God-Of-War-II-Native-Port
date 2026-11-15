@@ -8,7 +8,7 @@ send only matrices / camera / lights; deko3d vertex shaders do the rest. Exactne
 (`God Of War/docs/vu1-gpu.md`, read only): the backend reads CPU positions per draw, and the vertex math alone was too
 small a share there (6.7 %); in GoW II it is ~45-50 % of the critical thread ([profile.md](profile.md) section 12).
 
-**Phase 0 (section 6, gow2-gpu6): GO for phase 1**: 99.9 % of the vertex-stream bytes come from REF blocks that never
+**Phase 1 step 1 (section 7, gow2-gpu7): Skin on the GPU, verified on the PC, console pending.** **Phase 0 (section 6, gow2-gpu6): GO for phase 1**: 99.9 % of the vertex-stream bytes come from REF blocks that never
 change while loaded; only the particle program (and one kind-3 state word) reads converted runs' data; design
 corrections in section 6.
 
@@ -273,6 +273,60 @@ first sighting plus a re-check is still needed there.
    On later sightings do a cheap check (e.g. hash of the first / last qwords plus a sample; a full re-hash every N
    frames in a verify mode), plus invalidation on native disc reads into the range. Phase 4's "skip the copy of cached
    REF blocks" depends on this check.
+
+## 7. Phase 1, step 1: Skin (kind 5) on the GPU (agent gow2-gpu7, 2026-11-15, PC verified, console not run yet)
+Ext worktree `ext/PS2Recomp-gpu7`, branch **gow2-gpu7** (gow2-switch 71ed310 + gpu6's census / OUTPOISON / NOPAD
+commits + merge of gow2-iopn38-sw 0e6ea82 = the sources of CURRENT_DEFAULT update_iopn38a). Not merged. Switch
+`GOW_GPU_MESH=<mask>` (bit 0 Skin; Skin28 not done), unset = today's exact path.
+
+**How it works** (code: `runtime/gs/gs_mesh.h`, `vu/ps2_vu1_pkt_mesh.inl`, `gs_frontend.cpp` `GS::meshDraw`,
+`gs_hw_backend.cpp` `submitMesh` / `kVsMeshSource`):
+- Worker (`runUnlit<5>`, path A on named values, no clip path / strip clip test / continuation): per tag, in place of
+  `tv::tagT<Skin>`: the tag's 20 set-up rows (the kernel's `Setup`, in the order of `gs_vu1pos_model.h`) and its
+  vertices' input lanes as compact 32-byte vertices (x y z int16, the w word = weight + ADC, S T int32, normal int16,
+  RGBA u8, the vertex's tag); the exact kernel only on the **last vertex** (`tagT` with n = 1: the loop's exit
+  registers and that vertex's outputs, so the code after the loop and the next tag see the CPU path's state); the
+  model's outputs into the particle program's 8 qwords (q565..571 / q795..801) where the tag's other vertices cover
+  them (correction 4). A tag that does not fit (more than 32 tags in the batch, odd layouts) leaves its run on the CPU
+  path; a run with some converted tags gets the model's outputs written for them (`fillOutputs`) and kicks normally.
+- At the kick (`mesh::finish`): the vertices in packet order (0x13f8's interleaved tags by VU address); a 64-bit hash
+  of them is the cache key (**content key, not the REF address**: no `sendDmaChain` plumbing, address reuse cannot
+  alias; the cost is hashing 32 B per vertex); on a miss the pool (2 x 256 K vertices, a half is cleared when full)
+  and the index pool (strip triangles from the ADC bits, corners `tag << 19 | vertex`) get the batch. The batch's GIF
+  packet is replaced by PRE / PRIM / EOP of its tag + one A+D write to 0x7E (no GS register) whose data names a
+  `gsmesh::Cmd` in an 8 MB ring (counts, pool / index offsets, per-tag constants).
+- GS: `GS::meshDraw` -> `SubmitMesh(state, serial, cmd)` (threaded backend: `Op::Mesh`, the command stays in the ring).
+  The hardware backend draws from storage buffer 3 (the pool + 8192 per-tag slots of 22 qwords: the constants + this
+  draw's XYOFFSET / half pixel / zmax / Z mask / Z inversion) with `kVsMeshSource` (vertex pulling, `gl_VertexID =
+  slot << 19 | pool vertex`, the Skin arithmetic in plain float, then `addVertexC`'s conversion), the same fragment
+  variants (key bit 30), an attribute-less VAO and the per-frame index stream; consecutive mesh batches of one state
+  are one draw. Extent = the scissor; no CPU z-inversion / wrap / vertex-alpha plans for these draws. Everything else
+  (16-bit targets, Z in colour memory, COLCLAMP 0, FST / FGE, GOW_GS_HW_FAILSPLIT, `GOW_GPU_MESH_CPU=1`, other
+  backends) expands the command on the CPU with the same model (`GSRasterBackend::ExpandMesh`) into normal kicks.
+- deko3d: `gs_dk.cpp` binds SSBO 3 to the vertex stage; `tools/switch/dk_shaders.py` compiles `kVsMeshSource`; table
+  regenerated (92 shaders, 79 draw variants; one new vertex shader, hash 0xe70d336566402167).
+
+**Tools**: `GOW_GPU_MESH_CHECK=1` (worker: every converted tag also through the exact kernel on a copy; model vs exact
+per vertex, tolerance 1/16 px, Z 1/64, colour 2, STQ 2^-12), `[gpu-mesh]` every 10 s (runs, vertices, cache hit / miss,
+pool use, fallback reasons `why` 1..11), `GOW_GPU_MESH_AB=<n>` (on / off every n GS presents in one run),
+`GOW_GS_HW_SHOTS=<p,...>` / `GOW_GS_HW_SHOTAT=<s>:<count>:<step>` (displayed buffer to `gs_shot_<p>_mesh<0|1>.ppm`).
+Scripts in `port/gpu7/`: `pcbuild.sh`, `run.sh <name> <s> [ENV=..]` (PAUSE_AT=<s> presses Start), `abdiff.py`,
+`build_sw.sh <update>` (private WSL copy, tag gpu7), `console_hw.sh` (nat35's: EXTRA_ENV / EXTRA_ENV2 runs).
+
+**PC results** (300 s runs: menus, intro, combat tutorial, arena fights):
+- Check run: **0 of ~40 M checked vertices outside tolerance; largest deviation 0** in X / Y / Z / colour / STQ (the
+  typed kernels' fast path is round-to-nearest float, so the plain-float model equals it).
+- Cache: once loaded every run hits (e.g. 27 335 runs / 1.5 M vertices per 10 s, 0 misses); 65 K pool vertices /
+  127 K indices for the whole session. ~20-30 k Skin runs and 1.1-1.8 M vertices per 10 s go through the mesh path;
+  fallback only for batches with more than 32 tags (~160 runs / 10 s).
+- Screenshots (`port/gpu7/shots/ab4/<present>_side.png`: mesh | CPU path 8 presents later | |diff| x4 | CPU-CPU
+  |diff| over the same 8 presents x4): characters, lighting, textures, shadows and draw order are right; the
+  differences are motion (mesh-vs-CPU stays at the CPU-vs-CPU level). No same-frame pixel comparison yet (Start opens a
+  full-screen menu that hides the scene).
+
+**Not done**: Skin28 (kind 6: strip clip test + output pass 0x2320; needs clip-space output = GPU clipping), the
+console build and A/B (the Switch build `update_gpu7a` was stopped by the low-memory guard; nothing installed), a
+same-frame pixel check, a cheaper key (packed UNPACK bytes or the REF address), skipping the input-slot UNPACKs.
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`

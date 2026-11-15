@@ -3496,3 +3496,21 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   CreateSema blocks, SMPD's boot frame tree, the request / loader frames, the Engine's overlay frame), step 6 (no sp).
   Perf (not attempted): SMPD fn 0b in 989snd's batches (~100 ms per 5 s on the console's EE thread in fights), then the
   tick (~50 ms).
+
+## GPU meshes: phase 1 Skin (agent gow2-gpu7, 2026-11-15) - handoff
+- Built: `GOW_GPU_MESH=1` (Skin, kind 5) on ext **gow2-gpu7** (worktree ext/PS2Recomp-gpu7, head f45f881 = mesh path
+  664b6c7..61b909a + merge of gow2-iopn38-sw + deko3d table). The worker caches each batch's input lanes in a GPU pool
+  keyed by content hash and kicks a mesh command (A+D 0x7E) instead of the vertices; the GS backend draws it with
+  `kVsMeshSource` (vertex pulling from SSBO 3). Details / tools / results: [gpu-mesh.md](gpu-mesh.md) section 7.
+  Default off.
+- PC verified: model vs exact kernel 0 deviation over ~40 M vertices (GOW_GPU_MESH_CHECK=1); cache ~100 % hits after
+  load; ~1.5 M vertices per 10 s on the mesh path in fights; screenshots `port/gpu7/shots/ab4/*_side.png` (mesh | CPU |
+  diffs) look right, differences are motion only.
+- **Stopped**: the Switch build `update_gpu7a` (port/gpu7/build_sw.sh; private WSL copies /root/src-gpu7 and
+  /root/gpu7-switch-build exist) was killed by the low-memory guard; not restarted (PC RAM critical, coordinator rule:
+  one build at a time, -j1, >= 4 GB free). Console not used, no lock taken. No default change, no merge request.
+- Next: rebuild `update_gpu7a` (JOBS=1) when memory allows; console A/B `port/gpu7/console_hw.sh update_gpu7a <dir>
+  "1b 1x 1x 1b"` with EXTRA_ENV="GOW_DK_GPU_TIME=1" EXTRA_ENV2="GOW_GPU_MESH=1 GOW_DK_GPU_TIME=1" (profsum.py); then
+  Skin28 (GPU clipping), a cheaper key, skipping the input UNPACKs.
+- To clean when done: /root/src-gpu7, /root/gpu7-switch-build, /root/g2sw/inputs-gpu7 (if made), port/gpu6/rec,
+  /root/g2gpu6, ext/PS2Recomp-gpu7/out (4.2 GB PC build).
