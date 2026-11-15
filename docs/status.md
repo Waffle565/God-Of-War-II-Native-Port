@@ -3563,3 +3563,16 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
 - Console FTP dropped at the end of two runs (restore unverified until rerun with phase `none`): watch for it.
 - Cleaned: see the end of this agent's report (WSL /root/src-gpu7, /root/gpu7-switch-build, /root/g2gpu6, port/gpu6/rec,
   run ppm shots).
+
+## GPU meshes: fail-pass bug + worker cost (agent gow2-gpu9, 2026-11-16) - handoff
+- Ext **gow2-gpu9** (worktree ext/PS2Recomp-gpu7, from gow2-gpu7 ca125db): becf4ca (mesh vertex stage bit-exact:
+  precise, exact 1/w and Z quotient), b0d6e76 (mesh batches join same-state CPU batches; Cmd::seq stale check;
+  GOW_GPU_MESH_EXTENT debug; worker kSetup once / key in call order), 8bbbcc1 (ftoi4 saturation). Not merged; no default
+  change; no console run (console untouched by this agent). Details: [gpu-mesh.md](gpu-mesh.md) section 9.
+- Fail-pass bug: three causes fixed (shader precision -> tee 7950-8400 0 px; ftoi4 saturation; batch split vs the CPU
+  path's same-state merge). Still differs in some frames >= 9000 (fail draws involved, null tee 0): open, next step a
+  per-batch tee readback. The gpu8 AFAIL workaround stays the default.
+- Worker (PC, GOW_GPU_MESH_TIME): mesh::tag 263-276 ns vs kernel 245-278 ns per tag, finish ~560-770 ns per run; the
+  exact tail kernel is needed (GOW_GPU_MESH_NOEXIT experiment broke the game). Verdict: Skin on the GPU cannot buy
+  GSWorker time; next levers are a REF-address key that also skips UNPACKs (+ proof of the exit registers read later)
+  or the high-volume families (Lit, winding, clip with GPU clipping).

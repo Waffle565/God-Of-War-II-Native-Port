@@ -394,6 +394,57 @@ fail draw does not rebind - candidates, not checked). **GOW_GPU_MESH stays off; 
 fail-draw cause with the tee (`GOW_GPU_MESH_AFAIL=1`, shots 8100..8400 every present, GOW_GS_HW_DUMP of the batch),
 then the cheaper worker side above; Skin28 (GPU clipping) not started.
 
+## 9. Fail-pass bug and the worker cost, second round (agent gow2-gpu9, 2026-11-15/16, PC only)
+Ext branch **gow2-gpu9** (in the `ext/PS2Recomp-gpu7` worktree, from ca125db): becf4ca, b0d6e76, 8bbbcc1. Not merged;
+no console run (the PC numbers below show no worker win); GOW_GPU_MESH stays off. Scripts: `port/gpu9/` (`run.sh` with
+`BIN=<dir>`, `teediff.py`, `exp1.sh` = tee runs with switches, `tm.sh` = GOW_GPU_MESH_TIME runs, `pcbuild.sh`).
+
+**Fail-pass bug: causes found** (tee runs, `GOW_GPU_MESH=1 GOW_GPU_MESH_TEE=1 GOW_GPU_MESH_AFAIL=1`):
+1. *The mesh vertex stage was not bit-exact.* GLSL may contract `a + b * c` into fma and the GPU's `1.0 / w` and `x / y`
+   are approximate (NVIDIA: reciprocal + multiply); `gsmesh::skin` (= the exact kernel, check mode) rounds every
+   operation. Z = ftoi4(p.z * q) is ~2^28 in 12.4, so one ulp of q moves Z by several units; the RGB_ONLY fail draws
+   test GEQUAL against Z written by the same surface's other draws and lost whole bodies (present ~8100-8400:
+   `port/gpu8/shots/tee3/8250_side.png`). Fix (becf4ca): every arithmetic temporary `precise`, `rcpExact` (one fma
+   Newton step from the hardware reciprocal, then the nearest of three neighbours by exact residual; checked against
+   `1.0f / b` for every mantissa at three exponents, start up to 2 ulp off: 0 wrong) and the Z quotient as
+   `fma(fma(-q0, zmax, zq), rz, q0)` with rz = 1 / zmax in slot word 86 (= `float(double(z) / zmax)` of addVertexC for
+   all Z16 / Z24 values and a Z32 sample). Tee: presents 7950-8400 every 30: **0 px** (16 of 16; before 12-16 of 16 differ).
+   A double-precision Z alone (no other change) also gave 0 there; the fma Z alone did not (the reciprocal / contraction
+   were part of it).
+2. *ftoi4 saturation* (8bbbcc1): the shader clamped to 2147483520 where `gsmesh::ftoi4` gives 0x7FFFFFFF / 0x80000000 /
+   0 (NaN): vertices behind the eye got other X / Y / Z lanes than the CPU expansion (max diff per frame 200-250 -> ~100).
+3. *Batch split* (b0d6e76): a mesh batch is a draw of its own, but the CPU path draws consecutive same-state kicks as
+   one batch (one pass draw over all of it, then one fail draw). Kratos' / the enemies' parts of one GS state come from
+   Skin and other families, so the mesh path split those batches and changed the pass / fail order between parts.
+   Now a mesh batch that the CPU path would merge with the pending CPU kicks expands on the CPU (`joinCpu`), and CPU
+   kicks that would merge with pending mesh batches turn those into CPU vertices first (`meshToCpu`); `[gs-hw-mesh]`
+   counts both. PC fights: ~22 k GPU batches vs ~56 k joined per 10 s (most Skin batches have a same-state neighbour).
+- **Still open**: presents >= 9000 still differ in some frames (af7: 9000 46 %, 10000 37 %, 11500 20 %, 9500 0.01 %;
+  max |diff| ~100-120), always with fail draws (GOW_GS_HW_NOFAIL=1 gave 0 in 5 of 5 frames 9500-12000, before fix 3);
+  the null tee (mesh off) is 0 in 7 of 7 frames 9000-13000. Ruled out: stale ring commands (new `Cmd::seq` check in the
+  threaded backend, 0 hits), the scissor extent (`GOW_GPU_MESH_EXTENT=1`: the model's extent, still differs), Select
+  (`GOW_GS_HW_ASEL=0`), the no-Z-write batches (`CPUIF=8`). Next candidates: remaining precision differences in colour /
+  STQ (alpha-test outcome flips), denormal flushing (GPU FTZ vs CPU), a per-batch tee readback to find the first
+  differing draw. Until then the gpu8 workaround stays the default (alpha-tested batches with AFAIL != KEEP expand on
+  the CPU; `GOW_GPU_MESH_AFAIL=1` draws them on the GPU).
+
+**Worker cost** (`GOW_GPU_MESH_TIME=1`, `GOW_GPU_MESH_AB=300` = mesh on / off alternating in one run, PC fights, per 10 s):
+| build | mesh::tag ns/tag | tagT (CPU) ns/tag | finish ns/run |
+|---|---|---|---|
+| gpu8 (ca125db + VS fix) | 270-289 | 249-276 | 565-803 |
+| gpu9 (kSetup once per tag, key in call order: no reorder on hits) | 263-276 | 245-278 | 561-769 |
+A Skin tag is ~8 vertices (~32 ns each in the kernel). The mesh tag still costs what the kernel costs: the exact tail
+(tagT on the last vertex: prime pass, two A / B steps, exit; ~100 ns) plus the packing of every vertex for the key
+(~15 ns per vertex) replace ~7 kernel vertices. **Experiment `GOW_GPU_MESH_NOEXIT`** (tail skipped, only vi1 set; not
+kept): the game stops rendering Skin after the first seconds (stuck at t ~30 s), so the exit registers / last-vertex
+outputs are read later: the tail kernel cannot simply go. Per run the finish (~700 ns) comes on top. Estimate of the
+best case with the tail kept: key from the raw VU qwords (no packing on hits) and the set-up rows written straight into
+the ring: ~200 ns per tag + ~150 ns per run vs ~255 ns per tag: ~10-15 % of the Skin kernel time (~1.9 ms/f on the
+console) = ~0.2-0.3 ms/f, inside the console's run-to-run spread. **Verdict: the Skin GPU path cannot buy GSWorker
+time**; a real gain needs per-tag work near zero (a REF-address key that also skips the UNPACKs, and a proof of which exit
+registers the following code reads) or the families with more vertex volume (Lit kind 4, winding, the clip families:
+GPU clipping), sections 2 / 5.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
