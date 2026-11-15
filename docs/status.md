@@ -3295,3 +3295,8 @@ build_sw.sh prunes only its own ELFs).
   returnTo / jump) is one source for both builds (R3000 pc / $ra with the IRX code). PC NO_IRX: gameplay / IOP thread /
   movie 0 989 ERROR, irx_reached 0, missing_audible 0; IOP RAM at cmd 0x00 + 8 x cmd 0x0a byte-identical to the build
   before. **update_iopn37a** (main md5 197cb6a773cd143fbb23c0401a3b30ff): console check r1 queued behind gow2-nat34.
+- **Trial 4, measured slower, not kept** (ext gow2-nat34-c4 679ccf6, update_nat34d = changes 1-3 + 4 on fb40159): the set-up
+  groups' cold calls by value (a Rows4 struct returned) so the caller's raw / acc / rows never have their address taken
+  (tagT stored its MAC source `raw` to one stack slot 4 times). Console d1 (`1b Pb 1b`, Pb = update_iopn36b, port/nat34/d1):
+  gameplay VU per run 8.420 / 8.527 vs Pb 8.596 (-1.5 %; update_nat34c measured 8.316 / 8.337 / 8.379, -3.9..4.5 %): the
+  struct return and the by-value calls added more spills elsewhere (tagT 42 sp stores / 65 loads vs 48 / 50).

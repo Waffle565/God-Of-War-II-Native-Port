@@ -2174,3 +2174,8 @@ Input: the re-profile on update_iopn35b ([profile.md](profile.md) section 14): f
   memmove's callers by `GOW_PC_SAMPLE_LR`): memmove 1.36 ms/f = the kick copy into the stage buffer (vector insert from
   runUnlit<N>) ~38 %, ps2_gs_stage::push <- GifArbiter::submitAndDrain (DIRECT / PATH2 packets) ~25 %, pathAChecked's SetA
   copies ~4 %, the rest small pieces.
+- **Trial 4, measured slower, not kept** (ext gow2-nat34-c4 679ccf6, update_nat34d = changes 1-3 + 4 on fb40159): the set-up
+  groups' cold calls by value (a Rows4 struct returned) so the caller's raw / acc / rows never have their address taken
+  (tagT stored its MAC source `raw` to one stack slot 4 times). Console d1 (`1b Pb 1b`, Pb = update_iopn36b, port/nat34/d1):
+  gameplay VU per run 8.420 / 8.527 vs Pb 8.596 (-1.5 %; update_nat34c measured 8.316 / 8.337 / 8.379, -3.9..4.5 %): the
+  struct return and the by-value calls added more spills elsewhere (tagT 42 sp stores / 65 loads vs 48 / 50).
