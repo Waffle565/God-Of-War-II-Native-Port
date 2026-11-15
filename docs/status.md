@@ -3295,7 +3295,11 @@ build_sw.sh prunes only its own ELFs).
   returnTo / jump) is one source for both builds (R3000 pc / $ra with the IRX code). PC NO_IRX: gameplay / IOP thread /
   movie 0 989 ERROR, irx_reached 0, missing_audible 0; IOP RAM at cmd 0x00 + 8 x cmd 0x0a byte-identical to the build
   before; IRX=ON oracle battery as before (shadows 0 mismatches), its whole IOP RAM identical. **update_iopn37a** (main md5
-  197cb6a773cd143fbb23c0401a3b30ff): console check r1 `M M 1 2 3 1b Pb Pb 1b` (port/iopn37/r1) running.
+  197cb6a773cd143fbb23c0401a3b30ff): **console check r1 `M M 1 2 3 1b Pb Pb 1b` passed** (06:45-07:45, port/iopn37/r1):
+  ACCEPT ok x7, irx_reached 0, 0 989 ERROR / OUT OF DATA, missing_audible 0 in every run, movie ended=1 x2, save / Load /
+  migrated card -> gameplay (load_5 shots); fight fps (windows from the 23rd) 1b 45.1 / 46.2 vs Pb 45.2 / 43.7, `[gow-perf]`
+  iop_ms 172 / 181 vs 178 / 169, `[IOP:native]` total 95 / 100 vs 98 / 96 ms per 5 s (a refactor: no change expected).
+  Restored update_iopn36b (read back ad010bac...). Not installed (37b carries it).
 - **Steps 4 + 5, partly** (ext gow2-iop cdf570a, [iop-native.md](iop-native.md) "Steps 4 + 5"): the fifth+ arguments of
   the native import / LIBSD calls as a C++ span without the IRX code (`IopStackArgs`), dead IRX frame stores not written;
   plus the Engine reads skip the overlay for lines it holds no byte of (PC tick 23 -> 16 ms per 5 s) and the RPC resume's
