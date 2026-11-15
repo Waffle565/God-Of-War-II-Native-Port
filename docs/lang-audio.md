@@ -50,6 +50,8 @@ In the language overlay (`sdmc:/switch/gow2/lang/<l>_<l>_nx.layout`, chosen from
   the dub file's bytes, which lie past the end of the USA disc in PART2's range like the text WADs. The dubs of one
   language are one file (`VOICE_<l>_nx.bin`, each dub sector-aligned), so the layout gains one `file` line. The
   executable and SMPD open `<name>.VAG` as before (language 0) and get the dub. Nothing in the runtime changes.
+- Russian (text only via `GOW_TEXT=ru` until the runtime's `SetLanguage_RU` line ships) gets the voices but no movie
+  dubs (`--movie-langs it,fr,de,es`: 146 MB of SD saved).
 - **Movies**: `dub <lsn> <size> <file>` lines (GoW1's dubbed-movie mechanism in ps2xIOP `disc_source.cpp`): reads of
   the movie's sectors get the sound bytes of its track-0 packets replaced by the language's track. GoW II's movie sound
   is already ADPCM, so the dub file (`GOWDUB2`) holds the raw track bytes and the runtime copies them (GoW1's `GOWDUB1`
@@ -77,3 +79,11 @@ In the language overlay (`sdmc:/switch/gow2/lang/<l>_<l>_nx.layout`, chosen from
   33.6 s of the dump; at the speech windows the Italian track correlates 0.65-0.87 against 0.17-0.34 for English
   (equal at music-only windows), offsets within +-0.1 s (the output resampler's jitter) from the first window to the
   last (115 s: -2 ms): in sync to the end.
+- Console 2026-11-15 (handheld, console language Italian, test update `update_lang3a` = ext gow2-lang3 3c113e2 on
+  gow2-switch 71ed310, main md5 6bbbf901...; `port/lang3/console_lang3.sh`, logs `port/lang3/con1/`): M (New Game +
+  intro movie at once): `language: system it, text it, voice it`, `[disc] dub read: .../it_mov/INTROHUD.PSS.dub`,
+  `served=3758 ended=1`, 0 `989 ERROR` / OUT OF DATA / MISSING FILE, missing_audible 0 in every window, ACCEPT ok;
+  ME (GOW_TEXT=en): `text en, voice en -> en_en_nx.layout`, no dub / VOICE read (English), movie ended, 0 errors;
+  V (New Game, no skip, 330 s): `overlay read: VOICE_it_nx.bin` + the Italian dub, movie ended, 0 errors. The movie
+  pacing is the USA one in both languages (frame 3750 at 125.2 s wall in M and ME). Default restored (md5 read-back).
+  Overlay files on the SD: 149, sizes all equal to lang_eu3 (FTP tree listing), md5 read-back file by file in con2.
