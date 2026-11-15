@@ -360,6 +360,40 @@ diff x8) parts of a character and an object are missing on the mesh path, and th
 (state-dependent). Bisection of the batch properties: `GOW_GPU_MESH_CPUIF=<bits>` (gs_hw_backend.cpp submitMesh:
 batches with those properties drawn from the CPU expansion), `port/gpu8/bisect.sh`.
 
+A fourth console pair with `GOW_VU1PKT_STATS=1` (kt2: 1x on 42.6 fps, worker 22.41 ms/f; 1y off 40.1, 23.87) is the
+only one with a worker gain; the mean of the four pairs is 45.7 (on) vs 44.9 (off) fps, inside the run-to-run spread.
+(The console's FTP dropped twice at the end of runs, so the script's restore could not read back; both times the
+default was put back afterwards with `console_hw.sh <upd> <dir> none` = restore only, md5 read back.)
+
+**Why the worker does not gain** (`GOW_GPU_MESH_TIME=1`, PC, fights, ext cad3baa): a Skin tag averages **7.3
+vertices**; the exact kernel (tagT) costs 258 ns per tag (35 ns per vertex), the mesh path's `mesh::tag` 280-290 ns
+per tag (37-39 ns per vertex) plus `mesh::finish` 820-910 ns per run. Per tag the mesh path still does the set-up
+normalisation (kSetup, 20 rows) twice (its own constants and the exact kernel on the last vertex), the kernel's prime
+pass and one step for the exit registers, the packing and the particle-program quads; the kernel's per-vertex work it
+removes is small at 7 vertices per tag. On the A57 the ratio is expected to be the same (console per-run job time
++0..4 % with the mesh path). Ways out: raw set-up rows (normalised in the shader), no exit-register kernel where the
+code after the loop does not read them, or the per-tag work skipped on cache hits altogether; and in any case the
+other families (Skin is ~7 % of the runs) - the worker is 95 % busy in fights, so only worker time buys fps.
+
+**Fail-pass bug** (tee bisection over present 7650..10050, 17 frames, ext cad3baa + this): with mesh batches drawn on
+the GPU, frames differ from ~8250 on (12 of 17); differences vanish when the batches with an **alpha test** go to the
+CPU expansion (`GOW_GPU_MESH_CPUIF=2`: 0 of 17) or with blending (`=4`), not for Z inversion (1), no Z write (8),
+vertex alpha (16), ZTST (32); `GOW_GS_HW_NOFAIL=1` (no fail draws in either renderer) also gives 0 of 17,
+`GOW_GS_HW_ASEL=0` does not help, nor `invariant gl_Position` / `precise` in kVsMeshSource. The batches are Kratos' /
+the enemies' Skin parts with TEST 0x360b (ATST GEQUAL 0x60, AFAIL RGB_ONLY) and dual-source blending (plans TwoPass
+and Select, `GOW_GPU_MESH_LOGAB=1`): their bodies are drawn by the RGB_ONLY fail draw, which on the mesh path leaves
+them out from ~8250 on (`port/gpu8/shots/tee3/8250_side.png`, `shots/tint/8550_side.png`). Cause not found.
+**Workaround** (submitMesh): batches with an alpha test and AFAIL != KEEP expand on the CPU (`GOW_GPU_MESH_AFAIL=1`
+draws them on the GPU anyway, to debug); tee check with it: 0 of 16 frames differ. `[gs-hw-mesh]` every 10 s: GPU /
+CPU batches (of them AFAIL).
+But **every** Skin mesh batch in the game has that test (`[gs-hw-mesh]`, PC 200 s: 0 GPU batches, 74-105 k CPU
+batches per 10 s, all AFAIL), so with the workaround nothing is drawn on the GPU and the GS thread expands every batch
+with the model (more work than the plain path). The frames before ~8100 were exact with the same batches on the GPU,
+so the fail draw works until something changes at that point (a new draw variant, a slot / stream wrap, a state the
+fail draw does not rebind - candidates, not checked). **GOW_GPU_MESH stays off; no default change.** Next: find the
+fail-draw cause with the tee (`GOW_GPU_MESH_AFAIL=1`, shots 8100..8400 every present, GOW_GS_HW_DUMP of the batch),
+then the cheaper worker side above; Skin28 (GPU clipping) not started.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`

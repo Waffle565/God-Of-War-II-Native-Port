@@ -3544,3 +3544,21 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   EXTRA_ENV2="GOW_EE_NATIVE=0" (A/B: GameThread ee ms/f from profsum.py).
 - To clean when done: /root/src-ee1, /root/ee1-switch-build, /root/g2sw/inputs-ee1, /root/elf_update_ee1*.elf,
   port/switch/out/update_ee1*.
+
+## GPU meshes: phase 1 on the console (agent gow2-gpu8, 2026-11-15) - handoff
+- Ext **gow2-gpu7** now ca125db (f45f881 + merge of gow2-switch 336e648 + gpu8: GOW_GPU_MESH_TEE same-frame tool,
+  GOW_GPU_MESH_TIME / CPUIF / LOGAB debug switches, AFAIL workaround). Not merged; no default change; console clean
+  (CURRENT_DEFAULT update_lang3b restored, md5 read back, only logs / users / lang on SD). Details: [gpu-mesh.md](gpu-mesh.md) section 8.
+- Console A/B `update_gpu8a` (= 0065b56, not installed), 4 paired runs, fights: mesh on 45.1 / 48.0 / 47.1 / 42.6 vs
+  off 44.8 / 48.5 / 46.2 / 40.1 fps; GSWorker stays 95 % busy (no gain), GSThread -0.3..-1.6, GSStage -0.3..-0.6,
+  GPU +0.8..+1.1 ms/f. Screenshots look right (`port/gpu8/shots/ab1_grid.jpg`).
+- Worker: a Skin tag is 7.3 vertices; mesh::tag 280-290 ns vs the kernel 258 ns per tag, + finish ~850 ns per run
+  (PC, GOW_GPU_MESH_TIME): Phase 1 cannot buy fps while the worker limits; Skin is ~7 % of the runs.
+- Same-frame check (PC, GOW_GPU_MESH_TEE): null test 0 px; mesh path exact up to present ~8100, then the RGB_ONLY fail
+  draws of alpha-tested Skin batches (all of them) lose bodies; cause not found; workaround = those batches on the CPU
+  (= no GPU batches left). GOW_GPU_MESH must stay off.
+- Next: the fail-draw cause (tee + GOW_GPU_MESH_AFAIL=1 around present 8100-8400); a cheaper worker tag (raw set-up
+  rows, no exit kernel, skip on hits); Skin28 GPU clipping (not started); other families for worker time.
+- Console FTP dropped at the end of two runs (restore unverified until rerun with phase `none`): watch for it.
+- Cleaned: see the end of this agent's report (WSL /root/src-gpu7, /root/gpu7-switch-build, /root/g2gpu6, port/gpu6/rec,
+  run ppm shots).

@@ -9,8 +9,8 @@ from PIL import Image
 
 run, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
-for m in sorted(glob.glob(os.path.join(run, 'gs_shot_*_mesh1.ppm')), key=lambda s: int(re.findall(r'_(\d+)_', s)[-1])):
-    p = int(re.findall(r'gs_shot_(\d+)_mesh1', m)[0])
+for m in sorted(glob.glob(os.path.join(run, 'gs_shot_*_mesh?.ppm')), key=lambda s: int(re.findall(r'_(\d+)_', s)[-1])):
+    p = int(re.findall(r'gs_shot_(\d+)_mesh', m)[0])
     t = os.path.join(run, 'gs_shot_%d_tee.ppm' % p)
     if not os.path.exists(t):
         print(p, 'no tee shot'); continue
