@@ -1766,7 +1766,7 @@ dead), then the console check; an env switch where the step changes behaviour):
    thread kind by thread kind behind a `GOW_IOP_CTHREAD` mask: 989snd tick 0x7810, request 0x13ae8, fill-done
    0x1573c, voice transfer 0x170e8, stream loader 0x16c9c, SMPD reader 0x5900 / CD 0xda4 / transfer 0x5cb8 / loader
    0x4718, the RPC threads 0x18e0 / 0x1a60; interrupt handlers / RPC server functions / module starts as direct calls.
-4. **Imports with C++ signatures** (stack arguments done, gow2-iopn37; register arguments still through the context): the kernel / ioman / cdvd / sifcmd calls the native code makes take their
+4. **Imports with C++ signatures** (done for the kernel / HLE imports, gow2-iopn38 "Step 4 done" below; the native LIBSD still by ordinal with the context): the kernel / ioman / cdvd / sifcmd calls the native code makes take their
    arguments as C++ values (stack arguments as a span), no context; the import stubs serve only the IRX=ON oracle.
 5. **Dead guest stacks** (partly, gow2-iopn37: see "Steps 4 + 5"): the frames / fifth-argument stores become C++ arguments of the native callees; the
    stack allocations stay (heap layout), their contents are no longer written in NO_IRX; RAM compare excluding them.
@@ -1861,6 +1861,40 @@ holds no byte of (`Engine::lineDirty`, a 4096-bit map built from the overlay's e
 every run ACCEPT ok, irx_reached 0, 0 989 ERROR / OUT OF DATA, movie ended x2 with missing_audible 0, save / Load /
 migrated card -> gameplay; `[IOP:native]` total in fights 85-91 vs 95-96 ms per 5 s (the tick 49-57 vs ~72), fight fps
 equal over four pairs (46.6 vs 46.5). update_iopn37c became the default (gow2-iopn37).
+
+**Step 4 done: the kernel / HLE imports as C++ functions (gow2-iopn38, ext gow2-iop b21b310)**: the native code calls
+`IopImports` (native/iop_native_imports.h, reached as `call.services.hle()`): typed C++ functions with C++ arguments and
+results - thbase CreateThread / StartThread / GetThreadId / SleepThread / WakeupThread / DelayThread / USec2SysClock /
+GetSystemTimeLow, thsemap CreateSema / SignalSema / PollSema, intrman CpuSuspendIntr / CpuResumeIntr, sysmem
+AllocSysMemory / FreeSysMemory, loadcore RegisterLibraryEntries, sysclib (memcpy / memmove / memset / strcpy / strlen /
+strncmp / strchr / strtok / strtol / toupper / sprintf), stdio printf, ioman open / close / read / lseek, cdvdman
+sceCdRead / GetError / Sync / DiskReady / Status / Callback, sifman / sifcmd (SifInit / CheckInit, InitRpc,
+RegisterRpc, SetRpcQueue, RpcLoop, GetOtherData), timrman (AllocHardTimer / SetTimerHandler / SetupHardTimer /
+StartHardTimer). No library name / ordinal and no register context on that path: the emulator (`IopEmulator::Impl`)
+implements `IopImports` on typed functions of the HLE modules (`IopKernel::createThread` ... `IopTimrman::
+startHardTimer`, moved out of their switch cases), and the register dispatchers the IRX stubs reach (PS2X_IOP_IRX=ON
+only) read a0-a3 / gp / the stack and call the same functions, so both paths have one implementation. A blocking import
+(SleepThread / DelayThread / RpcLoop) takes the calling thread's `IopContext` only to mark it yielded. printf / sprintf
+take their variadic arguments as a C++ list (an argument the format reads beyond the list prints 0: only the boot
+printf that iopn37's `stack_arg_ram_reads=1` counted, a log line). SMPD's reader / CD thread pieces, computed as data
+before they are applied, end with a typed import id (`RImp`: Delay, TimeLow, Close, Lseek, Read, CdRead, CdSync,
+CdError, CdReady, CdStatus) instead of a library name + ordinal. `IopNativeServices::callImport` is gone; what is
+still reached by ordinal with the register context is the native LIBSD (`callLibsd` / `iopNativeLibsdImport`: 989snd's
+"libsd" imports, its own C++ module).
+Step 5 parts in the same commit: the o32 stack words of the typed calls' fifth+ arguments (printf / sprintf in SMPD's
+TOC walk and 989snd's error report, RegisterRpc's callback / buffer / queue, GetOtherData's mode) are written only with
+the IRX code (`iopOracleStackArgs`, iop_context.h: the oracle's IOP RAM as before); the CreateSema / CreateThread
+parameter blocks of SMPD's boot helpers and 989snd's thread helper are C++ values (the blocks on the call stack only
+with the IRX code). Still IRX-shaped stack data without the IRX code: CpuSuspendIntr's state word (read back by
+CpuResumeIntr), USec2SysClock's clock, sceCdRead's mode block, 989snd's CreateSema blocks (one leaves the option word
+unwritten: its value is the stack's), the CpuSuspendIntr / boot frames of SMPD's boot tree, the Engine's overlay
+frame, the request / loader frames.
+PC (port/iopn38, silent, GOW_PC_NOPAD=1): NO_IRX n1 (typed imports alone): gameplay inline / IOP thread / movie 0 989
+ERROR, missing_audible 0, irx_reached 0, VPK headers 4 / 4 / 2, `imports missing 0`; its whole IOP RAM at cmd 0x00 and
+8 x cmd 0x0a byte-identical to the build before (n0 = gow2-iop 8cf0292 + the NOPAD cherry-picks) but for the timing byte
+0x44f88; n2 (+ the parameter blocks): the same results, RAM identical to n1 outside the call stacks 0x1fe000-0x1fff00
+(the dropped CreateSema / CreateThread blocks); IRX=ON b1: inline / snd989 + SMPD shadows 180 s / movie 0 989 ERROR, missing_audible 0, irx_reached 0, shadow 0 call mismatches (the same 20 interrupted-tick write lines as before); its RAM identical to n1's outside the thread /
+call stacks (the stores iopn37's steps drop without the IRX code).
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
@@ -2065,6 +2099,12 @@ Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall
    context is the rest of step 4); (c) SMPD's boot frame tree; (d) the Engine's sp-relative overlay frame; then step 6.
    Perf: SMPD fn 0b in 989snd's batches (soundSet / stream paths, ~11.8 us per call on the PC) is the largest native
    cost on the EE thread, then the tick.
+   **gow2-iopn38** ("Step 4 done" above): the kernel / HLE imports are C++ functions (`IopImports`, no `callImport`), the
+   o32 stack words of their fifth+ arguments and SMPD's / 989snd's CreateSema / CreateThread blocks only with the IRX
+   code. Next: the native LIBSD as typed calls (`callLibsd` / `iopNativeLibsdImport`: by ordinal with the context, LIBSD
+   23's attribute block), then the remaining IRX-shaped stack data (CpuSuspendIntr state words, USec2SysClock clocks,
+   sceCdRead's mode, 989snd's CreateSema blocks, SMPD's boot frame tree, the request / loader frames, the Engine's
+   overlay frame), then step 6 (no sp).
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
