@@ -327,6 +327,18 @@ check and a two-frame store policy), (2) a GS frontend fast path for the packet 
 8 ms/f of processGIFPacket; frees core 3 for a helper, which then still pays the cross-core reads), (3) per-object
 reuse of the set-up (pathA / tagT outputs under a header-buffer generation; <= 13 % of the worker, ~5 % expected).
 
+## 13. tagT on its instructions, the set-up memo (agent gow2-nat33, 2026-11-15)
+Sampler A/B on one binary (update_nat33c = gow2-switch 982d175 + gow2-nat33, `GOW_VU1_MEMO33` 0 / 1; port/nat33/a3,
+not in git; GSWorker only), ns per VU run: fight `tset::tagT` 532 -> 472, gameplay 499 -> 444 (-11 %); GSWorker busy
+10 884 / 10 888 (fight), 10 484 / 10 463 (gameplay): ~-0.5 % at best, within the spread. tagT is ~4.9 % of the worker's
+busy time in fights (~1070 calls per frame, ~0.5 per run, ~900 ns per call). On its instructions (annot.py, fight,
+memo off): 43 % stores (stack spills of the inlined set-up groups, a 768-byte frame, and the SetA outputs), 11 % the
+bound tests' umaxv, FP products 2 %, the two hottest instructions after ERLENG's square root / divide (5 % each). The
+memo (72 % hits) removes the products and the sqrt / divide on hits but adds cold loads of its entries. Next lever
+there: tagT with fewer spills (the outputs by group in registers), not reuse. Details: vu1.md "Optimization 8".
+Also measured (gpvu gameplay VU per run, port/nat33/a2): the run memo (`GOW_VU1_MEMO33` 3 vs 1) +10 %: its stores (a
+16 KB copy + word-wise poison / diff per second sighting) outnumber its hits.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.

@@ -2116,3 +2116,26 @@ buffer, Optimization 7), its kind and TOP / ITOP / pc; its effects are its packe
   2180 / 4249 memo runs (stores + hits); x86 + aarch64 full checks with the memo on (CARRYPOISON).
 - Hits on the recordings: kind 2 runs whose R repeats: 4.1 % (f1) / 3.0 % (g2) of the packet path's x86 time, kind 12
   0.2 %; g1 0 (kinds 3 / 7: different R each run). Upper bound of the run memo in the fight ~4 % of the packet path.
+**Console (handheld, gpvu gameplay segment VU us per run; same binary, `GOW_VU1_MEMO33` per phase; port/nat33/a1-a3, not
+in git).** a1 (update_nat33b, `1b 1x 1x 1b`, 1 vs 0): 9.422 / 9.021 vs 9.066 / 9.029. update_nat33b had tagT's two
+memo lambdas out of line (calls with the live NEON registers spilled; the harness's aarch64 objects showed them as
+functions); update_nat33c (gow2-nat33 73ed95c on gow2-switch 982d175: build branch gow2-nat33-swc 0bd28e8) inlines them (`VU1N_LAMBDA_INLINE`, one copy of
+each call: tagT 15.4 KB, before 14.0 KB). a2 (update_nat33c, `1b 1x 1y 1y 1x 1b` = 3 / 1 / 0 / 0 / 1 / 3): **memo 3 (tag +
+run memo) 9.980 / 10.007, memo 1 9.054 / 8.984, memo 0 9.068 / 9.012**; fight fps 35.7 / 37.3, 40.1 / 37.6, 45.6 / 44.2
+(the fight's own spread). a3 (sampler, GSWorker, fight / gameplay segments, ns per VU run, memo 0 vs 1):
+`tset::tagT` 532 -> 472 / 499 -> 444 (-11 %), everything else equal; GSWorker busy 10 884 / 10 888 and 10 484 / 10 463.
+Console tag memo hit rate 71.6 % (`tag memo` counters, 213 k tagT calls per 5 s).
+- **tagT memo: exact, -11 % of tagT, ~-0.5 % of the worker per run: below the run-to-run spread; no default change.**
+  Why so little: on the samples (port/nat33/ann_tagT_off.txt / _on.txt, `annot.py`) tagT is 4247 instructions with a
+  768-byte stack frame; 43 % of its samples are stores (`stp` / `str`: the spills of the inlined set-up groups and the
+  stores into SetA), 11 % the bound tests' `umaxv`, the FP products 2 %; the two hottest single instructions follow the
+  ERLENG square root / divide. With the memo the replayed results cost loads of the entry (cold: 128 entries of ~600 B per
+  header buffer) and of the second matrix's rows (`ldr q24, [x2, w10, uxtw]` 4.4 %). What would pay is a tagT with
+  fewer spills (tagT is ~4.9 % of the worker in fights), not reuse.
+- **Run memo: exact, measured +10 % VU per run (memo 3 vs 1) -> off (`GOW_VU1_MEMO33` bit 2 clear by default).** Its
+  stores are the cost: each second sighting copies the 16 KB block, poisons and diffs the footprint word by word (~1400
+  words) and allocates the entry (key ~3.4 KB, packets); in the fight and in gameplay most stored runs do not reach a
+  third sighting (moving camera / objects), so stores outnumber the hits that would repay them, and the sampled hash +
+  slot lookup is paid by every kind-2 / 12 / 16 / 24 run. With the upper bound at ~4 % of the packet path (kind 2's
+  repeats), a cheaper store (footprint-only copies, SIMD lane masks, a store on the third sighting) could at best break
+  even in fights; not pursued.

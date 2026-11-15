@@ -3169,27 +3169,41 @@ CURRENT_DEFAULT when this section was started: update_iopn34a.
 - Scripts (not in git): port/iopn35/ (pcbuild2.sh, batt.sh, run1.sh, runcon.sh / waitrun.sh AGENT=gow2-iopn35,
   rsum.sh, iopms.sh). PC out/build of ext/PS2Recomp-iop left at PS2X_IOP_IRX=ON.
 
-## VU1 worker: exact memos - the later tags' set-up (tagT) and whole runs frame to frame (agent gow2-nat33, 2026-11-15) - handoff (in progress)
-CURRENT_DEFAULT when this section was started: update_iopn34a (unchanged by me so far). Details: [vu1.md](vu1.md)
-"Optimization 8". Worktree **ext/PS2Recomp-nat33, branch `gow2-nat33`** (from gow2-switch 59304cf); build branches
-`gow2-nat33-sw*` = gow2-switch 982d175 + gow2-nat33 (merge commits, my files only: ps2_vu1_pkt.inl,
-ps2_vu1_pkt_setup.inl, ps2_vu1_pkt_memo.inl (new)). Switches: `GOW_VU1_MEMO33` bits (1 tagT memo, default on; 2 run
-memo, default off; 8 verify; 16 / 32 tools).
-- **tagT memo** (task 1): exact (x86 + aarch64 full checks with CARRYPOISON, KCHECK stag through the memo, kself with
-  replays, three planted errors caught); hit rate 70 % / ~100 % / 72 % of tagT calls (f1 / g1 / g2).
-- **Run memo** (task 2): read sets per kind from memoscan, proven by memorule on 43 434 runs of 12 recordings
-  (complement 4 patterns + key test: 0 differing); pktcheck with the memo on 0 differing, verify 0 mismatches; x86 +
-  aarch64 full checks with the memo on. Upper bound in the fight ~4 % of the packet path (kind 2 only repeats with
-  equal read-set bits); game: kinds 2 / 12 / 16 / 24 only.
-- Console a1 (update_nat33b, `1b 1x 1x 1b`, memo 1 vs 0; port/nat33/a1, not in git): ACCEPT ok, restored
-  update_iopn34a (read back 5afd8f33...). Gameplay VU us per run on 9.422 / 9.021 vs off 9.066 / 9.029 (no gain); fight
-  segment 9.64 / 9.10 vs 10.19 / 9.17 (content differs). update_nat33b's tagT memo had its two lambdas out of line
-  (calls with NEON spills, harness aarch64 objects); update_nat33c inlines them (tagT 15.4 KB vs 14.0 KB before).
-- Scripts (not in git): port/nat33/ (nat32's renamed; console_hw.sh from port/hw's (redacted) + 1x / 1y phases,
-  sdclean_pcs.sh, memo.sh, memochk.sh, probe.sh, rulerec.sh, bench.sh, syms*.sh, mksyms.sh).
-- Note: /root/elf_update_iopn34a.elf (the default's ELF) was found truncated to 0 bytes at 23:56 (not by my scripts);
-  the default's package port/switch/out/update_iopn34a is intact.
-
+## VU1 worker: exact memos - the later tags' set-up (tagT) and whole runs frame to frame (agent gow2-nat33, 2026-11-15) - handoff
+CURRENT_DEFAULT when this section was started: update_iopn34a; then update_iopn35b (gow2-iopn35's install). Unchanged by
+me. Details: [vu1.md](vu1.md) "Optimization 8", [profile.md](profile.md) section 13. Worktree **ext/PS2Recomp-nat33,
+branch `gow2-nat33`** (from gow2-switch 59304cf; head 73ed95c; my files: ps2_vu1_pkt.inl, ps2_vu1_pkt_setup.inl,
+ps2_vu1_pkt_memo.inl (new)); build branches `gow2-nat33-sw` / `-swb` / `-swc` (0bd28e8) = gow2-switch 982d175 +
+gow2-nat33 (merge commits). Switch `GOW_VU1_MEMO33` = bits: 1 tagT memo (default on in the branch), 2 run memo (default
+off), 8 verify (every run-memo hit / store also run and compared), 16 / 32 tools.
+- **Task 1, tagT set-up memo** (`tset::TagRec` / `TagCache`): tagT's expensive results (ERLENG, second matrix, light rows,
+  scaled rows) taken from an entry per header buffer and matrix offset when their inputs are the same bits. Exact: x86 +
+  aarch64 full checks (CARRYPOISON; KCHECK stag compares every memoized tagT with the Op oracle; kself replays), three
+  planted errors caught. Hits 70-72 % of tagT calls (recordings), 71.6 % on the console. **Measured: tagT -11 % (sampler
+  a3, same binary: 532 -> 472 ns per run in the fight), worker busy ~-0.5 % at best; gpvu gameplay VU per run 9.054 /
+  8.984 (on) vs 9.068 / 9.012 (off), i.e. within the spread. Not a default candidate** (tagT's cost is spills / stores,
+  not the reused products: profile.md section 13).
+- **Task 2, run memo** (`vu1pkt::memo`): read set per kind from per-word scans (tools/vu1/pkt/memoscan.cpp), **proven on
+  43 434 runs of 12 recordings** (memorule.cpp: complement with 4 patterns + equal-key test, 0 differing), pktcheck with
+  the memo on 0 differing, verify mode 0 mismatches, x86 + aarch64 full checks with the memo on. Hit potential: only
+  kind 2's repeats have equal read-set bits, ~4 % of the packet path in the fight (memotest: 8 % of the time repeats
+  but with other read bits). **Measured +10 % VU per run on the console (a2: memo 3 9.980 / 10.007 vs 1 9.054 / 8.984):
+  the stores (16 KB copy, word-wise poison / diff, allocation per second sighting) outnumber the hits. Off.**
+- Console sessions (handheld, FTP, all `ACCEPT ok`, each restored the CURRENT_DEFAULT of the moment with md5 read-back;
+  port/nat33/a1-a3, not in git): a1 update_nat33b `1b 1x 1x 1b` (restored update_iopn34a 5afd8f33...), a2 update_nat33c
+  `1b 1x 1y 1y 1x 1b`, a3 update_nat33c sampler `1x 1b` (both restored update_iopn35b cd8942d6...). SD switch/gow2 at the
+  end: log.txt, log_prev.txt, users, lang. The stray `pcs_GSWorker.txt` (another session's) was appended to by a3's
+  first run and deleted with that run's pull (its 65 windows split off by the time reset: a3/run1x_clean). My packages
+  update_nat33a-c and their ELFs deleted.
+- **No default change, no merge request.** Note: /root/elf_update_iopn34a.elf was 0 bytes at 23:56 (not my scripts).
+- **Next** (fresh agent): tagT (~4.9 % of the worker in fights) with fewer spills / stores (768-byte frame; group the
+  outputs in registers); a run memo only pays with a store far cheaper than a run (footprint-only copy, SIMD lane masks,
+  store on the third sighting) and is capped at ~4 % of the packet path in fights; pathA (0.73 ms/f) has equal inputs in
+  41-62 % of its calls but its expensive part is a few calls among ~40 short dependent operations (not done).
+- Tools: tools/vu1/pkt/memotest.cpp (repeats by time), memoscan.cpp (per-word read scan), memorule.cpp (read-set proof,
+  hit rate; .vifr and .rec), in git. Scripts (not in git): port/nat33/ (console_hw.sh = port/hw's (redacted) + phases
+  1x / 1y, runcon.sh / waitrun.sh AGENT=gow2-nat33, memo.sh, memochk.sh, rulerec.sh, probe.sh (the -DVU1PKT_PROBE33
+  probe, patch in my scratch only), bench.sh, syms*.sh, mksyms.sh, annrun.sh, sdclean_pcs.sh, cmpprof.py, annot.py).
 ## IOP threads without the R3000 model (agent gow2-iopn36, 2026-11-15) - handoff (in progress)
 CURRENT_DEFAULT when this section was started: update_iopn35b. Plan: [iop-native.md](iop-native.md) "The IOP threads
 without the R3000 model: plan" (6 steps). Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn36/ (not in git).
