@@ -3305,6 +3305,8 @@ build_sw.sh prunes only its own ELFs).
   plus the Engine reads skip the overlay for lines it holds no byte of (PC tick 23 -> 16 ms per 5 s) and the RPC resume's
   getenv once. PC: NO_IRX 0 989 ERROR / irx_reached 0, RAM identical outside the stacks; IRX=ON identical, shadows 0
   mismatches. **update_iopn37b** (main md5 22f8e39af91dbcf2e74dca855d7a7511): console check r2 queued after r1.
+- **Step 5, the fill-done thread's locals** (ext gow2-iop fb2b0a2, PC only, not in update_iopn37b): its IRX frame words
+  +0x28 .. +0x44 as C++ state without the IRX code; PC NO_IRX clean, IOP RAM identical; needs a console check.
 - Console finding (37a, fight): native bodies on the EE thread per 5 s: 989snd batch 0x177c ~105 ms (90 % SMPD fn 0b),
   tick 0x108c4 ~72 ms ([iop-native.md](iop-native.md) "Perf found on the way").
 - **Trial 4, measured slower, not kept** (ext gow2-nat34-c4 679ccf6, update_nat34d = changes 1-3 + 4 on fb40159): the set-up

@@ -1831,13 +1831,14 @@ cmd 0x5a's VoiceTrans (0xb484's size), the stream loader's VoiceTrans (0x16fe4),
 (three printfs, the date sprintf into 0x9bb0). A stack argument no caller gave is still read from IOP RAM at sp + 16 and
 counted (`iopStackArgRamReads`, ` stack_arg_ram_reads=` in the stats line: 0 expected). Dead frame stores dropped
 without the IRX code (step 5, only stack bytes): the fill-done thread's entry frame (saved s0-s7 / fp / ra: only the IRX
-loop of a hand-over reads them; its two locals +0x2c / +0x30 stay, the native thread keeps state there), the fifth
+loop of a hand-over reads them), the fifth
 argument words the voice-transfer / stream loader threads store for IRX callees, cmd 0x68's glue word for SMPD's boot.
 **Not done (steps 5 / 6, what still uses the guest stack without the IRX code)**: guest data structures the native code
 builds on its thread / call stack and passes by pointer (CreateThread / CreateSema parameter blocks, the RPC server and
 queue data of 989snd's RPC threads, sceCdRead's mode block, LIBSD 23's attribute block below sp in the Engine's apply),
-locals the native threads keep in their IRX frame (the fill-done thread's +0x2c / +0x30 / +0x40, the request / loader
-threads' frames), SMPD's boot (its whole IRX-shaped frame tree: TOC sector buffer, directory stack), and the Engine's
+locals the native threads keep in their IRX frame (the request / loader threads' frames; the fill-done thread's
+are C++ state since gow2-iopn37 ext gow2-iop fb2b0a2: `FThread::local`, `Run::loc` / `setLoc`, IOP RAM only with the IRX
+code; PC NO_IRX gameplay / movie clean, VPK headers 4 / 2, RAM identical; not in update_iopn37b, no console check yet), SMPD's boot (its whole IRX-shaped frame tree: TOC sector buffer, directory stack), and the Engine's
 overlay frame (the tick's `localLo` / `localHi` are sp-relative addresses, never written to RAM). Each is a C++ object in
 place of the stack bytes (sp then only the address of the guest structures that must stay guest-visible: the RPC data);
 then IopContext keeps no sp (step 6).
@@ -2052,7 +2053,7 @@ Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall
    arguments (sifcmd 12 / 17, printf / sprintf varargs) - those become C++ arguments first.
    **gow2-iopn37** ("Step 3 done", "Steps 4 + 5" above): step 3 done (no pc / ra without the IRX code: frame stacks
    of native bodies), the stack-argument half of step 4 and the dead frame stores of step 5. Next, in this order: (a)
-   the native threads' locals in their IRX frames into their C++ state (fill-done +0x2c / +0x30 / +0x40, the request /
+   the native threads' locals in their IRX frames into their C++ state (fill-done done in fb2b0a2, PC only; the request /
    loader frames); (b) the parameter blocks passed by pointer (CreateThread / CreateSema, sceCdRead's mode, LIBSD 23's
    attribute block) as C++ values of typed imports (`callImport` keyed by library name + ordinal and the register
    context is the rest of step 4); (c) SMPD's boot frame tree; (d) the Engine's sp-relative overlay frame; then step 6.
