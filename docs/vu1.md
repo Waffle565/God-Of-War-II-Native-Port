@@ -2179,3 +2179,25 @@ Input: the re-profile on update_iopn35b ([profile.md](profile.md) section 14): f
   (tagT stored its MAC source `raw` to one stack slot 4 times). Console d1 (`1b Pb 1b`, Pb = update_iopn36b, port/nat34/d1):
   gameplay VU per run 8.420 / 8.527 vs Pb 8.596 (-1.5 %; update_nat34c measured 8.316 / 8.337 / 8.379, -3.9..4.5 %): the
   struct return and the by-value calls added more spills elsewhere (tagT 42 sp stores / 65 loads vs 48 / 50).
+- **Check e1** (update_nat34e = gow2-nat34-sw f5c1285, main 18c0bc7c..., vs update_iopn36b; `M M 1 2 3 1b Pb Pb 1b 1y`,
+  port/nat34/e1, not in git): ACCEPT ok x8 test runs, irx_reached=0, 0 989 ERROR / OUT OF DATA and missing_audible 0 in all
+  9 runs, movie ended=1 x2, save (run1), Load slot 2 (run2), migrated card (run3) -> gameplay (shots). gpvu gameplay vu +
+  vif per run **1b 8.495 + 1.552 = 10.05 / 8.461 + 1.586 = 10.05 vs Pb 8.716 + 1.579 = 10.30 / 8.603 + 1.556 = 10.16:
+  -1.8 % (VU -2.0 %)**; fight (profsum t = 105-330 s) fps 44.6 / 46.9 vs 47.4 / 40.8, per run 11.41 / 10.50 vs 10.82 /
+  10.89 us (fight content noise; runs per frame 1869 / 1926 vs 1847 / 2152). The merged build gains less than
+  update_nat34c did against update_iopn35b (-3.9 %); update_nat34c against update_iopn36b in c2 / d1: -2.5..3.1 %; the
+  rest is the merged binary's layout (same VU1 sources). 1y (sampler, 4 threads): fights still GSWorker-bound (94 %),
+  GameThread 63 % (IOP 0.78 ms/f), GSThread 72 %.
+- **New default update_nat34e**: CURRENT_DEFAULT committed first (56c080a), installed by the restore-only session `inst`
+  (port/nat34/inst34e.out): main md5 read back 18c0bc7cefd884d7c26d6bf88556cedf. SD switch/gow2 after every session:
+  log.txt, log_prev.txt, users, lang. WSL keeps /root/elf_update_nat34e.elf (the default's); my other ELFs / packages
+  deleted (update_nat34a-d), harness copies /root/g2pk34h / g2pk34p deleted (/root/g2pk34 + pkx34 / pka34 kept).
+- **Merge request**: gow2-nat34-sw f5c1285 into gow2-switch (a fast-forward from 8472cef; my files only:
+  ps2_vu1_pkt.inl, ps2_vu1_pkt_vtx.inl, ps2_vu1_pkt_stream.inl, ps2_vu1_pkt_batch.inl, ps2_vu1_pkt_carry.inl,
+  ps2_vu1_nat_lit.inl, gs/gs_stage.cpp, ps2_memory.cpp (gifDirectBuffer only)). Not merged by me (merge-only).
+- **Next** (fresh agent): fights are still worker-bound (94-96 %), ~2-5 % short of 50 fps in light fights, ~20 % in heavy
+  ones. Left on the worker (fight, ms/f): tagT<Lit> / <Skin> / Skin28 ~1.5 each (per-vertex FMAC chains near their floor;
+  Skin28 still streams with FastOpsF / FastOps / exact inline per vertex: the same cold-path outlining as change 3 may
+  help it), memmove 1.4-1.5 (kick copy ~38 %, DIRECT / PATH2 stage pushes ~25 %: one copy each, the chain buffer is
+  reused), clipTagsT 1.3, tpart::run 1.2 (48 KB, per-op exact), tset::tagT 1.1 (ERLENG's sqrt + divide ~11 % of it),
+  condvar (EE jobs) 1.2. By-value cold calls (trial 4) were slower: GCC's spills move rather than vanish.
