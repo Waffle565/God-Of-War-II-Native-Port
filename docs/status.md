@@ -3304,7 +3304,12 @@ build_sw.sh prunes only its own ELFs).
   the native import / LIBSD calls as a C++ span without the IRX code (`IopStackArgs`), dead IRX frame stores not written;
   plus the Engine reads skip the overlay for lines it holds no byte of (PC tick 23 -> 16 ms per 5 s) and the RPC resume's
   getenv once. PC: NO_IRX 0 989 ERROR / irx_reached 0, RAM identical outside the stacks; IRX=ON identical, shadows 0
-  mismatches. **update_iopn37b** (main md5 22f8e39af91dbcf2e74dca855d7a7511): console check r2 queued after r1.
+  mismatches. **update_iopn37b** (main md5 22f8e39af91dbcf2e74dca855d7a7511): check r2 stopped after its first phase
+  (08:49-08:55, TERM: console_hw.sh restored the default, read back 18c0bc7c...): gow2-nat34 had made **update_nat34e** the
+  CURRENT_DEFAULT meanwhile (ext gow2-nat34-sw f5c1285), which 37b lacks; deleted.
+- **Merge** ext **gow2-iopn37-sw 71ed310** = gow2-nat34-sw f5c1285 + gow2-iop cdf570a (commit-tree; disjoint files: my 18
+  IOP files, nat34's 8 VU / GS files) -> **update_iopn37c** (main md5 60c939914382891cee17a172a7fd002d): console check r3
+  `M M 1 2 3 1b Pb Pb 1b` (Pb = update_nat34e) running since 08:55. gow2-switch not moved yet (8472cef).
 - **Step 5, the fill-done thread's locals** (ext gow2-iop fb2b0a2, PC only, not in update_iopn37b): its IRX frame words
   +0x28 .. +0x44 as C++ state without the IRX code; PC NO_IRX clean, IOP RAM identical; needs a console check. Also
   PC only: 8cf0292 (the request / SMPD loader threads' fifth-argument words for IRX callees not written, the SMPD
