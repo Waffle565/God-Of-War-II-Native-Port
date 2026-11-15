@@ -3461,3 +3461,38 @@ console_hw.sh phase `2b` = a second test build UPD2; mkorder.py, mksymsm.sh, fns
   PC build: `port/gpu6/pcbuild.sh` (its build folder was seeded from ext/PS2Recomp-iop's with the paths rewritten).
 - Open (not covered): a level change that evicts and reuses mesh addresses (death / restart, area load); console:
   nothing run. Next: phase 1 (Skin + Skin28) with corrections 1-4 and 7.
+
+## IOP imports as C++ functions, step 4 (agent gow2-iopn38, 2026-11-15) - handoff
+CURRENT_DEFAULT when this section was started: update_iopn37c. Plan: [iop-native.md](iop-native.md) "The IOP threads
+without the R3000 model: plan"; result: "Step 4 done". Work in ext/PS2Recomp-iop (gow2-iop); scripts port/iopn38/ (not
+in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and prunes only its own ELFs).
+- **PC tree**: gow2-gpu6 b16842e + 49c6f6d cherry-picked onto gow2-iop (d69a20c / 2aa9541, GOW_PC_NOPAD; PC only, not
+  merged into gow2-switch). Shared PC build folder ext/PS2Recomp-iop/out/build left at PS2X_IOP_IRX=ON.
+- **iopn37's PC-only fb2b0a2 / 8cf0292**: PC soak n0 (NO_IRX, gow2-iop 8cf0292 + NOPAD) gameplay inline / IOP thread /
+  movie 0 989 ERROR, missing_audible 0, irx_reached 0; console-checked inside update_iopn38a (below).
+- **Step 4** (ext gow2-iop b21b310): `IopImports` (native/iop_native_imports.h, `call.services.hle()`): the kernel /
+  HLE imports the native code makes as C++ functions with C++ arguments (thbase, thsemap, intrman, sysmem, loadcore,
+  sysclib, stdio, ioman, cdvdman, sifman / sifcmd, timrman), implemented on typed functions of the HLE modules that the
+  IRX stubs' register dispatchers (IRX=ON only) call too; `callImport` gone, SMPD's reader / CD thread pieces carry a
+  typed import id; printf / sprintf variadic arguments as a C++ list. Step-5 part: o32 stack words of the typed calls
+  and SMPD's / 989snd's CreateSema / CreateThread blocks only with the IRX code. PC: NO_IRX n1 / n2 clean (0 989 ERROR,
+  missing_audible 0, irx_reached 0, VPK 4 / 4 / 2), IOP RAM at cmd 0x00 + 8 x cmd 0x0a byte-identical to n0 (n1; but
+  the timing byte 0x44f88) / outside the call stacks (n2); IRX=ON b1: shadows 0 call mismatches (the same 20
+  interrupted-tick lines), RAM identical outside the stacks.
+- **update_iopn38a** (ext gow2-iopn38-sw 0e6ea82 = gow2-switch 71ed310 + gow2-iop's IOP files through b21b310; main md5
+  7187a192a4fa96ba8c6700d30b26077e): console check r1 `M M 1 2 3 1b Pb Pb 1b` vs update_iopn37c (13:49-14:47,
+  port/iopn38/r1): ACCEPT ok x7, irx_reached 0, 0 989 ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2, save /
+  Load / migrated card -> gameplay, `[IOP:native]` fight total 1b 86 / 86 vs Pb 84 / 87 ms per 5 s, fight fps (windows
+  from the 23rd) 1b 46.3 / 47.5 vs Pb 42.6 / 47.5. Restored update_iopn37c (read back 60c93991...).
+- **New default update_iopn38a**: CURRENT_DEFAULT committed first (e958a1a), installed by the restore-only session `inst`
+  (port/iopn38/inst.log, 15:18): main md5 read back 7187a192a4fa96ba8c6700d30b26077e. SD switch/gow2 after it: log.txt,
+  log_prev.txt, users, lang. ELF /root/elf_update_iopn38a.elf and package port/switch/out/update_iopn38a kept (the
+  default's); the update_iopn37c package / ELF left as they were (the previous default's, not mine to prune).
+- **Merged**: gow2-switch (gow2-lang3 had added 3c113e2, ps2xIOP/src/disc_source.cpp) fast-forwarded 3c113e2 ->
+  336e648 (= 3c113e2 + my IOP files through b21b310; disjoint files). update_iopn38a lacks 3c113e2 (built on 71ed310).
+- Not done (next, [iop-native.md](iop-native.md) "Remaining", gow2-iopn38 paragraph): the native LIBSD as typed calls
+  (`callLibsd` / `iopNativeLibsdImport`: still by ordinal with the register context, LIBSD 23's attribute block), the
+  remaining IRX-shaped stack data (CpuSuspendIntr state words, USec2SysClock clocks, sceCdRead's mode, 989snd's
+  CreateSema blocks, SMPD's boot frame tree, the request / loader frames, the Engine's overlay frame), step 6 (no sp).
+  Perf (not attempted): SMPD fn 0b in 989snd's batches (~100 ms per 5 s on the console's EE thread in fights), then the
+  tick (~50 ms).
