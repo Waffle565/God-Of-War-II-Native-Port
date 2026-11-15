@@ -207,6 +207,8 @@ def programs(ext, keys):
     return [
         # gow2-gpu3: kVsRefSource, the by-reference vertex stage of GPU-path VU1 vertices (GOW_GPU_VU1), same uniforms
         ('draw', [('vert', k['kVsSource'])] + ([('vert', k['kVsRefSource'])] if 'kVsRefSource' in k else []) +
+         # gow2-gpu7: kVsMeshSource, the GPU mesh vertex stage (GOW_GPU_MESH), same uniforms
+         ([('vert', k['kVsMeshSource'])] if 'kVsMeshSource' in k else []) +
          [('frag', s) for s in draw_fs]),
         ('shuffle', [('vert', k['kShuffleVs']), ('frag', k['kShuffleFs'])]),
         ('present', [('vert', k['kPresentVs']), ('frag', k['kPresentFs'])]),
