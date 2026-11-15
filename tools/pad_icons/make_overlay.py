@@ -19,10 +19,11 @@ R_SHELLA_ru_nx.WAD for Russian (its font); the other languages share R_SHELLA_nx
 Dubbed voices and movies (docs/lang-audio.md, tools/lang_audio/gow2_lang_audio.py): with --eu each language also gets
 VOICE_<l>_nx.bin (the European dubs of the VAG / VPK streams, sector-aligned, past the WADs; its TOC points the USA
 names at them) and, with --movies, <l>_mov/<NAME>.PSS.dub (GOWDUB2: the language's sound track for the USA movie) with
-a `dub <lsn> <size> <file>` line per speaking movie (--psw: the 16:9 PSW files too; the game plays the PSS).
+a `dub <lsn> <size> <file>` line per speaking movie (--psw: the 16:9 PSW files too; the game plays the PSS);
+--movie-langs: movie dubs for those languages only (the installed overlay: it fr de es, Russian keeps English movies).
 
 usage: python -I tools/pad_icons/make_overlay.py <disc folder> <out folder> [--eu <European disc folder>]
-           [--movies] [--psw] [--langs it,fr,...]
+           [--movies | --movie-langs it,fr,...] [--psw] [--langs it,fr,...]
 """
 import os
 import struct
@@ -173,7 +174,7 @@ def main(disc, out, eu=None, movies=False, psw=False, langs=None):
     if eu:
         for lang in gow2_langs.LETTER:
             if not langs or lang in langs:
-                make(disc, out, lang, eu, movies, psw)
+                make(disc, out, lang, eu, movies is True or lang in (movies or ()), psw)
 
 
 if __name__ == '__main__':
@@ -188,8 +189,13 @@ if __name__ == '__main__':
         k = a.index('--langs')
         langs = a[k + 1].split(',')
         del a[k:k + 2]
+    movies = False
+    if '--movie-langs' in a:
+        k = a.index('--movie-langs')
+        movies = a[k + 1].split(',')
+        del a[k:k + 2]
     flags = {f for f in ('--movies', '--psw') if f in a}
     a = [x for x in a if x not in flags]
     if len(a) != 2:
         sys.exit(__doc__)
-    main(a[0], a[1], eu, '--movies' in flags, '--psw' in flags, langs)
+    main(a[0], a[1], eu, True if '--movies' in flags else movies, '--psw' in flags, langs)
