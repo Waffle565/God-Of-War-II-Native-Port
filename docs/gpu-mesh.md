@@ -328,6 +328,38 @@ Scripts in `port/gpu7/`: `pcbuild.sh`, `run.sh <name> <s> [ENV=..]` (PAUSE_AT=<s
 console build and A/B (the Switch build `update_gpu7a` was stopped by the low-memory guard; nothing installed), a
 same-frame pixel check, a cheaper key (packed UNPACK bytes or the REF address), skipping the input-slot UNPACKs.
 
+## 8. Phase 1 on the console and same-frame pixel check (agent gow2-gpu8, 2026-11-15)
+Build `update_gpu8a` = ext gow2-gpu7 0065b56 (f45f881 + gow2-switch 336e648, the sources of CURRENT_DEFAULT
+update_lang3b + the mesh path; main md5 c0b913ef...), handheld, `port/gpu8/ab_run.sh` (console_hw.sh pad-script save +
+fight, `1b` = GOW_GPU_MESH unset, `1x` = GOW_GPU_MESH=1), tools/switch/profsum.py, fight window t = 105-330 s:
+
+| run | fps avg (min-max) | GSWorker job ms/f (per run us) | GSThread ms/f | GSStage ms/f | GPU ms/f |
+|---|---|---|---|---|---|
+| 1b off | 44.8 (39.4-49.4) | 21.20 (10.15) | 17.97 | 2.58 | 10.28 |
+| 1x on | 45.1 (39.0-50.2) | 21.13 (10.54) | 16.37 | 1.98 | 11.10 |
+| 1x_2 on | 48.0 (45.6-51.0) | 19.67 (11.19) | 13.72 | 1.55 | 11.05 |
+| 1b_2 off | 48.5 (45.8-52.8) | 19.40 (10.92) | 14.67 | 1.89 | 9.99 |
+| kt1 1x on | 47.1 (43.2-50.0) | 20.15 (10.62) | 15.25 | 1.78 | - |
+| kt1 1y off | 46.2 (39.4-51.6) | 20.47 (10.71) | 15.95 | 2.18 | - |
+
+Gameplay window (t = 35-60 s): 52.0 / 51.2 / 52.0 / 52.2 fps (off / on / on / off). **No fps change**: the GSWorker
+(VIF1 + VU1, core 2) stays the limiter at 95 % busy and its time does not drop (per run +0..4 %); GSThread -0.3..-1.6
+ms/f and GSStage -0.3..-0.6 ms/f as expected, the GPU +0.8..+1.1 ms/f (vertex pulling). The mesh path covers ~150 Skin
+runs / ~8.4 k vertices per frame of ~2000 runs (~7 % of the runs; 0.1 % cache misses, no pool half switch). Fight
+screenshots with the mesh path look right (`port/gpu8/shots/ab1_grid.jpg`: top mesh on, bottom off).
+
+**Same-frame pixel check** (`GOW_GPU_MESH_TEE=1`, PC debug, ext 042a8a9): the GS frontend's backend calls go to two
+native renderers (`GSTeeBackend` in gs_threaded_backend.cpp), each on its own GS thread and GL context; the second one
+(`GSHwBackend::SetShadow`) gets every mesh batch expanded on the CPU with the model (= the exact kernel's vertices,
+check mode) and only draws. `GOW_GPU_MESH_TEE_SHOTS=<p,...>`: the tee counts the frontend's presents and both renderers
+write that present's displayed buffer (`gs_shot_<p>_mesh1.ppm` / `gs_shot_<p>_tee.ppm`); `port/gpu8/teediff.py` diffs
+them. Null test (tee, mesh off): **0 differing pixels** in all 11 frames (2400..14400). With the mesh path: **0
+differing pixels** up to present ~8100 (menus, intro, first fights with Kratos and enemies on the mesh path), then
+from ~8250 (the same scene in two runs) characters differ: in `port/gpu8/shots/tee3/8250_side.png` (GPU mesh | CPU |
+diff x8) parts of a character and an object are missing on the mesh path, and the renderers stay different afterwards
+(state-dependent). Bisection of the batch properties: `GOW_GPU_MESH_CPUIF=<bits>` (gs_hw_backend.cpp submitMesh:
+batches with those properties drawn from the CPU expansion), `port/gpu8/bisect.sh`.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
