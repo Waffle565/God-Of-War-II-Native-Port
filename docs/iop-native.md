@@ -1956,6 +1956,15 @@ Switch ELF (update_iopn36a, gow2-iop 18ec947, main md5 f562926267345dd5efa5112b4
    registers - no EE time is IOP time at any point now. Open: (4) the threads' `IopCpuState` / guest stacks (246
    references in the kernel HLE and the import modules; no measurable cost behind it); left on the EE thread ~160 ms
    per 5 s in fights: the native handlers (989snd's Engine / tick, SMPD) and the front lane's control steps.
+   **gow2-iopn36** ("The IOP threads without the R3000 model: plan" above): (4) planned as six steps; steps 1 + 2
+   done (no instruction model / register file in the shipped build: `IopContext`); the front lane's control steps run
+   by stretches (PC 18-29 -> 3.4-6.4 ms per 5 s). Next: step 3 (threads as C++ bodies keyed by handler, a C++ frame
+   stack instead of the ra chain / synthetic resume addresses), step 4 (imports with C++ signatures), step 5 (dead
+   guest stacks). Note for step 5: the tick's Engine already keeps its stack stores in its overlay only
+   (`localLo` / `localHi`, iop_native_snd989_set.cpp: the IRX frames below the entry's sp are never written to IOP
+   RAM); the other pieces still write their emulated frames (fill-done / request / stream / loader thread prologues,
+   fifth-argument stores at sp + 0x10 for 0xb484 / 0x99fc / 0x16fe4, cmd 0x68's glue) and the import ABI reads stack
+   arguments (sifcmd 12 / 17, printf / sprintf varargs) - those become C++ arguments first.
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
