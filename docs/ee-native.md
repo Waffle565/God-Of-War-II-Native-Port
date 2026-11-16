@@ -134,7 +134,7 @@ most calls. A direct-mapped cache of the call targets seen (4096 entries, 64 KB,
 ps2_runtime.cpp) sits in front of it; every table write (replaceFunction, start-up only) clears it.
 
 ## Console results (update_ee2a, 2026-11-16, handheld, max clocks, fight t 105-330 s)
-update_ee2a (main md5 98e2bb64d83394f48f4aef26ff5e1592; ext gow2-ee2 4e5d48b + 2nd fix, port/ee2/build_sw.sh with the
+update_ee2a (main md5 98e2bb64d83394f48f4aef26ff5e1592; ext gow2-ee2 8ce8845, port/ee2/build_sw.sh with the
 dirty-only register-locals output rl2, 6333 functions, check glue for the 60 hottest; dispatch call cache) against the
 installed default update_lang3b (Pb). Logs port/ee2/c1, s3 (not in git).
 - Check (c1 1y, GOW_EE_NATIVE=2): 48 checked functions seen (register locals + the two natives), **512 146 calls
