@@ -3655,3 +3655,18 @@ from gow2-switch c5e7783). Scripts port/gpu11/. Details [gs-gpu.md](gs-gpu.md).
   default), gameplay 11.85 vs 13.48; fps unchanged (GSWorker-bound). Remaining copies: memmove 4.65 ms/f (stage chunk ->
   batch -> stream) -> update_gpu11b streams directly. The first check-mode run (GOW_GS_HW_RAWCHECK=1) crashed at the
   title (check draws wrote outside their buffer; fixed in b). Default restored + md5 read back.
+
+## gow2-iopn39 handoff (2026-11-16): native LIBSD as typed calls + step 5 parts
+- ext gow2-iop a868547: `iopNativeLibsd(services, memory, IopLibsdCall, v0, cycles)`, no register context on the native
+  path (LIBSD 23's attribute block by value; iopNativeLibsdImport only for the IRX stubs); CpuSuspendIntr state,
+  USec2SysClock clock, sceCdRead mode blocks, 0x74e4's / cmd 0x68's CreateThread / CreateSema blocks only with the IRX
+  code. docs/iop-native.md "LIBSD as typed calls + step 5 parts". Merged into gow2-switch as f0563e8 (IOP files only).
+- PC: NO_IRX RAM identical to b21b310 outside the call stacks; IRX=ON shadows 0 mismatches; 0 989 ERROR,
+  missing_audible 0, irx_reached 0 (port/iopn39).
+- Console: update_iopn39a (on 336e648) r1 and update_iopn39b (gow2-switch c5e7783 + the files, inputs-ee2, main md5
+  ce5a59df88bd244f91c69caa21bf0fc6) r2 vs update_ee2b: ACCEPT ok x7 each, all clean; fight fps r1 1b 45.2 / 49.1 vs Pb
+  40.6 / 49.4, r2 1b 41.9 / 43.5 vs Pb 43.5 / 47.0 (not settled: r3 pairs were contaminated by a lock race with
+  gow2-gpu12 and stopped; default restored, read-back fc12db4c). NOT the default: update_iopn39b predates gow2-ee3's
+  merge 7bda31f; the next default build from gow2-switch f0563e8 carries it.
+- Next: SMPD's boot frame tree, the request / loader frames, the Engine's overlay frame, then step 6 (no sp); SMPD fn 0b
+  perf cut not started.
