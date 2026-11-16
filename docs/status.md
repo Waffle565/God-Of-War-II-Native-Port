@@ -3594,7 +3594,7 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   (c2: 1y M M 1 2 3 1b Pb Pb 1b all ACCEPT ok, check mode 473 533 calls 0 mismatches; default restored + md5 read back,
   SD only logs / users / lang). Fight GameThread busy **14.06 vs 15.45 ms/f (-1.39) at max clocks, 14.80 vs 16.21
   (-1.41) at default clocks**, gameplay -1.26; fps unchanged within noise (GSWorker-bound). Direct calls: dispatch
-  1.00 vs 1.21 ms/f. Details docs/ee-native.md. NOT the default, NOT merged: waiting for the coordinator.
+  1.00 vs 1.21 ms/f. Details docs/ee-native.md. Approved 2026-11-16: merged (gow2-switch c5e7783, the merged head rebuilds to the same md5), CURRENT_DEFAULT = update_ee2b, installed + md5 read back (port/ee2/inst2: Pb on the installed default 44.2 fps, busy 14.12; SD = logs / users / lang).
 - update_ee2a (98e2bb64..., without direct calls / skips): c1 check 0 mismatches, busy -1.17. Superseded.
 - Next: on approval CURRENT_DEFAULT -> update_ee2b + merge request of gow2-ee2 (recompiler option, runtime, the
   port/recomp.toml lines of gen_rl3.sh); then GameThread is ~14 ms/f: more needs the VIF1 chain copy (1.4 ms/f) or
