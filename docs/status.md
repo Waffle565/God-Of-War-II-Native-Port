@@ -3662,3 +3662,39 @@ Details [gs-gpu.md](gs-gpu.md).
   back: close, start the game once, close).
 - To clean when done: /root/src-gpu11, /root/gpu11-switch-build, /root/elf_update_gpu11*.elf,
   port/switch/out/update_gpu11*.
+
+## gow2-iopn39 handoff (2026-11-16): native LIBSD as typed calls + step 5 parts
+- ext gow2-iop a868547: `iopNativeLibsd(services, memory, IopLibsdCall, v0, cycles)`, no register context on the native
+  path (LIBSD 23's attribute block by value; iopNativeLibsdImport only for the IRX stubs); CpuSuspendIntr state,
+  USec2SysClock clock, sceCdRead mode blocks, 0x74e4's / cmd 0x68's CreateThread / CreateSema blocks only with the IRX
+  code. docs/iop-native.md "LIBSD as typed calls + step 5 parts". Merged into gow2-switch as f0563e8 (IOP files only).
+- PC: NO_IRX RAM identical to b21b310 outside the call stacks; IRX=ON shadows 0 mismatches; 0 989 ERROR,
+  missing_audible 0, irx_reached 0 (port/iopn39).
+- Console: update_iopn39a (on 336e648) r1 and update_iopn39b (gow2-switch c5e7783 + the files, inputs-ee2, main md5
+  ce5a59df88bd244f91c69caa21bf0fc6) r2 vs update_ee2b: ACCEPT ok x7 each, all clean; fight fps r1 1b 45.2 / 49.1 vs Pb
+  40.6 / 49.4, r2 1b 41.9 / 43.5 vs Pb 43.5 / 47.0 (not settled: r3 pairs were contaminated by a lock race with
+  gow2-gpu12 and stopped; default restored, read-back fc12db4c). NOT the default: update_iopn39b predates gow2-ee3's
+  merge 7bda31f; the next default build from gow2-switch f0563e8 carries it.
+- Next: SMPD's boot frame tree, the request / loader frames, the Engine's overlay frame, then step 6 (no sp); SMPD fn 0b
+  perf cut not started.
+
+## GSWorker stages (agent gow2-gpu12, 2026-11-16) - handoff
+CURRENT_DEFAULT when this section was started / ended: update_ee2b (unchanged, nothing installed). Ext branch
+**gow2-gpu12** (worktree ext/PS2Recomp-gpu12, gow2-switch 7bda31f = ee3 merged + 6e5e04e, fba2261, fc70a5b; not merged).
+Scripts port/gpu12/ (stages.py: sampler samples by worker stage; build_sw.sh on inputs-ee2; runcon.sh / waitrun.sh).
+- Console breakdown (session c1, update_gpu12c with GOW_GPU12=0 = the old code, fight, max clocks, % of GSWorker busy):
+  per-vertex kernels 54, per-run / per-tag set-up 13, output (kick copy, GS stage push) 9, unpack 8, runUnlit bodies 7,
+  classify / glue 5, VIF walk 5; idle 2.5 ms/f (10 %). Table: docs/profile.md section 16. The PC's "vertex loops 21 %"
+  counted only runUnlit's loop phases; on the console the kernels are the majority and the rest has no item > 5 %.
+- Changes (all behind GOW_GPU12=0): DC ZVA before the batch / header kick appends, path A in place on ra (no SetA
+  copies), masked-unpack fast path (never reached in boot / gameplay / fights). Paired A/B (1b 1x 1x 1b): busy per run
+  11.07 -> 10.98 us (-0.8 %), fps 42.65 -> 43.45: within the noise; exactness run 1y ACCEPT, all 5 phases ACCEPT ok.
+  No default change asked for.
+- Console: default update_ee2b restored, md5 read back, SD = logs / users / lang (c1/final_ls.txt).
+- Incident 2026-11-16 16:36: this agent's session and gow2-iopn39's r3 passed console_hw.sh's check-then-write lock in
+  the same second and ran together until 16:42 (mine killed, kill -9 tree, iopn39 reruns r3). Fix: port/hw/console_lock.sh
+  (atomic noclobber take, owner token with pid, owner-only release) in port/ee1/console_hw.sh, port/ee1/prof.sh,
+  port/hw/console_hw.sh (docs/switch.md "Console lock").
+- Next (not done): the remaining levers are the kernels themselves (54 %: the GPU mesh path is worth more than the
+  premise said) and the worker's idle 10 % (EE / worker pipeline bubble; `PS2X_GS_WORKER_DIAG=1` shows the sync sites).
+- To clean when done: /root/src-gpu12, /root/gpu12-switch-build (17 GB, private build copies).
