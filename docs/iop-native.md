@@ -1931,6 +1931,13 @@ LIBSD 23's a1, later order differs by run timing as between any two runs. IRX=ON
 180 s / movie 0 989 ERROR, missing_audible 0, irx_reached 0, shadows 0 call mismatches; its RAM identical to n1's
 outside the stacks (excl.txt) but for the timing word 0x44f88..8b. (fps of the NO_IRX runs 7 fps for n0 and n1 alike:
 the PC was loaded at the time.)
+Console (handheld, FTP): update_iopn39a (ext gow2-iopn39-sw 8749c81 = gow2-switch 336e648 + these IOP files, main md5
+3ce0a22ab122171699e975dff40a4c93) check r1 `M M 1 2 3 1b Pb Pb 1b` vs update_iopn38a: ACCEPT ok x7, irx_reached 0, 0 989
+ERROR / OUT OF DATA, missing_audible 0, movie ended=1 x2, save / Load / migrated card -> gameplay; fight fps (windows from
+the 23rd) 1b 45.2 / 49.1 vs Pb 40.6 / 49.4, `[IOP:native]` total 86 / 84 vs 82 / 86 ms per 5 s. update_iopn39b (ext
+gow2-iopn39-sw2 bb0f071 = gow2-switch c5e7783 + these IOP files, inputs-ee2 = update_ee2b's; main md5
+ce5a59df88bd244f91c69caa21bf0fc6) check r2 vs update_ee2b: ACCEPT ok x7, the same clean results; fight fps 1b 41.9 / 43.5
+vs Pb 43.5 / 47.0, IOP native 85 / 87 vs 84 / 83 ms per 5 s (port/iopn39/r1, r2).
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
