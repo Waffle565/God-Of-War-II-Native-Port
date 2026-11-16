@@ -3607,3 +3607,12 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
 - To clean when done: /root/src-ee2, /root/ee2-switch-build, /root/g2sw/inputs-ee2, /root/ee2-out-*, /root/ee2-deps,
   /root/ee2-recomp-build, /root/elf_update_ee2*.elf, port/switch/out/update_ee2*; ee1's (status above) once ee2's
   package exists.
+
+## EE game code 3: in-place VIF1 chains (agent gow2-ee3, 2026-11-16) - in progress
+CURRENT_DEFAULT when this section was started: update_ee2b. Ext branch **gow2-ee3** (worktree ext/PS2Recomp-ee3,
+from gow2-switch c5e7783 + ee2's GOW_CHAIN_VERIFY). Scripts port/ee3/. Details docs/ee-native.md "In-place VIF1 chains".
+- `GOW_CHAIN_INPLACE` (default on): VIF1 chains go to the GS worker as segments, guest RAM read in place. Console A/B
+  a1 (update_ee3a): fight GameThread busy **12.06 / 11.89 vs 13.87 / 15.44 ms/f** (per VU1 run -12 %), fps same.
+  Verify (in place + GOW_CHAIN_VERIFY=1): 4 of 8.8 M blocks changed (one chain, loading); per-segment check pending (v2).
+- GPR-only register locals (recompiler option, update_ee3b): no gain beyond noise; not used.
+- Hand rewrites 0x1034C8 / 0x179C50: not started.
