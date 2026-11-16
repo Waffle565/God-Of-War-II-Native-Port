@@ -46,12 +46,24 @@ CPU, a split batch is regrouped as raw vertices. Batches that need the converted
 `isZInversion`'s state, the debug dumps / traces, `GOW_GS_HW_RAWCPU=1` (all). Counters: `[gs-hw-raw] gpu_batches
 gpu_verts cpu_batches cpu_verts` every 5 s (GOW_PERF_DIAG).
 
-**Check mode** `GOW_GS_HW_RAWCHECK=<n>`: every n-th raw batch is also drawn as points by the check variant of the raw
-stage (`GS_RAWCHECK`: position, Z, UV, STQ, colour and gl_VertexID go to storage buffer 3, the points land outside
-the clip volume); at each present the frame's results are read back and compared bit for bit with the CPU conversion
-of the same vertices: `[gs-hw-rawcheck] frames batches verts bad fields=...` every 5 s, the first 32 differing
-vertices as `diff` lines. (`GOW_GS_HW_RAWCHECK_NOFIRST=1` if a driver's gl_VertexID omitted the draw's first vertex.)
-gs_dk binds storage buffer 3 to the vertex stage (the gpu3 / gpu7 hunk).
+**Direct batches** (`GOW_GS_HW_RAWDIRECT`, default on, deko3d only: `Api::BufferCpu`): a raw batch whose state needs
+no CPU read of its vertices (`rawDirectOk`: no CPU path, no vertex-alpha test plan, no fail split, no check) is written
+straight into the vertex stream as it arrives (`directReserve`; a full stream is orphaned and the batch's vertices
+move along), one copy from the GS stage's chunk instead of two; `draw()` then streams nothing.
+**Bulk runs** (`GOW_GS_HW_RAWBULK`, default on): after a strip / fan run's first triangle the rest of the run is
+appended in one copy; the batch then holds vertices no triangle uses (never-drawn ADC kicks), is always drawn indexed,
+its extent covers only the used vertices and the CPU path compacts it back in first-use order (= the old list).
+**CPU-cached streams** (`GOW_DK_CACHED_STREAM`, default on): gs_dk allocates the backend's STREAM_DRAW vertex / index
+buffers (>= 1 MiB) in CPU-cached memory and writes the cache lines back after every write (`BufferSubData`,
+`Api::BufferFlush` for direct batches): writes into the uncached stream ran at ~2 GB/s (sampler: memmove 2.5 ms/f).
+**Timing**: the per-batch clock reads of `[gs-hw-cpu]` (~10 per batch, ~0.5 ms/f) only with GOW_PERF_DIAG.
+
+**Check mode** `GOW_GS_HW_RAWCHECK=<n>`: every n-th raw batch also goes through a compute replica of the raw stage
+(`kRawCheckCsHead` + the shared `kRawConvGlsl` + `kRawCheckCsMain`, family `rawcheck`): position, Z (after the
+inversion), UV, an STQ hash, colour; read back at once and compared bit for bit with the CPU conversion
+(`[gs-hw-rawcheck] frames batches verts bad fields=...` every 5 s, the first 32 differing vertices as `diff` lines).
+A first version wrote the results from the vertex stage itself (storage buffer 3): it faulted the GPU queue (deko3d
+error at the next submit, Atmosphère report `port/gpu11/crash/`), so it was replaced.
 
 ## CLUT loads
 - `GSTextureStore::LoadClut`: the source words of the last loads read from the records are kept per (CBP, CPSM, CSM,
@@ -60,8 +72,19 @@ gs_dk binds storage buffer 3 to the vertex stage (the gpu3 / gpu7 hunk).
 - `ClutHash` (palette / texture cache key): four independent 64-bit lanes instead of one 512-step FNV chain.
 
 ## Shaders
-`tools/switch/dk_shaders.py` compiles `kVsRawSource` and its check variant (`raw_check_source`) into the draw family
-(93 shaders, 0 failed); regenerate the table after any change of the GLSL (docs/switch.md "Build").
+`tools/switch/dk_shaders.py` compiles the raw stage (`kVsRawHead` + `kRawConvGlsl` + `kVsRawMain`) into the draw family
+(draw family) and the check compute shader (family `rawcheck`); 93 shaders, 0 failed; regenerate the table after any change of the GLSL (docs/switch.md "Build").
 
-## Results
-(console A/B: see the end of this file)
+## Console results (handheld, default clocks EMC 1331 / GPU 307, fight t = 105-330 s, `port/gpu11/gssum.py`)
+| run | build | GSThread ms/f | fps | verts/f | notes |
+|---|---|---|---|---|---|
+| s1 Pb (sampler) | default update_ee2b | 18.11 | 42.6 | 105 700 | sampler: submitKicks 3.66, addVertexC 2.50, memmove 2.50, draw() 2.17 |
+| s1 1y (sampler) | update_gpu11a (raw + bulk + CLUT) | 14.93 | 41.6 | 115 600 | memmove 4.65 (bulk copy 1.8 + stream 1.95), submitKicksBulk 1.19, draw() 1.54 |
+| s2 1y (sampler) | update_gpu11b (+ direct) | 14.55 | 44.6 | 116 200 | memmove 3.97 (direct copy into the uncached stream 2.49) |
+| s2 1b / 1b_2 | update_gpu11b | 12.23 / 14.57 | 45.8 / 39.8 | 92 300 / 125 200 | |
+| s2 Pb / Pb_2 | default | 18.11 / 15.61 | 41.2 / 45.4 | 111 600 / 90 000 | |
+
+update_gpu11b against the default, paired s2 (order 1b Pb Pb 1b): GSThread **13.40 vs 16.86 ms/f (-3.46, -21 %)**;
+fps unchanged within the scene noise (GSWorker 20-23 ms/f busy is the frame limit, docs/profile.md). (verts/f counts
+the uploaded vertices: raw batches include unused bulk vertices.) Default restored and md5 read back after every
+session; SD switch/gow2 = logs, users, lang.
