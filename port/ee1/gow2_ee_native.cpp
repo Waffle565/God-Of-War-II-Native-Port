@@ -134,6 +134,9 @@ namespace ee1
         static bool isSpecialAddress(uint32_t a) { return ::PS2Runtime::isSpecialAddress(a); }
         bool dispatchGuestBranch(uint8_t *, R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall,
                                  GuestBranchKind kind, const char *) { return dryDispatch(ctx, target, source, fall, (uint32_t)kind); }
+        // gow2-ee2: direct_calls (PS2Runtime::dispatchDirectCall): recorded as the DirectCall dispatchGuestBranch it replaces
+        template <class F> bool dispatchDirectCall(uint8_t *, R5900Context *ctx, F, uint32_t target, uint32_t source, uint32_t fall)
+        { return dryDispatch(ctx, target, source, fall, (uint32_t)GuestBranchKind::DirectCall); }
         bool eeCheckpointDue(uint32_t cycles = 32u) { return dryCheckpoint(cycles); }
         bool isStopRequested() const { return false; }
 
