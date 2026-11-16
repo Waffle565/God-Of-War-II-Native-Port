@@ -3670,3 +3670,18 @@ from gow2-switch c5e7783). Scripts port/gpu11/. Details [gs-gpu.md](gs-gpu.md).
   merge 7bda31f; the next default build from gow2-switch f0563e8 carries it.
 - Next: SMPD's boot frame tree, the request / loader frames, the Engine's overlay frame, then step 6 (no sp); SMPD fn 0b
   perf cut not started.
+
+## GSWorker stages (agent gow2-gpu12, 2026-11-16) - in progress
+CURRENT_DEFAULT when this section was started: update_ee2b. Ext branch **gow2-gpu12** (worktree ext/PS2Recomp-gpu12, from
+gow2-switch 7bda31f = ee3 merged). Scripts port/gpu12/ (stages.py: sampler samples by worker stage; build_sw.sh on
+inputs-ee2; runcon.sh / waitrun.sh).
+- Console breakdown (nat34c sampler run, fight, % of GSWorker busy): per-vertex kernels 55, per-run / per-tag set-up 13,
+  output (kick copy, GS stage push) 9, unpack 7, runUnlit bodies 7, classify / glue 5, VIF walk 4 (docs/profile.md 16).
+  The PC's "vertex loops 21 %" counts only runUnlit's vertex-loop phases; on the console the kernels are ~55 %.
+- Changes (GOW_GPU12=0 = all off): masked CL >= WL unpacks on a lane-select fast path (unpackMaskT, GOW_GPU12_MASK=2 =
+  check against the generic loop), DC ZVA before the batch / header kick appends. update_gpu12b built (main md5
+  6cfc61a8...), console A/B pending.
+- Incident 2026-11-16 16:36: this agent's session and gow2-iopn39's r3 passed console_hw.sh's check-then-write lock in
+  the same second and ran together until 16:42 (killed mine, kill -9 tree, no restore from mine; iopn39 reruns r3).
+  Fix: port/hw/console_lock.sh (atomic noclobber take, owner token with pid, owner-only release) in port/ee1/console_hw.sh,
+  port/ee1/prof.sh, port/hw/console_hw.sh (docs/switch.md "Console lock").
