@@ -186,6 +186,15 @@ never go into the terminal or a run file. `port/hw/console_hw.sh` and `tools/swi
 kept) and filter all of their own output through it (`switch_ftp.py`'s error text `FTP <host>:<port> failed` used to
 land in `final_ls.txt` and the run logs). Old run files were scrubbed 2026-11-14 (gow2-iopn33).
 
+**Console lock** (`port/switch/console.lock`, one console session at a time; sys-ftpd takes one connection): taken and
+released only through `port/hw/console_lock.sh` (gow2-gpu12, 2026-11-16): `lock_take <file> "<agent> <date> (<what>)"`
+creates the file atomically (bash noclobber = an exclusive create; the token inside = owner, time, what, pid) and fails
+with `console locked: <holder>` when it exists; `lock_release <file>` removes it only while it still holds this session's
+token. Used by `port/ee1/console_hw.sh`, `port/ee1/prof.sh` and `port/hw/console_hw.sh`. The old check-then-write
+(`[ -f lock ] || echo ... > lock`) let two sessions that started in the same second both run (2026-11-16 16:36, gow2-gpu12
+and gow2-iopn39). Waiters (`waitrun.sh` scripts) only poll for the file to be gone and retry when the session they start
+prints `console locked`; they never write the lock themselves.
+
 ## First console test (when the user makes the console available; ask before using it)
 **Handheld mode only**: every console test and every fps measurement is done with the console in handheld mode, not
 docked. The game is optimized for handheld; docked runs at full power and overstates fps. Emulators that have a
