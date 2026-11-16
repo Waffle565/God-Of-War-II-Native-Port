@@ -464,6 +464,39 @@ of cached REF blocks).
 Hand rewrites of single functions: each of the top functions is 0.1-0.8 ms/f, so -3 ms needs ~15-25 of them; the
 first ones are in docs/ee-native.md.
 
+## 16. GSWorker by stage, fights (agent gow2-gpu12, 2026-11-16)
+Console session `port/gpu12/c1` (not in git): update_gpu12c (gow2-switch 7bda31f = ee3 merged + gow2-gpu12, inputs-ee2),
+handheld, the console_hw.sh fight (`1b` pad script, t = 105-330 s, max clocks = the script's default env), sampler on
+GSWorker (`GOW_PC_SAMPLE=1000`, memmove callers by `GOW_PC_SAMPLE_LR`), phases `1y 1b 1x 1x 1b`: 1x = `GOW_GPU12=0`
+(the code before gow2-gpu12), 1b = its changes on, 1y = the exactness run. `port/gpu12/stages.py <pcs> <syms> 105000
+330000 <frames>` groups the samples by stage (regexes on the function name; inlined code counts where it was inlined).
+Old code (1x, mean of 2 runs: 43.0 / 42.3 fps, 1829 / 1956 runs per frame, GSWorker job 20.97 / 21.33 ms/f = 90 %):
+
+| stage | ms/f | % of busy | us / run | main symbols |
+|---|---|---|---|---|
+| per-vertex kernels | 11.21 | 53.5 | 5.93 | tagT<Skin> 1.6-1.8, clipTagsT 1.2, tagT<Lit> 1.2, tpart::run 1.2, verticesColDiv 0.7, Skin28 0.4-0.8, tclip::strip 0.4-0.7, d3::vertices 0.5, Ad23 0.5, windTag 0.8 |
+| per-run / per-tag set-up | 2.70 | 12.9 | 1.42 | tset::tagT 1.12, pathA 0.74, pro 0.49, OnA<Skin>::setup 0.18 |
+| output (kick copy, GS stage push) | 1.81 | 8.6 | 0.95 | memmove 1.19 (31 % from ps2_gs_stage::push of DIRECT / PATH2 packets, ~45 % the batch kick's vector insert in runUnlit<K>), kickHeader, stage push / flush / commit |
+| unpack | 1.66 | 7.9 | 0.87 | unpackFastT V2-16 0.38, V3-8 0.26, V4-8u 0.26, V4-16 0.23, V4-32 0.19, unpackInto 0.18 (dispatch) |
+| runUnlit<K> bodies (inlined loops / kick) | 1.35 | 6.5 | 0.72 | runUnlit<5> / <2> / <11> / <4> |
+| classify / per-run glue | 1.06 | 5.1 | 0.56 | vu1pktGameRun 0.36, runKind 0.17, VtxView::bind 0.09, codeInfoFor / canonicalGen / isProgram 0.07 each, tpart's undo log 0.09 |
+| VIF walk / parse | 1.05 | 5.0 | 0.55 | vu1pktGameWalk 0.57, processVIF1Data 0.35, runVif1Segments 0.09 |
+| other | 0.12 | 0.6 | 0.07 | memcmp |
+| (idle: condvar wait for EE jobs 91 % of the system-call samples, stage mutex 7 %) | 2.48 | | | |
+
+**The PC's "vertex loops ~21 %" (gpu-mesh.md section 10) is not the console's split**: it counts only runUnlit's
+vertex-loop phases on the PC; on the console the kernels (all kinds, incl. Skin28, tpart, the clip path) are 54 % of
+the worker's busy time and the non-vertex rest (46 %) is spread over seven groups of 5-13 % each, none with a single
+dominant item. The worker is also idle ~2.5 ms/f (10 %) in this fight (no EE job queued), i.e. at max clocks the
+frame is not purely GSWorker-bound (GameThread 51 % busy, guest_wait 11 ms/f).
+
+gow2-gpu12's changes, same session (1b vs 1x, paired, order 1b 1x 1x 1b): DC ZVA before the batch / header kick appends
+(memmove 1.19 -> 0.91 ms/f but `ps2_zva::prepareAppend` +0.53, output + other +0.17 us per run; the kernels' time per run
+-0.34 us in both pairs, likely fewer store-miss stalls landing in them), SetA copies of path A removed (pathAChecked's
+memmove share 5.8 % -> 0), masked-unpack fast path (never reached: 0 masked CL >= WL unpacks in boot / gameplay /
+fight, 1y with `GOW_GPU12_MASK=2`). Net: busy per run 11.07 -> 10.98 us (-0.8 %), fps 42.65 -> 43.45 mean (content
+spread 35-47 per window): **within the noise, not a default candidate**.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.
