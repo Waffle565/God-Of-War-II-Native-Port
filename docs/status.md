@@ -3773,3 +3773,16 @@ Ext branch **gow2-par1** (worktree ext/PS2Recomp-par1, from gow2-switch f0563e8)
 - Next for 50 fps: less work per run (GPU mesh path, kernels) and the EE / worker job bubble (gow2-gpu14); a second VU1
   executor only with proven read sets for every kind (speculative object-level split, verify + re-run).
 - Cleaned: /root/g2par1, the harness objects; kept /root/vu1h/par1x (22 MB, the replay binary for port/par1/repl*.sh; rebuild: port/par1/hbuild.sh).
+## Native object renderer (agent gow2-gpu15, 2026-11-16/17) - handoff
+CURRENT_DEFAULT when started / ended: update_ee3i (unchanged; console not used, nothing built for it). Ext branch
+**gow2-gpu15** (worktree ext/PS2Recomp-gpu7, from gow2-gpu13 d4fb0fb; f7887b1 = tee trace fixes only, nothing to merge).
+Scripts port/gpu15/. Details: [native-render.md](native-render.md).
+- Feasibility (sections 1-8): EE packet-buffer API (write pointer 0x3636E8, 0x14CF60 / 0x14D000 / 0x14D440 / 0x14D068 /
+  0x14D150 -> sceDmaSend 0x2B6300) and the chain builders (virtual draw methods, vtables 0x2F2F6C-0x2F315C, 0x2F44FC-
+  0x2F4534, ...); recommended design = run skip on the worker keyed by in-place REF segment addresses (not at the EE).
+- Tee: still differs with AFAIL=1 (all Skin batches are alpha-tested + DATE + RGB_ONLY fail); extent ruled out; next
+  candidate DATE's in-draw feedback (fragment reads its own target after one barrier); trace must move into draw().
+- PC per-run cost of a Skin mesh run: 4.3 us = set-up 0.39 + tag loop 2.61 (mesh::tag ~1.5, per-tag tset ~1.1) + kick
+  0.43 + VIF 0.34 + rest. Stage 1 run skip (set-up on CPU) saves only ~15-19 % per Skin run (~0.5-0.7 ms/f console);
+  the big saving needs stage 2 (set-up on the GPU, exact). Reported to the user; waiting for the decision.
+- To clean when done: port/gpu15/bin (exe), port/gpu15/runs.
