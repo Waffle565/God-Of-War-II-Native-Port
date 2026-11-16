@@ -226,7 +226,11 @@ pending headers, joins, RAM bytes read in place.
   (the frame limit) costs the same per VU1 run: fps unchanged within noise.
 - a1 `1y` (in place + GOW_CHAIN_VERIFY=1, a slow run: 29 fps): 22 344 chains, 8.8 M blocks: **4 blocks (981 bytes)
   of one chain changed** by the time of the after-chain compare, during a loading phase (worker idle 96 %). Whether
-  the worker read them before or after the change is what the per-segment compare (update_ee3v) answers: see v2.
+  the worker read them before or after the change: the per-segment compare below.
+- v2 (update_ee3v, main md5 39a2ff4b..., = ee3a + the per-segment compare; GOW_CHAIN_VERIFY=1, phases `M 1b 2`, all
+  ACCEPT ok, logs port/ee3/v2): movie 885 k / fight 6.98 M / gameplay 1.64 M RAM segments: **0 changed before parse,
+  0 after parse**, after-chain compare 0 changed blocks (34 k chains, 42 GB). The worker reads the same bytes the copy
+  held.
 
 ## GPR-only register locals (gow2-ee3, recompiler `register_locals_gpr_only = [entries]`)
 The listed functions get GPR locals only; their VU0 / FPU registers stay ctx accesses (for functions whose vector

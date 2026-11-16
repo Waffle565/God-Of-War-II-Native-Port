@@ -3613,6 +3613,6 @@ CURRENT_DEFAULT when this section was started: update_ee2b. Ext branch **gow2-ee
 from gow2-switch c5e7783 + ee2's GOW_CHAIN_VERIFY). Scripts port/ee3/. Details docs/ee-native.md "In-place VIF1 chains".
 - `GOW_CHAIN_INPLACE` (default on): VIF1 chains go to the GS worker as segments, guest RAM read in place. Console A/B
   a1 (update_ee3a): fight GameThread busy **12.06 / 11.89 vs 13.87 / 15.44 ms/f** (per VU1 run -12 %), fps same.
-  Verify (in place + GOW_CHAIN_VERIFY=1): 4 of 8.8 M blocks changed (one chain, loading); per-segment check pending (v2).
+  Verify v2 (update_ee3v, per-segment compare, M 1b 2): 9.5 M RAM segments, 0 changed before or after parse, 0 changed blocks.
 - GPR-only register locals (recompiler option, update_ee3b): no gain beyond noise; not used.
 - Hand rewrites 0x1034C8 / 0x179C50: not started.
