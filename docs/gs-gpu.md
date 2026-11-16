@@ -93,6 +93,17 @@ when `GOW_GS_HW_RAWCHECK` (or `GOW_DK_COMPUTE`) is set, `DispatchCompute` is a n
 | s5 1b / 1b_2 | update_gpu11d | 12.53 / 13.93 | 47.0 / 40.4 | 99 100 / 116 500 | |
 | s5 Pb / Pb_2 | default | 15.59 / 17.01 | 45.5 / 43.9 | 90 500 / 101 900 | |
 
+| f1 1b / 1b_2 (max clocks) | update_gpu14a (= gpu11d + the compute-queue fix, on gow2-switch f0563e8, inputs-ee2) | 10.84 / 12.16 | 46.9 / 44.3 | 92 200 / 113 200 | full check, every phase ACCEPT ok |
+| f1 Pb / Pb_2 (max clocks) | default update_ee3i | 17.35 / 13.69 | 42.4 / 44.1 | 118 400 / 84 800 | |
+| f2 1b / 1b_2 (default clocks) | update_gpu14a | 12.82 / 13.08 | 42.4 / 44.2 | 108 900 / 116 700 | |
+| f2 Pb / Pb_2 (default clocks) | default update_ee3i | 17.98 / 16.73 | 37.6 / 42.5 | 117 300 / 106 700 | |
+
+gow2-gpu14 full check of update_gpu14a (main md5 3168d5ee029eb6d833e27297929895a0, gow2-gpu14 = gow2-gpu11 + merge of
+gow2-switch f0563e8 + the compute-queue fix; logs port/gpu14/f1, f2, not in git): phases `M M 1 2 3 1b Pb Pb 1b` (max
+clocks) and `1b Pb Pb 1b` (default clocks) all ACCEPT ok, screenshots right, default restored + md5 read back.
+Fight GSThread **11.50 vs 15.52 ms/f (max), 12.95 vs 17.36 (default clocks, -25 %)**, gameplay 9.0 vs 11.9; fps
+45.6 vs 43.3 (max), 43.3 vs 40.1 (default clocks): within the scene spread (GSWorker-bound).
+
 Paired A/B against the default (order 1b Pb Pb 1b, default clocks): update_gpu11b (s2) GSThread **13.40 vs 16.86
 ms/f (-3.46)**, update_gpu11d (s5) **13.23 vs 16.30 ms/f (-3.07, -19 %)**, gameplay ~-1.7 ms/f; fps unchanged within
 the scene noise (GSWorker 19-23 ms/f busy is the frame limit, docs/profile.md). The raw runs upload ~10 % more

@@ -3818,3 +3818,17 @@ Scripts port/gpu15/. Details: [native-render.md](native-render.md).
   8. PC timing (KINDTIME + MESH_TIME, target ~1.4 us per Skin run vs 4.3), then the console A/B (paired, order
      1b 1x 1x 1b, handheld, fight; port/gpu13/runcon.sh pattern); ask the user before CURRENT_DEFAULT / merge.
 - To clean when done: port/gpu15/bin (exe), port/gpu15/runs.
+
+## GS thread on the GPU 2: check fixed, full check (agent gow2-gpu14, 2026-11-16/17) - handoff
+CURRENT_DEFAULT when this section was started: update_ee2b, now update_ee3i (nothing installed by me). Ext branch
+**gow2-gpu14** (worktree ext/PS2Recomp-gpu11, = gow2-gpu11 + merge of gow2-switch f0563e8 + 533269a; not merged).
+Scripts port/gpu14/ (build_sw.sh on /root/src-gpu11 copies, runcon.sh / waitrun.sh via the atomic lock, fullcheck.sh,
+crashrep.sh). Details [gs-gpu.md](gs-gpu.md).
+- Check-mode crash cause: gs_dk's deko3d queue had no `DkQueueFlags_Compute` (only with GOW_DK_COMPUTE), so the check's
+  dispatch faulted the queue. Fixed (compute flag when GOW_GS_HW_RAWCHECK is set, Full barrier).
+- Console check c1 (`GOW_GS_HW_RAWCHECK=4`, M + fight): 204 k batches / 118 M vertices compared, **0 differences**.
+- **Candidate update_gpu14a** (main md5 3168d5ee029eb6d833e27297929895a0, gow2-switch f0563e8 + gpu11/gpu14, inputs-ee2):
+  full check f1 (max) + f2 (default clocks) all ACCEPT ok; fight GSThread 11.50 vs 15.52 / 12.95 vs 17.36 ms/f;
+  fps within noise (+2..3). Waiting for the user: default / merge.
+- To clean when done: /root/src-gpu11, /root/gpu11-switch-build, /root/elf_update_gpu1[14]*.elf,
+  port/switch/out/update_gpu1[14]*.
