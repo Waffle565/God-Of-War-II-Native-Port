@@ -27,8 +27,8 @@ F() {
 TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000
 mkdir -p "$R"
-[ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; exit 1; }
-echo "gow2-ee1 $(date '+%Y-%m-%d %H:%M') (profiling on the installed default)" > "$LOCK"
+source "$G2/port/hw/console_lock.sh" # gow2-gpu12: atomic take, owner-only release
+lock_take "$LOCK" "gow2-ee1 $(date '+%Y-%m-%d %H:%M') (profiling on the installed default)" || exit 1
 cleanup_card() { # the test card and its stores (+ gow2-hw4's orphan hw_test.saves, coordinator 2026-11-13)
   F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1
   local s=${CARD%.mcd}.saves d k
@@ -61,7 +61,7 @@ restore() {
   extra=$(awk '{print $NF}' "$R/final_ls.txt" | tr -d '' | grep -v -x -E 'users|lang|logs' | tr '
 ' ' ')
   [ -n "$extra" ] && echo "SD switch/gow2 still has: $extra" || echo "SD switch/gow2: only users / lang / logs"
-  rm -f "$LOCK"
+  lock_release "$LOCK"
   echo "restored"
 }
 trap restore EXIT INT TERM

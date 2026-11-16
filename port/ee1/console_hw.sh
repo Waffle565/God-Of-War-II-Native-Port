@@ -36,8 +36,8 @@ F() {
 TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000
 mkdir -p "$R"
-[ -f "$LOCK" ] && { echo "console locked: $(cat "$LOCK")"; exit 1; }
-echo "${AGENT:-gow2-hw4} $(date '+%Y-%m-%d %H:%M') ($UPD)" > "$LOCK"
+source "$G2/port/hw/console_lock.sh" # gow2-gpu12: atomic take, owner-only release
+lock_take "$LOCK" "${AGENT:-gow2-hw4} $(date '+%Y-%m-%d %H:%M') ($UPD)" || exit 1
 installed=default
 install() { # <exefs dir> <label>
   F put "$1/main" $EX >/dev/null || exit 1
@@ -65,8 +65,8 @@ restore() {
   t=$(B title); [ "$t" = $GAME_TID ] && sw_home_close "$R"
   TREE gettree switch/gow2/hw_test.saves "$R/store_after" >/dev/null 2>&1
   local d DEF; d=$(def_now); DEF="$G2/port/switch/out/$d/$EX"
-  [ -f "$DEF/main" ] || { echo "DEFAULT $d NOT FOUND: console left with $installed"; rm -f "$LOCK"; exit 1; }
-  [ "$(md5sum "$DEF/main" | cut -d' ' -f1)" = "$(def_md5)" ] || { echo "DEFAULT $d main md5 != CURRENT_DEFAULT main_md5: not installed, console left with $installed"; rm -f "$LOCK"; exit 1; }
+  [ -f "$DEF/main" ] || { echo "DEFAULT $d NOT FOUND: console left with $installed"; lock_release "$LOCK"; exit 1; }
+  [ "$(md5sum "$DEF/main" | cut -d' ' -f1)" = "$(def_md5)" ] || { echo "DEFAULT $d main md5 != CURRENT_DEFAULT main_md5: not installed, console left with $installed"; lock_release "$LOCK"; exit 1; }
   echo "restoring $d"
   F put "$DEF/main" $EX >/dev/null; F put "$DEF/main.npdm" $EX >/dev/null
   F get $EX/main "$R/readback_main" >/dev/null
@@ -74,7 +74,7 @@ restore() {
   rm -f "$R/readback_main"
   cleanup_tests
   F ls switch/gow2 > "$R/final_ls.txt" 2>&1
-  rm -f "$LOCK"
+  lock_release "$LOCK"
   echo "restored"
   exit 0 # (gow2-nat23: a TERM used to run restore and then go on with the next phase, without the lock)
 }
