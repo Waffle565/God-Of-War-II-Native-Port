@@ -3626,3 +3626,18 @@ build_sw2.sh, gen_rl4.sh, runcon.sh). Details docs/ee-native.md "In-place VIF1 c
 - To clean when done: /root/src-ee3, /root/ee3-switch-build, /root/ee3-recomp-build, /root/ee3-deps,
   /root/ee3-out-rl4*, /root/g2sw/inputs-ee3, /root/elf_update_ee3*.elf, port/switch/out/update_ee3*; ee2's
   /root/ee2-out-* and /root/g2sw/inputs-ee2 once nothing builds on them.
+
+## GPU meshes 3: per-kind worker profile, cheap Skin tag (agent gow2-gpu10, 2026-11-16) - handoff
+- Ext **gow2-gpu10** (worktree ext/PS2Recomp-gpu7): gow2-gpu9 + merge of gow2-switch c5e7783 (331d77c) + e6f530c,
+  c47387b, the TAIL / raw-key / finish commits up to the head. PC build port/gpu10/bin; scripts port/gpu10/. Not merged,
+  no console run (no clear PC worker win), console untouched. Details: [gpu-mesh.md](gpu-mesh.md) section 10.
+- `GOW_VU1PKT_KINDTIME=1` ([vu1-kind] / [vu1-phase], port/gpu10/kindsum.py): worker time per run kind. PC fights: Skin28
+  (6) 12 %, Lit (4) / kCullClip (11) / Skin (5) ~6 % each, kind 33 5 %, unlit (2) 4 %; runUnlit vertex loops ~21 % in all.
+- Exit registers proven not needed (GOW_GPU_MESH_VSTATE shadow runs, 550 k runs: packets / carried words identical, only
+  the prime pass scratch 931 / 933 / 934 differs, written before read in every run); gpu9's NOEXIT stall was vi2.
+  `GOW_GPU_MESH_TAIL=1` = no tail kernel (to become the default of the mesh path).
+- Skin mesh tag 120-128 ns vs tagT 210-222 (gpu9: 263-276), finish 202-221 ns (gpu9 561-769): kind 5 run time ~-20 %, the
+  worker ~-2 %. KEYCHK 0 / 524 k hits differ, CHECK 13.8 M vertices exact.
+- Next: Lit (kind 4) on the mesh path with this structure (model + shader branch + dk_shaders.py), then kind 2; the TEE
+  fail-draw diffs from present ~9000 (section 9) still open; GOW_GPU_MESH stays off.
+- Note: gs_mesh.h changes rebuild all 206 game unity files on the PC (~30 min); keep new switches in the .inl files.

@@ -445,6 +445,67 @@ time**; a real gain needs per-tag work near zero (a REF-address key that also sk
 registers the following code reads) or the families with more vertex volume (Lit kind 4, winding, the clip families:
 GPU clipping), sections 2 / 5.
 
+## 10. Per-kind worker profile, the cheap Skin tag (agent gow2-gpu10, 2026-11-16, PC)
+Ext branch **gow2-gpu10** (worktree `ext/PS2Recomp-gpu7`): gow2-gpu9 8bbbcc1 + merge of gow2-switch c5e7783 (the sources
+of CURRENT_DEFAULT update_ee2b) + this section's commits. Scripts `port/gpu10/` (`run.sh`, `tm.sh`, `pcbuild.sh`,
+`kindsum.py`). Not merged; GOW_GPU_MESH stays off.
+
+**Where the worker's time goes, per run kind** (`GOW_VU1PKT_KINDTIME=1`: `[vu1-kind]` / `[vu1-phase]` every 10 s;
+`port/gpu10/kindsum.py <log> [first last]`; PC, fights, 90 s window, ms per 10 s of worker time; "kind" = runKind /
+runFamily, phases = runUnlit<K>'s set-up / vertex loops / kick):
+| kind | runs / 10 s | us / run (kind) | vertex-loop phase us / run | kind ms / 10 s | ~vertices / run |
+|---|---|---|---|---|---|
+| 6 Skin28 | 60 k | 6.87 | (not through the timed return) | 410 | 73 |
+| 4 Lit | 133 k | 1.62 | 1.18 | 215 | 68 |
+| 11 kCullClip | 124 k | 1.62 | 0.58 (set-up 1.24) | 201 | 60 |
+| 5 Skin | 55 k | 3.50 | 2.93 | 192 | 70 |
+| 33 | 26 k | 6.22 | - | 162 | |
+| 2 unlit | 169 k | 0.80 | 0.35 | 135 | 57 |
+| 255 particles / 3 / 13 / 14 / 18 | | | | 85 / 70 / 47 / 47 / 46 | |
+The VIF walk before the MSCALs is 0.3-0.4 us per run in every kind (7 % of the worker). On the PC another ~1.8 us per run
+follows the run (the packet commit into the GS stage, which on the PC runs the GS work inline); on the console that part
+is GSStage's (core 3), so only the "kind" column is GSWorker time there. The vertex loops of all runUnlit kinds are ~21 %
+of the PC worker time, Skin28 / kind 33 another ~16 %.
+
+**Exit registers** (step 1 of the brief): `GOW_GPU_MESH_VSTATE=1` runs every Skin run on the mesh path twice from the same
+VU data (mesh path, then the exact path, which is kept) and compares the 16 KB outside the converted vertices' in-place
+outputs, the packets before the batch kick (mixed runs: all) and the carried words (CarryK). With
+`GOW_GPU_MESH_TAIL=1` (no exact kernel on a tag's last vertex; the integer registers tagT leaves are set: vi1 = the last
+pass's vi3, vi2 = b3 + (n + 1) V, vi3 = b3 + n V, vi5 = 0; every vf register the exit writes poisoned): 550 k runs over 200 s,
+**packets 0 diffs, carried words 0 diffs, data only 931 / 933 / 934** = the prime pass's scratch stores, which every run
+writes before it reads them (ps2_vu1_pkt_carry.inl). gpu9's NOEXIT stall was vi2: after1218 sets the next tag's vi2 from
+vi3, which only the tail kernel advanced. So the tail kernel is not needed.
+
+**Raw key**: the mesh key is now a hash of the tag's raw input qwords (b + 1 ST.xy, b + 2 normal.xyz, b + 3 RGBA, b + 4 XYZW;
+the unused lanes masked) + the tag / run shape, with the int16 / u8 fit test vectorised; the compact vertices are packed
+only on a miss (and the particle quad's vertices, whose inputs the run overwrites). `GOW_GPU_MESH_KEYCHK=1` packs every hit
+and compares it with the pool.
+
+**Worker cost now** (`GOW_GPU_MESH_TIME=1 GOW_GPU_MESH_AB=300`, PC fights, ns; tagT = the CPU path's Skin tag in the same run):
+| build | mesh::tag per tag | tagT per tag | finish per run |
+|---|---|---|---|
+| gpu9 | 263-276 | 245-278 | 561-769 |
+| gpu10 raw key, exact tail | 226-229 | 231-238 | 292-309 |
+| + `GOW_GPU_MESH_TAIL=1` | 135-140 | 221-237 | 311-346 |
+| + constants straight into the reserved ring command, open-addressing key table (no unordered_map), vertex addresses only on a miss, per-tag particle-quad span test | **120-128** | 210-222 | **202-221** |
+Per Skin run (~9.5 tags, ~70 vertices) that is ~1.4 us on the mesh path vs ~2.0 us of tagT; the whole kind-5 run time in
+`[vu1-kind]` drops ~20 % (2.0 vs 3.5 us / run in two separate runs; normalised by kinds 2 / 4, whose time also moved
+~-28 % between the two runs, ~-20 %). Kind 5 is ~9 % of the worker, so this is **~-2 % of the GSWorker**: not a console
+A/B candidate on its own (the console's run-to-run spread is larger), and on the console the AFAIL workaround still sends
+every Skin batch to the GS thread's CPU expansion (gpu8), which costs GSThread time.
+
+**Correctness** (PC, TAIL=1): `GOW_GPU_MESH_KEYCHK=1` 524 k hits re-packed and compared with the pool: 0 differ;
+`GOW_GPU_MESH_CHECK=1` 13.8 M vertices model vs exact kernel: 0 outside tolerance, largest deviation 0; VSTATE above.
+The TEE fail-draw differences from present ~9000 (section 9) are not touched by this (GPU side) and still open.
+
+**What this means for the plan** (brief steps 2 / 3): the per-tag CPU work of the mesh path is now ~55 % of the
+kernel's, but at ~7 vertices per tag a family on the mesh path keeps ~half of its vertex-loop time (set-up per tag, the
+loop driver, kSetup, the key). The vertex-loop phases of all runUnlit kinds are ~21 % of the worker, so converting every
+non-clip family this way is worth ~10 % of the GSWorker at best; the clip families (Skin28 kind 6, the strip clip test
+of kinds 4 / 5 / 11) need their clip decision from CPU positions first. Order by worker share: Lit (kind 4, same loopA
+machinery as Skin, layout `kLitLayout`: needs its model, its shader branch and the deko3d table), then kind 2 (unlit,
+0.35 us vertex phase / run), then Skin28 / kind 33 with a CPU position-only pass for the clip test.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
