@@ -132,3 +132,29 @@ dispatchGuestBranch was 0.98 ms/f in fights (update_ee1b s2 run1b), 28 % of its 
 function table entry (`g_ps2RecompiledFunctionTable`, 482 755 slots = 3.9 MB, one per guest word), a cache miss on
 most calls. A direct-mapped cache of the call targets seen (4096 entries, 64 KB, `cachedFunctionForCall` in
 ps2_runtime.cpp) sits in front of it; every table write (replaceFunction, start-up only) clears it.
+
+## Console results (update_ee2a, 2026-11-16, handheld, max clocks, fight t 105-330 s)
+update_ee2a (main md5 98e2bb64d83394f48f4aef26ff5e1592; ext gow2-ee2 4e5d48b + 2nd fix, port/ee2/build_sw.sh with the
+dirty-only register-locals output rl2, 6333 functions, check glue for the 60 hottest; dispatch call cache) against the
+installed default update_lang3b (Pb). Logs port/ee2/c1, s3 (not in git).
+- Check (c1 1y, GOW_EE_NATIVE=2): 48 checked functions seen (register locals + the two natives), **512 146 calls
+  checked, 0 mismatches**, 1011 skipped (scratchpad / special addresses).
+- Paired fights (c1, no sampler): GameThread busy **13.69 / 14.31 vs 14.76 / 15.58 ms/f (-1.17)**, per VU1 run ee+iop
+  7.16 / 6.86 vs 8.01 / 7.70 us (-11 %); fps 43.9 / 40.3 vs 45.4 / 45.0 (GSWorker-bound, 92 %: follows the content).
+- Sampled pairs (s3, GOW_PC_SAMPLE=1000 on GameThread; abcmp2.py, port/ee2/ab_s3.txt): EE code 8.81 vs 10.85 ms/f
+  (incl. the natives' 0.53), busy 13.99 / 13.79 vs 15.69 / 15.83, fps 46.0 / 46.8 vs 45.1 / 44.5. 0x228F90 now gains
+  (-5 %: the dirty-only write-back). Losers > +4 %: 0x1034C8 +14 %, 0x18B010 +13 %, 0x16B1D8 +12 %, 0x13C010 +7 %,
+  0x144E48 / 0x103C30 +5 %, and 0x179C50 (+2 %, +6 % in s2): skipped from update_ee2b on (`port/ee2/gen_rl3.sh`).
+- dispatch / scheduler unchanged (1.21 vs 1.24 ms/f): the call cache's own entry load missed as the table had
+  (25 % of dispatchGuestBranch's samples on it): the guest code streams enough data between two calls to the same
+  target to evict a 64 KB cache. Hence direct calls (below).
+
+## Direct calls (gow2-ee2, `direct_calls = true`)
+A JAL whose target is a function the recompiler generates (its renamed functions) is emitted as
+`runtime->dispatchDirectCall(rdram, ctx, sub_X, target, source, fall)`: dispatchGuestBranch(DirectCall) with the
+function handed in as an immediate, so no table load. Overrides: replaceFunction over a slot that held another
+function sets a bit in a 512-byte hashed set (always in L1: read on every direct call); a set bit sends the call
+through the table (exact; collisions only cost the table path). Everything else of the dispatch (ring, checkpoint,
+dispatch history, guestEntry, the fall-through rules) is the same code (`dispatchResolvedCall`). GoW II: 19 655 JAL
+sites, none left on the table path. Check mode: the dry runtime records a direct call as the DirectCall dispatch it
+replaces, so the plain function stays the oracle.
