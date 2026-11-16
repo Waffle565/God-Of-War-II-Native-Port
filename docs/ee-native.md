@@ -232,6 +232,19 @@ pending headers, joins, RAM bytes read in place.
   0 after parse**, after-chain compare 0 changed blocks (34 k chains, 42 GB). The worker reads the same bytes the copy
   held.
 
+- Full check of update_ee3v (the candidate; GOW_CHAIN_VERIFY off = in place, no extra work), handheld, logs
+  port/ee3/c1 (max clocks, `M M 1 2 3 1b Pb Pb 1b`) and c2 (default clocks EMC 1331 / GPU 307, `1b Pb Pb 1b`): every
+  phase ACCEPT ok; default update_ee2b restored, md5 read back, SD = logs / users / lang.
+
+| clocks | ee3v busy ms/f | default busy | per VU1 run GameThread (us) | per VU1 run GSWorker (us) | fps ee3v / default |
+|---|---|---|---|---|---|
+| max (c1) | **11.97 / 11.77** | 14.00 / 13.66 | 6.09 / 6.43 vs 6.83 / 7.22 | 10.78 / 10.73 vs 11.73 / 10.46 | 42.9 / 46.1 vs 38.7 / 46.3 |
+| default (c2) | **12.62 / 13.42** | 15.09 / 14.70 | 6.82 / 6.40 vs 7.57 / 7.78 | 11.20 / 11.34 vs 10.32 / 10.50 | 43.8 / 38.6 vs 44.5 / 46.1 |
+
+  GameThread -1.96 (max) / -1.88 (default clocks) ms/f. Open: at default clocks the GSWorker (the frame limit) took
+  ~8 % more per VU1 run in c2 (the blocks are read from DRAM instead of the EE's fresh copy in L2); d1 checks it with
+  one binary.
+
 ## GPR-only register locals (gow2-ee3, recompiler `register_locals_gpr_only = [entries]`)
 The listed functions get GPR locals only; their VU0 / FPU registers stay ctx accesses (for functions whose vector
 locals spill anyway). update_ee3b (`port/ee3/gen_rl4.sh`: the 15 hot functions with >= 6 VU0 locals) against
