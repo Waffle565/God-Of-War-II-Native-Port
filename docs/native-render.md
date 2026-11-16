@@ -151,3 +151,35 @@ console A/B; Skin alone ~-3.4 ms/f of the worker (~+8-10 fps while GSWorker-boun
    0. PC timing per run, then console A/B (paired, order-alternated, handheld, fight).
 3. Lit (4) on the same machinery (its model exists), then kCullClip (11, triangle reject in the shader), unlit (2),
    28, 12; particles as instanced quads; set-up on the GPU (stage 2) last.
+
+## 9. First measurements (gow2-gpu15, 2026-11-17, PC only)
+Ext branch **gow2-gpu15** (worktree `ext/PS2Recomp-gpu7`, from gow2-gpu13 d4fb0fb), scripts `port/gpu15/` (`run.sh`,
+`pcbuild.sh`, `tracecmp.py`).
+
+**Tee (step 1), not solved.** Same-frame tee runs, Skin only (`GOW_GPU_MESH=1 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_TEE=1`):
+- Without `GOW_GPU_MESH_AFAIL=1` every Skin batch expands on the CPU (all are alpha-tested with AFAIL != KEEP: in the
+  fight test = 0x5360b = ATE, GEQUAL 0x60, AFAIL RGB_ONLY, **DATE**, ZTST GEQUAL), so the tee is trivially 0 (e1: 0 GPU
+  batches). The GPU mesh path only draws with AFAIL=1.
+- AFAIL=1 (e0): presents 6000-8300 0 px, 8400 / 8500 / 8600 differ (85 / 66 / 3 %). With `GOW_GPU_MESH_EXTENT=1` (the
+  model's extent instead of the scissor, e2) still differs (7800 6 %, 7900 56 %, 8000 0, 8100 46 % ...): the extent is
+  not the cause (gpu9 found the same). Frames go back to 0 between differing ones, so not only carried state.
+- Candidate (not tested): these batches use **DATE**, which the backend implements by reading the target itself in the
+  fragment stage after one texture barrier (`uDate`, gs_hw_backend.cpp): within one draw, fragments that read alpha
+  another triangle of the same draw wrote are undefined in GL, so any difference in how the two renderers group /
+  order the triangles of one GS batch (mesh indexed draw vs CPU strip) can change the result. Test next:
+  `GOW_GPU_MESH_CPUIF` with a DATE bit, or the mesh batch drawn per triangle group with barriers.
+- Trace tool: the backend's Present count drifts from the tee's present count, so `GOW_GPU_MESH_TEE_TRACE=<p>` of late
+  presents never fired (r1). Fixed in f7887b1: a tee shot resyncs the count; `GOW_GPU_MESH_TEE_TRACE_TO=<p>` traces a
+  range (`port/gpu15/tracecmp.py` per present). In the fight window (r3, 7700-7900) only one batch draw per present goes
+  through `flushPending` (the trace point), so the trace does not see most draws there: the trace has to move into
+  draw() / the raw-vertex path before it can find the first differing draw.
+
+**Real per-run cost of a Skin mesh run (p1, PC, fight, `GOW_VU1PKT_KINDTIME=1 GOW_GPU_MESH_TIME=1`, mesh 1 + TAIL + AFAIL)**:
+kind 5 = 3.96 + 0.34 (VIF) us per run; phases: run set-up 0.39, tag loop (`tset::loopA`) 2.61, kick 0.43, rest ~0.5.
+In the tag loop: `mesh::tag` 188-192 ns x ~7.9 tags = ~1.5 us (kSetup + constants into the ring + key hash + exit
+registers), the per-tag set-up (tset) ~1.1 us. What a run skip with the set-up kept on the CPU (stage 1) removes: the
+vertex-stream UNPACKs (part of the 0.34 us VIF) and the key hash (~0.5 us): **~0.6-0.8 us of ~4.3 us per Skin run
+(~15-19 %)**, on the console ~0.5-0.7 ms/f on top of gpu13's ~1.3 ms/f, i.e. **Skin ~1.9 ms/f in total instead of the
+estimated 3.4**. The rest of the estimate needs stage 2 (set-up + kSetup in the vertex stage: the tag loop and most of
+`mesh::tag` gone; PC per run ~4.3 -> ~1.4 us), which requires the set-up's arithmetic bit-exact on the GPU (RZ, ERLENG /
+DIV) and the header bookkeeping words written natively. Reported to the user before extending (brief rule).
