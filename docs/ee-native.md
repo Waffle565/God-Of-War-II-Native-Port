@@ -158,3 +158,26 @@ through the table (exact; collisions only cost the table path). Everything else 
 dispatch history, guestEntry, the fall-through rules) is the same code (`dispatchResolvedCall`). GoW II: 19 655 JAL
 sites, none left on the table path. Check mode: the dry runtime records a direct call as the DirectCall dispatch it
 replaces, so the plain function stays the oracle.
+
+## Console results (update_ee2b, 2026-11-16, handheld) - the candidate
+update_ee2b (main md5 fc12db4c8f9427da468dc4b30317ed1e; ext gow2-ee2 aa3bed7 on gow2-switch 336e648; generated code
+`port/ee2/gen_rl3.sh`: register locals in 6327 functions + direct calls; check glue for the 60 hottest;
+`port/ee2/build_sw.sh` on inputs-ee2 = the default's inputs-iop, so lang patch / overlay as the default) against the
+installed default update_lang3b. Logs port/ee2/c2, c3 (not in git).
+- Full check (c2, max clocks, phases `1y M M 1 2 3 1b Pb Pb 1b`): every phase ACCEPT ok (movie, new game + debug
+  save, load of the console save, migrated card, fights); check mode (1y): 46 functions seen, **473 533 calls checked,
+  0 mismatches** (709 skipped); default restored, md5 read back, SD = logs / users / lang.
+- GameThread in fights, ms/f (profsum.py, t 105-330 s):
+
+| clocks | ee2b busy | default busy | diff | per VU1 run ee+iop (us) | fps ee2b / default |
+|---|---|---|---|---|---|
+| max (c2) | 14.05 / 14.06 | 15.87 / 15.02 | **-1.39** | 7.09 / 7.04 vs 7.56 / 7.95 | 43.8 / 43.9 vs 43.1 / 46.9 |
+| default (c3, EMC 1331 / GPU 307) | 14.95 / 14.64 | 16.44 / 15.98 | **-1.41** | 7.84 / 7.74 vs 8.32 / 8.25 | 41.2 / 45.3 vs 46.2 / 42.1 |
+
+  Gameplay (t 35-60 s, default clocks) 12.58 / 12.47 vs 13.66 / 13.92 (-1.26). fps: no change beyond the run-to-run
+  noise in 8 pairs (GSWorker 86-95 % busy is the frame limit; its time per VU1 run is the same in both builds).
+- Direct calls (s4: one sampled ee2b fight against s3's two ee2a runs): dispatch / scheduler **1.00 vs 1.21 ms/f**
+  (-0.21); EE code 8.66 vs 8.81; sampled busy 13.50 vs 13.99 / 13.79.
+- Not done: the VIF1 chain memmove (1.4 ms/f) is the copy that lets the game reuse a chain's sources as soon as
+  sendDmaChain returns (the transfer completes at once for the game); skipping it needs proof that no source changes
+  before the GS worker reads it (gpu-mesh.md phase 4), left open.

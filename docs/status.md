@@ -3590,8 +3590,15 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   for all 6335 both transform (port/ee2/cmp_py.py); plain output = the default's inputs (port/ee2/cmpdir.sh).
 - Console: home-menu cursor was on the user column (a run launched the profile editor): DDOWN to the power button,
   then DRIGHT reaches the first tile.
-- Running: build update_ee2a (rl2 = dirty-only write-back, check glue for the 60 hottest). Next: console 1y (check)
-  + paired 1b / Pb; skip list for losers; full check; ASK the coordinator before any default change / merge.
+- **update_ee2b (main md5 fc12db4c8f9427da468dc4b30317ed1e, ext aa3bed7, port/ee2/gen_rl3.sh): full check passed**
+  (c2: 1y M M 1 2 3 1b Pb Pb 1b all ACCEPT ok, check mode 473 533 calls 0 mismatches; default restored + md5 read back,
+  SD only logs / users / lang). Fight GameThread busy **14.06 vs 15.45 ms/f (-1.39) at max clocks, 14.80 vs 16.21
+  (-1.41) at default clocks**, gameplay -1.26; fps unchanged within noise (GSWorker-bound). Direct calls: dispatch
+  1.00 vs 1.21 ms/f. Details docs/ee-native.md. NOT the default, NOT merged: waiting for the coordinator.
+- update_ee2a (98e2bb64..., without direct calls / skips): c1 check 0 mismatches, busy -1.17. Superseded.
+- Next: on approval CURRENT_DEFAULT -> update_ee2b + merge request of gow2-ee2 (recompiler option, runtime, the
+  port/recomp.toml lines of gen_rl3.sh); then GameThread is ~14 ms/f: more needs the VIF1 chain copy (1.4 ms/f) or
+  hand rewrites (0x170DB8 0.6 ms/f, spills in VU0-heavy functions).
 - To clean when done: /root/src-ee2, /root/ee2-switch-build, /root/g2sw/inputs-ee2, /root/ee2-out-*, /root/ee2-deps,
   /root/ee2-recomp-build, /root/elf_update_ee2*.elf, port/switch/out/update_ee2*; ee1's (status above) once ee2's
   package exists.
