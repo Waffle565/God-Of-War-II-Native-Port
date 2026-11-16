@@ -3596,9 +3596,14 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   (-1.41) at default clocks**, gameplay -1.26; fps unchanged within noise (GSWorker-bound). Direct calls: dispatch
   1.00 vs 1.21 ms/f. Details docs/ee-native.md. Approved 2026-11-16: merged (gow2-switch c5e7783, the merged head rebuilds to the same md5), CURRENT_DEFAULT = update_ee2b, installed + md5 read back (port/ee2/inst2: Pb on the installed default 44.2 fps, busy 14.12; SD = logs / users / lang).
 - update_ee2a (98e2bb64..., without direct calls / skips): c1 check 0 mismatches, busy -1.17. Superseded.
-- Next: on approval CURRENT_DEFAULT -> update_ee2b + merge request of gow2-ee2 (recompiler option, runtime, the
-  port/recomp.toml lines of gen_rl3.sh); then GameThread is ~14 ms/f: more needs the VIF1 chain copy (1.4 ms/f) or
-  hand rewrites (0x170DB8 0.6 ms/f, spills in VU0-heavy functions).
+- VIF1 chain copy: GOW_CHAIN_VERIFY (ext gow2-ee2 84e31fa, not merged) on the console (port/ee2/v1, movie + fight +
+  gameplay): 47 647 chains, 44 M blocks, 60 GB compared after the worker ran them: 0 changed. Skip not built (needs the
+  VIF1 parser on segments); docs/ee-native.md "VIF1 chain copy".
+- 0x170DB8: no hand rewrite: samples spread over the whole 2386-instruction function (top 512 B = 5 %); assessment
+  and cheaper next steps in docs/ee-native.md.
+- Next (a fresh agent): (1) VIF1 parser on segments + skip the copy of RAM blocks, A/B with GOW_CHAIN_VERIFY; (2)
+  recompiler option: GPR-only register locals for VU0-heavy functions, per-function A/B; (3) hand rewrites of short
+  hot leaves (0x1034C8, 0x179C50 are excluded from register locals) under check mode.
 - To clean when done: /root/src-ee2, /root/ee2-switch-build, /root/g2sw/inputs-ee2, /root/ee2-out-*, /root/ee2-deps,
   /root/ee2-recomp-build, /root/elf_update_ee2*.elf, port/switch/out/update_ee2*; ee1's (status above) once ee2's
   package exists.

@@ -181,3 +181,23 @@ installed default update_lang3b. Logs port/ee2/c2, c3 (not in git).
 - Not done: the VIF1 chain memmove (1.4 ms/f) is the copy that lets the game reuse a chain's sources as soon as
   sendDmaChain returns (the transfer completes at once for the game); skipping it needs proof that no source changes
   before the GS worker reads it (gpu-mesh.md phase 4), left open.
+
+## VIF1 chain copy: can it be skipped? (gow2-ee2, 2026-11-16)
+The EE copies every VIF1 chain's RAM blocks into one buffer before sendDmaChain returns (1.4 ms/f in fights): the
+transfer completes at once for the game, which may then reuse the sources while the GS worker has not read them yet.
+`GOW_CHAIN_VERIFY=1` (ext gow2-ee2 84e31fa, `PS2Memory::chainVerify`): after the worker has run a chain, every block
+the EE copied is compared with guest RAM. Console update_ee2v (= update_ee2b + this switch, port/ee2/v1, phases
+`M 1b 2`, all ACCEPT ok): intro movie 9 825 chains / 4.0 M blocks / 8.0 GB, fight 29 218 / 32.5 M / 40.3 GB, gameplay
+8 604 / 7.5 M / 11.3 GB: **0 blocks changed** while the worker could still read them. So in these scenarios reading the
+blocks in place gives the same bytes. It is evidence, not a proof (the game's completion waits are what makes it hold:
+the per-frame GS FINISH wait, 0x18ADD0, is tied to the worker). The skip itself is not built: the worker parses one
+contiguous buffer and VIF commands straddle DMA tags, so it needs the VIF1 parser on a list of segments (copy only
+the pieces a command straddles); keep GOW_CHAIN_VERIFY on in its A/B runs.
+
+## 0x170DB8 (top function, 0.60 ms/f after register locals): assessment
+2386 guest instructions, 25 calls, 33 loop back-edges, 652 VU0 macro instructions translated to plain NEON (no VU0
+flag work; the blend masks are constants). PC samples of update_ee2b (port/ee2/s4) spread over the whole function:
+the hottest 512-byte piece of its host code holds 5 % of its samples. An exact hand rewrite would have to redo all of
+it for at most a part of 0.6 ms/f; register locals already took 15-30 % (its locals spill: 8 239 stack accesses in
+the host code, mostly the VU0 registers). Cheaper next steps: GPR-only locals for VU0-heavy functions (a recompiler
+option, A/B per function), then hand rewrites of short hot leaves.
