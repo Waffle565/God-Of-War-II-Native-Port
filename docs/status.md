@@ -3576,3 +3576,22 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   exact tail kernel is needed (GOW_GPU_MESH_NOEXIT experiment broke the game). Verdict: Skin on the GPU cannot buy
   GSWorker time; next levers are a REF-address key that also skips UNPACKs (+ proof of the exit registers read later)
   or the high-volume families (Lit, winding, clip with GPU clipping).
+## EE game code 2: register locals in the recompiler (agent gow2-ee2, 2026-11-16) - handoff
+- Goal: GameThread fight busy < 14 ms/f (update_ee1b 14.6, default 15.8). Ext branch **gow2-ee2** (worktree
+  ext/PS2Recomp-ee2, from gow2-switch 336e648): recompiler option `register_locals = true` (ps2xRecomp
+  register_locals.cpp: guest GPRs / VU0 / FPU registers as C++ locals, written back only where the runtime can see ctx,
+  and only the locals that may have changed: dataflow over labels / gotos / blocks / #if), ps2_register_locals.h,
+  PS2Runtime::eeCheckpointQuiet, dispatchGuestBranch call-target cache. Not merged. Tools port/ee2/ (docs/ee-native.md
+  "Register locals in the recompiler").
+- Per-function sampler A/B of update_ee1b's 33 (port/ee2/s2, ab_s2.txt): the set 3.68 vs 4.17 ms/f (-0.49), busy 14.58
+  vs 15.38; losers 0x228F90 (+46 %, 136 calls: every call wrote back all locals), 0x1034C8 (+10 %), 0x179C50 (+6 %),
+  0x135E48 / 0x16B1D8 (+7 %); 0x1759C0 / 0x112380 win (-15 / -7 %).
+- Recompiler output: 6333 of 6585 functions transformed; with PS2RECOMP_RL_ALL_FLUSH=1 the text equals gprcache.py's
+  for all 6335 both transform (port/ee2/cmp_py.py); plain output = the default's inputs (port/ee2/cmpdir.sh).
+- Console: home-menu cursor was on the user column (a run launched the profile editor): DDOWN to the power button,
+  then DRIGHT reaches the first tile.
+- Running: build update_ee2a (rl2 = dirty-only write-back, check glue for the 60 hottest). Next: console 1y (check)
+  + paired 1b / Pb; skip list for losers; full check; ASK the coordinator before any default change / merge.
+- To clean when done: /root/src-ee2, /root/ee2-switch-build, /root/g2sw/inputs-ee2, /root/ee2-out-*, /root/ee2-deps,
+  /root/ee2-recomp-build, /root/elf_update_ee2*.elf, port/switch/out/update_ee2*; ee1's (status above) once ee2's
+  package exists.
