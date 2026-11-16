@@ -1,0 +1,35 @@
+control (EE code outside the set) ms/f: on 5.754 off 5.866
+set total ms/f: on 3.682 off 4.174
+sub_00170DB8_0x170db8        on 0.6628 off 0.7309 ms/f  share ratio 0.925
+sub_001759C0_0x1759c0        on 0.2824 off 0.3374 ms/f  share ratio 0.853
+sub_00112380_0x112380        on 0.2393 off 0.2615 ms/f  share ratio 0.933
+sub_00143F28_0x143f28        on 0.1792 off 0.2303 ms/f  share ratio 0.793
+sub_00166D50_0x166d50        on 0.1363 off 0.1766 ms/f  share ratio 0.787
+sub_001034C8_0x1034c8        on 0.1839 off 0.1698 ms/f  share ratio 1.104  LOSES
+sub_00173B28_0x173b28        on 0.1376 off 0.1469 ms/f  share ratio 0.954
+sub_00179C50_0x179c50        on 0.1390 off 0.1333 ms/f  share ratio 1.063  LOSES
+sub_00146818_0x146818        on 0.0945 off 0.1178 ms/f  share ratio 0.818
+sub_00228F90_0x228f90        on 0.1667 off 0.1167 ms/f  share ratio 1.457  LOSES
+sub_001549A0_0x1549a0        on 0.0770 off 0.1031 ms/f  share ratio 0.761
+sub_00118070_0x118070        on 0.0938 off 0.1002 ms/f  share ratio 0.954
+sub_00140FF8_0x140ff8        on 0.0651 off 0.0996 ms/f  share ratio 0.667
+sub_00145458_0x145458        on 0.0765 off 0.0977 ms/f  share ratio 0.798
+sub_0027D6B0_0x27d6b0        on 0.0868 off 0.0966 ms/f  share ratio 0.916
+sub_00104580_0x104580        on 0.0803 off 0.0946 ms/f  share ratio 0.865
+sub_00135E48_0x135e48        on 0.0889 off 0.0845 ms/f  share ratio 1.072  LOSES
+sub_0010D2E8_0x10d2e8        on 0.0462 off 0.0827 ms/f  share ratio 0.570
+sub_0016A578_0x16a578        on 0.0595 off 0.0793 ms/f  share ratio 0.765
+sub_0024AE28_0x24ae28        on 0.0427 off 0.0773 ms/f  share ratio 0.564
+sub_001660A0_0x1660a0        on 0.0722 off 0.0765 ms/f  share ratio 0.962
+sub_00167960_0x167960        on 0.0650 off 0.0765 ms/f  share ratio 0.866
+sub_00103C30_0x103c30        on 0.0660 off 0.0705 ms/f  share ratio 0.954
+sub_00144E48_0x144e48        on 0.0696 off 0.0693 ms/f  share ratio 1.024  LOSES
+sub_0015F178_0x15f178        on 0.0501 off 0.0669 ms/f  share ratio 0.763
+sub_0013C010_0x13c010        on 0.0601 off 0.0643 ms/f  share ratio 0.954
+sub_00183330_0x183330        on 0.0590 off 0.0640 ms/f  share ratio 0.940
+sub_001810F8_0x1810f8        on 0.0475 off 0.0600 ms/f  share ratio 0.808
+sub_0015B138_0x15b138        on 0.0484 off 0.0589 ms/f  share ratio 0.838
+sub_00160088_0x160088        on 0.0456 off 0.0587 ms/f  share ratio 0.791
+sub_0016B1D8_0x16b1d8        on 0.0614 off 0.0584 ms/f  share ratio 1.071  LOSES
+sub_00147708_0x147708        on 0.0506 off 0.0580 ms/f  share ratio 0.889
+sub_0027D788_0x27d788        on 0.0482 off 0.0551 ms/f  share ratio 0.893
