@@ -84,7 +84,33 @@ error at the next submit, Atmosphère report `port/gpu11/crash/`), so it was rep
 | s2 1b / 1b_2 | update_gpu11b | 12.23 / 14.57 | 45.8 / 39.8 | 92 300 / 125 200 | |
 | s2 Pb / Pb_2 | default | 18.11 / 15.61 | 41.2 / 45.4 | 111 600 / 90 000 | |
 
-update_gpu11b against the default, paired s2 (order 1b Pb Pb 1b): GSThread **13.40 vs 16.86 ms/f (-3.46, -21 %)**;
-fps unchanged within the scene noise (GSWorker 20-23 ms/f busy is the frame limit, docs/profile.md). (verts/f counts
-the uploaded vertices: raw batches include unused bulk vertices.) Default restored and md5 read back after every
-session; SD switch/gow2 = logs, users, lang.
+| s5 1y (sampler) | update_gpu11d (+ cached streams, compute check, timing gated) | 14.19 | 43.8 | 113 600 | memmove 3.17 (the bulk copy from the stage chunk 1.88: the read of the other core's data is the limit), armDCacheFlush 0.66, draw() 1.49, submitKicksBulk 1.23 |
+| s5 1b / 1b_2 | update_gpu11d | 12.53 / 13.93 | 47.0 / 40.4 | 99 100 / 116 500 | |
+| s5 Pb / Pb_2 | default | 15.59 / 17.01 | 45.5 / 43.9 | 90 500 / 101 900 | |
+
+Paired A/B against the default (order 1b Pb Pb 1b, default clocks): update_gpu11b (s2) GSThread **13.40 vs 16.86
+ms/f (-3.46)**, update_gpu11d (s5) **13.23 vs 16.30 ms/f (-3.07, -19 %)**, gameplay ~-1.7 ms/f; fps unchanged within
+the scene noise (GSWorker 19-23 ms/f busy is the frame limit, docs/profile.md). The raw runs upload ~10 % more
+vertices (unused bulk vertices are counted). Pictures: every raw run's screenshots (menus, intro, Rhodes deck, the
+fight) look right. Default restored and md5 read back after every session; SD switch/gow2 = logs, users, lang.
+
+## Exactness
+- By construction: the raw stage computes the CPU's values with the same IEEE single operations (position, `precise`),
+  exact integer arithmetic (Z; exhaustive CPU test of the shader's integer code: 0 mismatches over all Z16 / Z24 /
+  Z32 values) and exact scalings (UV); colour / STQ are the same bytes; the CPU path is kept wherever draw() reads
+  vertices. The variant program pairs the same fragment shader with the raw stage.
+- **Not yet verified on the GPU**: both GPU check modes crashed the game on the console at the title (the vertex-stage
+  check, then the compute replica: deko3d error at the next queue submit after the check's dispatch + readback,
+  Atmosphère reports in `port/gpu11/crash/`), so no same-frame comparison exists yet. The check mode is debug only
+  (GOW_GS_HW_RAWCHECK unset in every normal run); the shipped path never runs it.
+
+## Open / next
+- The GPU check: find why the check's dispatch / readback faults the queue (start: one check per frame at the present,
+  after the frame's submit; or the pack path's fence + MapBufferRange flow), then a fight run with 0 bad.
+- The remaining copy: the GS stage's chunk -> stream copy (~1.9 ms/f) is bound by reading the stage thread's data;
+  letting the stage write kicks straight into GPU memory would remove it (frontend change).
+- Smaller GSThread items left: draw() 1.5, submitKicksBulk 1.2 (window walk + kick flags), BeginTransfer 0.6, CLUT
+  loads ~1.2 (GSHwBackend::LoadClut's array copies, the store's reads), texture record hashing ~0.6 ms/f.
+- Builds: update_gpu11z (= the default rebuilt, md5 fc12db4c, symbols), a, b, c, d (port/switch/out/, symbols
+  port/gpu11/syms_*.txt.gz; ELFs WSL /root/elf_update_gpu11{b,c,d}.elf; private build copies /root/src-gpu11,
+  /root/gpu11-switch-build).
