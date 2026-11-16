@@ -6,7 +6,7 @@ LOCK="$G2/port/switch/console.lock"
 end=$((SECONDS + ${MAXMIN:-180} * 60))
 while [ $SECONDS -lt $end ]; do
   if [ ! -f "$LOCK" ]; then
-    sleep $((RANDOM % 20 + 5))
+    sleep $((RANDOM % 3 + 1))
     [ -f "$LOCK" ] && continue
     free=$(df -BG /c | tail -1 | awk '{print $4}' | tr -d G); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 1; }
     bash "$G2/port/gpu11/runcon.sh" "$@"
@@ -14,7 +14,7 @@ while [ $SECONDS -lt $end ]; do
     tail -3 "$G2/port/gpu11/$1.log"
     exit 0
   fi
-  sleep 30
+  sleep 3
 done
 echo "lock never cleared"
 exit 1
