@@ -3628,8 +3628,8 @@ build_sw2.sh, gen_rl4.sh, runcon.sh). Details docs/ee-native.md "In-place VIF1 c
   /root/ee2-out-* and /root/g2sw/inputs-ee2 once nothing builds on them.
 
 ## GPU meshes 3: per-kind worker profile, cheap Skin tag (agent gow2-gpu10, 2026-11-16) - handoff
-- Ext **gow2-gpu10** (worktree ext/PS2Recomp-gpu7): gow2-gpu9 + merge of gow2-switch c5e7783 (331d77c) + e6f530c,
-  c47387b, the TAIL / raw-key / finish commits up to the head. PC build port/gpu10/bin; scripts port/gpu10/. Not merged,
+- Ext **gow2-gpu10** (worktree ext/PS2Recomp-gpu7): gow2-gpu9 + merge of gow2-switch c5e7783 (331d77c) + 2265a41, c47387b, 8573252, 4f7d36c, c1011ae (head).
+  PC build port/gpu10/bin; scripts port/gpu10/. Not merged,
   no console run (no clear PC worker win), console untouched. Details: [gpu-mesh.md](gpu-mesh.md) section 10.
 - `GOW_VU1PKT_KINDTIME=1` ([vu1-kind] / [vu1-phase], port/gpu10/kindsum.py): worker time per run kind. PC fights: Skin28
   (6) 12 %, Lit (4) / kCullClip (11) / Skin (5) ~6 % each, kind 33 5 %, unlit (2) 4 %; runUnlit vertex loops ~21 % in all.
