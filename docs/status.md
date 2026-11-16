@@ -3748,9 +3748,8 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged, nothing installed).
   bodies' Engine work: needs a sampling profile (`[smpd] fn 0b time`, `GOW_SND_TIMEDIAG=1`, docs "Step 6").
 - Note: ext/PS2Recomp-iop/out/build-noirx has PS2X_ENABLE_AGRESSIVE_LOGS=ON (1.3 GB ps2_log.txt per run, 4-12 fps):
   NO_IRX PC timings are inflated there.
-- Switch: ext gow2-iopn40-sw 30669e1 (= gow2-switch f0563e8 + gow2-iop 8d0afe2 IOP files): update_iopn40a was still
-  building at the handoff (WSL `bash .../port/iopn40/build_sw2.sh update_iopn40a`, -j1, 156 / 281 after ~1.5 h: the EE
-  unity files all rebuild; done when port/iopn40/build_sw_a.log ends with BUILD_DONE and the main md5). Console check
+- Switch: ext gow2-iopn40-sw 30669e1 (= gow2-switch f0563e8 + gow2-iop 8d0afe2 IOP files): update_iopn40a built (BUILD_DONE, main md5 8f985f7cb6c302781eb14eef805d321f, port/iopn40/build_sw_a.log).
+  Console check
   NOT run (context limit): next agent `UPD=update_iopn40a bash port/iopn40/waitrun.sh r1 "M M 1 2 3 1b Pb Pb 1b"`
   (waitrun retries while console_hw.sh reports "console locked"), then port/iopn40/rsum.sh / fpsall.sh port/iopn40/r1;
   ask the user before any CURRENT_DEFAULT change or merge.
