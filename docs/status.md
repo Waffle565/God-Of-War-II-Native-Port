@@ -3701,3 +3701,26 @@ Scripts port/gpu12/ (stages.py: sampler samples by worker stage; build_sw.sh on 
 - Next (not done): the remaining levers are the kernels themselves (54 %: the GPU mesh path is worth more than the
   premise said) and the worker's idle 10 % (EE / worker pipeline bubble; `PS2X_GS_WORKER_DIAG=1` shows the sync sites).
 - To clean when done: /root/src-gpu12, /root/gpu12-switch-build (17 GB, private build copies).
+
+## GPU meshes 4: rounding mode, Lit on the GPU, console per-kind table (agent gow2-gpu13, 2026-11-16) - handoff
+CURRENT_DEFAULT when started: update_ee2b; when ended: update_ee3i (unchanged by this agent). Ext branch **gow2-gpu13**
+(worktree ext/PS2Recomp-gpu7, from gow2-gpu10 + merge of gow2-switch f0563e8; not merged). Scripts port/gpu13/. Details:
+[gpu-mesh.md](gpu-mesh.md) section 11.
+- Console per-kind table (s1, fight, max clocks, KINDTIME): Skin (5) 23.6 %, Lit (4) 15.0 %, unlit (2) 11.1 %, kCullClip
+  (11) 9.6 %, particles (255) 7.1 %, kind 28 7.1 %, kind 12 4.8 %. With the mesh path (Skin + Lit) both kinds -30 % per run.
+- TEE cause 1 found: the CPU side (VU kernels, the model) rounds toward zero + FTZ (EE MXCSR / FPCR), the GPU to nearest:
+  the mesh vertex stage now rounds every operation toward zero by hand; `GOW_GPU_MESH_VCHK=1` (per-batch GPU vertex
+  readback vs CPU): 0 of 6-7 M vertices differ (before: most 1-2 ulp). Cause 2: the GS threads' MXCSR is not always RZ
+  (the CPU expansion rounded to nearest at times): `gsfp::RzScope` around ExpandMesh; addVertexC's own conversion follows
+  the thread's mode, so each batch carries it (slot word 87). The tee still differs at present 8300 (Kratos' armour tint,
+  mesh vs CPU): open; next = fix `GOW_GPU_MESH_TEE_TRACE`'s readback on the mesh renderer and trace that present.
+- Lit (kind 4) on the mesh path (`GOW_GPU_MESH=5` = Skin + Lit): Skin's model / shader with the weighted rows zero; CHECK
+  8.3 M vertices 0 differ. VSTATE for kind 4 not run yet.
+- Console A/B s1 (update_gpu13b, KINDTIME on, 1b 1x 1x 1b, 1x = mesh 5 + TAIL + AFAIL=1): fps 42.1 / 38.6 off vs 44.5 /
+  48.6 on (mean +6.2); GSWorker 21.64 / 23.81 vs 20.36 / 18.47 ms/f (per run 10.98 -> 9.92 us); GSThread 16.38 / 16.67 vs
+  15.88 / 14.12 ms/f. Not exact yet (tee), so no default candidate. s2 (update_gpu13c = f50ad50, no KINDTIME): see below.
+- Console: default update_ee3i restored after s1, md5 read back (58e7d9e1...).
+- Next: tee trace at 8300 (the pass that differs), VSTATE kind 4, then unlit (kind 2: its own model + shader branch),
+  then the clip kinds; full check only after the tee is 0.
+- To clean when done: /root/src-gpu13, /root/gpu13-switch-build (gpu12's copies, moved), /root/elf_update_gpu13*.elf,
+  port/switch/out/update_gpu13*, port/gpu13/runs, port/gpu13/shots.

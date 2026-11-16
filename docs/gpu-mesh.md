@@ -506,6 +506,74 @@ of kinds 4 / 5 / 11) need their clip decision from CPU positions first. Order by
 machinery as Skin, layout `kLitLayout`: needs its model, its shader branch and the deko3d table), then kind 2 (unlit,
 0.35 us vertex phase / run), then Skin28 / kind 33 with a CPU position-only pass for the clip test.
 
+## 11. Rounding mode, Lit on the mesh path, console per-kind table (agent gow2-gpu13, 2026-11-16)
+Ext branch **gow2-gpu13** (worktree `ext/PS2Recomp-gpu7`): gow2-gpu10 c1011ae + merge of gow2-switch f0563e8 (ee3 in-place
+chains + iopn39; `GOW_MESH_CENSUS` turns in-place chains off) + this section's commits. Scripts `port/gpu13/` (`build_sw.sh`,
+`pcbuild.sh`, `run.sh`, `runcon.sh` / `waitrun.sh`, `teediff.py`, `tracecmp.py`, `kindsum.py`). Not merged; no default change.
+
+**Console per-kind table** (update_gpu13b, handheld, max clocks, fight t = 105-330 s, `GOW_VU1PKT_KINDTIME=1`,
+session `port/gpu13/s1`, mesh off, % of the worker's run + VIF time, `kindsum.py <log> 10 32`):
+| kind | runs / 10 s | us / run (kind) | share | mesh on (Skin + Lit): us / run |
+|---|---|---|---|---|
+| 5 Skin | 138 k | 13.24 | 23.6 % | 9.23 (-30 %) |
+| 4 Lit | 162 k | 6.56 | 15.0 % | 4.60 (-30 %) |
+| 2 unlit | 233 k | 2.87 | 11.1 % | |
+| 11 kCullClip | 94 k | 7.60 | 9.6 % | |
+| 255 particles | 9 k | 67.1 | 7.1 % | |
+| 28 | 37 k | 14.9 | 7.1 % | |
+| 12 | 79 k | 4.10 | 4.8 % | |
+| 3 / 6 / 10 / 13 / 14 | | | 3.4 / 2.8 / 2.4 / 2.0 / 2.0 % | |
+The console's split differs from the PC's (section 10): Skin and Lit are 39 % of the worker there (PC ~12 %), so the
+mesh path's ~30 % per run on them is worth ~2 ms/f of GSWorker. Kick bytes of kinds 4 / 5 drop from ~1 GB to ~18 MB per
+10 s (GSStage / GSThread relief).
+
+**Rounding mode (the TEE diffs' first cause).** `GOW_GPU_MESH_VCHK=1` (debug, PC GL, gs_hw_backend.cpp `meshVchk`): per
+GPU mesh batch a vertex-only variant of kVsMeshSource runs over the batch's pool vertices (points, rasterizer discard),
+stores x / y / z / colour / STQ, and the result is compared bit for bit with ExpandMesh + addVertexC (+ the Z flip), and
+the index list with the CPU path's strip. Before: z / colour / STQ 1-2 ulp off in most vertices (GPU larger): the CPU
+side runs with the EE's MXCSR / FPCR = **round toward zero + flush-to-zero** (ps2_runtime.cpp; the worker's VU kernels,
+the model on the GS threads), the GPU rounds to nearest; gpu9's "exact" reciprocal / Z quotient were nearest-exact. Now
+every operation of the mesh vertex stage is rounded toward zero by hand (`rz` / `mz` / `az`: the nearest result and its
+exact residual by fma / TwoSum, one step toward zero; FTZ; overflow -> largest finite; `rcpZ`, `itofZ`, the Z quotient
+one step down when above): **VCHK 0 of 6.0 M vertices (Skin), 0 of 6.8 M (Skin + Lit)**, 0 triangle lists differ.
+`GOW_GPU_MESH_VCHK=2` (the check right before the batch's draw) then found 0.5 % of the vertices differing again (CPU
+larger): the GS threads take the EE's MXCSR through the threaded backend's Mxcsr op, which is not always RZ, so the CPU
+expansion (fallback batches, joined batches, the tee's shadow) rounded to nearest at times. Fix: `gsfp::RzScope`
+(runtime/gs/gs_fp_rz.h, RZ + FTZ) around every ExpandMesh on the GS threads and in the tee. The CPU path's own Z
+conversion (addVertexC, double division) still follows the GS thread's current mode; the shader assumes RZ (open point).
+
+**Lit (kind 4) on the mesh path** (`GOW_GPU_MESH` bit 2, mask 5 = Skin + Lit): Lit (lit_st) is Skin with the weighted rows
+zero, so it reuses the Skin model and shader unchanged: the tag's set-up rows go into Skin's slots (lights vf16-18,
+colours vf27-29, position vf20-23, ST row vf8; kN12-15 / kN24-26 = 0) and the packed vertex weight is 0 (only the ADC bit of
+XYZ.w kept). Same 0x1210 / 0x1218 entry and exit conventions as Skin (V = 4 only: Lit's stream layout equals Skin's
+there). `GOW_GPU_MESH_CHECK=1`: 8.3 M Lit vertices model vs exact kernel, 0 differ. VSTATE (exit registers with
+`GOW_GPU_MESH_TAIL=1`) not yet run for kind 4 (`GOW_GPU_MESH_VSTATE=1` now covers kind 4).
+
+**Console A/B** (s1, update_gpu13b = gow2-gpu13 5f7c8ba on gow2-switch f0563e8, inputs-ee2, main md5 c5a3a6f5...,
+`GOW_VU1PKT_KINDTIME=1` in all four, order 1b 1x 1x 1b; 1x = `GOW_GPU_MESH=5 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1`):
+| run | fps | GSWorker job ms/f (us / run) | GSThread ms/f | GSStage queue ms/f | GameThread busy |
+|---|---|---|---|---|---|
+| 1b off | 42.1 | 21.64 (10.63) | 16.38 | 2.08 | 12.33 |
+| 1x on | 44.5 | 20.36 (9.87) | 15.88 | 1.51 | 12.53 |
+| 1x_2 on | 48.6 | 18.47 (9.97) | 14.12 | 1.30 | 11.98 |
+| 1b_2 off | 38.6 | 23.81 (11.32) | 16.67 | 2.13 | 12.36 |
+Mean on 46.6 vs off 40.4 fps; the worker per run -7 % (9.92 vs 10.98 us), GSThread per run 7.66 vs 7.99 us (the GS
+thread does not become the limiter). AFAIL=1 draws the alpha-tested batches on the GPU (not yet proven exact by the tee).
+
+**TEE status.** With the RZ shader the tee still differs in some presents from ~8300 (Skin only, t2 / t3: 8300 14 %,
+8350 59 %, 8400 / 8450 0, ...; the null tee 0 in all 12 comparable frames of the same window, t5). The remaining cause
+found so far is the MXCSR one above (fixed after those runs; re-check pending). `GOW_GPU_MESH_TEE_TRACE=<present>` logs per
+batch draw both renderers' target colour / depth hashes (`tracecmp.py`): the shadow's hashes change per draw, the mesh
+renderer's stayed constant (its readback is not valid yet: likely the wrong target object, `findTarget` by fbp only).
+After the RzScope fix `GOW_GPU_MESH_VCHK=2` still showed Z differences (CPU larger): the GS thread rounds to nearest
+at some batches' submit, and addVertexC's x / y / Z conversion follows it. Now each mesh batch carries that mode (slot
+word 87, `gsfp::nearestNow()` at submitMesh) and the shader converts x / y / Z with it (f50ad50; deko3d shaders regenerated).
+Tee after that (t7, Skin only, slow PC: only present 8300 reached): **still differs (7.8 %)**: Kratos' body region, the
+mesh renderer shows the golden armour tint where the shadow shows him pale (`port/gpu13/shots/t7/8300_small.png`, flipped
+upright: mesh | CPU | diff). Candidate: a later pass that reads what the Skin batches leave besides colour (destination
+alpha of the pass / RGB_ONLY fail draws, or the depth read as a texture), not the vertices (exact). Next: fix the trace
+readback (use `target(fbp, fbw)`), trace present 8300, find the first differing draw.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
