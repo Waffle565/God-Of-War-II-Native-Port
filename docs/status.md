@@ -3748,5 +3748,11 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged, nothing installed).
   bodies' Engine work: needs a sampling profile (`[smpd] fn 0b time`, `GOW_SND_TIMEDIAG=1`, docs "Step 6").
 - Note: ext/PS2Recomp-iop/out/build-noirx has PS2X_ENABLE_AGRESSIVE_LOGS=ON (1.3 GB ps2_log.txt per run, 4-12 fps):
   NO_IRX PC timings are inflated there.
-- Switch: ext gow2-iopn40-sw 30669e1 (= gow2-switch f0563e8 + gow2-iop 8d0afe2 IOP files), update_iopn40a built by
-  port/iopn40/build_sw2.sh (inputs-ee2). Console check: see below (or not run yet).
+- Switch: ext gow2-iopn40-sw 30669e1 (= gow2-switch f0563e8 + gow2-iop 8d0afe2 IOP files): update_iopn40a was still
+  building at the handoff (WSL `bash .../port/iopn40/build_sw2.sh update_iopn40a`, -j1, 156 / 281 after ~1.5 h: the EE
+  unity files all rebuild; done when port/iopn40/build_sw_a.log ends with BUILD_DONE and the main md5). Console check
+  NOT run (context limit): next agent `UPD=update_iopn40a bash port/iopn40/waitrun.sh r1 "M M 1 2 3 1b Pb Pb 1b"`
+  (waitrun retries while console_hw.sh reports "console locked"), then port/iopn40/rsum.sh / fpsall.sh port/iopn40/r1;
+  ask the user before any CURRENT_DEFAULT change or merge.
+- Cleaned: port/switch/out/update_iopn39b, /root/elf_update_iopn39b.elf deleted, port/iopn39 -> D:\Claude Archive  GoW-Archive\port\gow2\iopn39 (runs deleted). To clean when done: port/iopn40/runs + n0..n3 / b0..b5 exe dirs,
+  port/iopn40/dumps, ext branch gow2-iopn40-sw (test build only).
