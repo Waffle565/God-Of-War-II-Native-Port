@@ -1,0 +1,153 @@
+# Native object renderer: VU1 runs replaced by GPU draws (feasibility, agent gow2-gpu15, 2026-11-16)
+
+Question (user standing order "everything native, VU1 -> native rendering"): the fight limiter is GSWorker (~20 ms/f
+on core 2, fights ~42-45 fps). Every GPU attempt so far kept the VU1 packet granularity and therefore most of the
+per-run CPU cost (Skin + Lit on the GPU mesh path: -3.5 % per run, [gpu-mesh.md](gpu-mesh.md) section 11). Can whole
+objects skip the VIF / VU1 execution, with cached vertex data on the GPU and only per-object constants per frame?
+
+**Verdict: GO, at the worker, not at the EE.** The decisive saving is that a skipped run does no per-vertex, no
+per-tag and no unpack work at all; the place to decide that is the worker's VIF walk (which already sees every REF
+block's guest address since in-place chains, [ee-native.md](ee-native.md)), not the EE's chain builders (they are many
+per-class virtual draw methods, below; skipping them would also force rebuilding the GS state / draw order the chain
+carries). Estimated GSWorker saving for the seven largest kinds: **~10 ms/f of ~18.4** (set-up kept exact on the CPU)
+to **~11.5** (set-up on the GPU too); Skin alone **~3.4 ms/f** (gpu13's mesh path: 0.5-0.9). Conditions (section 6):
+the open tee difference of the existing mesh path (fbp 120 depth-as-colour pass) must be fixed first, because the
+object path draws through the same GPU mesh command; then one kind at a time, each with the exactness checks.
+
+## 1. Where the EE builds the VIF1 chains
+**Packet buffer API** (generated code `port/output/`, read from the disassembly comments):
+| function | what |
+|---|---|
+| 0x14CF60 (tag word in a0) | pad the write pointer to a qword, open a DMA tag there (word 0 = a0, word 1 = 0), remember it in 0x363FD8 |
+| 0x14D000 | pad to a qword, close the open tag: OR the qword count since it into its QWC; returns the offset in the buffer |
+| 0x14D440 / 0x14D468 | open a VIF `DIRECT` (0x50000000) at the write pointer (remembered in 0x363FF4) / patch its size (GIF data via PATH2: the header A+D packets) |
+| 0x14D068 | close with an END tag (0x70000000) |
+| 0x14D2E8 | select a packet buffer (chain base -> 0x363FDC, write pointer -> 0x3636E8: double-buffered) |
+| 0x14D150 | kick: `sceDmaSend` (0x2B6300, sdk_map.csv) of the chain at 0x363FDC on the channel handle 0x363FE0 or 0x363FE4 |
+The write pointer is the global word **0x3636E8**: the chain builders store VIF codes, matrices and REF / CNT tags
+through it directly (no other API).
+
+**Chain builders**: ~50 functions call 0x14D000. The large ones have no JAL caller: they are virtual `draw` methods,
+found as the second word of 8-byte vtable entries (CodeWarrior layout: {offset, function}) in the ELF data:
+| vtable entry | draw method (instr) | other methods of the class | notes |
+|---|---|---|---|
+| 0x2F44FC / 0x2F4514 / 0x2F4534 | 0x173B28 (458), 0x1742F0 (176), **0x1759C0** (686) | 0x173B20, 0x173A98, 0x1742B0, 0x175798, 0x1757A0, 0x176538, 0x176578 | one class family; 0x1759C0 = profile.md section 15 #2 EE function (0.37 ms/f), REF tags built per frame, calls 0x1789A8 / 0x175828 / 0x174E38 |
+| 0x2F315C ... 0x2F2F6C (stride 0x28) | 0x123C60 (1213), 0x125610, 0x126EB0 (-> 0x126148, 815), 0x12C7D0, 0x12D5E0, 0x1312A0, 0x131988, 0x1320F8, 0x137450 | 0x1238C0, 0x125208, 0x125C20, 0x128C48, 0x12CD78, 0x131228, 0x131910, 0x131FE8, 0x136D50 | ten render classes with the same vtable shape; helpers 0x122498 / 0x1226D8 / 0x122A78 / 0x122DC8 (from 0x123C60), 0x12CE00 / 0x12D178 / 0x12F108 / 0x12EE70 / 0x12F3A0 / 0x12F638-0x12F848 |
+| 0x2F0E54 | 0x1A41B8 (991) | 0x1A4048, 0x1A3A48 | |
+| 0x2F36A4 | 0x16F9A0 -> 0x16EDB8 (504) -> 0x16C3E8 (1097, the only builder with an MSCAL constant) / 0x153668 (684) / 0x16E720 -> 0x1392A8 / 0x176998 | | |
+| 0x2F25DC | 0x170DB8 (2253; no 0x14D000 call) | | profile.md #1 EE function (0.78 ms/f, 652 VU0 ops): per-object maths feeding the builders (to confirm) |
+| (direct calls) | 0x25F140 -> 0x25F288, 0x15D458 -> 0x15AD80 (kicks itself, waits on 0x18ADD0), 0x14E380 / 0x14E4F8 / 0x14E670 -> 0x14D150 | | full-screen / post passes, HUD |
+Which builder produces which VU1 kind is **not mapped yet** (the kind is decided by the mesh data's MSCAL entry and the
+header, not by a constant in the builder). Cheap to measure when needed: a native wrapper (GOW_EE_NATIVE mechanism) of
+each draw method that records [0x3636E8 at entry, at exit) as the builder's byte range, and the worker books every run
+to the builder whose range holds its header CNT block. Not needed for the worker-side design.
+
+**Why not skip at the EE**: the GSWorker saving is the same either way except the VIF walk (~5 % of the worker); an
+EE-side skip would have to rebuild the header GIF state (TEX0 / ALPHA / TEST / FBA ... per object and texture layer),
+the DIRECT / PATH2 interleave and the draw order natively, per class (~15 draw methods + helpers), and the per-frame
+constants (bone palettes: V4-32 blocks the EE rewrites every frame and sends by REF) would still be built by the game.
+GameThread is not the limiter (busy ~12.5 ms/f since in-place chains). The EE side stays the game's.
+
+## 2. What changes per frame, what is static (gpu-mesh.md section 6, census over 610 s)
+- **Static** (99.91 % of the vertex-stream bytes, no vertex-carrying REF block changed while loaded): the mesh REF
+  blocks: UNPACKs of XYZW (V4-16: position, 15-bit weight, ADC bit 15), UV, normal (V3-8), RGBA (V4-8), the batch tag
+  (VertexMeta, V4-32 at the slot base: joint indices) and the bounding sphere (Boundaries, V4-32), STCYCL / STROW / MSCAL.
+- **Per frame**: the header buffer at ITOP (rows 0..15 the header GIF packet = A+D state; 16 + tag.w the per-tag /
+  bone matrices, the whole palette for kinds 5 / 6 / 28 / 33; 64..78 camera / projection / fog / light rows; 69 flags;
+  79-85 bookkeeping), the bone-palette V4-32 REF blocks (6 % of Skin's bytes), per-frame STROW (0.01-0.08 % of Skin /
+  Lit / Skin28 bytes, 5 % of kind 3's), the particle records (kind 255, 32 % changed), the winding kinds 8 / 13's V4-32
+  input (rewritten every frame).
+- **60 % of the REF tags sit in the per-frame chain itself**, 40 % in CALLed mesh tag lists: the unit is the batch (the
+  REF blocks up to an MSCAL) keyed by REF guest address + qwc + content hash, grouped into objects only where a CALL
+  makes that explicit.
+
+## 3. The design: run skip on the worker
+Per MSCAL whose batch is fully known (every vertex-stream UNPACK since the previous MSCAL came from a cached REF block,
+no per-frame ROW read, the kind is converted):
+1. **VIF walk, cheaper**: an in-place `ChainSeg` whose {guest address, qwc} is a cached batch block is not parsed: the
+   cache entry holds its effect summary (the UNPACKs into header windows to replay, the CYCLE / ROW / MASK it leaves,
+   the MSCAL address). Header-window UNPACKs (itop + 0..85 of every itop in use) always run, whatever their source
+   (gpu6 correction 2: q587 row 0 is read across objects).
+2. **No unpack of the static streams, no kernel, no per-tag model, no key hash**: the batch's compact vertices and
+   index list (from the static ADC bits) live in the GPU pool, built once at the first sighting (content hash, sampled
+   re-check, invalidation on native disc reads into the range).
+3. **Set-up** (tset::tagT / pathA / pro: ERLENG of the first row, second matrix, light rows, scaled rows, sphere test):
+   stage 1 keeps it on the CPU (exact today, ~1.4 us per run of 13 %), writing the per-tag constant record straight into
+   the ring (as gpu10's mesh path does); stage 2 moves the matrix / light arithmetic into the vertex stage (per-vertex
+   recomputation is cheap on the GPU; needs the VU's ERSQRT / ERLENG / DIV bit-exact under RZ, as gpu13 did for the
+   vertex math). The **sphere test stays on the CPU** in both stages: it decides culled / drawn / clipped per batch.
+4. **Carried VU state**: the run's exit registers (gpu10 proved for Skin with TAIL: vi1 / vi2 / vi3 / vi5 from the tag
+   shape, vf registers dead) and the header bookkeeping words it writes (0.x, 69, 79-85: the set-up writes them, it
+   keeps running in stage 1; stage 2 needs a native store of exactly those words, read sets from vu1.md "Optimization
+   8" / gow2-nat33's memos). In-place outputs and stream slots are dead for every other run (OUTPOISON) except the
+   particle quad (q565..571 / q795..801: materialised on the CPU from the cache when a particle run follows) and kind
+   3's q930 (one stored word, kept on the CPU).
+5. **Kick**: the header GIF packet (A+D) is kicked as today, then one mesh command (PRE / PRIM of the batch's GIF tag +
+   the A+D word kReg -> ring offset), exactly where the run's XGKICK of the vertices was.
+Kept per skipped run: VIF walk of the per-frame part ~0.35-0.55 us, lookup / glue ~0.3, header unpack + kick + command
+~0.5 (+ set-up ~1.4 in stage 1): ~1.2 us + set-up.
+
+## 4. GS state, order, passes, Z
+- **Draw order / state**: unchanged by construction: the mesh command sits at the XGKICK position in the GS stage
+  queue, the header A+D state goes through the GS as now, the frontend applies the current state (gs_mesh.h, gpu7).
+- **Texture layers / alpha passes / fail passes**: all layers of a batch take the same path (routing by kind, whole);
+  the shader is invariant and rounds every operation toward zero (gpu13: `GOW_GPU_MESH_VCHK` 0 of 6.8 M vertices), so
+  LEQUAL / GEQUAL layer passes see identical depth. Alpha-tested batches (gpu9's fail-pass bug: shader precision,
+  ftoi4 saturation, batch split) go through `GOW_GPU_MESH_AFAIL`'s GPU route only once the tee is 0 for them.
+- **Z**: the batch carries the GS thread's rounding mode at submit (slot word 87, gpu13 f50ad50); depth written by the
+  same conversion as addVertexC.
+- **Mixed paths** (CPU-path draws against GPU-path depth: shadow volume, fog sheet, decals): equal depth bits, so no
+  new hazard once VCHK is 0.
+
+## 5. Clipping and culling per kind
+- **Skin (5) / Lit (4)**: the strip ADC comes from the static XYZ.w; per-batch sphere test on the CPU (set-up). Done in
+  the model (gpu13), nothing new.
+- **kCullClip (11, clipTagsT)**: per-triangle reject (ADC 0x8001) from clip codes against the guard band. On the GPU:
+  vertex pulling, one invocation per triangle corner reads its triangle's three positions (computed bit-exactly) and
+  emits a degenerate position when the VU would reject: the same decision from the same bits. Triangles the VU sends
+  to the polygon clipper (kinds 3 / 31, their own runs from their own input) stay on the CPU path: the batch's sphere
+  test (CPU) says whether a batch can need the clipper; such batches fall back whole.
+- **Skin28 (6) / kind 28 / 33** (float XYZ to VU memory, then project / divide / ftoi; clip test): the same per-batch
+  fallback rule; the per-vertex pass is one shader. Needs a CPU position-only pass only if the clip decision is per
+  vertex inside a batch that the sphere test does not settle (to measure: share of batches with "maybe clipped").
+- GPU clip-space clipping is not used: positions go out in GS screen space as the CPU path's do (same rasteriser input).
+
+## 6. Exactness and the remaining tee differences
+- Proven so far for the vertex math (Skin, Lit): `GOW_GPU_MESH_CHECK` (model vs exact kernel, 0 of 14 M), VCHK
+  (shader readback vs CPU, 0 of 6.8 M), KEYCHK, VSTATE (exit registers, packets, carried words: 0 diffs with TAIL).
+- **Open (blocks the "tee 0" criterion of any GPU route)**: gpu13's same-frame tee (mesh renderer vs CPU shadow) differs
+  from present ~8000 on; at 8300 all 49 draws equal until draw 50, a sprite into **fbp 120 = the Z buffer memory as a
+  colour target** whose content carries over from earlier frames. Next step there: trace the earliest differing
+  present, find the first differing draw (likely a pass that reads the Z memory image, or destination alpha / RGB_ONLY
+  fail draws left by the Skin batches). Step 1 of the prototype.
+- New for run skip: VSTATE extended to "skip the whole run" (the run is executed after the skip on a copy and compared:
+  VU data outside dead regions, exit registers, header words, GIF packets), and a cache check mode (every Nth sighting
+  of a cached block re-hashed).
+
+## 7. Expected GSWorker saving per kind (console, fight, max clocks, gpu13 session s1 `kindsum.py`, ~42 fps = 420 frames / 10 s)
+Saved = runs x (us per run - kept); kept = 1.2 us + set-up (13 % of the kind's run time) in stage 1, 1.2 us in stage 2;
+particles: kept ~3 us (records still parsed; instanced quads from the per-frame records).
+| kind | share (gpu13) | runs / f | us / run now | ms/f now | saved stage 1 | saved stage 2 |
+|---|---|---|---|---|---|---|
+| 5 Skin | 23.6 % | 329 | 13.24 | 4.35 | **3.39** | 3.96 |
+| 4 Lit | 15.0 % | 386 | 6.56 | 2.53 | 1.74 | 2.07 |
+| 2 unlit | 11.1 % | 555 | 2.87 | 1.59 | 0.72 | 0.93 |
+| 11 kCullClip | 9.6 % | 224 | 7.60 | 1.70 | 1.21 | 1.43 |
+| 255 particles | 7.1 % | 21 | 67.1 | 1.44 | 1.37 | 1.37 |
+| 28 | 7.1 % | 88 | 14.9 | 1.31 | 1.04 | 1.21 |
+| 12 | 4.8 % | 188 | 4.10 | 0.77 | 0.45 | 0.55 |
+| **total** | 78 % | | | 13.7 of 18.4 | **9.9** | **11.5** |
+(The kept cost is an estimate from the console stage table, profile.md section 16: VIF walk 0.55, glue 0.56, set-up
+1.42, unpack 0.87, output 0.95, bodies 0.72, kernels 5.93 us per average run.) GSWorker 18.4 -> ~7-8.5 ms/f; GSStage /
+GSThread lose the vertex expansion of those kinds (gpu13: kick bytes of kinds 4 / 5 1 GB -> 18 MB per 10 s). The frame
+then sits at GSThread (~14-16 ms/f now, less after), the GPU (~15 ms/f at default clocks, +0.5-1 ms for the vertex
+stage) and GameThread (busy ~12.5): **fights ~55-60 fps** (+-20 %), not GSWorker-bound. Per kind each step is a separate
+console A/B; Skin alone ~-3.4 ms/f of the worker (~+8-10 fps while GSWorker-bound).
+
+## 8. Plan
+1. Tee: find and fix the fbp-120 divergence of the existing mesh path (Skin only), tee 0 over the fight window.
+2. Prototype, Skin (kind 5), stage 1: batch cache keyed by in-place segment address, skip of the static-stream UNPACKs
+   and of the per-tag model / key, set-up kept, exit registers as TAIL. Checks: CHECK / VCHK / KEYCHK / VSTATE-skip, tee
+   0. PC timing per run, then console A/B (paired, order-alternated, handheld, fight).
+3. Lit (4) on the same machinery (its model exists), then kCullClip (11, triangle reject in the shader), unlit (2),
+   28, 12; particles as instanced quads; set-up on the GPU (stage 2) last.
