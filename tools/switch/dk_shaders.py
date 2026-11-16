@@ -199,6 +199,12 @@ def draw_variant_head(fs, key):
     return fs[:cut] + defines + fs[cut:]
 
 
+def raw_check_source(vs):
+    """gs_hw_backend.cpp ensure(): kVsRawSource with GS_RAWCHECK defined after the #version line"""
+    cut = vs.index('\n') + 1
+    return vs[:cut] + '#define GS_RAWCHECK 1\n' + vs[cut:]
+
+
 def programs(ext, keys):
     """[(family name, [(stage, original source)])] of every program the backend builds"""
     k = raw_strings(os.path.join(ext, 'ps2xRuntime', 'src', 'lib', 'gs', 'gpu', 'gs_hw_backend.cpp'))
@@ -209,6 +215,10 @@ def programs(ext, keys):
         ('draw', [('vert', k['kVsSource'])] + ([('vert', k['kVsRefSource'])] if 'kVsRefSource' in k else []) +
          # gow2-gpu7: kVsMeshSource, the GPU mesh vertex stage (GOW_GPU_MESH), same uniforms
          ([('vert', k['kVsMeshSource'])] if 'kVsMeshSource' in k else []) +
+         # gow2-gpu11: kVsRawSource, the vertex stage over raw GS vertices (GPU conversion), its own uniforms in the block
+         ([('vert', k['kVsRawSource'])] if 'kVsRawSource' in k else []) +
+         # and its check variant (GOW_GS_HW_RAWCHECK): the define right after the #version line
+         ([('vert', raw_check_source(k['kVsRawSource']))] if 'kVsRawSource' in k else []) +
          [('frag', s) for s in draw_fs]),
         ('shuffle', [('vert', k['kShuffleVs']), ('frag', k['kShuffleFs'])]),
         ('present', [('vert', k['kPresentVs']), ('frag', k['kPresentFs'])]),
