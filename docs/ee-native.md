@@ -241,9 +241,11 @@ pending headers, joins, RAM bytes read in place.
 | max (c1) | **11.97 / 11.77** | 14.00 / 13.66 | 6.09 / 6.43 vs 6.83 / 7.22 | 10.78 / 10.73 vs 11.73 / 10.46 | 42.9 / 46.1 vs 38.7 / 46.3 |
 | default (c2) | **12.62 / 13.42** | 15.09 / 14.70 | 6.82 / 6.40 vs 7.57 / 7.78 | 11.20 / 11.34 vs 10.32 / 10.50 | 43.8 / 38.6 vs 44.5 / 46.1 |
 
-  GameThread -1.96 (max) / -1.88 (default clocks) ms/f. Open: at default clocks the GSWorker (the frame limit) took
-  ~8 % more per VU1 run in c2 (the blocks are read from DRAM instead of the EE's fresh copy in L2); d1 checks it with
-  one binary.
+  GameThread -1.96 (max) / -1.88 (default clocks) ms/f. c2's GSWorker per VU1 run (+8 %) was content: d1 (one
+  binary, default clocks, `1b 1x 1y 1y 1x 1b`, 1x = copy, 1y = GOW_CHAIN_INPLACE_MIN=4096; port/ee3/d1) gives the
+  GSWorker 10.75 / 10.32 us per VU1 run in place vs 10.38 / 10.69 with the copy (same), GameThread 6.12 / 6.63 vs
+  7.59 / 7.14 us (busy 13.59 / 12.83 vs 14.95 / 15.89 ms/f), fps 38.3 / 45.2 vs 44.8 / 39.1 (content noise). MIN=4096
+  (1y): GameThread 7.12 / 7.10 us, less gain, no GSWorker difference: the default 256 stays.
 
 ## GPR-only register locals (gow2-ee3, recompiler `register_locals_gpr_only = [entries]`)
 The listed functions get GPR locals only; their VU0 / FPU registers stay ctx accesses (for functions whose vector

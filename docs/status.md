@@ -3608,11 +3608,21 @@ in git: iopn37's renamed; run1.sh sets GOW_PC_NOPAD=1; build_sw.sh JOBS=1 and pr
   /root/ee2-recomp-build, /root/elf_update_ee2*.elf, port/switch/out/update_ee2*; ee1's (status above) once ee2's
   package exists.
 
-## EE game code 3: in-place VIF1 chains (agent gow2-ee3, 2026-11-16) - in progress
-CURRENT_DEFAULT when this section was started: update_ee2b. Ext branch **gow2-ee3** (worktree ext/PS2Recomp-ee3,
-from gow2-switch c5e7783 + ee2's GOW_CHAIN_VERIFY). Scripts port/ee3/. Details docs/ee-native.md "In-place VIF1 chains".
-- `GOW_CHAIN_INPLACE` (default on): VIF1 chains go to the GS worker as segments, guest RAM read in place. Console A/B
-  a1 (update_ee3a): fight GameThread busy **12.06 / 11.89 vs 13.87 / 15.44 ms/f** (per VU1 run -12 %), fps same.
-  Verify v2 (update_ee3v, per-segment compare, M 1b 2): 9.5 M RAM segments, 0 changed before or after parse, 0 changed blocks.
-- GPR-only register locals (recompiler option, update_ee3b): no gain beyond noise; not used.
-- Hand rewrites 0x1034C8 / 0x179C50: not started.
+## EE game code 3: in-place VIF1 chains (agent gow2-ee3, 2026-11-16) - handoff
+CURRENT_DEFAULT when this section was started: update_ee2b (unchanged). Ext branch **gow2-ee3** (worktree
+ext/PS2Recomp-ee3, from gow2-switch c5e7783 + ee2's GOW_CHAIN_VERIFY; not merged). Scripts port/ee3/ (build_sw.sh,
+build_sw2.sh, gen_rl4.sh, runcon.sh). Details docs/ee-native.md "In-place VIF1 chains".
+- **Candidate update_ee3v** (main md5 39a2ff4b8406b25eed9dc3000af17345, ext gow2-ee3 head, inputs-ee2 = the default's
+  generated code): `GOW_CHAIN_INPLACE` (default on) sends VIF1 chains to the GS worker as segments, guest RAM read in
+  place (no copy; 0 joins, pending headers only). Full check passed (c1 max clocks `M M 1 2 3 1b Pb Pb 1b`, c2 default
+  clocks `1b Pb Pb 1b`, all ACCEPT ok, default restored + md5 read back, SD = logs / users / lang). Fight GameThread busy
+  **11.97 / 11.77 vs 14.00 / 13.66 ms/f (max), 12.62 / 13.42 vs 15.09 / 14.70 (default clocks)**; GSWorker per VU1 run
+  unchanged (d1 one-binary A/B), fps unchanged within noise (GSWorker-bound).
+- Verify: GOW_CHAIN_VERIFY=1 per-segment compare (v2, M 1b 2): 9.5 M RAM segments, 0 changed before / after parse.
+- GPR-only register locals (recompiler option `register_locals_gpr_only`, update_ee3b sampler A/B): within noise, not used.
+- Hand rewrites 0x1034C8 / 0x179C50 (0.17 + 0.13 ms/f): not done (expected gain ~0.05-0.1 ms/f; goal already met).
+- Waiting for the user: install update_ee3v as default / merge gow2-ee3 into gow2-switch (the merged head must rebuild
+  to the same md5; CURRENT_DEFAULT line with exactly one main_md5=).
+- To clean when done: /root/src-ee3, /root/ee3-switch-build, /root/ee3-recomp-build, /root/ee3-deps,
+  /root/ee3-out-rl4*, /root/g2sw/inputs-ee3, /root/elf_update_ee3*.elf, port/switch/out/update_ee3*; ee2's
+  /root/ee2-out-* and /root/g2sw/inputs-ee2 once nothing builds on them.
