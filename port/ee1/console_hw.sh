@@ -47,6 +47,7 @@ install() { # <exefs dir> <label>
 }
 cleanup_tests() {
   F rm switch/gow2/env.txt >/dev/null 2>&1; F rm switch/gow2/gow2.pnach >/dev/null 2>&1
+  for t in GameThread GSWorker GSStage GSThread; do F rm switch/gow2/pcs_$t.txt >/dev/null 2>&1; done # (gow2-ee2: a sample file left when the FTP dropped)
   for c in $CARD $MIG; do
     F rm $c >/dev/null 2>&1; F rm $c.bak >/dev/null 2>&1
     s=${c%.mcd}.saves
