@@ -90,3 +90,45 @@ ACCEPT ok, default update_lang3b restored (md5 read back).
   (the fights differed in VU1 runs per frame), so -0.6..-1.4 ms/f is the honest range.
 - Not done yet: the full handheld check (U P M 1 2 3 + paired Pb) and a per-function sampler A/B (which of the 33
   keep their gain; the big ones spill, docs above). No default change.
+
+## Per-function sampler A/B of update_ee1b's 33 (gow2-ee2, port/ee2/s2, 2026-11-16)
+Phases `1b 1x 1x 1b`, GOW_PC_SAMPLE=1000 on GameThread, 1x = GOW_EE_XF=0 (the hand-written natives on in both), fight
+t 105-330 s; `port/ee2/abcmp.py` (eeprof.py per run, the xf symbols mapped to their functions): each function's ms/f
+as a share of the EE code outside the set (unchanged code, so content differences cancel), on / off.
+- The set: 3.68 vs 4.17 ms/f (-0.49); GameThread busy 14.52 / 14.63 (on) vs 14.79 / 15.97 (off).
+- Losers: **0x228F90 +46 %** (136 call sites: every call wrote back all ~20 locals and reloaded them), 0x1034C8 +10 %
+  and 0x179C50 +6 % (VU0-heavy leaves), 0x135E48 +7 %, 0x16B1D8 +7 %, 0x144E48 +2 % (noise level).
+- Winners include the "spill" suspects: 0x1759C0 -15 %, 0x112380 -7 %, 0x170DB8 -8 %; best 0x24AE28 / 0x10D2E8 -43 %,
+  0x140FF8 -33 %. Table: `port/ee2/ab_s2.txt`.
+
+## Register locals in the recompiler (gow2-ee2)
+The gprcache.py rules as a recompiler pass, for every function: ext branch gow2-ee2, `ps2xRecomp/src/lib/register_locals.cpp`
+(run on each emitted function in `CodeGenerator::generateFunction`), config `[general] register_locals = true`,
+`register_locals_skip = [<entry>, ...]` (functions left as emitted; GoW II: the hand-written 0x27CB48 / 0x27CC00, whose
+plain files the check mode needs). Runtime side: `ps2xRuntime/include/ps2_register_locals.h` (the SET_GPR_* forms on
+locals, READn as inline calls, `ps2RlQuiet` = `PS2Runtime::eeCheckpointQuiet`, the quiet checkpoint made public).
+Differences to gprcache.py:
+- **write back only what may differ**: a forward dataflow over the emitted lines (a local is clean after the entry
+  load and every reload, dirty where a line may write it: SET macro, assignment, address taken; joins at labels from
+  every goto, at block ends with the block's entry, at #else / #endif with the #if's entry; the quiet checkpoint's slow
+  branch is transparent). Each write-back stores only the dirty set; on anything it cannot follow (unbalanced braces, a
+  goto to an unknown label) the function writes back all locals. A call site then stores the few registers set since
+  the last reload (arguments, ra) instead of all of them (0x228F90's loss above).
+  `PS2RECOMP_RL_ALL_FLUSH=1` (environment of the recompiler) writes back all locals: that output equals gprcache.py's
+  text for all 6335 functions both transform (`port/ee2/cmp_py.py`; the recompiler skips 79 more that use no register).
+- functions keep their names; a function with no register is left as emitted; any GPR macro left unconverted makes
+  the function stay as emitted.
+GoW II: 6333 of 6585 functions transformed (`port/ee2/gen_out.sh` runs the WSL build of the recompiler,
+`port/ee2/build_recomp.sh`, on port/recomp.toml with the extra lines into /root/ee2-out-<tag>; the plain output equals
+the default build's inputs, `port/ee2/cmpdir.sh`).
+Check mode: `port/ee2/gen_check.py` puts the plain function (`ee2plain_<fn>.inc`) and the runner's register-locals
+function into gow2_ee_native.cpp's dry section for the N hottest functions (`port/ee2/check_fns.csv`, N = 60): with
+`GOW_EE_NATIVE=2` their table entries go through a wrapper comparing both on dry runs (`[ee-native] xf <fn> ...`);
+otherwise nothing is wrapped. `port/ee2/build_sw.sh <update>` builds it all (inputs-ee2 = inputs-iop + the
+register-locals runner files + the overrides with gow2_ee_native.inc + the check glue).
+
+## Dispatch: call-target cache (gow2-ee2)
+dispatchGuestBranch was 0.98 ms/f in fights (update_ee1b s2 run1b), 28 % of its samples on one load: the generated
+function table entry (`g_ps2RecompiledFunctionTable`, 482 755 slots = 3.9 MB, one per guest word), a cache miss on
+most calls. A direct-mapped cache of the call targets seen (4096 entries, 64 KB, `cachedFunctionForCall` in
+ps2_runtime.cpp) sits in front of it; every table write (replaceFunction, start-up only) clears it.
