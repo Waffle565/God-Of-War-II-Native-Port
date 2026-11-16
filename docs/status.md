@@ -3754,5 +3754,5 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged, nothing installed).
   NOT run (context limit): next agent `UPD=update_iopn40a bash port/iopn40/waitrun.sh r1 "M M 1 2 3 1b Pb Pb 1b"`
   (waitrun retries while console_hw.sh reports "console locked"), then port/iopn40/rsum.sh / fpsall.sh port/iopn40/r1;
   ask the user before any CURRENT_DEFAULT change or merge.
-- Cleaned: port/switch/out/update_iopn39b, /root/elf_update_iopn39b.elf deleted, port/iopn39 -> D:\Claude Archive  GoW-Archive\port\gow2\iopn39 (runs deleted). To clean when done: port/iopn40/runs + n0..n3 / b0..b5 exe dirs,
+- Cleaned: port/switch/out/update_iopn39b, /root/elf_update_iopn39b.elf deleted, port/iopn39 -> D:\Claude Archive\GoW-Archive\port\gow2\iopn39 (runs deleted). To clean when done: port/iopn40/runs + n0..n3 / b0..b5 exe dirs,
   port/iopn40/dumps, ext branch gow2-iopn40-sw (test build only).
