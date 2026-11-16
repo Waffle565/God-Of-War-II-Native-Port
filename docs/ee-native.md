@@ -194,6 +194,47 @@ the per-frame GS FINISH wait, 0x18ADD0, is tied to the worker). The skip itself 
 contiguous buffer and VIF commands straddle DMA tags, so it needs the VIF1 parser on a list of segments (copy only
 the pieces a command straddles); keep GOW_CHAIN_VERIFY on in its A/B runs.
 
+## In-place VIF1 chains (gow2-ee3, `GOW_CHAIN_INPLACE`, default on)
+Ext branch **gow2-ee3** (worktree ext/PS2Recomp-ee3, from gow2-switch c5e7783). With the GS worker (and no VU1 thread),
+sendDmaChain no longer copies a VIF1 chain's RAM blocks: blocks of >= `GOW_CHAIN_INPLACE_MIN` bytes (default 256,
+physical RAM, no wrap) become `ChainSeg{addr, n, ram}` entries (adjacent blocks merged); the tags' VIFcodes,
+scratchpad / mirror / small blocks still go into the item's byte buffer as inline segments. The worker's
+`runVif1Segments` parses the segments in order: every segment but the last in streaming mode (processVIF1Data stops
+at the header of a command not complete in it). A command with only its 4-byte header left (the usual case: the
+VIFcodes of a tag, the UNPACK payload in the block it references) continues in the next segment with the header handed
+in (`m_vif1PendingCmd`), its payload read in place; any other straddling command is assembled in `m_vif1Join` (only
+its bytes); a DIRECT with part of its payload in the segment is collected as before. No chain streaming, no chain
+copier for in-place chains. `GOW_CHAIN_INPLACE=0`: the copy as before. `[chain-inplace]` every 5 s: chains, segments,
+pending headers, joins, RAM bytes read in place.
+- Fight (console a1): 785 segments per chain, 2.0 M pending headers, **0 joins**; 42 GB read in place.
+- Safety net `GOW_CHAIN_VERIFY=1`: the EE also copies the in-place blocks; the worker compares each RAM segment with
+  its copy right before and right after parsing it (`[chain-segverify]`), and every block after the chain
+  (`[chain-verify]`, first changed addresses printed).
+- Console a1 (update_ee3a, main md5 c965c518..., one binary, `1b` = in place, `1x` = `GOW_CHAIN_INPLACE=0`, order
+  b x x b, handheld, max clocks, fight t 105-330 s, logs port/ee3/a1, not in git): every phase ACCEPT ok (movie M too),
+  no cut / bad-stream messages, screenshots normal.
+
+| run | mode | fps | GameThread busy ms/f | per VU1 run GameThread / GSWorker (us) | GSWorker vif ms/f |
+|---|---|---|---|---|---|
+| 1b | in place | 43.9 | **12.06** | 6.14 / 10.53 | 3.48 |
+| 1x | copy | 42.9 | 13.87 | 7.03 / 10.88 | 3.05 |
+| 1x_2 | copy | 39.3 | 15.44 | 7.05 / 10.40 | 3.30 |
+| 1b_2 | in place | 45.0 | **11.89** | 6.33 / 10.71 | 3.34 |
+
+  GameThread per VU1 run -12 % (busy 11.97 vs 14.66 ms/f on average; the two copy runs met heavier content); the
+  sampler (s1) puts libc memcpy at 0.13 ms/f (1.46 with the copy) and the chain walk at 0.30 (0.77). The GSWorker
+  (the frame limit) costs the same per VU1 run: fps unchanged within noise.
+- a1 `1y` (in place + GOW_CHAIN_VERIFY=1, a slow run: 29 fps): 22 344 chains, 8.8 M blocks: **4 blocks (981 bytes)
+  of one chain changed** by the time of the after-chain compare, during a loading phase (worker idle 96 %). Whether
+  the worker read them before or after the change is what the per-segment compare (update_ee3v) answers: see v2.
+
+## GPR-only register locals (gow2-ee3, recompiler `register_locals_gpr_only = [entries]`)
+The listed functions get GPR locals only; their VU0 / FPU registers stay ctx accesses (for functions whose vector
+locals spill anyway). update_ee3b (`port/ee3/gen_rl4.sh`: the 15 hot functions with >= 6 VU0 locals) against
+update_ee3a, sampler pairs s1b / s1a (port/ee3, `abcmp2.py`): EE code 8.89 vs 8.97 ms/f, within the run-to-run noise
+(unchanged functions move +-5-14 %). 0x170DB8 -5.5 %, 0x228F90 -6 %, 0x16A578 -5 %; 0x143F28 +4 %, 0x146818 +6 %,
+0x135E48 +7 %, 0x160088 +6 %, 0x143D48 +12 %. No gain worth a check: not used (the option stays).
+
 ## 0x170DB8 (top function, 0.60 ms/f after register locals): assessment
 2386 guest instructions, 25 calls, 33 loop back-edges, 652 VU0 macro instructions translated to plain NEON (no VU0
 flag work; the blend masks are constants). PC samples of update_ee2b (port/ee2/s4) spread over the whole function:
