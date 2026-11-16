@@ -3784,5 +3784,37 @@ Scripts port/gpu15/. Details: [native-render.md](native-render.md).
   candidate DATE's in-draw feedback (fragment reads its own target after one barrier); trace must move into draw().
 - PC per-run cost of a Skin mesh run: 4.3 us = set-up 0.39 + tag loop 2.61 (mesh::tag ~1.5, per-tag tset ~1.1) + kick
   0.43 + VIF 0.34 + rest. Stage 1 run skip (set-up on CPU) saves only ~15-19 % per Skin run (~0.5-0.7 ms/f console);
-  the big saving needs stage 2 (set-up on the GPU, exact). Reported to the user; waiting for the decision.
+  the big saving needs stage 2 (set-up on the GPU, exact). User decision 2026-11-17: (c) tee / DATE fix first, then
+  (a) stage 2 on Skin.
+- **Next steps for the fresh agent** (worktree ext/PS2Recomp-gpu7, branch gow2-gpu15; PC build port/gpu15/pcbuild.sh,
+  runs port/gpu15/run.sh <name> <s> ENV..., e.g. `GOW_GPU_MESH=1 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1
+  GOW_GPU_MESH_TEE=1 GOW_GPU_MESH_TEE_SHOTS=<p-1,p,...> GOW_GPU_MESH_TEE_TRACE=<p> GOW_GPU_MESH_TEE_TRACE_TO=<q>`;
+  diffs with `python port/gpu13/teediff.py <run> <out>` (plain python, PIL is not in -I mode), traces with
+  `python -I port/gpu15/tracecmp.py <run.log> [ctx] [p]`):
+  1. Trace: move the `teeTraceDraw` call from flushPending into the end of `draw()` in gs_hw_backend.cpp (and the
+     raw-vertex batch path, gs-gpu.md `GOW_GS_HW_RAWVTX`), so every draw of a present is hashed; keep the per-present
+     `p=` field. Check on the r3 window (presents 7700-7900 had 1 traced draw each) that frames now show 100+ draws.
+  2. Find the first differing present with display diffs every 10-20 presents (e0: first at ~8400; e2: ~7800, run to
+     run timing varies), then TRACE that present and its predecessors; the first differing draw names the pass.
+  3. DATE hypothesis: Skin batches carry TEST 0x5360b (ATE GEQUAL 0x60, AFAIL RGB_ONLY, DATE, ZTST GEQUAL); the
+     backend's DATE reads the target in the fragment shader after one TextureBarrier (`uDate`, draw()), undefined when
+     triangles of one draw overlap. Tests: add a CPUIF bit for DATE (gs_hw_backend.cpp submitMesh `cpuIf`) -> tee 0
+     confirms; then make DATE exact for both paths (e.g. alpha -> stencil pre-pass, or split the draw at overlaps with
+     barriers) and check the null tee stays 0 and the console fps cost.
+  4. Exit criterion: tee 0 over the fight window (shots every 50 presents 6000-12000) with AFAIL=1.
+  5. Stage 2 on Skin (native-render.md sections 3 / 9): move tset's per-tag set-up (tv::tset::loopA / tagT / pathA:
+     joint matrices from the header rows by the batch tag's joint indices, light rows through both matrices, scaled
+     rows, ERLENG / DIV / ERSQRT) and kSetup<Skin> into kVsMeshSource, every op rounded toward zero as gpu13's
+     rz / mz / az (VU EFU semantics as the CPU path implements them); per run upload the header rows (itop + 0..85) once
+     into the slot ring instead of per-tag constants. The CPU keeps: VIF walk, header UNPACKs, the run-level set-up
+     only where it decides culled / clipped (sphere test), the header GIF kick, the mesh command.
+  6. Native header bookkeeping: the words the set-up writes that later runs read (0.x, 69, 79-85; vu1.md
+     "Optimization 8", gow2-nat33's memos) stored by a small native function per run; exit registers as TAIL
+     (vi1 / vi2 / vi3 / vi5).
+  7. Checks before any timing: GOW_GPU_MESH_CHECK (model vs exact kernel incl. the GPU set-up model), VCHK (shader
+     readback vs CPU, 0 ulp), KEYCHK, and a whole-run VSTATE: extend GOW_GPU_MESH_VSTATE so the skipped run (no
+     set-up, no loop) is followed by the exact run on a copy and VU data outside dead regions, the header words,
+     exit registers and GIF packets are compared (0 diffs required); then tee 0.
+  8. PC timing (KINDTIME + MESH_TIME, target ~1.4 us per Skin run vs 4.3), then the console A/B (paired, order
+     1b 1x 1x 1b, handheld, fight; port/gpu13/runcon.sh pattern); ask the user before CURRENT_DEFAULT / merge.
 - To clean when done: port/gpu15/bin (exe), port/gpu15/runs.
