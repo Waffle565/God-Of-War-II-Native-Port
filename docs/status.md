@@ -3719,7 +3719,9 @@ CURRENT_DEFAULT when started: update_ee2b; when ended: update_ee3i (unchanged by
   8.3 M vertices 0 differ. VSTATE for kind 4 not run yet.
 - Console A/B s1 (update_gpu13b, KINDTIME on, 1b 1x 1x 1b, 1x = mesh 5 + TAIL + AFAIL=1): fps 42.1 / 38.6 off vs 44.5 /
   48.6 on (mean +6.2); GSWorker 21.64 / 23.81 vs 20.36 / 18.47 ms/f (per run 10.98 -> 9.92 us); GSThread 16.38 / 16.67 vs
-  15.88 / 14.12 ms/f. Not exact yet (tee), so no default candidate. s2 (update_gpu13c = f50ad50, no KINDTIME): see below.
+  15.88 / 14.12 ms/f. s2 (update_gpu13c = f50ad50, no KINDTIME): fps 45.2 / 44.3 off vs 42.6 / 40.7 on, but the on runs
+  had 9-17 % more runs per frame; per run GSWorker -3.5 % (10.37 vs 10.82 us), GSThread -4.5 %: small gain, not exact yet
+  (tee), no default candidate. Default update_ee3i restored after s2, md5 read back.
 - Console: default update_ee3i restored after s1, md5 read back (58e7d9e1...).
 - Next: tee trace at 8300 (the pass that differs), VSTATE kind 4, then unlit (kind 2: its own model + shader branch),
   then the clip kinds; full check only after the tee is 0.

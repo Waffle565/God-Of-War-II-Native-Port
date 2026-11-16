@@ -559,6 +559,16 @@ there). `GOW_GPU_MESH_CHECK=1`: 8.3 M Lit vertices model vs exact kernel, 0 diff
 | 1b_2 off | 38.6 | 23.81 (11.32) | 16.67 | 2.13 | 12.36 |
 Mean on 46.6 vs off 40.4 fps; the worker per run -7 % (9.92 vs 10.98 us), GSThread per run 7.66 vs 7.99 us (the GS
 thread does not become the limiter). AFAIL=1 draws the alpha-tested batches on the GPU (not yet proven exact by the tee).
+Second session s2 (update_gpu13c = f50ad50, main md5 3506f2b4..., **no KINDTIME**, same order / switches):
+| run | fps | GSWorker job ms/f | runs/f | us / run | GSThread ms/f (us / run) |
+|---|---|---|---|---|---|
+| 1b off | 45.2 | 20.03 | 1865 | 10.74 | 14.81 (7.94) |
+| 1x on | 42.6 | 21.33 | 2028 | 10.52 | 15.32 (7.55) |
+| 1x_2 on | 40.7 | 22.39 | 2192 | 10.21 | 16.57 (7.56) |
+| 1b_2 off | 44.3 | 20.46 | 1879 | 10.89 | 14.82 (7.89) |
+The on runs had 9-17 % more VU1 runs per frame (fight content), so fps / ms per frame do not compare; per run the worker
+is -3.5 % (10.37 vs 10.82 us) and GSThread -4.5 % (s1's -7 % was inflated by KINDTIME's timers on the CPU path). Worth
+~0.5-0.9 ms/f of GSWorker at ~2000 runs/f: real but small; Skin + Lit alone cannot reach 50 fps.
 
 **TEE status.** With the RZ shader the tee still differs in some presents from ~8300 (Skin only, t2 / t3: 8300 14 %,
 8350 59 %, 8400 / 8450 0, ...; the null tee 0 in all 12 comparable frames of the same window, t5). The remaining cause
