@@ -3756,3 +3756,21 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged, nothing installed).
   ask the user before any CURRENT_DEFAULT change or merge.
 - Cleaned: port/switch/out/update_iopn39b, /root/elf_update_iopn39b.elf deleted, port/iopn39 -> D:\Claude Archive\GoW-Archive\port\gow2\iopn39 (runs deleted). To clean when done: port/iopn40/runs + n0..n3 / b0..b5 exe dirs,
   port/iopn40/dumps, ext branch gow2-iopn40-sw (test build only).
+
+## Multi-core VU1 split (agent gow2-par1, 2026-11-16) - handoff
+CURRENT_DEFAULT when started / ended: update_ee3i (unchanged, nothing built for the console, console not used).
+Ext branch **gow2-par1** (worktree ext/PS2Recomp-par1, from gow2-switch f0563e8): 9b94974 = replay-only owner rules
+`GOW_VU1N_REPLAY_PAR_BY=hdr|obj|rnd` (no runtime change; nothing to merge). Details: [threads.md](threads.md).
+- Placement now: core 0 GSThread + IopRun (boost 1) + SoundMix + unnamed threads; core 1 GameThread alone; core 2
+  GSWorker alone (the limiter); core 3 GSStage (boost 1) + ChainCopy (idle since in-place chains). No placement change
+  gives GSWorker more time.
+- Helper on shared VU memory: parsim (implementable hazards) at half a core -14 / -8 / -3.5 % for M 1.0 / 1.15 / 1.3;
+  M measured ~1.5 (GoW1 PS2X_VU1_ASYNC) and 2.0 -> 5.6 us VIF per run (GoW II pre-decoder): a few % at best.
+- Two executors with replicated VU memory, whole objects each (replay on par_f1, 6000 runs): owner by header buffer 148
+  failing runs (vs 870 alternating runs), objects in groups 195-270, random objects ~196; the failures read the other
+  executor's in-place slot data at object boundaries (123 / 148 need more than one 64-qw block). Exact forwarding waits
+  for the other executor to finish the previous object (serial again); speculation needs per-kind read sets that do not
+  exist for Skin / clip / generic kinds. Each executor would also unpack every gap. **Not built.**
+- Next for 50 fps: less work per run (GPU mesh path, kernels) and the EE / worker job bubble (gow2-gpu14); a second VU1
+  executor only with proven read sets for every kind (speculative object-level split, verify + re-run).
+- Cleaned: /root/g2par1, the harness objects; kept /root/vu1h/par1x (22 MB, the replay binary for port/par1/repl*.sh; rebuild: port/par1/hbuild.sh).

@@ -589,6 +589,8 @@ The replay mode stays in `ps2_vu1_native.inl` (replay only; nothing changes in a
 Other uses of core 3 in fights: the IOP thread (`GOW_IOP_THREAD=1 GOW_CORE_IopRun=3`, ~3.5 ms per frame off core 1:
 gow2-ee); the VU1 worker itself can only get faster by cutting the bodies or the number of runs per frame.
 
+Re-check 2026-11-16 (gow2-par1, [threads.md](threads.md)): with GameThread half idle the shared-memory helper stays at -3.5 .. -14 % (M 1.3 .. 1.0, parsim at half a core); whole objects per executor (owner by header buffer, `GOW_VU1N_REPLAY_PAR_BY=hdr`) cut the failing runs from 870 to 148 of 6000, but those read in-place slot data of the other executor at object boundaries, and forwarding it serializes the objects. Still not built.
+
 ## VU1 vertex work on the GPU (agent gow2-gpu, 2026-11-11): feasibility only
 See [gpu-vu1.md](gpu-vu1.md): per-family data flow, `GOW_VU1N_REPLAY_PAR_KICKPOISON` (12 of 6000 fight runs read
 earlier kicked vertex data), console GPU time, expected worker savings (~9.4 ms per frame if all lit / skin / clip /
