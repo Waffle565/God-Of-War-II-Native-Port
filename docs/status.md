@@ -3641,3 +3641,17 @@ build_sw2.sh, gen_rl4.sh, runcon.sh). Details docs/ee-native.md "In-place VIF1 c
 - Next: Lit (kind 4) on the mesh path with this structure (model + shader branch + dk_shaders.py), then kind 2; the TEE
   fail-draw diffs from present ~9000 (section 9) still open; GOW_GPU_MESH stays off.
 - Note: gs_mesh.h changes rebuild all 206 game unity files on the PC (~30 min); keep new switches in the .inl files.
+
+## GS thread on the GPU: raw vertices (agent gow2-gpu11, 2026-11-16) - in progress
+CURRENT_DEFAULT when this section was started: update_ee2b. Ext branch **gow2-gpu11** (worktree ext/PS2Recomp-gpu11,
+from gow2-switch c5e7783). Scripts port/gpu11/. Details [gs-gpu.md](gs-gpu.md).
+- GSThread profile (fight): the per-vertex CPU conversion (submitKicks + addVertexC ~6 ms/f) and the draw / upload
+  work dominate, not texture swizzle or CLUT conversion (decoded textures are kept; ~1.3 ms/f of CLUT loads).
+- Raw-vertex batches (`GOW_GS_HW_RAWVTX`, `GOW_GS_HW_RAWBULK`, `GOW_GS_HW_RAWDIRECT`): GS vertices uploaded as they are,
+  `kVsRawSource` converts them bit-exactly (Z: exhaustive test port/gpu11/ztest, 0 mismatches over all Z16 / Z24 /
+  Z32 values); CLUT source-word cache + faster ClutHash. update_gpu11z (= the default rebuilt: md5 fc12db4c, symbols)
+  and update_gpu11a / b (not installed).
+- Console s1 (default clocks, sampler, port/gpu11/s1): fight GSThread **14.93 vs 18.11 ms/f** (update_gpu11a vs the
+  default), gameplay 11.85 vs 13.48; fps unchanged (GSWorker-bound). Remaining copies: memmove 4.65 ms/f (stage chunk ->
+  batch -> stream) -> update_gpu11b streams directly. The first check-mode run (GOW_GS_HW_RAWCHECK=1) crashed at the
+  title (check draws wrote outside their buffer; fixed in b). Default restored + md5 read back.
