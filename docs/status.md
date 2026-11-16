@@ -3713,7 +3713,8 @@ CURRENT_DEFAULT when started: update_ee2b; when ended: update_ee3i (unchanged by
   readback vs CPU): 0 of 6-7 M vertices differ (before: most 1-2 ulp). Cause 2: the GS threads' MXCSR is not always RZ
   (the CPU expansion rounded to nearest at times): `gsfp::RzScope` around ExpandMesh; addVertexC's own conversion follows
   the thread's mode, so each batch carries it (slot word 87). The tee still differs at present 8300 (Kratos' armour tint,
-  mesh vs CPU): open; next = fix `GOW_GPU_MESH_TEE_TRACE`'s readback on the mesh renderer and trace that present.
+  mesh vs CPU): open. Trace fixed: at 8300 (t8) the first differing draw is a sprite into fbp 120 = the Z buffer memory
+  as a colour target, carried over from earlier frames: next = trace earlier presents (< 8000) for the first draw.
 - Lit (kind 4) on the mesh path (`GOW_GPU_MESH=5` = Skin + Lit): Skin's model / shader with the weighted rows zero; CHECK
   8.3 M vertices 0 differ. VSTATE for kind 4 not run yet.
 - Console A/B s1 (update_gpu13b, KINDTIME on, 1b 1x 1x 1b, 1x = mesh 5 + TAIL + AFAIL=1): fps 42.1 / 38.6 off vs 44.5 /

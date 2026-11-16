@@ -573,6 +573,13 @@ mesh renderer shows the golden armour tint where the shadow shows him pale (`por
 upright: mesh | CPU | diff). Candidate: a later pass that reads what the Skin batches leave besides colour (destination
 alpha of the pass / RGB_ONLY fail draws, or the depth read as a texture), not the vertices (exact). Next: fix the trace
 readback (use `target(fbp, fbw)`), trace present 8300, find the first differing draw.
+Trace fixed (d4fb0fb, `target(fbp, fbw)`); t8 (Skin only): displayed 8000 8.8 %, 8100 45 %, 8200 1.1 %, 8300 0 %; the
+trace of 8300 shows all 49 draws before equal (colour + depth) and the first difference at draw 50: a sprite into
+**fbp 120 = the Z buffer's memory as a colour target** (zbp 120 of fbp 8; test 0x31001, alpha 0x8000000064, tex0 tbp
+0x1300), i.e. a depth-based pass whose target content carries over from earlier frames, which already differ. The
+divergence starts before present 8000: trace earlier presents (from where the shots first differ) to find the first
+draw; the depth-as-colour path (Z buffer memory read / written as colour) is the prime suspect (mesh Z equal in the GL
+depth buffer, but that pass may read the Z memory image another way).
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
