@@ -3725,3 +3725,26 @@ CURRENT_DEFAULT when started: update_ee2b; when ended: update_ee3i (unchanged by
   then the clip kinds; full check only after the tee is 0.
 - To clean when done: /root/src-gpu13, /root/gpu13-switch-build (gpu12's copies, moved), /root/elf_update_gpu13*.elf,
   port/switch/out/update_gpu13*, port/gpu13/runs, port/gpu13/shots.
+
+## gow2-iopn40 handoff (2026-11-16): step 6 (no stack pointer without the IRX code), SMPD fn 0b measured
+CURRENT_DEFAULT when started / now: update_ee3i (unchanged, nothing installed).
+- ext gow2-iop 5512fba (+ diagnostics 8d0afe2, 651cca6): `IopContext` (NO_IRX) has no sp; every IRX-shaped frame
+  address is an `IopOracleAddr` (empty without the IRX code: the compiler rejects any IOP RAM access through it).
+  Removed without the IRX code: SMPD's boot frame tree (TOC name -> C++ string + `IopImports::printText`, #48's frame
+  words), 989snd module start / boot frames (0x2018's fifth argument and the banner's fourth printf value as values,
+  RPC semaphores as values), the request / stream loader / transfer / fill-done / SMPD loader frames (the request
+  thread's 0x15020 word and the loader's GetOtherData receive data were still written), the tick Engine's overlay frame
+  (0x12e84's refill flag a C++ bool; localLo / localHi gone), cmd 0x68 / batch / RPC / tick-thread frames; 989snd's RPC
+  threads address their guest-visible RPC data from `threadStackTop()`. docs/iop-native.md "Step 6".
+- PC (port/iopn40, silent, NOPAD): NO_IRX n1 RAM at cmd 0x00 + 8 x 0x0a = a868547's outside the stacks (but 0x44f88),
+  thread stacks identical, 18 call-stack bytes (the TOC name) no longer written; inline / IOP thread / movie 0 989
+  ERROR, missing_audible 0, irx_reached 0, VPK 4 / 4 / 2, stack_arg_ram_reads 0; IRX=ON b1 RAM = n1's outside the
+  stacks, shadows 0 mismatches (tick 43 772), the known 20 interrupted-tick lines.
+- SMPD fn 0b (not cut): console 35-39 us per call (update_iopn39b logs); PC IRX=ON (logs off) soundSet ~15 us = #36
+  4.6 + #32 4.0 + #38 3.0 + #41 2.5 us, stream ~20 us, no-Engine path 0.3 us; the Engines make no sound engine read,
+  Engine construction ~0, the overlay pool's table size is not it (tried, reverted). The cost is inside the setter
+  bodies' Engine work: needs a sampling profile (`[smpd] fn 0b time`, `GOW_SND_TIMEDIAG=1`, docs "Step 6").
+- Note: ext/PS2Recomp-iop/out/build-noirx has PS2X_ENABLE_AGRESSIVE_LOGS=ON (1.3 GB ps2_log.txt per run, 4-12 fps):
+  NO_IRX PC timings are inflated there.
+- Switch: ext gow2-iopn40-sw 30669e1 (= gow2-switch f0563e8 + gow2-iop 8d0afe2 IOP files), update_iopn40a built by
+  port/iopn40/build_sw2.sh (inputs-ee2). Console check: see below (or not run yet).
