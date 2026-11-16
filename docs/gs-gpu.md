@@ -62,8 +62,13 @@ buffers (>= 1 MiB) in CPU-cached memory and writes the cache lines back after ev
 (`kRawCheckCsHead` + the shared `kRawConvGlsl` + `kRawCheckCsMain`, family `rawcheck`): position, Z (after the
 inversion), UV, an STQ hash, colour; read back at once and compared bit for bit with the CPU conversion
 (`[gs-hw-rawcheck] frames batches verts bad fields=...` every 5 s, the first 32 differing vertices as `diff` lines).
-A first version wrote the results from the vertex stage itself (storage buffer 3): it faulted the GPU queue (deko3d
-error at the next submit, Atmosphère report `port/gpu11/crash/`), so it was replaced.
+A first version wrote the results from the vertex stage itself (storage buffer 3); both versions faulted the GPU queue
+(deko3d error at the next submit, Atmosphère reports `port/gpu11/crash/`). **Cause of the compute version's fault
+(gow2-gpu14)**: gs_dk made its queue with `DkQueueFlags_Graphics` only (compute only with `GOW_DK_COMPUTE`), so the
+check's `dkCmdBufDispatchCompute` ran on a queue without a compute engine; `Device::checkQueueErrors` aborted at the
+readback's submit (symbolised stack: rawCheckDraw -> GetBufferSubData -> retire). gs_dk now adds `DkQueueFlags_Compute`
+when `GOW_GS_HW_RAWCHECK` (or `GOW_DK_COMPUTE`) is set, `DispatchCompute` is a no-op on a queue without it, and
+`MemBarrier` is `DkBarrier_Full` (Primitives does not wait for dispatches). Normal runs keep the graphics-only queue.
 
 ## CLUT loads
 - `GSTextureStore::LoadClut`: the source words of the last loads read from the records are kept per (CBP, CPSM, CSM,
@@ -99,14 +104,12 @@ fight) look right. Default restored and md5 read back after every session; SD sw
   exact integer arithmetic (Z; exhaustive CPU test of the shader's integer code: 0 mismatches over all Z16 / Z24 /
   Z32 values) and exact scalings (UV); colour / STQ are the same bytes; the CPU path is kept wherever draw() reads
   vertices. The variant program pairs the same fragment shader with the raw stage.
-- **Not yet verified on the GPU**: both GPU check modes crashed the game on the console at the title (the vertex-stage
-  check, then the compute replica: deko3d error at the next queue submit after the check's dispatch + readback,
-  Atmosphère reports in `port/gpu11/crash/`), so no same-frame comparison exists yet. The check mode is debug only
+- **Verified on the GPU (gow2-gpu14, console c1, update_gpu14a, `GOW_GS_HW_RAWCHECK=4`, max clocks)**: movie phase M
+  26 506 checked batches / 14.5 M vertices, fight 1b 177 733 batches / 103.6 M vertices: **bad = 0** in every field
+  (position, Z after inversion, UV, STQ hash, colour), full = 0; both phases ACCEPT ok. The check mode is debug only
   (GOW_GS_HW_RAWCHECK unset in every normal run); the shipped path never runs it.
 
 ## Open / next
-- The GPU check: find why the check's dispatch / readback faults the queue (start: one check per frame at the present,
-  after the frame's submit; or the pack path's fence + MapBufferRange flow), then a fight run with 0 bad.
 - The remaining copy: the GS stage's chunk -> stream copy (~1.9 ms/f) is bound by reading the stage thread's data;
   letting the stage write kicks straight into GPU memory would remove it (frontend change).
 - Smaller GSThread items left: draw() 1.5, submitKicksBulk 1.2 (window walk + kick flags), BeginTransfer 0.6, CLUT
