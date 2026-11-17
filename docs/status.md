@@ -3869,12 +3869,13 @@ crashrep.sh). Details [gs-gpu.md](gs-gpu.md).
 - **Candidate update_gpu14b** (main md5 6678f58048688014e554d44c5c4325b8, gow2-gpu14 25640a0 = gow2-switch 07dfbc9 +
   gpu11 / gpu14, inputs-ee2, port/gpu14/build_sw.sh): full check g1 (max, `M M 1 2 3 1b Pb Pb 1b`) + g2 (default clocks,
   `1b Pb Pb 1b`) against update_iopn40a: all ACCEPT ok; fight GSThread 11.03 vs 15.51 / 12.41 vs 15.43 ms/f; fps
-  unchanged. Waiting for the user: default / merge of gow2-gpu14 (the merged head must rebuild to 6678f580).
+  unchanged. **User OK 2026-11-17: merged into gow2-switch (a2ad80f, rebuilt to 6678f580) and installed as
+  CURRENT_DEFAULT** (port/gpu14/i1: md5 read back, SD = logs / users / lang); gow2-gpu17 / gpu18 / iopn42 notified.
 - GSWorker idle (gs-gpu.md): the EE never syncs with the worker in fights; its idle is the game's own DMA-done wait;
   no runtime lever. Next milestone designed, not built (gs-gpu.md "Next milestone"): runs by vertex pulling, written
   once into a GPU ring, PACKED decode on the GPU; one console check per finished milestone (user 2026-11-17).
-- To clean when done: /root/src-gpu11, /root/gpu11-switch-build, /root/elf_update_gpu1[14]*.elf,
-  port/switch/out/update_gpu1[14]*.
+- To clean when done: /root/src-gpu11, /root/gpu11-switch-build, /root/elf_update_gpu11*.elf,
+  port/switch/out/update_gpu11* and update_gpu14a (keep update_gpu14b: the default).
 
 ## Native object renderer 2 (agent gow2-gpu16, 2026-11-17) - handoff
 CURRENT_DEFAULT when started / ended: update_ee3i -> update_iopn40a (changed by gow2-iopn41; console not used by me,
