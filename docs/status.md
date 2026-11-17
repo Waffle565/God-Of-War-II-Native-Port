@@ -4102,3 +4102,22 @@ gow2-switch (head now 734b420). Scripts port/gpu23/. Details: [native-render.md]
 - Not started: Skin28 (6 / 28), clip kinds 10 / 11 / 12 / 17 (GPU clipping), gpu22's particle requests (FST 1 UV, fans,
   one command for many packets). Milestone console check not done.
 - To clean when done: port/gpu23/bin, port/gpu23/runs, port/gpu23/shots.
+
+## GS thread on the GPU 4: base-instance segments (agent gow2-gpu25, 2026-11-17) - handoff (stopped: user out of tokens)
+- Step 0 done: gow2-switch 734b420 = --no-ff merge of gow2-gpu20 17435db (tree = 17435db); rebuilt update_gpu20m main md5
+  4514d018 = update_gpu20a; CURRENT_DEFAULT = update_gpu20m, installed (restore-only console_hw run port/gpu25/inst0,
+  read-back md5 ok, SD = logs / users / lang, lock released). gpu23 / gpu24 told.
+- Ext branch **gow2-gpu25** (worktree ext/PS2Recomp-gpu20, from 734b420, WIP 0346c0e, **does not build yet**): API
+  `DrawArraysInstancedBaseInstance` (GL loader; deko3d passes firstInstance to dkCmdBufDraw and binds SSBO 2 for the vertex
+  stage), `vaoPull[2]` (strip / fan) with fixed pointers set once (corner c at +c vertices, fan corner 0 divisor 2^30),
+  check shader `kVsPullCheckMain` + `programPullCheck` / `pullCheckBuf` / `locPullSlot` (ivec4) made under RAWCHECK.
+  Still to do: rewrite `drawPulled` (one `DrawArraysInstancedBaseInstance(..., first + sg.first)` per segment, bind
+  vaoPull[fan] only on change, no switch back at the end), add a `pullFirst` flag (draw() selects the pull program /
+  vaoPull[0] when pullSegs[0].idxPos == 0, reset at the end of draw()), `pullGpuCheck(first, raw)` after pullCheck
+  (draws every segment with the check program, reads SSBO 2 back, compares 10 words per (instance, corner) with
+  raw[fan && c == 0 ? first : first + m + c]; counters gpuChecked / gpuBad / gpuFull in PullDiag + reportPull). The
+  prepared patch text failed in a shell heredoc (apostrophes); nothing of it is in the tree. deko3d's base-instance fetch is
+  not confirmed yet (needs the console check). Scripts port/gpu25/ (runcon.sh, waitrun.sh = gpu20's renamed).
+- Cleanup still pending: gpu20's leftovers (status section above) incl. ext/PS2Recomp-gpu20/out (~5 GB);
+  port/switch/out/update_gpu20a (= update_gpu20m) can go once nobody needs it. /root/src-gpu20 + /root/gpu20-switch-build
+  are still the build copies for gow2-gpu25 (BRANCH=gow2-gpu25 port/gpu20/build_sw.sh <name>).
