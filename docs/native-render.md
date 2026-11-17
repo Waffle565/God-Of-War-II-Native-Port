@@ -307,8 +307,22 @@ list references the corner records, `meshKind` for a corner computes its triangl
 position when culled; VCHK's triangle-list comparison has to understand that. The pipeline's exit registers / the prime
 pass's scratch stores depend only on the tag's last / first few vertices (exact kernel on those).
 
-**Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (ps2_vu1_pkt_part.inl), 3's own NoDiv form
-(+ clipper), 33 and the generic entries.
+**Particles (kind 255), census for the GPU form (gow2-gpu22, PC fight run p1, 300 s, `GOW_VU1PKT_PARTCENSUS=1`)**: 169 k
+runs, 7.36 M elements (~44 per run), none skipped by age; by routine drawn / culled: strip1 (0x1db0) 3.44 M / 140, sprite
+(0x1488, rotated) 2.91 M / 33.6 k, axes (0x1a68) 0.94 M / 0, point 27 k, streak 8 k, facing / dot / strip2 0. Time
+(census timer included): key lists + age + tracks 837 ms, routines 791 ms (sprite 411, strip1 267, axes 112). So three
+routines cover 99.5 % of the drawn elements and the routine part is about half of the program's time; culling is rare
+(0.5 %). Each drawn element is its own GIF packet and kick (`body`: tag c16 + corners, EOP, kick, buffer swap 563 <-> 793).
+GPU form to build: the key / track part stays on the worker (data-dependent snippets); per element the routine's inputs
+(qw 546 colour, 547 position / size, 548 / 549 axes, the age, the run's matrix / projection / size / c14-c18 as the
+command's constants) become a record; a shader per routine builds the corners with the VU operations (clamps, RZ, DIV)
+and emits a degenerate primitive where the clip test culls; all of a run's elements become one mesh command (c16 is per
+run, so one GIF layout). The double buffer is carried state: the exact routine still has to write the last element of
+each buffer (what the next run's 0x18 entry and VSTATE see).
+
+**Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (above), 3's own NoDiv form (+ clipper), 33 and
+the generic entries (kinds 22 / 31-33 use lit-family loops: tv::F46 / tv::Ee4T through `tagT`, i.e. tv::mesh's Lit
+machinery, not tv::meshu).
 
 **PC timing** (fight, `GOW_VU1PKT_KINDTIME=1`, k0 off / k1 `GOW_GPU_MESH=0x100 GOW_GPU_MESH_AFAIL=1`, `kindsum.py`): kind 2
 **1.91 -> 1.24 us per run (-35 %)**, the worker's kind-2 share 13.9 -> 9.8 %, its kick bytes **762 -> 16 MB per 10 s**

@@ -4016,3 +4016,23 @@ gow2-switch. Scripts port/gpu21/. Details: [native-render.md](native-render.md) 
   GOW_GPU_MESH_TEE_TRACE_TO=11750`, `python -I port/gpu21/tracecmp.py`); (2) stage 2 design questions (exit state /
   carries vs VSTATE), then the compute pre-pass; (3) milestone console check after merging gow2-switch head (ask first).
 - To clean when done: port/gpu21/bin, port/gpu21/shots (port/gpu18 bin / runs / shots removed).
+
+## Other VU1 kinds on the GPU mesh path 3 (agent gow2-gpu22, 2026-11-17) - handoff
+CURRENT_DEFAULT when started and ended: update_iopn42c (gow2-switch 1645c95). Console not used, nothing built for it (the
+milestone "all my kinds exact on PC" is not reached yet). Ext branch **gow2-gpu17** (worktree ext/PS2Recomp-gpu17).
+Details: [native-render.md](native-render.md) section 11.
+- Commits (ext, gow2-gpu17): 978b23b meshu: S = 1 tags (kind 16 XYZ2 only) indexed at[-1] -> segfault with GOW_GPU_MESH
+  bit 10; CHECK compares STQ / RGBA only where the input has them; `many` reasons + S histogram. c64376b = gpu21's
+  eab1205 (backend mesh state per renderer; ed3eea7 skipped: no GLSL change, my dk table 7a0ffbb stays valid). bf75bf8
+  kind 3's callback form (Div loop) as family 8. 9f2d707 `GOW_VU1PKT_PARTCENSUS=1`. Main repo: docs commits.
+- Checks (PC, fight, 0x700): CHECK 0 bad (205.7 M family-8 vertices incl. kind 3 cb, 1.2 M family 9, 0.94 M family 10),
+  VSTATE 0 diffs (17 reports), KEYCHK 0 of 3.47 M; VCHK alone 0 of 65.3 M vertices / 0 lists. Tee: without eab1205 still
+  45 / 81 differing (change 2 alone did not shrink it); with it, 0x730: 78 / 78 shots 0 px.
+- Kinds now converting on PC: 2, 3 (callback form), 15, 16 (wide kind-16 vertices still exact: `wideQ`).
+- Note: an .inl edited while a build compiles is not rebuilt by the next build (obj newer): touch it again.
+- One c4 run (CHECK + VSTATE) stopped logging at 180 s (process alive till the kill); c5 with the same flags ran the whole
+  300 s: not reproduced.
+- **Next (fresh agent)**: particles (census + GPU design in section 11: strip1 / sprite / axes = 99.5 % of the drawn
+  elements, routine ~half of the time), then wind 13 / 14 / 8 / 9 (corner records, item 3), 3's own NoDiv form, 33 /
+  generic (lit-family loops: tv::mesh side). Then the milestone console check (console_hw.sh M M 1 2 3 1b Pb Pb 1b, mesh on).
+- To clean when done: port/gpu17/bin, port/gpu17/runs, ext/PS2Recomp-gpu17/out.
