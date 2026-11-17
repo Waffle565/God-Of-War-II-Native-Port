@@ -4069,3 +4069,20 @@ PC build of the worktree, seeded from ext/PS2Recomp-gpu7; runcon / waitrun / ful
 - To clean when done: /root/src-gpu20, /root/gpu20-switch-build, /root/elf_update_gpu20*.elf, port/switch/out/update_gpu20*,
   ext/PS2Recomp-gpu20/out (PC build, ~5 GB), port/gpu20/runs, c1, f1, f2. gpu14 leftovers deleted (port/gpu14 run
   data, update_gpu11* / update_gpu14a packages, /root/elf_update_gpu11*/14b).
+
+## Wind kinds on the GPU mesh path (agent gow2-gpu24, 2026-11-17) - handoff
+CURRENT_DEFAULT when started: update_iopn42c; when stopped: update_gpu20m (gow2-switch 734b420, gpu25's). Console not used.
+Stopped early on main's order. Ext branch **gow2-gpu17** (worktree ext/PS2Recomp-gpu17). Details: [native-render.md](native-render.md)
+section 11 "Family 11".
+- Commits (ext): 1e2f3a1 **framework** (for gpu23: Cmd::pad -> extra, upload poolBase + nVerts + extra, VCHK over corner
+  records); 50520de family 11 (worker tv::meshw in ps2_vu1_pkt_mesh_wind.inl, windTag tail / window, model
+  gsmesh::kinds::wind, shader meshWind, dk table); 71b5005 S 1 tags as wide records (all fight tags are S 1), particle-quad
+  vertices written exactly, dk table regenerated (uam compiles the fp64 path).
+- Checks (PC fight, `GOW_GPU_MESH=0x800`, 300 s, run w3): CHECK 0 bad of 45.2 M vertices (exit registers 0, memory 0),
+  VSTATE 0 diffs (13 windows), KEYCHK 0 differing; ~2,770 wind runs / s converted (kinds 8 / 9 are clip path: ineligible).
+- **Open**: VCHK run w4 printed nothing: `[gs-hw-mesh] gpu batches 0 ... cpu batches 27744`: every family-11 command is drawn
+  by the CPU path (ExpandMesh), so the GPU shader was never used / checked. Next: find the backend gate that sends family 11
+  to the CPU (family allow-list / mask in gs_hw_backend.cpp submitMesh or GS::meshDraw), then VCHK alone (0x800), tee
+  (`GOW_GPU_MESH=0xF30 GOW_GPU_MESH_TEE=1 GOW_GPU_MESH_AFAIL=1`), then the milestone console check.
+- Kinds 22 / 31-33 (generic, Lit machinery): gpu23 says not his; main decides.
+- To clean when done: port/gpu17/runs (w1-w4), port/gpu17/bin, ext/PS2Recomp-gpu17/out.
