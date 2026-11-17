@@ -120,6 +120,20 @@ fight) look right. Default restored and md5 read back after every session; SD sw
   (position, Z after inversion, UV, STQ hash, colour), full = 0; both phases ACCEPT ok. The check mode is debug only
   (GOW_GS_HW_RAWCHECK unset in every normal run); the shipped path never runs it.
 
+## GSWorker idle in fights (short analysis, gow2-gpu14)
+Console d1 / d2 (update_gpu14a, fight, max clocks; logs port/gpu14/d1, d2, not in git), worker idle ~2.2-2.5 ms/f:
+- `PS2X_GS_WORKER_DIAG=1`: after boot the EE **never waits for the worker** (no `[gs-worker:sync]` wait in the fight;
+  `sceGsSyncPath` / CSR syncs only at boot). The kick path has no queue back-pressure (jobs are appended, the worker
+  is woken).
+- `GOW_EE_SAMPLE=1000` (`[ee-wait]`): the EE's ~9.6 ms/f of idle is all scheduler pacing sleeps (cause 7, ~600 / s):
+  the game's own wait for its "DMA / GS done" flag, run on the 1/16-field pacing grid; the GS FINISH posts an
+  ExternalWake, so the EE wakes as soon as the stage processed the FINISH.
+- So the gap is the game's frame structure: it waits for frame N's display list to finish (FINISH) and then does its
+  own work before kicking N+1's chain; the worker idles in between. No runtime queue / sync lever fills it (a deeper
+  `PS2X_GS_SYNCPATH_DEPTH` acts on a call the fight does not make); it would need the game to kick earlier (a native
+  frame loop change) — not pursued. `port/gpu14/trace_gaps.py` (gap histogram from `PS2X_GS_WORKER_TRACE=<s>`) is ready
+  if the gap's EE side is ever needed in detail; not run (fewer console runs, user 2026-11-17).
+
 ## Open / next
 - The remaining copy: the GS stage's chunk -> stream copy (~1.9 ms/f) is bound by reading the stage thread's data;
   letting the stage write kicks straight into GPU memory would remove it (frontend change).
