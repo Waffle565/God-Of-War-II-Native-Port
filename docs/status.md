@@ -3941,6 +3941,7 @@ port/gpu17/. Details: [native-render.md](native-render.md) section 11. Scope: ev
      shader like the clip kinds'), 255 particles (ps2_vu1_pkt_part.inl), 3 (NoDiv + clipper), 33 / generic.
   4. deko3d shaders: `python -I tools/switch/dk_shaders.py ext/PS2Recomp-gpu17 ext/PS2Recomp-gpu17/switch/dk_variant_keys.txt
      ext/PS2Recomp-gpu17/ps2xRuntime/src/lib/gs/gpu/gs_dk_shaders_gen.cpp` after GLSL changes (not run yet for kind 2).
-  5. Milestone (all kinds exact on PC): one console check (console_hw.sh phases M M 1 2 3 1b Pb Pb 1b, mesh on), per-thread
+  5. Before any package: merge gow2-switch a2ad80f (gow2-gpu14 merged; CURRENT_DEFAULT is now update_gpu14b, Pb runs it).
+  6. Milestone (all kinds exact on PC): one console check (console_hw.sh phases M M 1 2 3 1b Pb Pb 1b, mesh on), per-thread
      ms/f + fps; ask the user before CURRENT_DEFAULT / merge.
 - To clean when done: port/gpu17/bin, port/gpu17/bin_a, port/gpu17/runs, port/gpu17/shots; ext/PS2Recomp-gpu17/out (4.8 GB).
