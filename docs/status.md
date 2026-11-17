@@ -3951,7 +3951,7 @@ port/gpu17/. Details: [native-render.md](native-render.md) section 11. Scope: ev
 CURRENT_DEFAULT when started / ended: update_iopn40a -> update_gpu14b (changed by gow2-gpu14; console not used by me,
 nothing built for it). Ext branch **gow2-gpu16** (worktree ext/PS2Recomp-gpu7), my commits 7352f99, 4bff85c, b38a929
 (gpu17's eea8365 cherry-picked), 52cd917, 06f1838, 18d3a44 (framework: gs_mesh.h back-pressure), and the ring-quarter
-fix 4ad0b0e. Not merged with gow2-switch (now a2ad80f: merge it before any console package). Scripts port/gpu18/.
+fix 4ad0b0e. Not merged with gow2-switch (now 1645c95, CURRENT_DEFAULT update_iopn42c: merge it before any console package). Scripts port/gpu18/.
 Details: [native-render.md](native-render.md) section 12.
 - Done (PC): ALPHA 0xa4 FIX 128 fixed-function; every target-reading / self-sampling CPU batch drawn as barrier runs
   (`GOW_GS_HW_SELFRUN=0` old); barrier for draws sampling their own depth; tee shadow with its own GS memory copy;
