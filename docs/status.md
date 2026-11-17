@@ -3788,11 +3788,11 @@ update_gpu14b (gow2-gpu14, gow2-switch a2ad80f) - update_iopn42b below is on the
   soundSet 24.0 vs 34.6, stream 32.0 vs 34.3; iop_ms 142 / 152 vs 167 / 161 per 5 s. Fight fps 40.3 / 45.3 (mean 42.8)
   vs Pb 42.3 / 40.9 (mean 41.6): no regression. SD after restore: logs, users, lang.
 - Left: the Engine's generic byte-overlay work (no single hot spot; structural: a word-granular store log).
-- Pending the user: merge gow2-iop 6342f6d's four IOP files (iop_native.h, iop_native_smpd.cpp,
-  iop_native_snd989_set.cpp, iop_native_snd989_tick.cpp) into gow2-switch (now a2ad80f), then a package on that head
-  and a console check vs update_gpu14b before any CURRENT_DEFAULT change. Kept: port/switch/out/update_iopn42b,
-  /root/elf_update_iopn42b.elf, ext branch gow2-iopn42-sw, port/iopn42/r1 logs + scripts. Cleaned: PC exe dirs /
-  runs / dumps, update_iopn42a.
+- Merged (approved): gow2-switch 1645c95 (= a2ad80f + gow2-iop 6342f6d IOP files); update_iopn42c (md5 c7b02ddd) short
+  check r2 (M 1 2 3 1b Pb): all ACCEPT ok, 0 989 ERROR, missing_audible 0, irx_reached 0, movie ends; fn 0b 27.9 vs
+  35.8 us per call; fps 1b 41.3 vs update_gpu14b Pb 46.9 (one pair). CURRENT_DEFAULT = update_iopn42c (20a983d),
+  installed, read-back md5 ok, SD: logs, users, lang. Cleaned: update_iopn42a/b, their ELFs, gow2-iopn42-sw; kept
+  port/iopn42 scripts (incl. the sampler winsamp2.py / winsym2.py), r1 / r2 logs.
 
 ## Multi-core VU1 split (agent gow2-par1, 2026-11-16) - handoff
 CURRENT_DEFAULT when started / ended: update_ee3i (unchanged, nothing built for the console, console not used).
