@@ -269,11 +269,78 @@ present 9700, then 8-100 % (first: Kratos' glow / shield highlight and a horizon
 commands drawn by the CPU path (`GOW_GPU_MESH_CPU=1`), is 0 in all 81 shots: the kind's vertices are exact (VCHK), the
 difference is in the backend's GPU draw of these batches (open; next: the tee trace at the first differing present).
 
-**Next kinds** (same machinery, family ids 9+ in gs_mesh_kinds.h): 10 / 15 (unlitAbLoop: ST not divided, z from vf9 / vf8
-by block parity), 16 / 17 (posAbLoop: XYZ only), both on nlit::x operations (normalised operands, clamped FMAC, DIV as
-`vu1n::rcpv`); 13 / 14 (windLoop: per-triangle winding, pipelined state, exit registers), 255 particles, 3 (NoDiv +
-clipper), 33 and the generic entries.
+**Families 9 / 10 (gow2-gpu19): kinds 10 / 15 (`d3::verticesUnlitAb`, `GOW_GPU_MESH` bit 9, 0x200) and 16 / 17
+(`d3::verticesPosAb`, bit 10, 0x400).** Same machinery as kind 2 (`tv::meshu`, now one Run with a family; `meshu::tag(fam,
+...)` replaces the loop call in runUnlit for any kind whose loop is Div (K = 2) / UnlitAb / PosAb; `exact()` = the family's
+loop). Their loops use the nlit::x operations (normalised operands, `maddc`, clamps, `rcpv`); the models / shader reuse kind
+2's plain arithmetic, which is the same bits **when every lane of rows 0-3 is 0 or in [2^-60, 2^60]**
+(`gsmesh::kinds::rowsPlain`: with itof4 inputs no product underflows or overflows and every non-zero exact sum is a
+multiple of 2^-87, so maddc's exact path never changes a value and rcpv is the plain quotient or +-FLT_MAX); a tag outside
+that range runs the exact loop (`range` in the stats). UnlitAb: ST = (itof12 S, itof12 T) + 0 not divided, Q = row 6 / 7 .z
+(= x::add(vf9 / vf8, 0), precomputed per tag; rows 4 / 5 the raw registers for the fallback), the vertex's block in word 5
+bit 2 ((blk + j + 1) & 1, blk = the run's loop blocks before the tag). PosAb: STQ = the ST qword's bits (words 2-4; a wide
+vertex has no word for Q -> exact loop, `wideQ`). Shader: `posDivK` (shared position), `meshUnlitAb`, `meshPosAb`.
+**Status: nothing converts yet.** Kinds 10 / 17 run on the clip path (undo; the clipper reads their loop outputs): they go
+with GPU clipping. Kind 15's batches are PACKED ST XYZ2 only (GIF hi 0x52, prim 0x5c, S = 2): colour and Q come from the
+GS RGBAQ register at the draw -> needs the draw-time RGBAQ in the slot (framework item 1 below). Kind 16: GIF layout being
+measured (S >= 1 allowed in `tag`).
+
+**Framework items (gow2-gpu19, agreed with gpu18 / main, 2026-11-17)**: (2) the frontend state after a mesh draw: `Cmd`
+carries the batch's last vertex (`lastS / lastT / lastQ` bits, `lastRgba`, `gsmesh::setLast` from the model on the pool
+vertex, both workers), `GS::meshDraw` applies the tag's ST / RGBAQ writes as the CPU batch leaves them (m_curS / T,
+m_packedStQ (0 -> 1), m_curR-A, m_curQ); before, a later packet drawing without its own RGBAQ / ST (kind 15's ST XYZ2
+batches) used stale values on the mesh path (invisible to the tee: both renderers share the frontend). (1) slot 88 -> 96
+words with the draw-time RGBAQ for families without RGBAQ in their tag. (3) wind kinds 13 / 14 / 8 / 9: ADC = the
+screen-space winding of (v-2, v-1, v) against the vertex's flags (`tv::wind::pass`), unknown to the worker without
+projecting: the pool holds the strip (first nVerts: ExpandMesh / the model, which reads v-1 / v-2 through the pointer) plus
+three corner records per strip triangle after it (inside the half's `vUsed`, so the back-pressure covers them); the index
+list references the corner records, `meshKind` for a corner computes its triangle's winding and emits a degenerate
+position when culled; VCHK's triangle-list comparison has to understand that. The pipeline's exit registers / the prime
+pass's scratch stores depend only on the tag's last / first few vertices (exact kernel on those).
+
+**Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (ps2_vu1_pkt_part.inl), 3 (NoDiv + clipper; its
+callback form uses kind 2's Div loop = family 8), 33 and the generic entries.
 
 **PC timing** (fight, `GOW_VU1PKT_KINDTIME=1`, k0 off / k1 `GOW_GPU_MESH=0x100 GOW_GPU_MESH_AFAIL=1`, `kindsum.py`): kind 2
 **1.91 -> 1.24 us per run (-35 %)**, the worker's kind-2 share 13.9 -> 9.8 %, its kick bytes **762 -> 16 MB per 10 s**
 (GSStage / GSThread relief). Console not measured yet (one check per milestone).
+
+## 12. Tee: target reads, the tee's own races, mesh back-pressure (gow2-gpu18, 2026-11-17, PC)
+Ext branch **gow2-gpu16** (worktree `ext/PS2Recomp-gpu7`, gpu18's commits on top of d49a459), scripts `port/gpu18/`
+(`run.sh`, `pcbuild.sh`, `tee_ab.sh` = shots every 50 presents 6000-12000 with `GOW_GPU_MESH=1 TAIL=1 AFAIL=1 TEE=1`,
+`tracecmp.py`).
+- **Target-reading draws made defined** (backend only): ALPHA 0xa4 with FIX 128 (= Cs - Cd, clamped at 0; the fbp 120
+  sprite pass) is drawn fixed-function (FUNC_SUBTRACT, ONE / ONE; 32-bit targets; `GOW_GS_HW_BLEND10=0` old). Every CPU
+  batch that still reads its own target in the fragment stage (shader blend, DATE, Z alias: `readsOwnTarget`) or samples
+  it (colour / reinterpreted / its own depth buffer: `texSelf`) is drawn as **barrier runs**, pass and fail draw
+  (`drawRuns`: a barrier only before a triangle whose bounding box meets one of the current run; the COLCLAMP 0 shadow
+  volume form generalised; indexed batches are expanded first). `GOW_GS_HW_SELFRUN=0`: one draw after one barrier, as
+  before. A draw sampling its own depth buffer now gets a barrier (it had none). GPU mesh batches that read their target
+  are counted (`[gs-hw-mesh] ... selfread`; 0 in the fight) and can be sent to the CPU (`GOW_GPU_MESH_SELFCPU=1`).
+- **The tee's own race**: both tee renderers shared one GS memory image while each runs on its own GS thread; the one
+  ahead wrote later frames' uploads (UploadImage / WriteVram) into memory the other still decoded textures / palettes
+  from. The shadow now keeps its own copy (`GOW_GPU_MESH_TEE_SHAREVRAM=1`: shared).
+- **Trace**: `[tee-trace]` also carries `pre=` (the draw's target hashed before the draw, part of the compared state) and
+  `afail=`. t5 (trace 8800-10200): the first difference was a **GPU mesh batch that drew nothing** in the mesh renderer
+  (draw 47 of present 9535, 1984 triangles, colour and depth unchanged), the CPU renderer drew it.
+- **Mesh back-pressure** (`gs_mesh.h`, framework change): the GS threads read a command's ring bytes and its pool /
+  index range when they consume it, possibly frames later; nothing stopped the worker from reusing a pool half (two
+  generations later, ~2 fight frames of vertices) or the ring (8 MB on the console = ~1.3 fight frames) under commands
+  still queued. Now each GS thread publishes the last `Cmd::seq` it consumed (`gsmesh::consumed`, registered on its first
+  mesh command, at most 2: the tee), and the worker waits (`gsmesh::waitConsumed`, yield, at most 200 ms then on, counted)
+  before it reuses a pool half (until the other half's last generation is consumed) or enters a ring quarter (until the
+  last command that started there one lap ago is consumed). `[gpu-mesh] ... waits n (ms, timeouts n)` on the worker,
+  `[gs-hw-mesh] ... overrun n` on the GS side (batches consumed after their half was reused: should stay 0).
+- Shader head `rz()`: an exact or flushed zero keeps its sign (it returned +0 for -0; the CPU keeps -0; gpu17's
+  finding); deko3d table regenerated.
+- **Result: tee not yet 0.** Runs t1-t7 (each fix built in) still differ from ~8400-9200 on (before: 0 px). t7 (all of
+  the above): from 9200; `[gpu-mesh] waits 0`, `[gs-hw-mesh] overrun 0 / selfread 0` over the whole run, so neither the
+  pool / ring reuse nor target reads by mesh batches explain the rest (the back-pressure stays as a safety net; t6's
+  waits with 200 ms timeouts were a bug of the first ring-quarter test, fixed: the quarter of the reservation's end only).
+  Open leads for the next agent: (a) the t5 trace's first difference, a GPU mesh batch (test 0x5360b, AFAIL RGB_ONLY,
+  1984 triangles) that changed nothing in the mesh renderer: trace it again (`GOW_GPU_MESH_TEE_TRACE`) and check
+  its slot constants / pool range / alpha plan at the draw (pending batches joined over many submits: slot ring 8192,
+  pool half re-upload while pending); (b) gpu19's finding: `meshDraw` does not leave the frontend state the CPU path's
+  last vertex leaves (RGBA / Q / ST), so a later batch without RGBAQ / ST writes draws with stale values (fix planned by
+  gpu19 in the framework: last-vertex state in `Cmd`); (c) gpu17: with the same commands drawn on the CPU
+  (`GOW_GPU_MESH_CPU=1`) the tee is 0, so the difference is in the GPU draw path.

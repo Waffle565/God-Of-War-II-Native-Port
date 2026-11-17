@@ -3946,3 +3946,31 @@ port/gpu17/. Details: [native-render.md](native-render.md) section 11. Scope: ev
   6. Milestone (all kinds exact on PC): one console check (console_hw.sh phases M M 1 2 3 1b Pb Pb 1b, mesh on), per-thread
      ms/f + fps; ask the user before CURRENT_DEFAULT / merge.
 - To clean when done: port/gpu17/bin, port/gpu17/bin_a, port/gpu17/runs, port/gpu17/shots; ext/PS2Recomp-gpu17/out (4.8 GB).
+
+## Native object renderer 3 (agent gow2-gpu18, 2026-11-17) - handoff
+CURRENT_DEFAULT when started / ended: update_iopn40a -> update_gpu14b (changed by gow2-gpu14; console not used by me,
+nothing built for it). Ext branch **gow2-gpu16** (worktree ext/PS2Recomp-gpu7), my commits 7352f99, 4bff85c, b38a929
+(gpu17's eea8365 cherry-picked), 52cd917, 06f1838, 18d3a44 (framework: gs_mesh.h back-pressure), and the ring-quarter
+fix 4ad0b0e. Not merged with gow2-switch (now a2ad80f: merge it before any console package). Scripts port/gpu18/.
+Details: [native-render.md](native-render.md) section 12.
+- Done (PC): ALPHA 0xa4 FIX 128 fixed-function; every target-reading / self-sampling CPU batch drawn as barrier runs
+  (`GOW_GS_HW_SELFRUN=0` old); barrier for draws sampling their own depth; tee shadow with its own GS memory copy;
+  tee trace `pre=` / `afail=`; mesh back-pressure (pool half / ring quarter; `[gpu-mesh] waits`, `[gs-hw-mesh] overrun`);
+  shader `rz()` keeps -0 (dk table regenerated). gpu19's framework items (RGBAQ slot words, last-vertex state in Cmd,
+  wind-kind corner records) approved by me, to be implemented by gpu19 on top of 18d3a44.
+- **Tee not 0** (t7: differs from present 9200; waits / overrun / selfread 0). Stage 2 (Skin / Lit set-up on the GPU),
+  Skin28 and the clip kinds: not started.
+- **Next steps** (same worktree / branch; `bash port/gpu18/pcbuild.sh` (~45 min after a gs_mesh.h change),
+  `bash port/gpu18/tee_ab.sh <name>` (430 s, shots every 50 presents 6000-12000), traced run:
+  `bash port/gpu18/run.sh <name> 1150 GOW_GPU_MESH=1 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 GOW_GPU_MESH_TEE=1
+  GOW_GPU_MESH_TEE_SHOTS=... GOW_GPU_MESH_TEE_TRACE=8800 GOW_GPU_MESH_TEE_TRACE_TO=10200`, `python -I port/gpu18/tracecmp.py`):
+  1. Tee: the open leads in native-render.md section 12 (mesh batch that drew nothing; gpu19's last-vertex state; the
+     GPU draw path per gpu17's CPU=1 control).
+  2. Stage 2 design (compute pre-pass, my reading of the code): later tags' set-up = tset::tagT (ps2_vu1_pkt_setup.inl
+     ~1202: H rows mo..mo+3, second matrix 16(ITOP + tag.w) when vi6 < 0, l456 / l362 / s82 per run; scaleRows4V,
+     secondMatrixV, lightRows3V x2, texGen rows, then OnA<Skin>::setup's 20 rows), tag 0 = pathA (~638). lr / lr2 / m2
+     carry over from the previous tag when not recomputed, so one compute invocation per run walking its tags in order is
+     the simple form. Implement the VU-exact ops in GLSL (RZ product then RZ sum, FTZ keeping the sign, overflow to
+     +-max: the head's mz / az) so the GPU equals the exact (Full) path everywhere and the CPU needs no bound tests;
+     check with a SETCHK readback (0 ulp incl. zero signs) vs CPU tagT + kSetup.
+- To clean when done: port/gpu18/bin, port/gpu18/runs, port/gpu18/shots; port/gpu16/{bin,runs,shots} (gpu16's, kept).
