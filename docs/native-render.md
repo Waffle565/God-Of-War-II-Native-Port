@@ -448,3 +448,59 @@ the CPU keeps the cheap input bound test per tag (out of bounds: CPU tagT for th
 exactly in GLSL for all cases. Open before coding: which set-up results the CPU still needs after the run (the run's
 exit registers / MAC state, the next tag's carried lr / lr2 / m2 / lc: VSTATE must stay 0); the compute dispatch exists
 on both backends (`Api::DispatchCompute`, gs_dk.cpp ~1525).
+
+## 14. Tee 0, stage 2: the later tags' set-up on the GPU (gow2-gpu23, 2026-11-17, PC)
+Ext branch **gow2-gpu16** (worktree `ext/PS2Recomp-gpu7`), scripts `port/gpu23/` (copies of gpu21's).
+
+**Tee.** gpu21's one-shot residual (present 11700, 0.0009 %) did not come back in a rerun (t1: every compared shot 0 px)
+but two presents had no shadow shot ("no tee shot": the shadow took the unchanged-picture shortcut of `Present`). Fixes:
+both vertex stages (`kVsSource`, `kVsMeshHead`) declare `precise gl_Position` (the clip transform `p * uInvSize * 2 - 1`
+may otherwise be contracted to an fma differently in the two programs: equal PS2 positions, 1-ulp different clip
+positions, a few edge pixels), and a tee shot never takes the shortcut. t2 (`tee_ab.sh`, shots every 50 presents
+6000-12000, `GOW_GPU_MESH=1 TAIL=1 AFAIL=1 TEE=1`): **121 of 121 shots 0 px**, stale 0. gow2-gpu22 saw 78 / 78 with
+its kinds (0x730). `GOW_GPU_MESH_VCHK=2` (late check) ran 200 s without stopping (gpu21's stop not reproduced; 0 bad).
+
+**Where the Skin worker time was** (PC fight, `GOW_VU1PKT_KINDTIME=1`, `[vu1-phase]` now splits out the later tags'
+set-up): Skin (K5) 2.24 us per run = set-up 0.29 + vertices 1.63 (of which **later tags' set-up 0.52 us, 5.8 tags per
+run, all full set-ups**) + kick 0.32; Lit (K4) 0.43 later tags per run, 0.03 us. So the later tags' `tagT` was ~23 % of
+a meshed Skin run.
+
+**Stage 2 design.** The branch words of the later tags' set-up (i3 / i6 / i1, from i10) are constant over a run, so each
+later tag recomputes the same groups (second matrix, light rows, scaled matrices) from its own inputs; nothing carries
+from one later tag to the next except through path A (the first tag, CPU). The registers the groups leave are read only
+by the tag's own loop (skipped on the mesh path with `GOW_GPU_MESH_TAIL >= 1`) and by a fallback. So:
+- worker (`tv::tset::tagDefer`, ps2_vu1_pkt_setup.inl): tagT without its float groups (ERLENG, `secondMatrixV`,
+  `lightRows3V` x2, `scaleRows4V` x2) when every input lane is 0 or in [2^-32, 2^28] (`x::bigWithin<kBoundF>` on the
+  matrix rows, the loaded second-matrix rows, l456, l362: the groups' BoundOps form, plain operations rounded toward
+  zero with no under- / overflow, so the bounded form's results are the kernel's); texGen (i1 < 0) and 0x11d0 tags run
+  tagT. Conditions (`tv::mesh::deferOk`): mesh run active and not mixed, TAIL >= 1, no CHECK / KCHECK, typed loops on,
+  `GOW_GPU_MESH_SET` not 0. The integer part, the cheap lane moves and the record of inputs stay on the worker.
+  `tagFloat` finishes the groups exactly as tagT (its order; ACC / MAC state of the last group) when the worker needs
+  them after all: a fallback in `tv::mesh::tag` (why / fit / tail decline: `undone`) or a loop call that did not take
+  the tag (`tv::mesh::undefer` after `loopVertices`).
+- record: the ring's per-tag record is now **24 qwords** (`gsmesh::kConstQw`; `kRows` = 20 set-up rows + rows 20-22 =
+  l362, word 92 = flags `kSetDefer | kSetM2 | kSetLr | kSetLit`); a deferred tag's inputs sit in the rows they become
+  (15-18 the matrix rows as loaded, 11-14 the loaded second-matrix rows, 1-3 l456). GPU slot **28 qwords** (112 words,
+  `kSlotQw`): rows 0-79, the backend's 80-95 (unchanged), the stage-2 record 96-111. Other families keep rows 20-23 zero.
+- GPU: `meshSetup` in `kVsMeshMain` (the rows loaded into `R[20]`, the groups computed from the inputs with the head's
+  RZ helpers when slot word 108 has bit 0); CPU: `gsmesh::setupRows` (gs_mesh.h, the same operations under the caller's
+  RZ / FTZ, `volatile` so no fma contraction on aarch64) for every CPU use of a record (ExpandMesh, setLast, the worker's
+  quad outputs and fillOutputs).
+- Placement: in the vertex stage, per vertex, not a compute pre-pass: no dispatch, barrier or extra buffer per batch;
+  the extra arithmetic is ~200 RZ operations per Skin vertex (~0.4 M Skin vertices / s in the fight), well under 1 % of
+  the Switch GPU. A compute pre-pass per tag (60x less arithmetic) remains an option if the vertex stage becomes the
+  limit.
+
+Checks (PC, fight, `GOW_GPU_MESH=5` = Skin + Lit, TAIL=1 AFAIL=1): **`GOW_GPU_MESH_SETCHK=1`** (per deferred tag: exact
+tagT on a copy of the state vs setupRows on the record, all 20 rows bit for bit) **8.43 M deferred tags, 0 different**;
+8163 finished on the worker (fallbacks).
+`GOW_GPU_MESH_VCHK=1` (shader readback vs setupRows + ExpandMesh + addVertexC) **87.5 M vertices, 1.6 M batches, 0 bad,
+0 triangle lists**. `GOW_GPU_MESH_VSTATE=1`: packets 0, carried words 0, data diffs only qwords 931 / 933 / 934 (the
+prime pass's scratch stores of TAIL=1, written before read; identical with `GOW_GPU_MESH_SET=0`, gpu-mesh.md). Tee with
+stage 2 on: not run yet.
+
+PC timing (fight, `GOW_GPU_MESH=5 TAIL=1 AFAIL=1 GOW_VU1PKT_KINDTIME=1`, us per Skin run; k3 SET=0 / k2 SET=1): later
+tags' set-up **0.61 -> 0.33** (6.5 tags), vertices phase 1.77 -> ~1.60, but kick 0.32 -> ~0.44: `gsmesh::setLast` (the
+batch's last vertex for the frontend state) computes the last tag's rows again on the worker (setupRows). Net Skin run
+about equal (~2.37 us). Next: do not defer the last tag (`t + 1 < nTags` in the later-tag loop of ps2_vu1_pkt.inl; tried,
+not built), then re-time.

@@ -4086,3 +4086,19 @@ section 11 "Family 11".
   (`GOW_GPU_MESH=0xF30 GOW_GPU_MESH_TEE=1 GOW_GPU_MESH_AFAIL=1`), then the milestone console check.
 - Kinds 22 / 31-33 (generic, Lit machinery): gpu23 says not his; main decides.
 - To clean when done: port/gpu17/runs (w1-w4), port/gpu17/bin, ext/PS2Recomp-gpu17/out.
+
+## Native object renderer 5 (agent gow2-gpu23, 2026-11-17) - handoff (stopped: user out of tokens)
+CURRENT_DEFAULT when started / ended: update_iopn42c / update_gpu20m (set by gpu25; console not used by me, no lock
+held, nothing built for it). Ext branch **gow2-gpu16** (worktree ext/PS2Recomp-gpu7): d5794e9 (precise gl_Position +
+tee shot shortcut), 13a8afa (KINDTIME later-tag split), **5718cd2 (stage 2)**, 1a5474d (deko3d table). Not merged with
+gow2-switch (head now 734b420). Scripts port/gpu23/. Details: [native-render.md](native-render.md) section 14.
+- **Tee 0**: t2 121 / 121 shots 0 px (6000-12000, Skin mesh). VCHK=2 did not stop in 200 s.
+- **Stage 2 (Skin / Lit later tags' set-up in the vertex stage)**: SETCHK 8.43 M tags 0 bad, VCHK 87.5 M vertices 0 bad,
+  VSTATE packets / carry 0 (data only 931 / 933 / 934 = TAIL=1 scratch, same with SET=0). Tee with stage 2 not run.
+  Layout change for every kind: kConstQw 24 (kRows 20), kSlotQw 28 / slot stride 112 words (told gpu22 / gpu24; gpu24's
+  1e2f3a1 on gow2-gpu17 still has "* 96u" rep strings: fix when merging).
+- PC timing: Skin later-tag set-up 0.61 -> 0.33 us / run, but kick +0.12 (setLast recomputes the last tag's rows):
+  net equal. Next: skip deferring the last tag (`t + 1u < nTags`), re-time; tee with `GOW_GPU_MESH=5` + stage 2.
+- Not started: Skin28 (6 / 28), clip kinds 10 / 11 / 12 / 17 (GPU clipping), gpu22's particle requests (FST 1 UV, fans,
+  one command for many packets). Milestone console check not done.
+- To clean when done: port/gpu23/bin, port/gpu23/runs, port/gpu23/shots.
