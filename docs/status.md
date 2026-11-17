@@ -3769,16 +3769,30 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged; restored after the r
   8f985f7c; CURRENT_DEFAULT = update_iopn40a (462d639), installed, read-back md5 ok, SD: logs, users, lang.
   Cleaned: port/iopn40 runs / n0..n3 / b0..b5 / dumps, ext branch gow2-iopn40-sw. Not done: SMPD fn 0b perf cut.
 
-## gow2-iopn42 (2026-11-17): SMPD fn 0b perf cut (in progress)
-CURRENT_DEFAULT when started: update_iopn40a (unchanged so far).
-- Hot spot (PC IRX=ON, own stack sampler port/iopn42 + GOW_SND_FN0B_REPEAT=40): pitchApply's voice loop - nextVoice
-  reloaded the sound's voice mask word for each of 48 voices through the byte overlay (its line dirty from the +0x14
-  store): ~36 % of fn 0b; lock / unlock overlay probes ~20 %. ext gow2-iop 9d5df42: mask words read once per scan,
-  dirty filter per 4-byte word (8192 bits), a stored word's r32 without four r8 calls (same reads / stores / cycles).
-- PC proofs (port/iopn42 p4 vs p4o): cmd 0x00 + 8 x cmd 0x0a RAM identical but the timing byte 0x44f88; shadow 0
-  mismatches (0x68 61 486 calls, the known 20 interrupted-tick lines); inline / IOP thread / movie 0 989 ERROR,
-  missing_audible 0, irx_reached 0. Switch test build update_iopn42a (ext gow2-iopn42-sw 7a989fe, main md5 16d9071c).
-  Console check r1 queued (port/iopn42/waitrun.sh).
+## gow2-iopn42 (2026-11-17): SMPD fn 0b perf cut - done, default change awaiting approval
+CURRENT_DEFAULT when started: update_iopn40a (restored after the run, read-back md5 8f985f7c ok); since then
+update_gpu14b (gow2-gpu14, gow2-switch a2ad80f) - update_iopn42b below is on the older head 07dfbc9.
+- Hot spot (PC IRX=ON, own GameThread stack sampler port/iopn42/winsamp2.py + winsym2.py, GOW_SND_FN0B_REPEAT=40):
+  pitchApply / blockSound's voice scans - nextVoice reloaded the voice mask word for each of 48 voices through the byte
+  overlay (line dirty from the +0x14 store): ~36 % of fn 0b, lock / unlock probes ~20 %; cold, the setter Engines ran
+  on 8192-slot overlay tables recycled from the tick (GOW_SND_TIMEDIAG histogram). Fix, exact (ext gow2-iop 9d5df42,
+  6342f6d): mask words read once per scan, dirty filter per 4-byte word, stored-word r32 without four r8, overlay pool
+  smallest table cut to 256 slots + one-jump growth. Details: docs/iop-native.md "SMPD fn 0b's cost", "Audio: final state".
+- PC proofs (port/iopn42, p4 / p7 vs p4o): cmd 0x00 + 8 x cmd 0x0a RAM identical but the timing byte 0x44f88; shadows
+  0 mismatches (0x68 63 007 calls; the known 20 interrupted-tick lines); inline / IOP thread / movie 0 989 ERROR,
+  missing_audible 0, irx_reached 0.
+- Console r1 (update_iopn42b = ext gow2-iopn42-sw 6f891f6 = gow2-switch 07dfbc9 + gow2-iop 6342f6d IOP files, main md5
+  181d052077505818ff4bac922f04da11, port/iopn42/build_sw_b.log; `M M 1 2 3 1b Pb Pb 1b`, handheld, card copies): all 7
+  ACCEPT ok, 0 989 ERROR / OUT OF DATA, missing_audible 0, interpreted 0, irx_reached 0 (incl. Pb), movies ended=1.
+  fn 0b per call (batch lines): test 1b 29.1 / 29.9 us vs default Pb (update_iopn40a) 37.7 / 37.8; prediction by path
+  soundSet 24.0 vs 34.6, stream 32.0 vs 34.3; iop_ms 142 / 152 vs 167 / 161 per 5 s. Fight fps 40.3 / 45.3 (mean 42.8)
+  vs Pb 42.3 / 40.9 (mean 41.6): no regression. SD after restore: logs, users, lang.
+- Left: the Engine's generic byte-overlay work (no single hot spot; structural: a word-granular store log).
+- Pending the user: merge gow2-iop 6342f6d's four IOP files (iop_native.h, iop_native_smpd.cpp,
+  iop_native_snd989_set.cpp, iop_native_snd989_tick.cpp) into gow2-switch (now a2ad80f), then a package on that head
+  and a console check vs update_gpu14b before any CURRENT_DEFAULT change. Kept: port/switch/out/update_iopn42b,
+  /root/elf_update_iopn42b.elf, ext branch gow2-iopn42-sw, port/iopn42/r1 logs + scripts. Cleaned: PC exe dirs /
+  runs / dumps, update_iopn42a.
 
 ## Multi-core VU1 split (agent gow2-par1, 2026-11-16) - handoff
 CURRENT_DEFAULT when started / ended: update_ee3i (unchanged, nothing built for the console, console not used).

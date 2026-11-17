@@ -13,7 +13,7 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 |---|---|---|
 | SIO2MAN, SIO2D, DBCMAN, DS2U_D, MC2_D (pad / card IRX) | compiled IRX code (iopn_*) on the IOP run loop + HLE kernel | **not loaded**; DBCMAN's RPC servers and MC2_D's card commands answered by C++ (`NativeDbcService`, ps2xIOP/src/modules/dbcman.cpp), GoW1 nat-iop1 code, the five IRX are byte-identical in GoW II |
 | LIBSD | compiled IRX + GoW II-hash overrides | **not loaded**; native import library (989snd / SMPD's libsd imports call C++), GoW1 nat-iop2 |
-| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | still loaded; the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call, since gow2-iopn7 grain 4, SMPD fn 0c / 1c / 1d / 1f and cmds 0x0b / 0x64 / 0x4e; since gow2-iopn17..19 SMPD's boot 0x3050, the loader thread 0x4718 with 989snd #129, the tick thread 0x7810 / alarms 0x7844 / 0xf50 and 989snd's RPC function 0x1878: see "989snd / SMPD native pieces" |
+| 989NOMID (989snd), SMPD | compiled IRX code on the IOP run loop | **native in the Switch build** (no IRX code since gow2-iopn33; images loaded as data, see "Audio: final state" below); history: the per-frame paths are hand-written C++ overrides (GoW1 natiop2, remapped, plus GoW II pieces), since gow2-iopn5 989snd's whole tick 0x108c4 (voices, sound list, stream ticks, sound ends) in one native call, since gow2-iopn6 with its last fallbacks (only 0x391c's effect depth ramps decline) and the batch 0x4d as one native call, since gow2-iopn7 grain 4, SMPD fn 0c / 1c / 1d / 1f and cmds 0x0b / 0x64 / 0x4e; since gow2-iopn17..19 SMPD's boot 0x3050, the loader thread 0x4718 with 989snd #129, the tick thread 0x7810 / alarms 0x7844 / 0xf50 and 989snd's RPC function 0x1878: see "989snd / SMPD native pieces" |
 | IOP kernel (threads, semaphores, timrman, sifcmd, ...) | HLE in ps2xIOP/src/emulator | unchanged: C++ HLE, it schedules the native thread state machines; **no IRX code in the Switch build since gow2-iopn33** (`PS2X_IOP_IRX=OFF`: no compiled modules, no interpreter; the IRX images are data) |
 | IOP clock | EE guest cycles / 8 only | EE grants with a floor set by the audio output ("Audio clock"); **since gow2-iopn33 the audio output alone after the first audible sample** (EE grants only for boot) |
 | Memory card | MC2_D compiled code on the card image | native MC2_D command service on the same `play.mcd` image; **since gow2-hw1 (ext gow2-hw) the EE's libmc2 calls are native on a host save store `play.saves/` (plain files), the image migrated once and kept: [saves.md](saves.md)**; `GOW_NATIVE_MC2=0` = libmc2 + MC2_D on the image (oracle) |
@@ -21,6 +21,29 @@ history: GoW1 `docs/native-port.md` (IOP sections), GoW1 `docs/memory-card.md`, 
 
 `GOW_NATIVE_PADMC=0` loads the pad / card IRX again, `GOW_NATIVE_LIBSD=0` loads LIBSD again (the oracles).
 On the Switch `GOW_NATIVE_PADMC=0` / `GOW_NATIVE_LIBSD=0` go in env.txt like any other variable.
+
+## Audio: final state (gow2-iopn42, 2026-11-17)
+The audio work is finished: everything the Switch build runs for sound is C++; the IRX code survives only as the PC
+oracle.
+- **Switch build** (`PS2X_IOP_IRX=OFF`, the shipped configuration): no compiled IRX module and no R3000 interpreter are
+  built (`PS2X_IOP_NO_IRX`, registry `iop_native_none.cpp`). Native: the pad / card services (DBCMAN, MC2_D; libmc2 on
+  the host save store, [saves.md](saves.md)), LIBSD as a typed C++ library, 989snd (989NOMID) and SMPD - their RPC
+  function and batches (0x4d, cmd 0x68's plugin calls incl. SMPD fn 0b), the tick 0x108c4, the request / stream loader
+  / voice transfer / fill-done threads, SMPD's boot, reader, CD, loader and tick threads, the external (movie) streams
+  - on the C++ IOP kernel services (threads, semaphores, sifcmd: they schedule the native thread state machines; no pc
+  / ra since gow2-iopn37, no sp since gow2-iopn40), the audio clock and the C++ SPU2 mixer (`SoundEngine`, mixer lanes).
+  The IRX images are still loaded as **data**: the native code reads 989snd's / SMPD's tables and state at base +
+  offset (IOP RAM is the shared state the EE sees through SIF), and the import stubs in the module text route the
+  kernel calls. Paths never reached by GoW II stay unconverted (989snd's loader RPC server 0x1964, the CD recovery
+  0x230 on a drive error, the error / decline paths listed per section): reaching IRX code is an error
+  (`[IOP] IRX code reached`, `irx_reached=` - 0 in every PC and console check), never interpreted.
+- **PC oracle build** (`PS2X_IOP_IRX=ON`, PC only): additionally builds the compiled IRX modules (`iopn_*.cpp`, generated
+  by tools/iop/iopn_sync.sh), the R3000 interpreter and the IRX-shaped stack frames (`IopOracleAddr`, `IOP_IRX_ONLY`);
+  used only to check the native code: the shadows (`GOW_SND989_SHADOW=1`, `GOW_SMPD_SHADOW=1`: native prediction vs
+  the IRX code per call), the `GOW_NATIVE_*=0` / `GOW_NATIVE_PADMC=0` / `GOW_NATIVE_LIBSD=0` fallbacks, `PS2X_IOP_COVER`.
+- **Cost** (console fights, update_iopn42b): the IOP's share of the EE thread `iop_ms` ~145 ms per 5 s; SMPD fn 0b
+  ~29.5 us per call after the gow2-iopn42 cut ("SMPD fn 0b's cost" in "Step 6"); what is left there is the Engine's
+  generic byte-overlay work, a structural item (a word-granular store log), not a local hot spot.
 
 ## Measurements (PC oracle, ext gow2-iop, RelWithDebInfo, 2026-11-11)
 Runs: `port/iopnat/inv.sh` (not in git; logs `port/iopnat/<run>.log`, summaries `tools/iop/invsum.py`).
@@ -1983,17 +2006,37 @@ missing_audible 0, irx_reached 0, VPK headers 4 / 4 / 2, imports missing 0, stac
 mismatch. IRX=ON b1: its RAM identical to n1's outside the stacks but for the timing word 0x44f88; inline / snd989 +
 SMPD shadows 180 s / movie 0 989 ERROR, missing_audible 0, irx_reached 0, shadows 0 call mismatches (tick 43 772
 calls), the same 20 interrupted-tick write lines as before.
-**SMPD fn 0b's cost (measured, not cut yet)**: `PS2X_IOP_NATIVE_STATS` prints `[smpd] fn 0b time ...` (host time per
-path every 500 calls) and the batch line `w<handler>/<SMPD fn>=<ms>/<calls>(apply <ms>)` (applyServed's share;
-`GOW_SND_BATCH_EVERY=<n>` batches per line, default 2000); `GOW_SND_TIMEDIAG=1` adds the sound engine reads' and the
-setter / stream Engines' host time. Console (update_iopn39b fights): fn 0b 35-39 us per call, 860 ms per 22 k calls in a
-2000-batch line, the batch's largest item by far. PC NO_IRX (out/build-noirx has PS2X_ENABLE_AGRESSIVE_LOGS=ON: those
-builds run at 4-12 fps, so absolute times are inflated): compute ~86 % of a fn 0b, apply 14 %; by path stream 20-32 us,
-soundSet 17-18 us, nosound (no Engine) 0.3 us; the Engines make no sound engine read (0 of ~300 k per window: those
-are the tick's), so the cost is the Engine's own work per call (the byte overlay of every store, the out list, the
-lock / setter bodies), not the SPU2 model. Next: measure on the IRX=ON build (logs off) where in the Engine life the
-time goes, then cut there (e.g. word-sized overlay entries or direct stores with an undo log for the batch's
-predicted commands).
+**SMPD fn 0b's cost (measured gow2-iopn40, cut gow2-iopn42)**: `PS2X_IOP_NATIVE_STATS` prints `[smpd] fn 0b time ...`
+(host time of the prediction per path every 500 calls) and the batch line `w<handler>/<SMPD fn>=<ms>/<calls>(apply <ms>)`
+(applyServed's share; `GOW_SND_BATCH_EVERY=<n>` batches per line, default 2000); `GOW_SND_TIMEDIAG=1` adds the sound
+engine reads', the setter / stream Engines' and each setter's host time and the setter Engines' overlay table sizes.
+Before: console fights 35-39 us per call (the batch's largest item: ~860 ms per 22 k calls in a 2000-batch line).
+**Hot spot** (gow2-iopn42, a PC wall-time stack sampler on GameThread - `port/iopn42/winsamp2.py` / `winsym2.py`, dbghelp
+StackWalk64 + PDB lines - with `GOW_SND_FN0B_REPEAT=40`, which runs the side-effect-free prediction 40 more times per
+call so the sampler sees it): 989snd's pitch apply 0x6a00 (`pitchApply`, for #36 and #38) and the block-sound volume
+walk scan the sound's voices with 0xf52c (`nextVoice`), which reloads the voice mask word (+0x18 / +0x1c) for each of
+the 48 voices; the store of the sound's +0x14 just before made that 16-byte line dirty, so every reload went through
+the byte overlay (four probes per word): ~36 % of fn 0b, the lock / unlock words' overlay probes another ~20 %. Cold
+(no repeat), most of the rest was the overlay's first hash probe: the setter Engines worked on **8192-slot tables**
+recycled from the tick's overlay (32 KB; the hash spreads a word's four bytes over four cache lines).
+**Fix (exact: the same reads, stores, LIBSD calls and cycle counts)** (ext gow2-iop 9d5df42, 6342f6d): `nextVoice`
+reads each mask word once per scan (nothing is stored meanwhile); the Engine's dirty filter marks 4-byte words in 8192
+bits instead of 16-byte lines in 4096 (a superset filter either way); `r32` of a stored word probes its four bytes
+directly instead of four `r8` calls; `IopByteOverlay::acquire` takes the smallest spare table cut to 256 slots (its
+zeroed buffer kept, no allocation) and `grow` jumps to a larger spare table at once (one rehash for the tick's big
+overlay). `GOW_OVERLAY_POOL=0` restores the old pool order (diagnostic). Proofs (PC IRX=ON, port/iopn42): IOP RAM at
+cmd 0x00 + 8 x cmd 0x0a identical to the previous code but the timing byte 0x44f88 (as between two runs of one exe;
+gameplay-time dumps, `PS2X_IOP_CMD_DUMP_FROM=<n>` at batch 3000, differ by ~280 bytes between two runs of the same exe
+too, so they prove nothing); shadows 0 mismatches (0x68 63 007 calls, the known 20 interrupted-tick lines); inline /
+IOP thread / movie 0 989 ERROR, missing_audible 0, irx_reached 0.
+**After** (console update_iopn42b, gow2-iopn42 r1, paired with the default update_iopn40a in the same session): batch
+fn 0b 29.1 / 29.9 us per call vs 37.7 / 37.8; by path (prediction only) soundSet 24.0 vs 34.6 us, stream 32.0 vs 34.3,
+m771cSet 16.4 vs 17.9; the EE thread's iop_ms 142 / 152 vs 167 / 161 per 5 s; fight fps 40.3 / 45.3 vs 42.3 / 40.9
+(within the run-to-run spread). PC: soundSet ~10.8 -> ~8-9 us (the PC was never limited by the table size).
+**What is left** is spread over the Engine's generic byte overlay (`operator[]` per stored byte, `find` per read of a
+stored word, ~100 stored bytes per setter Engine) and the stream path (0x117c -> 0x21b4 -> 0x1660 `streamApply`, the
+same setters on a type-4 sound, ~32 us on the console): no single hot spot; the next cut would be structural (a
+word-granular store log for the Engine instead of the byte overlay), not a local fix.
 
 ## The front lane's control steps by stretches (agent gow2-iopn36, ext gow2-iop 8472cef)
 The front lane (the driver's reads answered on the EE thread, "Mixer lanes" above) stepped every active voice sample
@@ -2211,6 +2254,9 @@ Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall
    **gow2-iopn40** ("Step 6" above): done - no IRX-shaped stack data without the IRX code and no sp in IopContext
    (frames as `IopOracleAddr`, the compiler checks that only the oracle writes them). Left: SMPD fn 0b's cost in
    989snd's batches (measured: the Engine's per-call work; "Step 6" above), the tick.
+   **gow2-iopn42** ("SMPD fn 0b's cost" above): fn 0b cut ~22 % on the console (37.7 -> 29.5 us per call) - the voice
+   mask rescans and the tick-sized overlay tables; what is left is the byte overlay's generic per-byte work (no single
+   hot spot). This was the last audio item: see "Audio: final state" at the top.
 3. ~~Memory card at the libmc2 level~~ **done (gow2-hw1)**: sceMc2* answered by C++ on a host save store with an
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
