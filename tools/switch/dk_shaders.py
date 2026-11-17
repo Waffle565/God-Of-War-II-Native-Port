@@ -202,6 +202,10 @@ def draw_variant_head(fs, key):
 def programs(ext, keys):
     """[(family name, [(stage, original source)])] of every program the backend builds"""
     k = raw_strings(os.path.join(ext, 'ps2xRuntime', 'src', 'lib', 'gs', 'gpu', 'gs_hw_backend.cpp'))
+    # gow2-gpu16: the other kinds' mesh vertex code (kVsMeshKindsSource), compiled between kVsMeshHead and kVsMeshMain
+    kinds = os.path.join(ext, 'ps2xRuntime', 'src', 'lib', 'gs', 'gs_mesh_kinds.cpp')
+    if os.path.exists(kinds):
+        k.update(raw_strings(kinds))
     draw_fs = [k['kFsSource'] + k['kReinterpretSource'] + k['kFsTail']]
     draw_fs += [draw_variant_head(k['kFsSource'], key) + k['kReinterpretSource'] + k['kFsTail'] for key in sorted(keys)]
     return [
@@ -209,6 +213,8 @@ def programs(ext, keys):
         ('draw', [('vert', k['kVsSource'])] + ([('vert', k['kVsRefSource'])] if 'kVsRefSource' in k else []) +
          # gow2-gpu7: kVsMeshSource, the GPU mesh vertex stage (GOW_GPU_MESH), same uniforms
          ([('vert', k['kVsMeshSource'])] if 'kVsMeshSource' in k else []) +
+         # gow2-gpu16: kVsMeshHead + kVsMeshKindsSource + kVsMeshMain (gs_hw_backend.cpp meshVsSource())
+         ([('vert', k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'])] if 'kVsMeshHead' in k else []) +
          # gow2-gpu11: the vertex stage over raw GS vertices (GPU conversion), its own uniforms in the block
          ([('vert', k['kVsRawHead'] + k['kRawConvGlsl'] + k['kVsRawMain'])] if 'kVsRawHead' in k else []) +
          [('frag', s) for s in draw_fs]),

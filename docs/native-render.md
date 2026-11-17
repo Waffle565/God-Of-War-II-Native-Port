@@ -183,3 +183,40 @@ vertex-stream UNPACKs (part of the 0.34 us VIF) and the key hash (~0.5 us): **~0
 estimated 3.4**. The rest of the estimate needs stage 2 (set-up + kSetup in the vertex stage: the tag loop and most of
 `mesh::tag` gone; PC per run ~4.3 -> ~1.4 us), which requires the set-up's arithmetic bit-exact on the GPU (RZ, ERLENG /
 DIV) and the header bookkeeping words written natively. Reported to the user before extending (brief rule).
+
+## 10. Tee cause, framework for the other kinds (gow2-gpu16, 2026-11-17, PC)
+Ext branch **gow2-gpu16** (worktree `ext/PS2Recomp-gpu7`, from gow2-gpu15 f7887b1), scripts `port/gpu16/` (`run.sh`,
+`pcbuild.sh`, `tracecmp.py` with vertex / palette hashes, `tee_ab.sh`).
+
+**Tee cause.** gpu15's DATE suspect was a misread: TEST 0x5360b is ATE GEQUAL 0x60, AFAIL RGB_ONLY, ZTE GEQUAL, **DATE
+off** (bit 14 = 0). The trace (`[tee-trace]` now also hashes each CPU batch's vertices + indices and the palette of
+indexed draws, `vtx=`) found the first differing draw in every fight window (t1 8043, t2 8214, t6 9699) at the same
+place: draw 6 of the frame, a 2679-triangle environment pass (ALPHA 0x01 = (Cd - Cs) * As + Cs, PSMT4 texture, CPU
+vertices in **both** renderers), with equal state, vertices, palette and input target, different output. That blend
+form was not in the fixed-function list, so it ran as **shader blending**: the fragment stage reads its own target
+after one barrier at the start of the draw, undefined in GL where triangles of the same draw overlap (and the fail draw
+of its two alpha-test passes read the pass draw's writes without any barrier). Two identical renderers fed the same
+stream agree (control t7: `GOW_GPU_MESH=0` + tee, 81 shots 6000-14000, all 0 px); with the mesh path on, the extra
+GPU work in one renderer changes the timing of the undefined reads and the pass differs, then propagates into later
+frames (the "fbp 120" sprite gpu13 saw reads that frame's results).
+- Fix: ALPHA A = Cd, B = Cs, D = Cs is drawn fixed-function as Cs * (1 - C) + Cd * C (the mirror of the common
+  Cs * C + Cd * (1 - C) form, same factor range), no destination read (`GOW_GS_HW_BLEND10=0`: the shader blend as
+  before). Also: a fail draw that reads the target (DATE, shader blend, Z alias) gets a barrier after the pass draw.
+- Side finding: the mesh ring (8 MB) has no back-pressure; a GS thread lagging by more than the ring would read another
+  run's constants (`seq` is now cleared when a command slot is reused, so the existing stale check sees it). PC tee runs
+  use `GOW_GPU_MESH_RING_MB` (default 64 on PC; the console keeps 8 MB). Not the tee cause (t4 differed with 64 MB).
+- Result: see the end of this section.
+
+**Framework hooks for the other kinds (owner of the kinds: gow2-gpu17).** Stable interface:
+- Families: `gsmesh::kSkin` 0, `kSkin28` 1, (Lit = 2 inside the Skin path), **8 and up = other kinds**
+  (`kFirstKind`, `kUnlit2` = 8). `gsmesh::vertex()` sends family >= 8 to `gsmesh::kindVertex()` (CPU model), defined in
+  `ps2xRuntime/src/lib/gs/gs_mesh_kinds.cpp` (gpu17's file; stub returns a zero vertex).
+- Compact vertex: 8 words; w1 bit 31 = ADC, w5 low half = nz (Skin / Lit), **w5 bits 16-31 = family marker**
+  (0 = Skin / Lit main path), w7 = the vertex's tag index. Constants: 20 rows per tag (`kConstQw`), slot words 80-87 are
+  the backend's (k0 / zmask / zinv / 1/zmax / rounding) and stay untouched.
+- Vertex stage = `kVsMeshHead` + `kVsMeshKindsSource` (gs_mesh_kinds.cpp) + `kVsMeshMain`, compiled as one text
+  (`meshVsSource()`; `tools/switch/dk_shaders.py` reads both files and compiles the same concatenation for deko3d).
+  The head has the buffers, `C(cb, row)`, the rounding helpers (rz / mz / az / rcpZ / itofZ / ftoi4) and
+  `meshOut(ivec3 ip, vec4 col, vec3 stq, uint cb)` (the GS conversion: x / y / Z exactly as addVertexC, then the
+  varyings). `main()` reads the marker first: `fam != 0` -> `meshKind(fam, vb, cb)` (vb = the vertex's first pool word,
+  cb = its slot's first word), which ends with `meshOut`.
