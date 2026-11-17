@@ -4041,3 +4041,31 @@ Details: [native-render.md](native-render.md) section 11.
   elements, routine ~half of the time), then wind 13 / 14 / 8 / 9 (corner records, item 3), 3's own NoDiv form, 33 /
   generic (lit-family loops: tv::mesh side). Then the milestone console check (console_hw.sh M M 1 2 3 1b Pb Pb 1b, mesh on).
 - To clean when done: port/gpu17/bin, port/gpu17/runs, ext/PS2Recomp-gpu17/out.
+
+
+## GS thread on the GPU 3: pulled runs (agent gow2-gpu20, 2026-11-17) - handoff
+CURRENT_DEFAULT when this section was started: update_gpu14b, now update_iopn42c (nothing installed by me). Ext branch
+**gow2-gpu20** (worktree ext/PS2Recomp-gpu20, from gow2-switch 1645c95, head 17435db; not merged). Scripts port/gpu20/
+(build_sw.sh on /root/src-gpu20 + /root/gpu20-switch-build = gpu14's copies renamed; pcseed.sh / pcbuild.sh / run.sh:
+PC build of the worktree, seeded from ext/PS2Recomp-gpu7; runcon / waitrun / fullcheck.sh). Details
+[gs-gpu.md](gs-gpu.md) "Pulled runs".
+- Step 1 of the vertex-pulling milestone built: strip / fan runs are appended as they came and drawn by an instanced
+  vertex stage (one instance per triangle, kick flags / ADC on the GPU, corner order unchanged); the GS stage hands
+  over each run's extent (GSKickRunInfo, SubmitKicksRun); GSThread no longer walks runs, builds indices or scans the
+  extent. deko3d: 12 attributes, divisors, large pointers, instanced draws.
+- **Exactness**: console c1 (`GOW_GS_HW_RAWCHECK=4`, M + 1b): raw check 110 M vertices bad 0 (shared word decode +
+  kick field), pulled triangles 74.7 M compared, 0 different; run extents 0 bad. PC GL: pulled triangles 0 bad.
+- **Candidate update_gpu20a** (main md5 4514d018bf0b79baeaa15851b3ae8dc1, inputs-ee2, lang patch / overlay as the
+  default): full check f1 (max, `M M 1 2 3 1b Pb Pb 1b`) + f2 (default clocks, `1b Pb Pb 1b`) vs update_iopn42c: all
+  ACCEPT ok, screenshots right, default restored + md5 read back, SD = logs / users / lang. Fight GSThread 10.94 vs
+  11.45 ms/f (max), 11.94 vs 12.80 (default clocks); draw() grew ~0.7-1 ms/f (per-segment attribute rebinds), so the
+  net gain is small; fps unchanged. **Not merged, not installed: ask the user** (merge-only gow2-switch).
+- **Next steps** (fresh agent, same worktree / branch): (1) cut the per-segment cost: fixed pull pointers +
+  `firstInstance` = segment base (check on console that deko3d's base instance moves per-instance fetches; the raw /
+  pull check catches a wrong picture only indirectly, so add a GPU-side check of one segment), no program switch back at
+  the end of a pass; (2) step 2 of gs-gpu.md "Next milestone": the GS stage writes runs straight into a CPU-cached
+  deko3d ring (fence-retired), Op::Kicks carries the offset, no chunk -> stream copy; (3) step 3: PACKED decode on the
+  GPU. The PC GPU's raw check shows 1-ulp Z24 conversion differences (unchanged code; console 0) - PC only.
+- To clean when done: /root/src-gpu20, /root/gpu20-switch-build, /root/elf_update_gpu20*.elf, port/switch/out/update_gpu20*,
+  ext/PS2Recomp-gpu20/out (PC build, ~5 GB), port/gpu20/runs, c1, f1, f2. gpu14 leftovers deleted (port/gpu14 run
+  data, update_gpu11* / update_gpu14a packages, /root/elf_update_gpu11*/14b).

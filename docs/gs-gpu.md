@@ -177,6 +177,22 @@ Step 1 of the milestone below. A strip / fan run (`Op::Kicks`) is no longer walk
   fallback 0; both phases ACCEPT ok, screenshots right. A fight batch averages ~5 segment draws (~16 runs, ~470
   triangles).
 
+**Full check of update_gpu20a** (ext gow2-gpu20 17435db on gow2-switch 1645c95, inputs-ee2; logs
+port/gpu20/f1, f2, not in git) against the default update_iopn42c: `M M 1 2 3 1b Pb Pb 1b` (max) and `1b Pb Pb 1b`
+(default clocks) all ACCEPT ok, default restored + md5 read back, SD = logs / users / lang. `port/gpu11/gssum.py`:
+
+| phase | GSThread ms/f fight (test vs default) | draw part | GSStage | fps fight | GSThread gameplay |
+|---|---|---|---|---|---|
+| max clocks 1b / 1b_2 vs Pb / Pb_2 | 10.86 / 11.01 vs 11.79 / 11.10 | 4.9-5.0 vs 4.0-4.3 | 13.6-13.8 vs 12.4-13.5 | 44.9 / 45.1 vs 43.4 / 45.9 | 8.4 vs 9.0-9.7 |
+| default clocks 1b / 1b_2 vs Pb / Pb_2 | 11.55 / 12.33 vs 13.70 / 11.89 | 5.1-5.6 vs 4.4-5.2 | 14.0-15.5 vs 13.0-15.7 | 46.0 / 41.9 vs 39.1 / 44.8 | 10.5 vs 9.4-9.6 |
+
+Fight GSThread **-0.5 ms/f (max), -0.9 ms/f (default clocks)** on average; the walk / index / extent work is gone but
+`draw()` grew ~0.7-1 ms/f: per segment 18 attribute calls (9 pointers + 9 divisors), deko3d's vertex-state compare and
+rebind, and two program switches per pass. Gameplay at default clocks slightly worse (10.5 vs 9.5). fps unchanged
+(GSWorker-bound, 20-23 ms/f). Optimisation left (user order: move first, optimise after): fixed attribute pointers +
+`firstInstance` as the segment base (one Draw per segment, no rebind; needs deko3d's base-instance fetch confirmed on
+the console with the check), no switch back to the raw program at the end of a pass, merge fan runs.
+
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
 ~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the
