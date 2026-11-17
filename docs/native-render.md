@@ -333,7 +333,39 @@ Framework needs before particles can go on the mesh path (to agree with the fram
 `meshOut` / the mesh draw; triangle fans; one mesh command standing for many small GIF packets of one run (each element
 is its own packet and kick, NLOOP 1 / segs + 1), with RGBAQ written between XYZ2s (fan centre / rim colours).
 
-**Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (above), 3's own NoDiv form (+ clipper), 33 and
+**Family 11: the wind kinds 13 / 14 (8 / 9's callback form) (gow2-gpu24, `GOW_GPU_MESH` bit 11, 0x800).** Worker
+`ps2xRuntime/src/lib/vu/ps2_vu1_pkt_mesh_wind.inl` (`tv::meshw`), model `gsmesh::kinds::wind` (gs_mesh_kinds.h), shader
+`meshWind` (gs_mesh_kinds.cpp). The design of item (3) as built:
+- **Worker**: the run's one tag (wind runs are single-tag) with rows 0-3 = the kernel's `wind::Setup` (vf20-22 normalised,
+  vf23 + 0) inside `rowsPlain` (else exact). `windTag(..., tail)` runs the prime call as always (its stores into 930 + are the
+  entry state's) and only the main call's **last 6 passes, without the in-place stores**: a pass's values depend only on the
+  vertices of the 5 passes before it and on lanes no pass writes (the main call's entry values), so the exit registers, the
+  MAC flags and the scratch stores are the full loop's (CHECK compares them: `exit` / `mem`). The vertices' XYZ qwords stay
+  inputs (VSTATE `allow`, as kind 2). Not converted (the loop as before): wide XYZ (int32), the particle quad, rows out of
+  range, more than 256 vertices, S > 4, KCHECK on. At the kick a GIF tag that does not fit (layouts as meshu's) runs the
+  full loop from the saved entry state on a copy (`redo`: the in-place outputs; the run's registers are already the same).
+- **Pool**: the strip (n compact strip records: x | y, z | flags, the ST qword's S / T / Q bits, RGBA bytes, word 5 bit 4 =
+  a triangle closes here, bit 5 = Swap), then **3 corner records per strip triangle** (`Cmd::extra` = 3 (n - 2); word 0 =
+  records back to the triangle's last strip vertex, word 1 = the corner, word 5 bit 3). The index list = every triangle's
+  three corner records, culled or not (the worker does not know the winding).
+- **GPU** (`meshWind`): a strip record outputs its vertex (VCHK, nothing else draws them); a corner record computes the
+  screen positions of its triangle's three strip vertices (clip = the rows by itof4 XYZ, Q = rcpwk(w), screen = (x Q, y Q,
+  2^20 - z Q), all rounded toward zero as the head's helpers), the winding E = s2.xy - (s1.xy + 0), F = (s1.xy - (s0.xy +
+  0)) + 0, (wa, wb) = Swap ? (F, E) : (E, F), MSUB wa.x wb.y - wb.x wa.y's lane-x MAC flags (`msubFlagsK`: the rounded
+  product / difference where maddc's fast path holds, else maddExact's lane: rf's sign, or the exact value's class Z / U / O
+  in double, TwoSum pairs; only that rare path uses fp64, which uam compiles), drawn when flags == (vertex flags + 127) &
+  0x8080; a culled triangle's corners all get one position outside the view. The CPU path (ExpandMesh) draws the strip
+  with the model's ADC, which reads the two strip records before it.
+- **Model** (`gsmesh::kinds::wind`): the kernel's SSE operations; the winding's MSUB is `vu1n::maddc<true>` on lane x with
+  the other lanes 0. Not modelled (documented residual): the kernel's MSUB is a 4-lane op whose y / z / w lanes (B's
+  partial transform of the next vertex, the entry's edge z / w) can send lane x through maddExact although lane x itself is
+  on the fast path; that changes lane x's flags only when |the product| < 2^-102 or |the difference| is within 2^105 of
+  FLT_MAX (screen edges of ~2^-51 or ~2^64 pixels).
+- **Framework (in this branch, for the owner)**: `Cmd::pad` -> `Cmd::extra` (uploaded with the strip: `poolBase + nVerts +
+  extra`); VCHK draws the corner records too and checks each triangle (culled as the CPU strip's kick, else bit-equal to
+  the strip vertices' outputs; index list = the corners); `windMark` is the shader's hook for that (word 10).
+
+**Still to do (order of section 11)**: 13 / 14 (item 3: family 11 above), 255 particles (above), 3's own NoDiv form (+ clipper), 33 and
 the generic entries (kinds 22 / 31-33 use lit-family loops: tv::F46 / tv::Ee4T through `tagT`, i.e. tv::mesh's Lit
 machinery, not tv::meshu).
 
