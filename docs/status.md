@@ -3851,9 +3851,14 @@ crashrep.sh). Details [gs-gpu.md](gs-gpu.md).
 - Check-mode crash cause: gs_dk's deko3d queue had no `DkQueueFlags_Compute` (only with GOW_DK_COMPUTE), so the check's
   dispatch faulted the queue. Fixed (compute flag when GOW_GS_HW_RAWCHECK is set, Full barrier).
 - Console check c1 (`GOW_GS_HW_RAWCHECK=4`, M + fight): 204 k batches / 118 M vertices compared, **0 differences**.
-- **Candidate update_gpu14a** (main md5 3168d5ee029eb6d833e27297929895a0, gow2-switch f0563e8 + gpu11/gpu14, inputs-ee2):
-  full check f1 (max) + f2 (default clocks) all ACCEPT ok; fight GSThread 11.50 vs 15.52 / 12.95 vs 17.36 ms/f;
-  fps within noise (+2..3). Waiting for the user: default / merge.
+- update_gpu14a (on gow2-switch f0563e8): full check f1 / f2 all ACCEPT ok (superseded by 14b).
+- **Candidate update_gpu14b** (main md5 6678f58048688014e554d44c5c4325b8, gow2-gpu14 25640a0 = gow2-switch 07dfbc9 +
+  gpu11 / gpu14, inputs-ee2, port/gpu14/build_sw.sh): full check g1 (max, `M M 1 2 3 1b Pb Pb 1b`) + g2 (default clocks,
+  `1b Pb Pb 1b`) against update_iopn40a: all ACCEPT ok; fight GSThread 11.03 vs 15.51 / 12.41 vs 15.43 ms/f; fps
+  unchanged. Waiting for the user: default / merge of gow2-gpu14 (the merged head must rebuild to 6678f580).
+- GSWorker idle (gs-gpu.md): the EE never syncs with the worker in fights; its idle is the game's own DMA-done wait;
+  no runtime lever. Next milestone designed, not built (gs-gpu.md "Next milestone"): runs by vertex pulling, written
+  once into a GPU ring, PACKED decode on the GPU; one console check per finished milestone (user 2026-11-17).
 - To clean when done: /root/src-gpu11, /root/gpu11-switch-build, /root/elf_update_gpu1[14]*.elf,
   port/switch/out/update_gpu1[14]*.
 

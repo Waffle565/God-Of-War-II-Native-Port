@@ -104,6 +104,12 @@ clocks) and `1b Pb Pb 1b` (default clocks) all ACCEPT ok, screenshots right, def
 Fight GSThread **11.50 vs 15.52 ms/f (max), 12.95 vs 17.36 (default clocks, -25 %)**, gameplay 9.0 vs 11.9; fps
 45.6 vs 43.3 (max), 43.3 vs 40.1 (default clocks): within the scene spread (GSWorker-bound).
 
+Candidate **update_gpu14b** (main md5 6678f58048688014e554d44c5c4325b8, gow2-gpu14 25640a0 = the same GS code on
+gow2-switch 07dfbc9, inputs-ee2; logs port/gpu14/g1, g2, not in git), paired against the default update_iopn40a:
+`M M 1 2 3 1b Pb Pb 1b` (max) and `1b Pb Pb 1b` (default clocks) all ACCEPT ok, default restored + md5 read back, SD =
+logs / users / lang. Fight GSThread **11.03 vs 15.51 ms/f (max, -29 %), 12.41 vs 15.43 (default clocks, -20 %)**,
+gameplay 9.0-9.4 vs 12.0-12.9; fps 46.6 vs 44.6 (max), 44.5 vs 45.4 (default clocks): unchanged within the noise.
+
 Paired A/B against the default (order 1b Pb Pb 1b, default clocks): update_gpu11b (s2) GSThread **13.40 vs 16.86
 ms/f (-3.46)**, update_gpu11d (s5) **13.23 vs 16.30 ms/f (-3.07, -19 %)**, gameplay ~-1.7 ms/f; fps unchanged within
 the scene noise (GSWorker 19-23 ms/f busy is the frame limit, docs/profile.md). The raw runs upload ~10 % more
