@@ -4002,3 +4002,17 @@ section 11 (families 9 / 10, framework items).
 - Note: python edits on Windows must write bytes (open(p, 'wb')) to keep each file's line endings; heredocs through the
   shell hook turned "\\n" into real newlines once (fixed with the Edit tool).
 - To clean when done: port/gpu17/bin, port/gpu17/runs (c1, c2 here), port/gpu17/shots, ext/PS2Recomp-gpu17/out.
+
+## Native object renderer 4 (agent gow2-gpu21, 2026-11-17) - handoff
+CURRENT_DEFAULT when started / ended: update_gpu14b (unchanged; console not used, nothing built for it). Ext branch
+**gow2-gpu16** (worktree ext/PS2Recomp-gpu7): gpu19's framework items cherry-picked (9acc7e9 = d872d8d last-vertex
+state, 4cb0035 = 8122669 draw-time ST / RGBAQ slot words), eab1205 (tee fix), ed3eea7 (dk table). Not merged with
+gow2-switch. Scripts port/gpu21/. Details: [native-render.md](native-render.md) section 13.
+- **Tee cause found and fixed**: the GPU mesh path's backend state was namespace-scope in gs_hw_backend.cpp, shared by
+  the tee's two renderers (two GS threads); now per `GSHwBackend::Impl`. t1: 120 of 121 shots 0 px (one 0.0009 %).
+  Console unaffected (one renderer). gow2-gpu17 should take eab1205 (its kind-2 tee had the same cause).
+- **Stage 2 / Skin28 / clip kinds: not started** (notes in native-render.md section 13).
+- **Next steps**: (1) trace the 11700 residual (`port/gpu21/run.sh <n> 1150 ... GOW_GPU_MESH_TEE_TRACE=11600
+  GOW_GPU_MESH_TEE_TRACE_TO=11750`, `python -I port/gpu21/tracecmp.py`); (2) stage 2 design questions (exit state /
+  carries vs VSTATE), then the compute pre-pass; (3) milestone console check after merging gow2-switch head (ask first).
+- To clean when done: port/gpu21/bin, port/gpu21/shots (port/gpu18 bin / runs / shots removed).
