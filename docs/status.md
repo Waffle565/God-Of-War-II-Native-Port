@@ -3769,6 +3769,17 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged; restored after the r
   8f985f7c; CURRENT_DEFAULT = update_iopn40a (462d639), installed, read-back md5 ok, SD: logs, users, lang.
   Cleaned: port/iopn40 runs / n0..n3 / b0..b5 / dumps, ext branch gow2-iopn40-sw. Not done: SMPD fn 0b perf cut.
 
+## gow2-iopn42 (2026-11-17): SMPD fn 0b perf cut (in progress)
+CURRENT_DEFAULT when started: update_iopn40a (unchanged so far).
+- Hot spot (PC IRX=ON, own stack sampler port/iopn42 + GOW_SND_FN0B_REPEAT=40): pitchApply's voice loop - nextVoice
+  reloaded the sound's voice mask word for each of 48 voices through the byte overlay (its line dirty from the +0x14
+  store): ~36 % of fn 0b; lock / unlock overlay probes ~20 %. ext gow2-iop 9d5df42: mask words read once per scan,
+  dirty filter per 4-byte word (8192 bits), a stored word's r32 without four r8 calls (same reads / stores / cycles).
+- PC proofs (port/iopn42 p4 vs p4o): cmd 0x00 + 8 x cmd 0x0a RAM identical but the timing byte 0x44f88; shadow 0
+  mismatches (0x68 61 486 calls, the known 20 interrupted-tick lines); inline / IOP thread / movie 0 989 ERROR,
+  missing_audible 0, irx_reached 0. Switch test build update_iopn42a (ext gow2-iopn42-sw 7a989fe, main md5 16d9071c).
+  Console check r1 queued (port/iopn42/waitrun.sh).
+
 ## Multi-core VU1 split (agent gow2-par1, 2026-11-16) - handoff
 CURRENT_DEFAULT when started / ended: update_ee3i (unchanged, nothing built for the console, console not used).
 Ext branch **gow2-par1** (worktree ext/PS2Recomp-par1, from gow2-switch f0563e8): 9b94974 = replay-only owner rules
