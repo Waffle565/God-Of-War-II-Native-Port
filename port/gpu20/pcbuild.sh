@@ -9,7 +9,7 @@ bash tools/iop/iopn_sync.sh copy ext/PS2Recomp-gpu20/ps2xIOP/src/native
 CMK="/c/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
 cd ext/PS2Recomp-gpu20; "$CMK" -S . -B out/build -DPS2X_IOP_IRX=ON > "$ROOT/port/gpu20/pc_cfg.log" 2>&1 || { echo CFG_FAILED; exit 1; }
 L="$ROOT/port/gpu20/pc_build.log"
-H="$(cygpath -m "${TEMP:-/tmp}")/gow2_msvc_builtin.h"; printf '#pragma once\n#ifdef _MSC_VER\n#define __builtin_expect(e, v) (e)\n#endif\n' > "$(cygpath -u "$H")"
+H="$(cygpath -m "${TEMP:-/tmp}")/gow2_gpu20_msvc.h"; printf '#pragma once\n#ifdef _MSC_VER\n#define __builtin_expect(e, v) (e)\n#define __attribute__(x)\n#endif\n' > "$(cygpath -u "$H")"
 CL="-FI$H" "$CMK" --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:1 > "$L" 2>&1 || true
 if grep -q " error " "$L"; then grep " error " "$L" | head -5; echo BUILD_FAILED; exit 1; fi
 mkdir -p "$ROOT/port/gpu20/bin"; cp out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe "$ROOT/port/gpu20/bin/"

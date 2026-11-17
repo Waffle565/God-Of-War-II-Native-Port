@@ -169,6 +169,13 @@ Step 1 of the milestone below. A strip / fan run (`Op::Kicks`) is no longer walk
   triangles of every pulled run (`GSRasterBackend::ExpandKicks`) and compares them vertex by vertex with what the
   segments draw (`pullCheck`), and each run's stage extent / triangle count with those triangles.
   `[gs-hw-pull] runs verts tris segs batches fallback checked_tris bad_batches bad_info bad_range` (bad_* must be 0).
+- **Verified**: PC GL (port/gpu20 p1, fight, `GOW_GS_HW_RAWCHECK=4`): pulled triangles compared 0 bad, extent / count
+  0 bad, fallback 0 (the PC GPU's raw check shows 1-ulp Z24 differences in the conversion itself, unchanged code; the
+  console, the target, has none). **Console c1** (update_gpu20a, main md5 4514d018bf0b79baeaa15851b3ae8dc1, max clocks,
+  phases M + 1b): raw check 185 000 batches / 110 M vertices **bad = 0** in every field (incl. the shared word decode
+  and the kick flag), pulled triangles **74.7 M compared, 0 different**, run extents / counts 0 bad, partial ranges 0,
+  fallback 0; both phases ACCEPT ok, screenshots right. A fight batch averages ~5 segment draws (~16 runs, ~470
+  triangles).
 
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
