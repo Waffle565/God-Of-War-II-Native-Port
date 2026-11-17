@@ -3765,7 +3765,9 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged; restored after the r
   TimeoutErrors on pulls during the run (non-fatal: every log pulled, all phases ACCEPT).
 - Fight fps (fpsall, windows >= 23), paired: test 1b 44.8 / 1b_2 41.5 (mean 43.2) vs default Pb 40.9 / Pb_2 42.0
   (mean 41.5); run1 44.5. No regression (within the run-to-run spread). SD after restore: logs, users, lang.
-- Not done: SMPD fn 0b perf cut (optional). CURRENT_DEFAULT / merge: the user's decision.
+- Merged (approved): gow2-switch 07dfbc9 (tree = gow2-iopn40-sw 30669e1, parent f0563e8) rebuilt to the same main md5
+  8f985f7c; CURRENT_DEFAULT = update_iopn40a (462d639), installed, read-back md5 ok, SD: logs, users, lang.
+  Cleaned: port/iopn40 runs / n0..n3 / b0..b5 / dumps, ext branch gow2-iopn40-sw. Not done: SMPD fn 0b perf cut.
 
 ## Multi-core VU1 split (agent gow2-par1, 2026-11-16) - handoff
 CURRENT_DEFAULT when started / ended: update_ee3i (unchanged, nothing built for the console, console not used).
