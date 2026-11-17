@@ -344,3 +344,39 @@ Ext branch **gow2-gpu16** (worktree `ext/PS2Recomp-gpu7`, gpu18's commits on top
   last vertex leaves (RGBA / Q / ST), so a later batch without RGBAQ / ST writes draws with stale values (fix planned by
   gpu19 in the framework: last-vertex state in `Cmd`); (c) gpu17: with the same commands drawn on the CPU
   (`GOW_GPU_MESH_CPU=1`) the tee is 0, so the difference is in the GPU draw path.
+
+## 13. Tee cause found: shared mesh state between the tee's renderers (gow2-gpu21, 2026-11-17, PC)
+Ext branch **gow2-gpu16** (worktree `ext/PS2Recomp-gpu7`), scripts `port/gpu21/` (copies of gpu18's: `pcbuild.sh`,
+`run.sh`, `tee_ab.sh`, `tracecmp.py`).
+- **Cause of every remaining tee difference since gpu8**: the GPU mesh path's backend state in `gs_hw_backend.cpp`
+  (`meshBuf`, `meshVsId`, `pendingMesh`, `meshDrawing`, `meshSlot`, `meshUploaded` / `meshGenOf`, `meshSlotStage`,
+  `pendingCmds`, `meshDiag`, `meshExtX/Y`) was declared at namespace scope (anonymous namespace before
+  `struct GSHwBackend::Impl`), so the two `GSHwBackend` instances of `GOW_GPU_MESH_TEE` (each on its own GS thread)
+  shared it. Seen with a `SAMPLES_PASSED` query per traced mesh draw (`[tee-mesh] r=m|s ... samples= ... probe samples=`,
+  only inside the `GOW_GPU_MESH_TEE_TRACE` window): the shadow renderer, which never receives mesh commands, drew CPU
+  batches with the mesh vertex stage (its `meshDrawing` set by the other thread: CPU indices 0, 1, 2 read as pool
+  indices, 0 samples), and the mesh renderer lost / mixed its pending mesh state (gpu18's t5 "mesh batch that drew
+  nothing"). It also explains gpu17's kind-2 result (tee differs, `GOW_GPU_MESH_CPU=1` null tee 0: with no GPU mesh
+  batch the shared state is never set). The state is now a member of `Impl` (commit eab1205). The console runs one
+  renderer, so console pictures were not affected; only the tee was.
+- **Result**: t1 (`tee_ab.sh`, shots every 50 presents 6000-12000, `GOW_GPU_MESH=1 TAIL=1 AFAIL=1 TEE=1`, gpu19's
+  framework items (last-vertex state 9acc7e9, draw-time ST / RGBAQ slot words 4cb0035) in): **120 of 121 shots 0 px**,
+  one shot (11700) 0.0009 % (a few pixels); `waits 0`, `overrun 0`, `selfread 0`, stale 0. Before: from ~9000 on,
+  1-97 % per shot. The few-pixel residual is open (one shot; not traced yet).
+- Not the cause (excluded on the way): Z-inverted mesh batches (`GOW_GPU_MESH_CPUIF=1`: same differences);
+  pool / slot / index upload (`VCHK`); `GOW_GPU_MESH_VCHK=2` (late check) stopped the PC run after ~30 s (not
+  investigated; use `VCHK=1`).
+- deko3d table regenerated for the framework items (ed3eea7).
+
+**Stage 2 (Skin 5 / Lit 4 set-up on the GPU): not started; notes for the next agent.** Set-up per tag runs before the
+loop callback (`tv::tset` path A: `tagCheckedA` -> `tagT`, ps2_vu1_pkt_setup.inl ~1202 / 1539; `loopA` ~1556 is only
+the loop; the mesh hook `tv::mesh::tag<K>` (ps2_vu1_pkt_mesh.inl ~178) reads the finished set-up through
+`kSetup<K>` = `OnA<K>::setup` (setup.inl ~1599 Lit / ~1632 Skin) into the 20 rows). The float work of `tagT` is
+`scaleRows4V` / `secondMatrixV` / `lightRows3V` (ps2_vu1_nat_lit.inl ~1400-1640) plus ERLENG, `aFin` rows and the
+texGen branch. Their hot path is `x::BoundOps` = plain RZ MUL / ADD / SUB on inputs inside `bigWithin<kBoundF>` (no
+product under- / overflows), `fo.ok()` only adds tiny-result / overflow tests; out of bounds -> `...VFull` (FastOps /
+exact maddc). So a GPU pre-pass can use the shader head's `mz` / `az` (RZ via error terms) for the bounded case if
+the CPU keeps the cheap input bound test per tag (out of bounds: CPU tagT for that tag), or implement the VU adder
+exactly in GLSL for all cases. Open before coding: which set-up results the CPU still needs after the run (the run's
+exit registers / MAC state, the next tag's carried lr / lr2 / m2 / lc: VSTATE must stay 0); the compute dispatch exists
+on both backends (`Api::DispatchCompute`, gs_dk.cpp ~1525).
