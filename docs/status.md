@@ -3756,6 +3756,17 @@ CURRENT_DEFAULT when started / now: update_ee3i (unchanged, nothing installed).
 - Cleaned: port/switch/out/update_iopn39b, /root/elf_update_iopn39b.elf deleted, port/iopn39 -> D:\Claude Archive\GoW-Archive\port\gow2\iopn39 (runs deleted). To clean when done: port/iopn40/runs + n0..n3 / b0..b5 exe dirs,
   port/iopn40/dumps, ext branch gow2-iopn40-sw (test build only).
 
+## gow2-iopn41 (2026-11-17): console check of update_iopn40a (step 6, no IOP sp)
+CURRENT_DEFAULT when started / now: update_ee3i (unchanged; restored after the run, read-back md5 58e7d9e1 ok).
+- update_iopn40a built (ext gow2-iopn40-sw 30669e1, main md5 8f985f7cb6c302781eb14eef805d321f, port/iopn40/build_sw_a.log).
+- Console port/iopn40/r1 (`M M 1 2 3 1b Pb Pb 1b`, handheld, card copies): every ACCEPT ok, 0 989 ERROR / OUT OF DATA,
+  missing_audible 0, interpreted 0, irx_reached 0 / irx windows 0 (all runs incl. the default's Pb), both movies
+  ended=1, Load slot 2 (run2) and the migrated card's slot 1 (run3) reach gameplay (load_5 shots). A few FTP
+  TimeoutErrors on pulls during the run (non-fatal: every log pulled, all phases ACCEPT).
+- Fight fps (fpsall, windows >= 23), paired: test 1b 44.8 / 1b_2 41.5 (mean 43.2) vs default Pb 40.9 / Pb_2 42.0
+  (mean 41.5); run1 44.5. No regression (within the run-to-run spread). SD after restore: logs, users, lang.
+- Not done: SMPD fn 0b perf cut (optional). CURRENT_DEFAULT / merge: the user's decision.
+
 ## Multi-core VU1 split (agent gow2-par1, 2026-11-16) - handoff
 CURRENT_DEFAULT when started / ended: update_ee3i (unchanged, nothing built for the console, console not used).
 Ext branch **gow2-par1** (worktree ext/PS2Recomp-par1, from gow2-switch f0563e8): 9b94974 = replay-only owner rules
