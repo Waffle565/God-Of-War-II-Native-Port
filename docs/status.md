@@ -3898,3 +3898,36 @@ Scripts port/gpu16/ (run.sh, pcbuild.sh, tracecmp.py, tee_ab.sh). Details: [nati
   3. Then Lit, Skin28, the clip kinds; PC timing (KINDTIME + MESH_TIME) after each; one console check per milestone
      (merge gow2-switch head first, pair against CURRENT_DEFAULT; ask the user before CURRENT_DEFAULT / merge).
 - To clean when done: port/gpu16/bin, port/gpu16/runs, port/gpu16/shots (port/gpu15 runs / bin already removed).
+
+## Other VU1 kinds on the GPU mesh path (agent gow2-gpu17, 2026-11-17) - handoff
+CURRENT_DEFAULT when started / ended: update_iopn40a (unchanged; console not used, nothing built for it). Ext branch
+**gow2-gpu17** (worktree ext/PS2Recomp-gpu17, on the framework branch gow2-gpu16 = gpu16 / gpu18's; not merged). Scripts
+port/gpu17/. Details: [native-render.md](native-render.md) section 11. Scope: every kind except Skin 5 / Lit 4 / Skin28
+6 / 28 / clip 11 / 12 (gpu16 -> gpu18).
+- **Kind 2 (unlit, 11 % of the console worker) on the mesh path, exact on PC**: `GOW_GPU_MESH=0x100` (family 8). The run
+  records its tags instead of running the loop, the GPU draws the batch (meshUnlit2), fallback = the exact loop later.
+  CHECK 0 / 15.5 M vertices, VSTATE 0 / 0 / 0 over 223,637 runs, KEYCHK 0 / 2.9 M, VCHK 0 / 87.5 M vertices (1.25 M
+  batches). Framework: F1-F3 hooks by gpu16 (d49a459), the VCHK slot patch for the kinds by me (cherry-picked as b38a929).
+- **Tee not 0**: t2 (kind 2 only, AFAIL=1, shots every 100 presents 6000-14000) 0 until 9700, then 8-100 % (Kratos' glow /
+  the shield highlight, a horizontal edge first, port/gpu17/shots/t2/9800_side.png); the null tee t3 (same commands,
+  `GOW_GPU_MESH_CPU=1`) is 0 in all 81 shots. So the vertices are exact and the difference is in how the backend draws
+  a kind-2 batch on the GPU path (indexed draw vs the CPU path's draw: state / sampling / in-draw order), not in the
+  kind's math.
+- **Next steps for the fresh agent** (worktree ext/PS2Recomp-gpu17; build `bash port/gpu17/pcbuild.sh` (-m:1, checks C:
+  and RAM), runs `bash port/gpu17/run.sh <name> <s> ENV...`, tee diff `python port/gpu13/teediff.py <run> <out>`):
+  1. Kind 2 tee: `GOW_GPU_MESH_TEE_TRACE=<p> GOW_GPU_MESH_TEE_TRACE_TO=<q>` around the first differing present (t2:
+     9700-9800; runs vary), `python -I port/gpu15/tracecmp.py`, first differing draw -> which backend difference
+     (vUV / vUVClamp / native-texel / hostSub features the CPU path applies to STQ strips, blend order, DATE); coordinate
+     with gpu18 (framework / backend owner) before changing gs_hw_backend.cpp.
+  2. Timing: k0 (off) / k1 (kind 2 on) KINDTIME runs were started at handoff (`python port/gpu13/kindsum.py
+     port/gpu17/runs/k0/run.log`), compare kind 2's us per run.
+  3. Next kinds, same machinery (family ids 9+ in gs_mesh_kinds.h, mask bit = id): 10 / 15 (unlitAbLoop: ST not divided,
+     its z from vf9 / vf8 alternating by block, `verticesUnlitAb`), 16 / 17 (posAbLoop, XYZ only); these use nlit::x
+     (normalised operands, clamped FMAC, DIV as `vu1n::rcpv`; maddc's exact tiny path) - check those semantics in the
+     shader. Then 13 / 14 (windLoop: per-triangle winding with pipelined state and exit registers: a vertex-pulling
+     shader like the clip kinds'), 255 particles (ps2_vu1_pkt_part.inl), 3 (NoDiv + clipper), 33 / generic.
+  4. deko3d shaders: `python -I tools/switch/dk_shaders.py ext/PS2Recomp-gpu17 ext/PS2Recomp-gpu17/switch/dk_variant_keys.txt
+     ext/PS2Recomp-gpu17/ps2xRuntime/src/lib/gs/gpu/gs_dk_shaders_gen.cpp` after GLSL changes (not run yet for kind 2).
+  5. Milestone (all kinds exact on PC): one console check (console_hw.sh phases M M 1 2 3 1b Pb Pb 1b, mesh on), per-thread
+     ms/f + fps; ask the user before CURRENT_DEFAULT / merge.
+- To clean when done: port/gpu17/bin, port/gpu17/bin_a, port/gpu17/runs, port/gpu17/shots; ext/PS2Recomp-gpu17/out (4.8 GB).

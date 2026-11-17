@@ -232,3 +232,44 @@ frames (the "fbp 120" sprite gpu13 saw reads that frame's results).
   `meshOut(ivec3 ip, vec4 col, vec3 stq, uint cb)` (the GS conversion: x / y / Z exactly as addVertexC, then the
   varyings). `main()` reads the marker first: `fam != 0` -> `meshKind(fam, vb, cb)` (vb = the vertex's first pool word,
   cb = its slot's first word), which ends with `meshOut`.
+
+## 11. The other kinds on the mesh path (gow2-gpu17, 2026-11-17, PC)
+Owner of every VU1 kind except Skin 5 / Lit 4 / Skin28 6 / 28 / the clip kinds 11 / 12 (gow2-gpu16 / gpu18). Ext branch
+**gow2-gpu17** (worktree `ext/PS2Recomp-gpu17`, on the framework branch gow2-gpu16), scripts `port/gpu17/` (`pcbuild.sh`,
+`run.sh`, `seed.sh` = how the worktree's build folder was seeded from ext/PS2Recomp-gpu7). Files: worker side
+`ps2xRuntime/src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl` (`tv::meshu`), models `include/runtime/gs/gs_mesh_kinds.h`
+(`gsmesh::kinds`, not included by gs_mesh.h), `src/lib/gs/gs_mesh_kinds.cpp` (`kindVertex`, `kVsMeshKindsSource`).
+
+**Kind 2 (unlit 3d0d1206, family 8 = `GOW_GPU_MESH` bit 8, 0x100): done on PC.** Its loop (`d3::vertices`) touches no
+VU register: per vertex pos = vf23 + vf20 x + vf21 y + vf22 z (itof4), Q = DIV 1 / pos.w (w = 0: +-FLT_MAX), XYZ =
+ftoi4(pos * Q), STQ = (itof12 S, itof12 T, 1) * Q, in place; RGBA and the w lanes as received. So the run (`runUnlit<2>`,
+eligible: the Div loop, no clip path / strip clip test / continuation / 0x15d0 copy) does not run the loop at all:
+- per tag (`meshu::tag`, instead of `d3::vertices`): the four set-up rows into the command's constants, each vertex packed
+  (narrow: XYZ in int16 as Skin's layout; **wide**: XYZ int32 in words 0 / 4 / 1, ADC in word 5 bit 1, 12 % of the
+  vertices), word 5 = 8 << 16 (the family marker), the raw input qwords into the run's key;
+- the in-place outputs that a later run reads (the particle quad q565-571 / q795-801, 54 % of the tags touch it): the
+  exact loop on just those vertices (one vertex = one function of its own inputs);
+- at the kick (`meshu::finish`): GIF tag check (PACKED ST RGBAQ XYZ2, or ST NOP RGBAQ XYZ2; PRE, triangle strip, FST 0, no
+  fog; vertices from the slot's first vertex in order), key -> pool entry (the shared `tv::mesh::tab()` / pool / index
+  halves), the mesh command into the ring, the 2-qword packet. Anything else: the exact loop on every recorded tag with
+  the rows it had (`flush`), the normal kick; either way exact. No exit registers or header words to carry (the loop
+  writes none).
+- GPU: `meshUnlit2` in kVsMeshKindsSource, every operation rounded toward zero (the head's helpers) but zero results keep
+  their IEEE sign (`mzk` / `azk`: the head's `rz` turns an exact -0 into +0, which would flip an STQ sign bit or DIV's
+  +-FLT_MAX), DIV as `rcpw` (w = 0 -> +-FLT_MAX, |w| > 2^126 -> +-0 under FTZ), FTOI4 saturating at 2^31 as `ftoiv<4>`
+  (the head's `ftoi4` saturates from 2147483520). CPU model `gsmesh::kinds::unlit` = the kernel's own SSE operations.
+
+Checks (PC, fight runs, 300 s, `GOW_GPU_MESH=0x100`): `GOW_GPU_MESH_CHECK=1` model vs the exact loop **0 of 15.5 M
+vertices**; `GOW_GPU_MESH_VSTATE=1` **223,637 meshed runs, 0 data / 0 packet-prefix / 0 carry differences**;
+`GOW_GPU_MESH_KEYCHK=1` 2.9 M hits, 0 differing (key misses: 628 of 223,637); `GOW_GPU_MESH_VCHK=1` (shader readback vs
+ExpandMesh + addVertexC) **0 of 87.5 M vertices, 0 triangle lists** (1.25 M batches).
+
+**Tee (kind 2 only, `GOW_GPU_MESH_AFAIL=1 GOW_GPU_MESH_TEE=1`, shots every 100 presents 6000-14000): not 0.** t2: 0 up to
+present 9700, then 8-100 % (first: Kratos' glow / shield highlight and a horizontal edge). The null tee t3, same
+commands drawn by the CPU path (`GOW_GPU_MESH_CPU=1`), is 0 in all 81 shots: the kind's vertices are exact (VCHK), the
+difference is in the backend's GPU draw of these batches (open; next: the tee trace at the first differing present).
+
+**Next kinds** (same machinery, family ids 9+ in gs_mesh_kinds.h): 10 / 15 (unlitAbLoop: ST not divided, z from vf9 / vf8
+by block parity), 16 / 17 (posAbLoop: XYZ only), both on nlit::x operations (normalised operands, clamped FMAC, DIV as
+`vu1n::rcpv`); 13 / 14 (windLoop: per-triangle winding, pipelined state, exit registers), 255 particles, 3 (NoDiv +
+clipper), 33 and the generic entries.
