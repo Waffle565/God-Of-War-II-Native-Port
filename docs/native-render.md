@@ -319,6 +319,19 @@ command's constants) become a record; a shader per routine builds the corners wi
 and emits a degenerate primitive where the clip test culls; all of a run's elements become one mesh command (c16 is per
 run, so one GIF layout). The double buffer is carried state: the exact routine still has to write the last element of
 each buffer (what the next run's 0x18 entry and VSTATE see).
+Packet layouts (`[vu1pkt-part-pkt]`, the census dumps the first 3 packets per routine; runs p2 / p3):
+- **sprite 0x1488**: one GIF tag, PACKED, NLOOP 1, PRE, PRIM 0x154 (triangle strip, TME, ABE, **FST 1 = UV**), NREG 9,
+  regs RGBAQ, then 4 x (UV, XYZ2): one flat colour, a 4-vertex strip (2 triangles), ADC on the first two XYZ2. UV takes
+  only the x / y lanes, so the stale z / w lanes of the buffer do not reach the GS.
+- **strip1 0x1db0**: two tags. c15: PACKED, NLOOP 1, PRE, PRIM 0x14d (**triangle fan**, Gouraud, no texture, ABE, FST 1),
+  NREG 3 = RGBAQ (centre colour), XYZ2 (centre), RGBAQ (rim colour); then c16: PACKED, NLOOP segs + 1 (9 in the dumps),
+  NREG 1 = XYZ2: the rim (first point repeated at the end), no ADC. Gouraud: the centre vertex has colour A, the rim B.
+- axes (0x1a68) was not dumped in 300 s (rarer than in p1; it shares `quadFrom` / `quadCorners` with facing).
+- XYZ2 x / y are written as float bits (the 0x3c80xxxx values: the low 16 bits are the 12.4 coordinate, made by the
+  routine's float adds), z a 24-bit integer; on the GPU the corner math has to produce the same bits.
+Framework needs before particles can go on the mesh path (to agree with the framework owner): FST 1 (UV) vertices in
+`meshOut` / the mesh draw; triangle fans; one mesh command standing for many small GIF packets of one run (each element
+is its own packet and kick, NLOOP 1 / segs + 1), with RGBAQ written between XYZ2s (fan centre / rim colours).
 
 **Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (above), 3's own NoDiv form (+ clipper), 33 and
 the generic entries (kinds 22 / 31-33 use lit-family loops: tv::F46 / tv::Ee4T through `tagT`, i.e. tv::mesh's Lit

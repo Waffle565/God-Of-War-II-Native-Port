@@ -4032,6 +4032,11 @@ Details: [native-render.md](native-render.md) section 11.
 - Note: an .inl edited while a build compiles is not rebuilt by the next build (obj newer): touch it again.
 - One c4 run (CHECK + VSTATE) stopped logging at 180 s (process alive till the kill); c5 with the same flags ran the whole
   300 s: not reproduced.
+- Continued after the first handoff: b75317f (ext) dumps the first particle packets per routine; layouts in section 11
+  (sprite: one PACKED tag, strip of 4 with FST 1 = UV; strip1: two tags, a Gouraud triangle fan, NLOOP segs + 1). The
+  mesh path lacks FST 1, fans and many-packets-per-command: framework items for the owner (gow2-gpu23) first.
+  Wind: tv::wind::pass (ps2_vu1_pkt_vtx.inl) is a 3-stage software pipeline whose state (Pipe) carries across tags
+  and into the exit registers; the corner-record design of section 11 still applies.
 - **Next (fresh agent)**: particles (census + GPU design in section 11: strip1 / sprite / axes = 99.5 % of the drawn
   elements, routine ~half of the time), then wind 13 / 14 / 8 / 9 (corner records, item 3), 3's own NoDiv form, 33 /
   generic (lit-family loops: tv::mesh side). Then the milestone console check (console_hw.sh M M 1 2 3 1b Pb Pb 1b, mesh on).
