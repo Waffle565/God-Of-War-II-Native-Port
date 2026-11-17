@@ -134,6 +134,31 @@ Console d1 / d2 (update_gpu14a, fight, max clocks; logs port/gpu14/d1, d2, not i
   frame loop change) — not pursued. `port/gpu14/trace_gaps.py` (gap histogram from `PS2X_GS_WORKER_TRACE=<s>`) is ready
   if the gap's EE side is ever needed in detail; not run (fewer console runs, user 2026-11-17).
 
+## Next milestone (design, not built): strip / fan runs decoded and assembled on the GPU
+What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
+~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the
+current RGBAQ / ST / UV / Q) and the append into `m_kicks` + the Kicks op (`AppendKicksLocked`, a second copy);
+GSThread: the copy of each run into the vertex stream (~1.9 ms/f) and `submitKicksBulk`'s window walk / index /
+extent loop (~1.2 ms/f); ~2 500 runs / frame, ~43 vertices per run.
+Plan, in exact steps (each with the check mode, `GOW_GS_HW_RAWCHECK`-style, before the next):
+1. **Vertex pulling for runs**: draw a run's triangles without CPU indices: a non-indexed draw of 3 x (n - 2) vertices;
+   the vertex stage reads raw vertex `j` from a storage / vertex buffer (strip: tri + {0,1,2}; fan: {0, tri+1, tri+2})
+   and emits a degenerate (all three corners at one point: no fragments) when `kick` of the triangle's last vertex is
+   0. Same triangles, same corner order (= the provoking vertex of the CPU indices), so the same pixels. The extent
+   (`usedW` / `usedH`) must stay the used vertices' maximum: computed by the stage while it builds the run (it holds
+   every x / y) and carried in the Kicks op. Removes the window walk / index generation; a batch becomes a list of
+   (first vertex, count, fan) records, one multi-draw per batch.
+2. **Runs written once**: the stage writes a run's vertices straight into a GPU-visible ring (CPU-cached deko3d
+   memblock owned by gs_dk, handed to the stage through the backend at start) instead of `m_kicks` + the Kicks
+   op; the op carries the ring offset. The GS thread flushes the range (DC CVAC by VA works from its core) and records
+   the draw: no copy. Ring space is reused after the fence of the submit that drew it (GS thread publishes a
+   retire position, the stage blocks only on a full ring). Batches that need the CPU path read the ring (cached).
+3. **PACKED decode on the GPU** (optional after 1-2): for regular vertex tags (REGS from {ST, RGBAQ, UV, XYZ2,
+   XYZF2, NOP}, one XYZ per loop) the stage copies the tag's qwords and the carry-in registers (R G B A Q S T U V fog,
+   the latched ST Q) instead of decoding; the vertex stage decodes vertex `i` from qword `i * nreg + k` with the
+   same operations as `processPackedUnitsFast` (`x = u16 / 16`, Z24 + fog from XYZF2, Q latch / 0 -> 1 rule).
+   Changes the stage's per-vertex cost from decode + 40 B store to a 16 B x nreg copy.
+
 ## Open / next
 - The remaining copy: the GS stage's chunk -> stream copy (~1.9 ms/f) is bound by reading the stage thread's data;
   letting the stage write kicks straight into GPU memory would remove it (frontend change).
