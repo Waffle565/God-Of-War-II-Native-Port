@@ -3919,8 +3919,7 @@ port/gpu17/. Details: [native-render.md](native-render.md) section 11. Scope: ev
      9700-9800; runs vary), `python -I port/gpu15/tracecmp.py`, first differing draw -> which backend difference
      (vUV / vUVClamp / native-texel / hostSub features the CPU path applies to STQ strips, blend order, DATE); coordinate
      with gpu18 (framework / backend owner) before changing gs_hw_backend.cpp.
-  2. Timing: k0 (off) / k1 (kind 2 on) KINDTIME runs were started at handoff (`python port/gpu13/kindsum.py
-     port/gpu17/runs/k0/run.log`), compare kind 2's us per run.
+  2. PC timing done (k0 / k1, KINDTIME): kind 2 1.91 -> 1.24 us per run, kick bytes 762 -> 16 MB per 10 s.
   3. Next kinds, same machinery (family ids 9+ in gs_mesh_kinds.h, mask bit = id): 10 / 15 (unlitAbLoop: ST not divided,
      its z from vf9 / vf8 alternating by block, `verticesUnlitAb`), 16 / 17 (posAbLoop, XYZ only); these use nlit::x
      (normalised operands, clamped FMAC, DIV as `vu1n::rcpv`; maddc's exact tiny path) - check those semantics in the

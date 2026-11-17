@@ -273,3 +273,7 @@ difference is in the backend's GPU draw of these batches (open; next: the tee tr
 by block parity), 16 / 17 (posAbLoop: XYZ only), both on nlit::x operations (normalised operands, clamped FMAC, DIV as
 `vu1n::rcpv`); 13 / 14 (windLoop: per-triangle winding, pipelined state, exit registers), 255 particles, 3 (NoDiv +
 clipper), 33 and the generic entries.
+
+**PC timing** (fight, `GOW_VU1PKT_KINDTIME=1`, k0 off / k1 `GOW_GPU_MESH=0x100 GOW_GPU_MESH_AFAIL=1`, `kindsum.py`): kind 2
+**1.91 -> 1.24 us per run (-35 %)**, the worker's kind-2 share 13.9 -> 9.8 %, its kick bytes **762 -> 16 MB per 10 s**
+(GSStage / GSThread relief). Console not measured yet (one check per milestone).
