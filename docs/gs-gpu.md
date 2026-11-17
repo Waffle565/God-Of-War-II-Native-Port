@@ -140,7 +140,37 @@ Console d1 / d2 (update_gpu14a, fight, max clocks; logs port/gpu14/d1, d2, not i
   frame loop change) — not pursued. `port/gpu14/trace_gaps.py` (gap histogram from `PS2X_GS_WORKER_TRACE=<s>`) is ready
   if the gap's EE side is ever needed in detail; not run (fewer console runs, user 2026-11-17).
 
-## Next milestone (design, not built): strip / fan runs decoded and assembled on the GPU
+## Pulled runs (`GOW_GS_HW_PULL`, default on; gow2-gpu20, ext branch gow2-gpu20)
+Step 1 of the milestone below. A strip / fan run (`Op::Kicks`) is no longer walked by the GS thread:
+- **GS stage**: while it appends a run's kicks (`m_kicks`, fast PACKED path and `vertexKick`), `GS::noteRunKick` keeps
+  the run's drawn extent (largest x / y of the three vertices of every drawing triangle: strip `i-2, i-1, i`, fan
+  `0, i-1, i`) and its drawing kicks in `GSKickRunInfo`; `GSRasterBackend::SubmitKicksRun` hands it over with the
+  vertices (`Op::Kicks` = serial, info, vertices). Backends without their own version call `SubmitKicks`.
+- **GS thread** (`GSHwBackend::Impl::submitKicksRun`): submit()'s state part once per run (shuffle flush, format /
+  view checks, `beginPending`); when the batch is raw and `pullOk` (no CPU path, no vertex-alpha / fail-split plan, not
+  ATST NEVER, CT32 / CT24 target) the whole run is appended as it came (direct batches: one copy into the stream) and
+  recorded as a segment `PullSeg{idxPos, first, count, fan}`; extent and triangle count come from the info. No window
+  walk, no indices, no extent loop. Strip runs that follow each other in the batch's vertices are one segment: every run
+  starts with the two window vertices (kick 0), so the joining triangles do not draw. Everything else (state rejected,
+  16-bit targets, CPU-path states) takes the old triangle path.
+- **GPU**: `kVsPullHead` + `kRawWordsGlsl` + `kRawConvGlsl` + `kVsRawMain` (renamed `rawMain`) + `kVsPullMain`, variant
+  key bit 23. One instance per triangle (`DrawArraysInstanced(3, count - 2)`), three per-instance attribute sets (raw
+  words: uvec4 uvec4 uvec2) at vertex `first + m`, `+ 1`, `+ 2` (a fan's corner 0 at `first`, divisor 2^30); corner
+  `gl_VertexID % 3` is decoded (`rawFromWords`) and converted by the unchanged raw stage; when corner 2's kick is 0 all
+  three corners go to one point outside the clip volume (no fragments). Same triangles, same corner order (corner 2 =
+  the provoking vertex) as the CPU's indices.
+- `draw()`: the indexed triangles of the batch before each segment's `idxPos`, then the segment (`drawPulled`, program
+  switch raw <-> pull). A pulled batch that needs a CPU path after all (`GOW_GS_HW_RAWCPU`, the GL timer) is expanded
+  into the old index list (`expandPull`) first. deko3d (`gs_dk.cpp`): 12 vertex attributes (was 8), per-attribute
+  divisors, a pointer past the first vertex moves the binding address (the attribute offset field has 14 bits),
+  `dkDrawArraysInstanced`; GL: `glVertexAttribDivisor`, `glDrawArraysInstanced`.
+- **Check** (`GOW_GS_HW_RAWCHECK=<n>`): the check compute shader decodes through the same `rawFromWords` and reports the
+  kick flag as its 8th field (was the vertex number); for pulled batches the GS thread also keeps the GS's own
+  triangles of every pulled run (`GSRasterBackend::ExpandKicks`) and compares them vertex by vertex with what the
+  segments draw (`pullCheck`), and each run's stage extent / triangle count with those triangles.
+  `[gs-hw-pull] runs verts tris segs batches fallback checked_tris bad_batches bad_info bad_range` (bad_* must be 0).
+
+## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
 ~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the
 current RGBAQ / ST / UV / Q) and the append into `m_kicks` + the Kicks op (`AppendKicksLocked`, a second copy);
