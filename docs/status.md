@@ -3856,3 +3856,40 @@ crashrep.sh). Details [gs-gpu.md](gs-gpu.md).
   fps within noise (+2..3). Waiting for the user: default / merge.
 - To clean when done: /root/src-gpu11, /root/gpu11-switch-build, /root/elf_update_gpu1[14]*.elf,
   port/switch/out/update_gpu1[14]*.
+
+## Native object renderer 2 (agent gow2-gpu16, 2026-11-17) - handoff
+CURRENT_DEFAULT when started / ended: update_ee3i -> update_iopn40a (changed by gow2-iopn41; console not used by me,
+nothing built for it). Ext branch **gow2-gpu16** (worktree ext/PS2Recomp-gpu7, from gow2-gpu15 f7887b1): 8d08349, 5345ff7,
+d49a459 (framework hooks F1-F3 + tee fix); not yet merged with gow2-switch 07dfbc9 (needed before any console build).
+Scripts port/gpu16/ (run.sh, pcbuild.sh, tracecmp.py, tee_ab.sh). Details: [native-render.md](native-render.md) section 10.
+- User directive (via coordinator, 2026-11-17): move all graphics work to the GPU now, optimise later; prove exactness
+  on PC (tee / CHECK / VCHK / VSTATE = 0), one console check per finished milestone. Scope of this line: mesh framework,
+  tee fix, stage 2 (set-up math on the GPU) for Skin (5) + Lit (4), then Skin28 (6 / 28) and the clip kinds (11, 12)
+  with GPU clipping. gow2-gpu17 (own branch, rebased on d49a459) does the other kinds through the framework hooks.
+- Tee: gpu15's DATE suspect was wrong (TEST 0x5360b has DATE off). Found and fixed one cause: ALPHA 0x01 shader blend
+  (in-draw target read) in the fight's environment pass -> fixed-function (GOW_GS_HW_BLEND10=0 = old). Not yet tee 0:
+  the next first difference is the fbp 120 sprite pass (ALPHA 0xa4 = (Cs - Cd) * FIX, also shader blend, target = Z
+  memory as colour). Control: two renderers without the mesh path agree (t7, 81 shots, 0 px).
+- Framework hooks for gpu17 (F1-F3): families >= 8 -> gsmesh::kindVertex (gs_mesh_kinds.cpp), vertex stage =
+  kVsMeshHead + kVsMeshKindsSource + kVsMeshMain with meshOut(); marker = compact vertex word 5 bits 16-31; dk table
+  regenerated (tools/switch/dk_shaders.py reads both files).
+- **Next steps for the fresh agent** (same worktree / branch; PC build `bash port/gpu16/pcbuild.sh` (full rebuild ~45 min
+  after a gs_mesh.h change), runs `bash port/gpu16/run.sh <name> <s> ENV...`, diffs `python port/gpu13/teediff.py`,
+  traces `python -I port/gpu16/tracecmp.py <run.log> [ctx] [p]`; the fight window moves between runs: shots every 100
+  presents 6000-14000, ~430 s):
+  1. Tee: hash every target (or at least the draw's own target before the draw) in teeTraceDraw; trace from ~7000 to find
+     the first differing draw; fix the fbp 120 pass ((Cs - Cd) * FIX fixed-function, FUNC_SUBTRACT with constant
+     factors) and any other target-reading draw (shader blend / DATE / Z alias: fixed-function or per-triangle barrier
+     runs); exit: tee 0 over 81 shots with AFAIL=1.
+  2. Stage 2 design (not started): per Skin run the worker puts the header rows tagT reads (itop + 0..85, incl. the
+     second matrix rows at 16(ITOP + tag.w)) once into the ring plus a per-tag integer record (mo, second-matrix base,
+     flags full / p11d0 / i6 / i3 / i1); a **compute pre-pass** (GL 4.3 compute / deko3d compute) runs tset::tagT's fast
+     form (nlit::Op scaleRows4V / secondMatrixV / lightRows3V = x::BoundOps: plain RZ mul / madd, no overflow handling)
+     + ERLENG (sqrt then 1/len, both RZ-exact) + OnA<Skin>::setup and writes the 20 constant rows per slot, so the
+     vertex stage stays as it is. The CPU keeps the integer decode (exit registers via TAIL) and the bigWithin bound
+     tests (fallback: CPU tagT for that tag). Check: a GOW_GPU_MESH_SETCHK readback of the compute output vs CPU
+     tagT + kSetup (0 ulp), then CHECK / VCHK / VSTATE / tee. gpu17 notes: the head's rz() returns +0 for an exact -0
+     (sign lost; the CPU keeps -0); harmless so far (VCHK 0) but relevant for the set-up math.
+  3. Then Lit, Skin28, the clip kinds; PC timing (KINDTIME + MESH_TIME) after each; one console check per milestone
+     (merge gow2-switch head first, pair against CURRENT_DEFAULT; ask the user before CURRENT_DEFAULT / merge).
+- To clean when done: port/gpu16/bin, port/gpu16/runs, port/gpu16/shots (port/gpu15 runs / bin already removed).

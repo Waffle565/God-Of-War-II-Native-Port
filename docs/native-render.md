@@ -205,7 +205,19 @@ frames (the "fbp 120" sprite gpu13 saw reads that frame's results).
 - Side finding: the mesh ring (8 MB) has no back-pressure; a GS thread lagging by more than the ring would read another
   run's constants (`seq` is now cleared when a command slot is reused, so the existing stale check sees it). PC tee runs
   use `GOW_GPU_MESH_RING_MB` (default 64 on PC; the console keeps 8 MB). Not the tee cause (t4 differed with 64 MB).
-- Result: see the end of this section.
+- **Result: not yet tee 0.** t8 (fix built in, 81 shots 6000-14000): still differs from 10100 on (t4 before the fix:
+  from 9800; run-to-run timing moves the window). t9 trace (9000-10600): the environment pass is no longer the first
+  difference; the first one is now **draw ~48 of each frame, the fbp 120 sprite pass** (32 triangles, TEX0 tbp 0x100
+  CT16 = the frame fbp 8 read as 16 bit, ALPHA 0x80000000a4 = (Cs - Cd) * FIX with FIX 0x80, target fbp 120 = the Z
+  buffer's memory used as a colour target), equal state / vertices / input frame / depth, different result. That ALPHA
+  form (A = Cs, B = Cd, C = FIX, D = 0) is also not in the fixed-function list, i.e. shader blending that reads fbp 120,
+  and fbp 120's colour content before the draw is not covered by the trace (only the draw's own target after the
+  draw is hashed; it may already differ: t9's first traced present differed at draw 0). Next: (1) trace the target's
+  content before each draw too (or hash every target at the trace point); (2) start the trace earlier (from 7000) to
+  find the very first differing draw; (3) candidate fix in the same class: (Cs - Cd) * F as fixed-function
+  (sf = df = CONSTANT, FUNC_SUBTRACT; exact for FIX <= 128); (4) list every remaining shader-blend / DATE / Z-alias
+  batch of the fight (`GOW_GS_HW_STATS` unsupportedBlend) and make each either fixed-function or barrier-run (draw()'s
+  per-triangle barrier runs, today only for COLCLAMP = 0), so no draw reads a target it writes without a barrier.
 
 **Framework hooks for the other kinds (owner of the kinds: gow2-gpu17).** Stable interface:
 - Families: `gsmesh::kSkin` 0, `kSkin28` 1, (Lit = 2 inside the Skin path), **8 and up = other kinds**
