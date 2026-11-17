@@ -280,10 +280,19 @@ that range runs the exact loop (`range` in the stats). UnlitAb: ST = (itof12 S, 
 (= x::add(vf9 / vf8, 0), precomputed per tag; rows 4 / 5 the raw registers for the fallback), the vertex's block in word 5
 bit 2 ((blk + j + 1) & 1, blk = the run's loop blocks before the tag). PosAb: STQ = the ST qword's bits (words 2-4; a wide
 vertex has no word for Q -> exact loop, `wideQ`). Shader: `posDivK` (shared position), `meshUnlitAb`, `meshPosAb`.
-**Status: nothing converts yet.** Kinds 10 / 17 run on the clip path (undo; the clipper reads their loop outputs): they go
-with GPU clipping. Kind 15's batches are PACKED ST XYZ2 only (GIF hi 0x52, prim 0x5c, S = 2): colour and Q come from the
-GS RGBAQ register at the draw -> needs the draw-time RGBAQ in the slot (framework item 1 below). Kind 16: GIF layout being
-measured (S >= 1 allowed in `tag`).
+**Status (gow2-gpu22): kinds 15 and 16 convert, exact on PC.** Kinds 10 / 17 run on the clip path (undo; the clipper
+reads their loop outputs): they go with GPU clipping. Kind 15's batches are PACKED ST XYZ2 only (GIF hi 0x52, prim 0x5c,
+S = 2): colour and Q come from the GS RGBAQ register at the draw (framework item 1). Kind 16's tags: S = 1 (XYZ2 only)
+and S = 2 (census over a fight run: ~1 : 4 to 1 : 19), the vertex's other registers from the draw-time state; a tag with
+S = 1 has no ST / RGBA qword (`tag` takes the XYZ qword for both: before the fix it indexed at[-1] and crashed). Wide
+kind-16 vertices still run the exact loop (`wideQ`, ~5 % of its vertices in one window). Kind 3's callback form (cbLoop
+= kind 2's Div loop) runs as family 8 (`meshU` / `meshu::tag` on `loopSel == kLoopDiv`). Checks (0x700, fight, 300 s):
+CHECK 0 bad (kind 2 24.7 M, family 10 0.47 M vertices; the family 9 numbers before 978b23b were the check comparing an
+RGBA qword the S = 2 input does not have), VSTATE 0 data / prefix / carry diffs, KEYCHK 0; VCHK alone 0 of 65.3 M vertices,
+0 triangle lists. **Tee 0** (0x730, with gpu21's eab1205: 78 of 78 shots 0 px; without it, after framework change 2 alone,
+still 45 of 81 differing from present 9600: change 2 did not shrink it, the shared backend state was the cause).
+`GOW_VU1PKT_PARTCENSUS=1` (ps2_vu1_pkt_part.inl, `[vu1pkt-part-census]`): particle elements per routine, drawn / culled,
+time in the key / track part vs the routine.
 
 **Framework items (gow2-gpu19, agreed with gpu18 / main, 2026-11-17)**: (2) the frontend state after a mesh draw: `Cmd`
 carries the batch's last vertex (`lastS / lastT / lastQ` bits, `lastRgba`, `gsmesh::setLast` from the model on the pool
@@ -298,8 +307,8 @@ list references the corner records, `meshKind` for a corner computes its triangl
 position when culled; VCHK's triangle-list comparison has to understand that. The pipeline's exit registers / the prime
 pass's scratch stores depend only on the tag's last / first few vertices (exact kernel on those).
 
-**Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (ps2_vu1_pkt_part.inl), 3 (NoDiv + clipper; its
-callback form uses kind 2's Div loop = family 8), 33 and the generic entries.
+**Still to do (order of section 11)**: 13 / 14 (item 3), 255 particles (ps2_vu1_pkt_part.inl), 3's own NoDiv form
+(+ clipper), 33 and the generic entries.
 
 **PC timing** (fight, `GOW_VU1PKT_KINDTIME=1`, k0 off / k1 `GOW_GPU_MESH=0x100 GOW_GPU_MESH_AFAIL=1`, `kindsum.py`): kind 2
 **1.91 -> 1.24 us per run (-35 %)**, the worker's kind-2 share 13.9 -> 9.8 %, its kick bytes **762 -> 16 MB per 10 s**
