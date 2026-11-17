@@ -3974,3 +3974,31 @@ Details: [native-render.md](native-render.md) section 12.
      +-max: the head's mz / az) so the GPU equals the exact (Full) path everywhere and the CPU needs no bound tests;
      check with a SETCHK readback (0 ulp incl. zero signs) vs CPU tagT + kSetup.
 - To clean when done: port/gpu18/bin, port/gpu18/runs, port/gpu18/shots; port/gpu16/{bin,runs,shots} (gpu16's, kept).
+
+## Other VU1 kinds on the GPU mesh path 2 (agent gow2-gpu19, 2026-11-17) - handoff
+CURRENT_DEFAULT when started: update_iopn40a; when ended: update_iopn42c (gow2-iopn42's; gow2-switch 1645c95: merge it
+before the next package). Console not used, nothing built for it. Ext branch **gow2-gpu17** (worktree
+ext/PS2Recomp-gpu17), rebased onto gow2-gpu16 18d3a44 + gpu18's 4ad0b0e (6d10f65). Framework owner now gow2-gpu21
+(gow2-gpu16, ext/PS2Recomp-gpu7): it cherry-picks my framework commits. Details: [native-render.md](native-render.md)
+section 11 (families 9 / 10, framework items).
+- Commits (ext, gow2-gpu17): 875b398 families 9 (kinds 10 / 15 unlitAb, `GOW_GPU_MESH` 0x200) and 10 (16 / 17 posAb,
+  0x400): models, shader, worker records (`meshu::tag(fam, ...)`, ineligibility reasons); ps2_vu1_pkt.inl back to CRLF
+  (gpu17's commit had made it LF: rebases would conflict on every line). d872d8d **framework (2)** Cmd::last* +
+  gsmesh::setLast + GS::meshDraw leaves the frontend's ST / RGBAQ state as the CPU batch would. d12284e / 84fa859 meshu
+  back-pressure waits (as gpu18's). 8122669 **framework (1)** draw-time ST / RGBAQ (Cmd::gs*, gsmesh::tagLacks, slot 22 ->
+  24 qwords, words 88-92, ExpandMesh + meshOut). b7bf514 meshu GIF layouts generalised. 7a0ffbb dk table regenerated.
+- Measured (c1 / c2, PC, before items 1 / 2): kind 2 still exact on the rebased tree (CHECK 0 / 14.8 M, VSTATE 0 / 213,820
+  runs, KEYCHK 0); VCHK prints nothing when combined with VSTATE (run it alone). Families 9 / 10 convert nothing yet: kind
+  10 / 17 runs are all on the clip path (undo: the clipper reads their loop outputs -> with GPU clipping); kind 15's
+  batches are PACKED ST XYZ2 (hi 0x52, S 2) -> need item (1) (now in); kind 16's layout: census pending (S >= 1 allowed).
+- **Next (fresh agent)**: build (`bash port/gpu17/pcbuild.sh`; a full rebuild after the gs_mesh.h change was running),
+  then: (a) run `GOW_GPU_MESH=0x700 GOW_GPU_MESH_AFAIL=1 GOW_GPU_MESH_CHECK=1 GOW_GPU_MESH_KEYCHK=1 GOW_GPU_MESH_VSTATE=1`
+  (`bash port/gpu17/run.sh <name> 300 ...`): families 9 / 10 `[gpu-mesh-ab]` / `[gpu-mesh-pos]` runs > 0, check bad 0,
+  vstate 0; kind 16's `gif not converted` lines if any; (b) a VCHK run alone (`GOW_GPU_MESH=0x700 GOW_GPU_MESH_AFAIL=1 GOW_GPU_MESH_VCHK=1`, `[gs-hw-vchk]`);
+  (c) the tee after item (2) (main asked: does the late-frame difference shrink? `GOW_GPU_MESH=0x130 GOW_GPU_MESH_TEE=1
+  GOW_GPU_MESH_AFAIL=1` shots 6000-14000 as gpu17's t2, `python port/gpu13/teediff.py`); tell main + gpu21 the result and
+  any fix commit ids. Then item (3) (wind 13 / 14 / 8 / 9 corner records, design in native-render.md section 11; gpu21
+  cherry-picks the VCHK / pool parts), 255 particles, 3, 33 / generic.
+- Note: python edits on Windows must write bytes (open(p, 'wb')) to keep each file's line endings; heredocs through the
+  shell hook turned "\\n" into real newlines once (fixed with the Edit tool).
+- To clean when done: port/gpu17/bin, port/gpu17/runs (c1, c2 here), port/gpu17/shots, ext/PS2Recomp-gpu17/out.
