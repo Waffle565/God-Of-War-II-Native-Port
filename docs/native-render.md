@@ -708,6 +708,11 @@ Tee investigation, part 2 (agent gpu-tee2, 2026-11-21, PC; ext gow2-gpuk a653fa4
   gl_VertexID set equals the index list; the vertex text with an appended record over the same indices gives the model's
   x / y for all 837 invocations; uInvSize of the bound program = 1 / 512; the program is the mesh variant `40207425`
   (meshDrawing 1). `GOW_GPU_MESH_SELFCPU=1` and `GOW_GS_HW_ASEL=0` (two passes instead of Select) still fail.
+- The triangle sets (position triples, 1/16 px) of the two renderers' draws are equal (`[tee-tri]`: none differ), GL
+  viewport / scissor / uInvSize equal; yet the CPU draws of this object (both passes, both renderers) rasterise 0 samples
+  even with the depth / alpha test off, the GPU mesh draw 83.8 k. The mesh renderer's shot is the broken one (teal), the
+  shadow's is right.
+- **w23: `GOW_GPU_MESH_CPUIF=2` (alpha-tested mesh batches on the CPU) -> 121 / 121 shots 0 px** (430 s, 0x3F35).
 
 ## 18. Particle framework: the particle program's packets as one mesh command per run (agent gpu-gs3, 2026-11-21, PC)
 Ext branch **gow2-part** (worktree `ext/PS2Recomp-part`, off gow2-gpuk 4e8da71), scripts `port/part/` (`seed.sh` = how the
