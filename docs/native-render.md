@@ -776,3 +776,44 @@ where the projection's products are denormal and maddc's exact path keeps them; 
 Keeping Z on the worker keeps the DIV there too (nothing saved). Point / streak / dot project before their cull test (only
 the stores follow it). Census c1 (`GOW_VU1PKT_PARTCENSUS=1`, family 16 on, per 10 s): ~515 k elements, key / age / track
 part ~60 ms, routines (step B on: up to the cull test + the records) sprite ~12 ms, strip1 ~19 ms, axes ~8-13 ms: the key part is now the particle program's main cost.
+
+## 19. Worker census after gow2-gpuk + gow2-part (agent gpu-gen, 2026-11-21, PC)
+Ext branch **gow2-gen** (worktree `ext/PS2Recomp-gen`, off gow2-part 0320f3b, which already contains gow2-gpuk 4e8da71: no
+merge conflicts, the deko3d table of 0320f3b is current), scripts `port/gen/` (`seed.sh` / `seed.py`: worktree + build folder
+seeded from ext/PS2Recomp-part; `pcbuild.sh`, `run.sh`, `tee.sh`; `gensum.py`). New in ext 1f0bb2e: `GOW_VU1PKT_KINDTIME=1`
+also prints `[vu1-gen]` every 10 s: per run kind K and nmisc loop kind (`nmisc::loopKind`) the generic loop calls (tags),
+their vertices, those on the clip path (undo) and those of strip-clip runs (`port/gen/gensum.py <log> [first last]`).
+
+Run c1 (`GOW_GPU_MESH=0x13F35 GOW_VU1PKT_KINDTIME=1`, `run.sh` default inputs = intro movie, then the arena fight, 330 s;
+movie = `[vu1-kind]` lines 0-3, fight = lines 19-31; PC worker ms per 10 s, `port/gpu13/kindsum.py`):
+
+| kind | movie runs / 10 s | us / run | ms / 10 s | fight runs / 10 s | us / run | ms / 10 s | note |
+|---|---|---|---|---|---|---|---|
+| 6 Skin28 | 102 k | 5.85 | 597 | 105 k | 6.66 | 700 | fight: 59 k strip-clip runs converted (family 13); ~46 k plain Skin28 runs (family 1, never ported): kick 168 MB / 10 s |
+| 7 (strip clip, loop 24) | 233 k | 2.40 | 559 | - | - | - | gpu-tee2 |
+| 3 | 311 k | 1.72 | 535 | 43 k | 2.94 | 127 | clipper / NoDiv form on the CPU |
+| 2 unlit | 1 k | 6.5 | 8 | 231 k | 1.58 | 366 | on the GPU (family 8): what is left is per-run set-up / walk / pack |
+| 11 kCullClip | 20 k | 2.71 | 55 | 170 k | 2.20 | 374 | on the GPU (family 11) |
+| 4 Lit | 0.6 k | 2.2 | 1 | 190 k | 1.72 | 327 | on the GPU (family 2) |
+| 33 (strip clip, loop 31 = ad23) | - | - | - | 46 k | 6.75 | 311 | gpu-tee2 |
+| 5 Skin | 10 k | 3.24 | 33 | 60 k | 3.97 | 238 | on the GPU (family 0); later tags' set-up 0.67 us / run |
+| 255 particles | 2.5 k | 13.3 | 33 | 10.8 k | 18.1 | 195 | family 16 step B (key / track part, axes / point / streak on the CPU) |
+| 18 | 8 k | 4.77 | 40 | 41 k | 1.93 | 79 | |
+| 13 / 14 wind | - | - | - | 11 k each | 4.77 | 52 each | family 11 |
+| 10 / 12 / 17 / 8 / 9 | | | | 10 k / 20 k / 4 k / 4 k / 4 k | 4.5 / 2.0 / 8.1 / 6.6 / 6.5 | 44 / 42 / 30 / 26 / 26 | |
+| 31 (loop 17, clip path + clipper) | - | - | - | 2.4 k | 6.74 | 16 | stays on the CPU (clipper) |
+| 35 (loop 32 = 3ee4 Div, clip path) | - | - | - | 2.3 k | 6.71 | 16 | generic, this branch |
+| 29 (loop 27) / 19 (loop 11) | | | | 5.2 k / 0.9 k | 2.2 / 6.9 | 11 / 7 | other generic loops (kX) |
+| 28 (loop 22 = f46) / 34 (loop 32) | | | | 0.4 k / 0.02 k | 4.8 / 5.2 | 2 / 0.1 | generic, this branch |
+| total | | | 1908 + 167 VIF | | | 3054 + 234 VIF | |
+
+`[vu1-gen]` (fight, per 10 s): K33:31 (ad23) 378 k tags / 2.62 M vertices, all strip-clip; K31:17 4.2 k tags (3.8 k on the
+clip path); K35:32 (3ee4 Div) 3.8 k tags / 146 k vertices, all on the clip path without the strip test; K29:27 1.6 k; K19:11
+0.9 k; K28:22 (f46) 3.3 k tags / 23 k vertices (6.9 per tag); K34:32 33 tags. Movie: K7:24 68 k tags / 4.1 M vertices
+(strip clip), K7:1 (texDiv) 33 k tags / 2.0 M vertices. **The run kinds 22 and 32 do not occur in these inputs** (K32: 45
+runs on loop 27); the loops named 22 / 31 / 32 in the plan (f46 / ad23 / 3ee4 Div) are nmisc loop kinds: f46 runs in K28,
+ad23 only in K33 (gpu-tee2), 3ee4 Div in K35 / K34. Together (K28 + K34 + K35) ~18 ms / 10 s = 0.6 % of the fight worker.
+
+Where the fight worker time is: Skin28 (k6) 23 %, the converted kinds' per-run remainder (k2 / 11 / 4 / 5: set-up, VIF walk,
+key hash, pack; ~1.3-1.9 us / run) ~42 %, k33 10 %, particles 6 %, k3 4 %. Largest open items: the ~46 k plain Skin28 runs
+per 10 s (family 1), k33 / k7 (gpu-tee2), the per-run worker cost of the converted kinds.
