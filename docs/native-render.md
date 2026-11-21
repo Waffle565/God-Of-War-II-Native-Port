@@ -659,3 +659,35 @@ Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 300 s each):
   the GL backend drew pending mesh batches only at `flushPending` while their tag slots / pool half were already rewritten at
   submit when the slots wrapped (8192) or a pool half got a new generation; it now draws the pending batches first
   (`[gs-hw-mesh] ... slot / half flushes`).
+
+## 18. Particle framework: the particle program's packets as one mesh command per run (agent gpu-gs3, 2026-11-21, PC)
+Ext branch **gow2-part** (worktree `ext/PS2Recomp-part`, off gow2-gpuk 4e8da71), scripts `port/part/` (`seed.sh` = how the
+worktree and its build folder were seeded from ext/PS2Recomp-gpu17, `pcbuild.sh`, `run.sh`, `tee.sh`). **Family 16 =
+`GOW_GPU_MESH` bit 16 (0x10000)**, `gsmesh::kinds::kPart`; use `0x13F35` for the families so far plus this one.
+
+Step A (this section): the framework items of section 11 ("Framework needs before particles can go on the mesh path"), with
+the particle program's own packets as the first user. The VU program (tv::tpart) runs exactly as before (VU memory, Carry
+unchanged); only what reaches the GS changes:
+- **Worker** (`ps2_vu1_pkt_mesh_part.inl`, `tv::meshp`; hooks in ps2_vu1_pkt_part.inl's `TRun::body` and runPartTyped):
+  `begin` at the run's start (on only in the shipped run: `g_allow`, set by runPartTyped, so KSELF and the KCHECK copies
+  keep their packets; not under KCHECK); each drawn element's GIF packet, instead of its kick, goes through `add`, which reads
+  it from VU memory as the GS frontend takes PACKED data (RGBAQ: colour + the latched Q; ST: Q 0 -> 1; UV & 0x3FFF; every
+  XYZ2 a vertex: X / Y low 16 bits, Z 32 bits, ADC bit 111; a tag with PRE restarts the strip / fan, as the PRIM write does)
+  into records (form 0, below) and the triangles the GS would draw into the command's index list (strip: v-2, v-1, v; fan:
+  the start, v-1, v; none where ADC). `flush` at the run's end puts one mesh command (1 tag, zero constants, PRE + the
+  elements' PRIM) for all of them into the packets, where the element packets would have been (nothing else is kicked in
+  between). Refused (the command so far flushed, the packet kicked as before, the register state forgotten): REGLIST /
+  IMAGE tags, no PRE on the first tag, a primitive other than strip / fan, another PRIM than the command's, a register
+  other than RGBAQ / ST / UV / XYZ2 / NOP (ST under FST 1, UV under FST 0), a vertex whose colour / UV / ST+Q the
+  command's packets did not write themselves, more than 4096 vertices. `[gpu-mesh-part]` every 10 s: runs, elements,
+  taken, vertices, triangles, commands, refusals by reason.
+- **Records** (gs_mesh_kinds.h `kinds::part`): word 5 = 16 << 16 | bit 0 restart | bit 1 ADC | bit 2 UV | bits 8-15 form.
+  Form 0 (`kPartPkt`): w0 = X | Y << 16, w1 = Z, w2 / w3 = S / T bits or U / V, w4 = Q bits, w6 = RGBA.
+- **Framework changes (shared files)**: `gsmesh::VOut` has `u / v` (UV) and `restart`; `GSVertex::restart` (in the padding)
+  makes `GSRasterBackend::ExpandKicks` and the GL backend's `submitKicks` start a new window, and `ExpandMesh` counts the
+  kick rule per strip / fan; the GL backend's mesh gate takes TRIFAN and FST 1 for family 16 (it draws from the index
+  list either way; the fragment stage samples `vUV` under FST, which `meshPart` sets); `GS::meshDraw` applies a UV register
+  in the command's tag (U / V from `lastS / lastT`); VCHK's triangle-list check knows restarts and fans.
+- The command's tag: RGBAQ, UV, XYZ2 (FST 1) or ST, RGBAQ, XYZ2 (FST 0: ST first, so RGBAQ takes the latched Q; an
+  element whose last RGBAQ took another Q than the last ST's is refused). A UV command lacks ST (tagLacks bit 1): its
+  records' S / T are the draw-time ST, which nothing reads under FST 1.

@@ -297,6 +297,22 @@ bad_info / bad_range 0, GPU fetch check 436 M (instance, corner) 0 bad, of them 
 field). The first version (parts only for running strips, ext before 00ccdc4, run pk1) never merged: each tag's first
 three loops stayed a decoded ring run between the parts (segments x17).
 
+**Console check c3 + timing t2** (update_gpu25c, main md5 550eea576fcc17aeb2e74eacfd932edb = ext 00ccdc4, agent gpu-gs3,
+2026-11-21, handheld, default clocks; logs port/gpu25/c3, t2, not in git; `port/gpu11/gssum.py`, `tools/switch/profsum.py`):
+c3 (`M 1b`, `GOW_GS_HW_RAWCHECK=4`): both sessions ACCEPT ok, 72.6 M checked triangles, 335 M GPU fetches (319 M by the
+packed stage) 0 bad (pack_gpu_bad / gpu_bad_batches / bad_batches 0). t2 (`1b Pb Pb 1b`, test 1b / 1b_2 vs the default
+update_gpu25b Pb / Pb_2):
+
+| | GSThread ms/f | GSStage gs_ms | GSWorker job ms/f | GameThread busy ms/f | fps |
+|---|---|---|---|---|---|
+| fight | 10.1 / 10.4 vs 9.0 / 8.8 | 8.9 / 9.2 vs 14.6 / 14.1 | 19.3 / 19.4 vs 21.4 / 21.7 | 11.3 / 11.4 vs 11.7 / 11.6 | 45.3 / 45.2 vs 42.5 / 42.1 |
+| gameplay | 9.8 / 10.3 vs 6.6 / 6.6 | 8.0 / 8.1 vs 10.9 / 11.0 | 15.1 / 15.4 vs 14.8 / 14.9 | 9.7 / 9.8 vs 9.8 / 9.9 | 44.7 / 44.3 vs 49.5 / 50.8 |
+
+Step 3 moves work from the GS stage to the GS thread: fights gain ~3 fps (their runs per frame also differed between the
+sessions), gameplay loses ~6 fps (GSThread-bound). **Decision (coordinator, 2026-11-21): step 3 stays out of the default**;
+no GSThread investigation for now (the GPU mesh path removes most of the PACKED vertices; candidates if it comes back:
+the 64 B per packed vertex upload with the NOP padding, the per-part draw set-up).
+
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
 ~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the
