@@ -222,6 +222,10 @@ def programs(ext, keys):
                     k['kVsPullMain'])] if 'kVsPullHead' in k else []) +
          # gow2-gpu25: GOW_GS_HW_RAWCHECK's fetch check of the pulled stage (kVsPullHead + kVsPullCheckMain, SSBO 2)
          ([('vert', k['kVsPullHead'] + k['kVsPullCheckMain'])] if 'kVsPullCheckMain' in k else []) +
+         # gow2-gpu25 step 3: the packed-part stage (kVsPackHead + the pulled stage's raw words / conversion / main +
+         # kVsPackMain) and its GOW_GS_HW_RAWCHECK fetch check (kVsPackHead + kVsPackCheckMain)
+         ([('vert', k['kVsPackHead'] + k['kRawWordsGlsl'] + k['kRawConvGlsl'] + k['kPullRenameMain'] + k['kVsRawMain'] +
+                    k['kVsPackMain']), ('vert', k['kVsPackHead'] + k['kVsPackCheckMain'])] if 'kVsPackHead' in k else []) +
          [('frag', s) for s in draw_fs]),
         ('shuffle', [('vert', k['kShuffleVs']), ('frag', k['kShuffleFs'])]),
         ('present', [('vert', k['kPresentVs']), ('frag', k['kPresentFs'])]),

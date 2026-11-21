@@ -253,6 +253,50 @@ GSThread **-2.5 ms/f in fights (-22 %)**, -1.8 ms/f in gameplay: the run copy an
 gone. GSWorker / GameThread / fps unchanged (the fight frame is GSWorker-bound). Both 1b ACCEPT ok; default restored
 and md5 read back.
 
+### Packed runs (step 3, gow2-gpu25, `GOW_GS_PACKRUN` / `GOW_GS_HW_PACK`, default on where the run ring is on)
+The GS stage no longer decodes the PACKED loops of strip tags: it copies them into the run ring as they came and the
+vertex stage decodes them. Shared definitions: `ps2xRuntime/include/runtime/gs/gs_packed_run.h`.
+- **Layouts** (`GSPackedLayoutFrom`): one XYZ2 per loop and it is the last register; before it ST / RGBAQ / UV / NOP,
+  each at most once; ST before RGBAQ when both are there (the vertex's Q is then that loop's ST Q, 0 -> 1). Measured on
+  PC (`GOW_GS_PACKDIAG=1`, title -> fight, fast-path kicks): `ST NOP RGBAQ XYZ2` 46.6 %, `ST RGBAQ XYZ2` 41.5 %,
+  `XYZ2` alone 10.0 %, `RGBAQ XYZ2` 0.7 %, `NOP RGBAQ XYZ2` 0.3 %, `ST XYZ2` 0.2 %: 99.2 % qualify. The rest (several
+  XYZ2 per loop: `RGBAQ UV XYZ2 UV XYZ2 ...`, `RGBAQ ST XYZ2 ST XYZ2`) keep the decoded path. No XYZF2 in strip tags.
+- **GS stage** (`processPackedUnitsFast` -> `GS::packedPart`): at a loop start of an eligible strip tag, either a
+  strip that starts there (empty window: the part starts with this loop; the run state is taken as vertexKick takes it
+  at a first drawing kick) or a strip going on (window full, the run open, two whole loops of this tag before it in the
+  buffer: the part starts two loops back, those two were already kicked as decoded vertices). The rest of the tag's
+  whole loops in the buffer (at least 4 after the window) become one part: the run so far is submitted, the part goes
+  out (`SubmitPackedRun`) with the extent / drawing kicks computed from the XYZ2 words (noteRunKick's rule) and the
+  constants (the registers the layout does not write); then the registers become the last loop's, the window its last
+  two vertices (decoded), m_kicks a run holding only that window (`m_kicksPrologue`: dropped when nothing drew after it).
+- **Ring** (`GSThreadedBackend::AppendPackedRingLocked`): a constant block (64 B: RGBAQ / ST / UV forms + fog, Q,
+  qFromSt; padded to whole loops; the registers the layout writes are zero there) then the loops, copied as they came,
+  at a multiple of the loop size in the ring buffer (the draw's base instance is the block's loop index); right after
+  the previous part when that was the last ring write. The part's first two loops get ADC set in the copy, and every
+  qword of the constant block has bit 15 of word 3 set: a triangle ending on them never draws, so parts back to back
+  with equal constant blocks are one segment (merged by the GS thread, `pack_merged`). Op `PackedRing`.
+- **GS thread** (`submitPackedRing`): the same checks as a pulled run (else the part is decoded on the CPU,
+  `GSPackedDecode`, and goes the old way: `pack_fallback`), flush / upload of the part's bytes, a ring segment with
+  `pack` = the layout's vertex array (`packVaoFor`: 13 attributes, stride = the loop size; per corner XYZ2 / ST / RGBAQ
+  / UV qwords, the ones the layout does not write and the misc qword from the constant block with divisor 2^30).
+  drawPulled switches the program with the segment kind (variant key bit 24, `kVsPackHead` + `kVsPackMain`: the loop's
+  qwords -> the GSVertex words `GSPackedDecodeWords` builds -> the pulled stage's `rawFromWords` + `kVsRawMain`).
+- **Checks**: `GOW_GS_PACKRUN=2` (stage): no parts; every fast-path kick a part would have held is compared with
+  `GSPackedDecode` (`[gs-stage-run] pack_check / pack_diffs`). `GOW_GS_HW_RAWCHECK=<n>`: packed segments are drawn once
+  more with `kVsPackCheckMain` (the decoded words per (instance, corner) into SSBO 2), compared with
+  `GSPackedDecodeWords` (`[gs-hw-pull] pack_gpu_checked / pack_gpu_bad`); pullCheck / bad_info cover the triangles and
+  the extent (reference: ExpandKicks over the CPU decode).
+- deko3d: tools/switch/dk_shaders.py lists both vertex shaders in the draw family (table regenerated, 97 shaders);
+  gs_dk's `kMaxAttribs` is 16 (the packed stage has 13 attributes).
+
+**Verified on PC GL** (ext 00ccdc4, port/gpu25/run.sh 330 s, title -> fight; logs port/gpu25/runs/pk3, pk4, not in
+git): `GOW_GS_PACKRUN=2` 661 M kicks compared, 0 diffs; `GOW_GS_HW_RAWCHECK=4` 93.3 M pulled triangles 0 bad,
+bad_info / bad_range 0, GPU fetch check 436 M (instance, corner) 0 bad, of them 413 M decoded by the packed stage;
+8.9 M parts / 606 M loops, 7.9 M of them merged into the segment before, 3.7 % of parts decoded on the CPU
+(pack_fallback: the pulled-run conditions), fallback / ring_idles 0 (raw compute check: only the known PC 1-ulp Z
+field). The first version (parts only for running strips, ext before 00ccdc4, run pk1) never merged: each tag's first
+three loops stayed a decoded ring run between the parts (segments x17).
+
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
 ~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the
