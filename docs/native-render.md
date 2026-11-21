@@ -728,17 +728,40 @@ Checks (PC, ext 22e589d, port/part/run.sh / tee.sh, t7 inputs; logs port/part/ru
   the same command). The decoder follows GS::processPacked's rules (RGBAQ / ST / UV / XYZ2 as read there, PRIM resets the
   vertex queue: writeRegister).
 
-**Step B (next): the element routines on the GPU.** The run's constants into the command (mat0-3, proj, projOff, scale after
-the routine's own clears, c14-c18: 12 of the slot's 20 rows) and per drawn element one record per output vertex holding the
-routine's inputs (qw 546 colour, 547 position / size, 548 / 549 axes or angle; 12-16 words spread over the element's
-records, word 5 = the corner / rim index); a vertex-stage function per routine (`meshPart` by form) repeats the routine's
-operations rounded toward zero (azk / mzk, VU clamp, rcpwk, ftoik as family 13) for its vertex: sprite 0x1488 (the sin / cos
-polynomial, 4 corners), strip1 0x1db0 (centre + 2 segs + 1 rim points: rim point k repeats the c17 / c18 recurrence k
-times). Model = the routine's own vu1n operations on the record (CHECK: against the form-0 decode of the exact packet). The
-worker keeps the key / age / track part and the clip test (cull: no record); to keep VU memory exact (the double buffer
-563 / 793 is carried and VSTATE-checked) it replays the exact routine at the run's end only for the last drawn element of
-each buffer (its 546-549 put back for the call, then the run's final values), and a culled element after it writes only
-its tag (sprite: `sqw(c16)` before the cull test). Census for the share: native-render.md section 11 (sprite 411 ms,
-strip1 267 ms of 1.63 s program time per 300 s on PC).
-Before any Switch build of this branch: regenerate the deko3d table (`tools/switch/dk_shaders.py`, as gpu-strip's
-adad623), the mesh vertex stage changed (meshPart).
+**Step B: the sprite (0x1488) and strip1 (0x1db0) corners on the GPU (ext gow2-part 7f4a431, shader table 0320f3b).**
+In a run whose element routine is one of the two (and whose elements lie below the packet buffers), the worker runs each
+element's routine only **up to its cull test** (`TRun::sprite<true>` / `strip1<true>`: the same code; the sprite's
+`sqw(c16)` before the test stays live, as does its EOP) and then writes one record per output vertex instead of the
+packet (`meshp::gpuSprite` / `gpuStrip1`, forms 1 / 2 of `gsmesh::kinds::part`):
+- records: w0-w3 = the routine's divided centre f5 (computed before the cull test anyway), w6 = the RGBAQ bytes (ftoi0 of
+  546; strip1: the centre's 546, the rim's 547), w7 = 0. Sprite: w4 = 548.w normalised (the angle), w5 bits 3-4 = the corner
+  (a, b ADC; triangles a b c / b c d). Strip1: w4 = the fan vertex (0 the centre, ADC = f5.w bit 15; 1 .. 2 segs + 1 the rim).
+- the run's constants as the command's rows: 0 = (c15.xy, scale.xy), 1 = (c17.xy, c18.xy) normalised, 2 / 3 = the sprite
+  corners' UV (a c17.xy, b (c18.x, c17.y), c (maxSelf(c17).x, maxSelf(c18).y), d c18.xy, & 0x3FFF), 4.x = segs.
+- vertex stage `meshPartSprite` (the sin / cos polynomial on two lanes, then the corner) / `meshPartStrip1` (rim point j:
+  f5 + f1_j, f5 + f2_(j - segs) or f5 + f1_0 with the c17 / c18 recurrence repeated j times); model
+  `partSpriteXY` / `partStrip1XYZ` (gs_mesh_kinds.h) = the routine's own vu1n operations in the same order. Outputs = what
+  form 0's decode of the exact packet gives (XYZ2 low 16 bits / Z bits, RGBA, UV, Q 0, the register state after).
+- **VU memory exact**: per buffer (563 / 793) the worker keeps the inputs (qw 546-548) of its last converted element and at
+  the run's end (`TRun::replay`) runs the exact routine again for it (546-548 put back for the call, then the run's
+  values; the sprite's qw 0 kept as the run left it, strip1's EOP set as body does). An element of another routine in such
+  a run (not seen) replays first and then runs as in step A.
+- The layout the packets must have, else the run stays on step A (`other layout` in the log): sprite one tag PACKED,
+  NLOOP 1, no EOP, PRE, strip, FST 1, NREG 9 = RGBAQ + 4 x (UV, XYZ2); strip1 c15 PACKED, NLOOP 1, PRE, fan, TME 0, NREG 3 =
+  RGBAQ, XYZ2, RGBAQ and c16 NLOOP 2 segs + 1, NREG 1 = XYZ2, no PRE / EOP.
+- `GOW_GPU_MESH_PARTB=0`: step B off. `GOW_GPU_MESH_CHECK=1`: every converted element also runs the exact routine into
+  its buffer, the packet is decoded as step A and compared with the model on its records (every VOut field, the index
+  list, the register state; the buffer is rewritten by the replay). `GOW_GPU_MESH_VSTATE=1` now also covers the particle
+  runs (`partVstate`: the run on the mesh path from a snapshot of VU memory and the Carry, then exact, all 1024 qwords and
+  the Carry compared, `[gpu-mesh-part-vstate]`; the exact run's packets are kept, so VCHK needs a run without VSTATE).
+- Log: `[gpu-mesh-part] step B: runs, elements, other layout, replays (failed), check (bad)` every 10 s.
+
+Checks (PC, port/part, t7 inputs):
+- b1 (`0x13F35 CHECK KEYCHK SETCHK VSTATE VCHK AFAIL`, 330 s): 1.71 M elements converted, **CHECK 1.71 M 0 bad**, 79 k
+  replays 0 failed, **VSTATE 43.2 k particle runs (39.9 k with converted elements) 0 data / 0 Carry diffs** (other
+  families' VSTATE 159 k runs 0 diffs, KEYCHK 0).
+- b2 (`0x13F35 CHECK KEYCHK SETCHK VCHK AFAIL`, 330 s, the GPU drawing the commands: `part gpu N cpu 0`): 1.09 M
+  elements, CHECK 0 bad, **VCHK 119 k batches / 8.18 M vertices 0 bad, 0 bad triangle lists**.
+- **tee t3 (`0x10000`, family 16 alone, 10.8 M elements converted in the run): 121 shots 6000-12000, 0 px.**
+Other routines still on the CPU (step A packets): axes 0x1a68 (13 % of the drawn elements in gow2-gpu22's census), point,
+streak (< 0.5 %); facing / dot / strip2 not seen.
