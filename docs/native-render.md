@@ -660,6 +660,31 @@ Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 300 s each):
   submit when the slots wrapped (8192) or a pool half got a new generation; it now draws the pending batches first
   (`[gs-hw-mesh] ... slot / half flushes`).
 
+Tee investigation (agent gpu-tee, 2026-11-21, PC; tee.sh defaults: 430 s, shots every 50 presents 6000-12000; runs t14-t28):
+- **Not GPU contention**: t14 (4e8da71, `0x3F35`) fails on an idle machine (no other runner): 71 / 121 shots from 8500.
+- **A regression since a445388**: that exe (sources of a445388 rebuilt in the same tree, `port/gpu17/bin/ps2EntryRunner_a445388.exe`)
+  with the same arguments: t15 **121 / 121 0 px**.
+- **Not the worker side**: t16 (family 13's `meshs::begin` skipped when family 13 is off, so `g_run` is never touched by kind 6)
+  `0x1F35` still fails (61 / 121 from 9000).
+- **The trigger is meshStrip28's body in the GL mesh vertex stage text** (`gs_mesh_kinds.cpp`), although no vertex runs it
+  with `0x1F35`: t17 = the a445388 `gs_mesh_kinds.cpp` (no meshStrip28) on that build: 0 large diffs (3 shots max 3, a few
+  pixels); t24 = HEAD with meshStrip28's body reduced to one `meshOut` (dispatch kept), `0x3F35`: 1 shot max 3. Full body: every run
+  fails (t14 / t16 / t19-t23 / t25-t28).
+- The onset is the first COLCLAMP-0 counting batch on the GPU mesh path (wind shadow volumes, `meshWrapPlan`, untextured
+  flat: draw variant `40000000`; alpha `8000000068` Cs * FIX + Cd, FBMSK `ffff00ff` = G only, logged by a debug
+  `GOW_GS_HW_VARDRAWS`): a count left in the target's G channel stays there (the game relies on balanced counts), so one bad
+  frame leaves every later frame teal. The batches in that variant had no pending mesh command list (cmds=0 at the program
+  bind: the wrap-group draws).
+- Ruled out as fixes (each still fails): `invariant gl_Position` (t21), every varying kept live in the mesh variants (t20),
+  that variant drawn by the mesh uber program (t23), `#pragma optionNV(fastmath off / fastprecision off)` (t25), `ftoi0k` folded
+  into the identical `ftoik` (t26), holding consumption (`gsmesh::consumed`) until the backend's pending mesh commands are drawn
+  (`meshWrapPlan` / `meshToCpu` read ring + pool at flush, after the GS thread published them consumed at submit; with a worker
+  `wantSeq` release; t27 / t28, patch kept as `port/gpu17/hold_experiment.patch`; it added 200 ms back-pressure timeouts).
+- `GOW_GS_HW_UBER=1` is no oracle for this: it disables the GPU mesh path (`gpu = ... && specializeDraws`).
+- VCHK=2 over the same tee inputs (v5, 430 s): 0 bad vertices / triangle lists (the debug vertex-only program from the same
+  text is exact, incl. the wind cull flag), so the difference is in the draw programs or in the counting draw path, not in
+  the model.
+
 ## 18. Particle framework: the particle program's packets as one mesh command per run (agent gpu-gs3, 2026-11-21, PC)
 Ext branch **gow2-part** (worktree `ext/PS2Recomp-part`, off gow2-gpuk 4e8da71), scripts `port/part/` (`seed.sh` = how the
 worktree and its build folder were seeded from ext/PS2Recomp-gpu17, `pcbuild.sh`, `run.sh`, `tee.sh`). **Family 16 =
