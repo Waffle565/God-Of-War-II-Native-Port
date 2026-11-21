@@ -26,6 +26,7 @@ status.md lists them).
 | `tools/` | 1 MB | yes | build, Switch, VU1, texts, survey tools |
 | `port/*.toml`, `functions.csv`, `sdk_map.csv`, `overrides/` | < 1 MB | yes | recompiler config, maps, game hooks |
 | `port/output/` | ~100 MB | no | generated C++ (regenerate: status.md) |
+| `port/iop_mods/` | 0.2 MB | no | **must keep**: GoW II IOP module dump (8 IRX + `modules.txt`, game data); `tools/iop/iopn_sync.sh` generates the iopn files from it in every Switch / PC build. Archived by mistake in the tidy pass, restored 2026-11-21 (sizes = modules.txt, generated files = the worktrees') |
 | `port/vu1rec/` | 2.5 GB | no | VU1 recordings (replay harness inputs, game data) |
 | `port/hw/` | 0.1 GB | scripts | console test fixtures: `con1/hw_test.mcd`, `con1/hw_mig.mcd`, `card_console.mcd` (read by the console scripts) |
 | `port/<agent>/` | small | scripts | each agent's scripts (committed); run output is gitignored and removed when the agent is done |
