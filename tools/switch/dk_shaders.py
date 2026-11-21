@@ -217,6 +217,9 @@ def programs(ext, keys):
          ([('vert', k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'])] if 'kVsMeshHead' in k else []) +
          # gow2-gpu11: the vertex stage over raw GS vertices (GPU conversion), its own uniforms in the block
          ([('vert', k['kVsRawHead'] + k['kRawConvGlsl'] + k['kVsRawMain'])] if 'kVsRawHead' in k else []) +
+         # gow2-gpu20: the pulled-run stage (kVsPullHead + kRawWordsGlsl + kRawConvGlsl + the raw main renamed + kVsPullMain)
+         ([('vert', k['kVsPullHead'] + k['kRawWordsGlsl'] + k['kRawConvGlsl'] + k['kPullRenameMain'] + k['kVsRawMain'] +
+                    k['kVsPullMain'])] if 'kVsPullHead' in k else []) +
          [('frag', s) for s in draw_fs]),
         ('shuffle', [('vert', k['kShuffleVs']), ('frag', k['kShuffleFs'])]),
         ('present', [('vert', k['kPresentVs']), ('frag', k['kPresentFs'])]),
@@ -224,7 +227,7 @@ def programs(ext, keys):
         ('pack', [('comp', k['kPackCs'])]),
     ] + ([
         # gow2-gpu11: GOW_GS_HW_RAWCHECK's compute replica of the raw vertex stage's conversion
-        ('rawcheck', [('comp', k['kRawCheckCsHead'] + k['kRawConvGlsl'] + k['kRawCheckCsMain'])]),
+        ('rawcheck', [('comp', k['kRawCheckCsHead'] + k.get('kRawWordsGlsl', '') + k['kRawConvGlsl'] + k['kRawCheckCsMain'])]),
     ] if 'kRawCheckCsHead' in k else []) + [
         ('scale', [('vert', SCALE_VS), ('frag', SCALE_FS)]),
     ] + ([
