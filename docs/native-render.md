@@ -861,7 +861,8 @@ kLoopNone) return reason = kClipPath");
 the game path then runs them through `runFamily` (the family code on the carried state, exact, CPU) and kicks the whole
 batch (~3.6 KB per run: the 168 MB / 10 s of k6). Before they can go on the GPU they need the typed clip path for kind 6
 (the cull_clip loop writing the ADC words, then the callbacks' loop of 6df5c750's module as a typed kernel); then a family
-as 12 / 17 on the clip path. Per-run worker cost of the converted kinds (set-up, VIF walk, key hash, pack) is the next
+as 12 / 17 on the clip path. **Corrected in section 21**: they are strip-clip runs that a miscompiled header bit 14 test
+sent down the clip-path branch; fixed, they are on family 13. Per-run worker cost of the converted kinds (set-up, VIF walk, key hash, pack) is the next
 optimisation target after the port (coordinator 2026-11-21: document only).
 
 ## 20. Generic divide loops on the mesh path: families 17 (f46) / 18 (3ee4 Div) (agent gpu-gen, 2026-11-21, PC)
@@ -905,3 +906,50 @@ Checks (PC, `run.sh` default inputs, 330 s each):
   (~1.4 k runs / 89 k vertices per 10 s).
 - **Tee t1 (`0x60000`, families 17 / 18 alone; shots every 100 presents 3000-15000, 430 s; 112 k / 6.4 M and 62 k / 3.9 M
   runs / vertices converted): 121 / 121 shots 0 px**, stale 0.
+
+## 21. The "plain" kind 6 runs were strip-clip runs: header bit 14 test fixed (agent gpu-skin, 2026-11-21, PC)
+Ext branch **gow2-gen** (`ext/PS2Recomp-gen`), commits 9f21c68 (fix + `GOW_VU1PKT_FAMCHK`), 5ea1ae1 (`GOW_VU1PKT_BIT14=0` A/B).
+No new family bit: the runs section 19 counted as "plain kind 6 on the clip path" are kind 6 strip-clip runs and now go to
+family 13 (`GOW_GPU_MESH` 0x2000, section 17). Use `0x73F35` as before.
+
+- **What was wrong**: runUnlit tests header bit 14 (0x0358 `iadd vi1, vi10, vi10; ibltz vi1`) as
+  `static_cast<int16_t>(vi10() + vi10()) < 0`. In the PC build (MSVC, RelWithDebInfo) that test was false for the fight's
+  kind 6 header flags 0x7d00 (bits 13 + 14), although the same expression on a copy of the value, printed in the same
+  place, was true. So every such run took the clip-path branch (bit 13 without 14), declined with `kClipPath` (no callback
+  loop for the lit kinds) and ran on runFamily, which reads the same flags as a strip-clip run (`ibltz`), the strip test
+  and output pass 0x2320, and kicked the whole batch: the ~46 k runs / 168 MB per 10 s of section 19. Now the bit is tested
+  directly (`(vi10() & 0x4000) != 0`, equal for 16-bit values); `GOW_VU1PKT_BIT14=0` restores the old expression. Whether the
+  Switch build (clang) had the same fault is not known (no console run; the explicit test is right on both).
+- How it was found: a typed clip path for the lit kinds was tried first (cull_clip + the module callbacks, then the loop
+  they name). The callbacks of 6df5c750's module (`jr vi14; isubiu vi15, vi15, 38` at entry - 0x10, then the 39f38df4 entry's
+  `jalr vi15, vi14; iaddiu vi8, vi0, 1` at entry - 0x128) lead to 39f38df4's skin loop (entry - 0x118), and every converted run
+  differed from runFamily; a pc trace of runFamily showed it never runs the clip path for them (vi10 = 0x7d00, `ibltz` taken).
+  That attempt is not kept: no run of the recording takes the lit entries' clip path without bit 14.
+- **`GOW_VU1PKT_FAMCHK=<kind>`** (new check): every run of that kind through the typed decoder on a copy and through runFamily
+  (the oracle, kept); the carried qwords (0-927, 930.w, 967.w) and the packets compared; `[vu1-famchk]` every 10 s. Run with
+  `GOW_GPU_MESH=0`.
+
+Checks (PC, `port/gen/run.sh` default inputs, 330 s each; runs c20-c29):
+- c20 (`GOW_GPU_MESH=0 GOW_VU1PKT_FAMCHK=6`): **1.64 M kind 6 runs, all typed, 0 data / 0 packet differences** against runFamily;
+  no kind 6 decline left (`K6 declines by reason` empty; before: r6 / r20 ~46 k per 10 s).
+- c22 (`0x73F35 CHECK KEYCHK VSTATE TAIL AFAIL`): **family 13 CHECK 1.21 M runs / 68.2 M vertices 0 bad**; every other family's
+  CHECK 0 bad; KEYCHK 0 differing; VSTATE k6 0 diffs (58.6 k meshed runs in the last 10 s line), packet-prefix 0, carry 0
+  (data diffs only the old scratch qwords 931 / 933 / 934 of kinds 4 / 5, section 16). c27 (`0x2000 VSTATE TAIL AFAIL`,
+  family 13 alone): 0 data / packet / carry diffs over the whole run. Note: with VSTATE the boot takes ~85 s (the game time
+  in the log lags the wall clock), a 120 s run ends before the menu.
+- c29 (`0x73F35 VCHK SETCHK TAIL AFAIL`): **VCHK 74.3 M vertices / 1.15 M batches 0 bad, 0 bad triangle lists**; SETCHK 0 bad.
+- **Tee t2 (`0x2000`, family 13 alone; `port/gen/tee.sh`: 430 s, shots every 50 presents 6000-12000; 2.8 M runs / 159 M
+  vertices converted): 121 / 121 shots 0 px**, stale 0. (The combined fight tee's open regression, section 17, is gpu-tee2's.)
+- Family 13 per 10 s in the fight: ~59 k runs / 3.4 M vertices before, ~100 k runs / 5.5-6.1 M vertices now; begun = runs,
+  declines 0 (clipper ~24 per 10 s in some windows).
+
+**Worker time** (`GOW_VU1PKT_KINDTIME=1`, `0x73F35`, fight windows, `port/gpu13/kindsum.py`; before = c10 lines 18-24, the
+same exe without the fix; after = c21 lines 18-32):
+
+| | k6 runs / 10 s | k6 ms / 10 s | us / run | k6 kick / 10 s | worker run ms / 10 s (all kinds) |
+|---|---|---|---|---|---|
+| before | 98.8 k | 789 | 7.99 | 158.5 MB | 3173 |
+| after | 98.1 k | 561 | 5.72 | 6.5 MB | 2951 |
+
+k6 is still the largest worker kind (18 % of the fight worker): what is left per run is the typed strip test on the
+worker (positions for every vertex, the strip test, the ADC bits) plus set-up / key / pack (section 17).
