@@ -857,3 +857,5 @@ Checks (PC, `run.sh` default inputs, 330 s each):
 - c5 (`0x73F35 VCHK SETCHK TAIL AFAIL`): **VCHK 82.4 M vertices / 1.25 M batches 0 bad, 0 bad triangle lists**; SETCHK 0 bad.
 - Family 17 runs mostly between the movie and the fight (up to ~28 k runs / 1.6 M vertices per 10 s), family 18 in the fight
   (~1.4 k runs / 89 k vertices per 10 s).
+- **Tee t1 (`0x60000`, families 17 / 18 alone; shots every 100 presents 3000-15000, 430 s; 112 k / 6.4 M and 62 k / 3.9 M
+  runs / vertices converted): 121 / 121 shots 0 px**, stale 0.
