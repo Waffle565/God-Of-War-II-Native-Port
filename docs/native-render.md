@@ -1037,3 +1037,74 @@ scene); script `port/gen/int_checks.sh`, totals by `port/gen/intsum.py`; logs `p
 
 So the merged branch keeps gow2-gen's exactness (families 13 / 16 / 17 / 18) and gow2-gpuk's tee fix; the residual
 max-2 shot is the one still open on gow2-gpuk.
+
+## 22. Strip-clip kinds 33 / 7 on the mesh path: family 14 (kind 33), family 15 (kind 7) (agent gpu-k33, 2026-11-21, PC)
+Ext branch **gow2-gpuk** (worktree `ext/PS2Recomp-gpu17`), scripts `port/gpu17/` (`kindtime.py`: per-kind worker time from
+`[vu1-kind]`). Before it: gow2-gen's header bit 14 fix (9f21c68 / 5ea1ae1) and the 16-bit sign extensions (daea32c)
+cherry-picked onto gow2-gpuk (1795680 / 63b6e25 / dbdf13d), so the strip-clip census matches gow2-gen's.
+
+**What the runs are** (census, t7 inputs): kind 33's strip-clip runs (fight, ~48 k runs / 2.7 M vertices per 10 s, every one
+named, without the clip path, at most 32 tags) run the generic entry's **loopAd23** (`tv::Ad23` = `Ad23T<false>`, nmisc
+loop kind 31; not loop3ee4 as section 17 assumed) and the strip output loop 0x2250 (`tv::outl::L2250`). The batches keep
+the ST qword (Ad23 stores ST = the normal's x / y + vf8.z), so the GIF tag is the usual ST NOP RGBAQ XYZ2: no second tag
+format was needed. Kind 7 (intro movie): its strip-clip runs before the bit 14 fix ran b66a3e7a's own loop (nmisc loop
+kind 24, `nwind::ownLoopB66a`) and 0x2250; **with the fix kind 7 has no strip-clip runs** (`[gpu-mesh-sad] fam 15 paths`:
+~125 k named runs + ~244 k clip-path runs per 10 s, none with the strip bit).
+
+**Family 14** (`gsmesh::kinds::kStripAd`, `GOW_GPU_MESH` bit 0x4000; worker `ps2_vu1_pkt_mesh_stripa.inl` = `tv::meshsa`):
+family 13's design (section 17) with Ad23 in place of Skin28 and L2250 in place of Unlit11.
+- Eligible: kind 33, the generic loop selection, named, strip clip, no clip path / continuation / 0x15d0 copy, at most 32
+  tags, TV bits kKRStrip + kKAd23, no KCHECK. The hook is the generic branch's typed call for loop kind 31 (`typedK`).
+- Per tag (`meshsa::tag`): fit test (XYZ / normal int16), Skin's compact vertex with the ST / RGBA words 0 (Ad23 reads
+  neither qword: better key hits), rows 0-19 = Ad23's set-up (row 19 = (0, 0, vf8.z, min(vf7.w, 255.5)): the carried colour
+  w), the exact kernel (`tagT<Ad23>`) on the tag's last vertex only (exit registers), `stripAdPos` (Ad23's position: the
+  kernel's operations) into XYZ.xyz of vertices 0 .. n - 2 for the strip test.
+- The strip test runs exactly; the polygon clipper declines the run (undo log). `meshsa::outPass` in place of the two
+  `outTag<L2250>` calls: rows 20-23 = vf20 / vf21 / vf23 normalised and (0, 0, vf22.w + 0, 0), vi1 / 2 / 3 / 5 as the loop
+  leaves them. `meshsa::finish`: the ADC bits from XYZ.w into the compact vertices and the key, `tv::mesh::finish`, the
+  particle quad's outputs from the model.
+- Model `stripAdOut` (gs_mesh_kinds.h: Ad23 in ExactOps form, then `sad::out2250` = L2250's pass on one vertex), shader
+  `meshStripAd` + the shared `out2250k` (gs_mesh_kinds.cpp), handing its lanes to `kindOut` (one meshOut call site).
+- `[gpu-mesh-sad] fam 14` every 10 s per worker thread (runs, vertices, begun, off, declines by step, quad, refusal reasons,
+  CHECK); with `GOW_VU1PKT_KINDTIME=1` also `fam N paths` (the runs at the mesh begin by path bits: 1 named, 2 clip path, 4
+  strip clip, 8 continuation, 16 0x15d0 copy, 32 > 32 tags; 63 = not the generic loop selection).
+
+Ext commits: f084944 (family 14), bc019aa (shared `out2250` / `out2250k`, per-thread `[gpu-mesh-sad]` lines, family 15),
+8f0dcf1 (paths census), 17f3d53 (family 15 removed), 4772ba8 (deko3d table: 92 shaders, 0 failed). Use
+**`GOW_GPU_MESH=0x7F35`** (families 0x3F35 + 14).
+
+Checks (PC, t7 inputs `G0=15:x,22:x,30:x`):
+- k1 (0x7F35 CHECK KEYCHK VSTATE TAIL AFAIL KINDTIME, 300 s) and k4 (0xFF35, the same, after the out2250 refactor):
+  family 14 **0 bad** of 13.8 M / 14.7 M vertices (242 k / 257 k runs; no declines: tag 0, clipper 0, out 0, finish 0; no
+  refusals), every other family 0 bad (100 M vertices), KEYCHK 0 differing, VSTATE k33 0 diffs (16-23 k meshed runs),
+  the other diffs only the old 931 / 933 / 934 of kinds 4 / 5, packet-prefix 0, carry 0.
+- Tee k9 (`tee.sh`, 0x7F35, 430 s, shots every 50 presents 6000-12000; family 14: 916 k runs / 52.3 M vertices): **121 / 121
+  shots 0 px** (not even the residual max-2 shots of section 17 part 3 this time).
+- VCHK=3: a plain VCHK run is ~3x slower and the time-based pad script then never leaves the intro movie (k2 / k3 / k7: 0
+  kind 33 runs; k7 still 113.7 M vertices 0 bad on the real compile, 0 bad triangle lists, SETCHK 0). New
+  `GOW_GPU_MESH_VCHK_AT=<s>` (gs_hw_backend.cpp `meshVchkNow`): the checks only from s seconds after the first mesh batch,
+  so the run reaches the fight at normal speed. k10 (VCHK=3, AT 150, 600 s): **147.1 M vertices / 2.18 M batches 0 bad on the debug program and
+  on the real compile (x / y / Z / RGBA / STQ), 0 bad triangle lists, SETCHK 1.73 M 0 bad**; family 14 in the checked part:
+  114 k runs / 6.5 M vertices (the fight at ~3 fps).
+
+Worker time (KINDTIME, 300 s, `kindtime.py`, the 10 s lines with >= 5000 kind 33 runs; another agent's PC runs at the same
+time, so ~10 % noise: kind 6, on in both, went 537 -> 474 ms):
+
+| GOW_GPU_MESH | k33 runs / 10 s | k33 kind phase ms / 10 s | k33 run ms (incl. kick) | k33 kick | all kinds run ms |
+|---|---|---|---|---|---|
+| 0x3F35 (kt0) | 46.1 k | 240.6 | 298.5 | 162.2 MB | 3140 |
+| 0xFF35 (kt1) | 41.3 k | 243.5 | 257.5 | 2.2 MB | 3104 |
+
+Per run the kind phase is ~5.2 -> 5.9 us, the run (kick included) ~6.5 -> 6.2 us: the conversion saves the output pass
+and the kick bytes, but the strip test (and Ad23's positions for it, `stripAdPos` in ExactOps form) stay on the worker, as
+for family 13. The ExactOps position (maddc) costs more than the kernel's FastOps; a FastOps position with the exact redo
+is the obvious later optimisation.
+
+**Kind 7: nothing to convert on the strip-clip path.** A family 15 (`kStripB66`, bit 0x8000: b66a3e7a's own loop has no
+typed form, so the tag ran on the generic branch's register file with the main call over the tag's last two vertices only,
+the loop being one pass deep; model `stripB66Out`, shader `meshStripB66`) was built (ext bc019aa) but never begins: the
+paths census gives kind 7 ~125 k named runs + ~244 k clip-path runs per 10 s and no strip-clip run, with the bit 14 fix and
+also with `GOW_VU1PKT_BIT14=0` (k5). gpu-strip's census (s0, 72645ae) saw ~88 k kind 7 strip-clip runs per 10 s: a
+property of that build (the miscompiled bit 14 test, section 21), not of the game. Family 15 was removed again (ext
+17f3d53: no dead family in the mesh vertex text, cf. the miscompile of section 17 part 3); bit 0x8000 stays free. Kind 7's
+real runs (named / clip path, ~230 k runs and ~230-260 ms of worker time per 10 s in the movie) need their own design.
