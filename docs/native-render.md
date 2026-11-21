@@ -818,6 +818,18 @@ Where the fight worker time is: Skin28 (k6) 23 %, the converted kinds' per-run r
 key hash, pack; ~1.3-1.9 us / run) ~42 %, k33 10 %, particles 6 %, k3 4 %. Largest open items: the ~46 k plain Skin28 runs
 per 10 s (family 1), k33 / k7 (gpu-tee2), the per-run worker cost of the converted kinds.
 
+**The "plain Skin28" kind 6 runs (follow-up, runs c7 / c8, ext 79fb64a / fbb858d: `[vu1-gen]` now also prints K6 runs / kick bytes by
+end, K6 declines by reason, the runFamily runs by kind)**: every kind 6 run that reaches runUnlit<6>'s mesh begin is a
+strip-clip run (family 13). The rest, **~46 k runs per 10 s in the fight (none in the movie but 0.8 k), decline in
+runUnlit<6> with reason 6 = `kClipPath`**: header bit 13 (the clip path) without bit 14, and the module's callback loop is not
+one the typed decoder knows (`cbLoop`, a per-kind constant in runUnlit, has no entry for kinds 4 / 5 / 6: "if (cbLoop ==
+kLoopNone) return reason = kClipPath");
+the game path then runs them through `runFamily` (the family code on the carried state, exact, CPU) and kicks the whole
+batch (~3.6 KB per run: the 168 MB / 10 s of k6). Before they can go on the GPU they need the typed clip path for kind 6
+(the cull_clip loop writing the ADC words, then the callbacks' loop of 6df5c750's module as a typed kernel); then a family
+as 12 / 17 on the clip path. Per-run worker cost of the converted kinds (set-up, VIF walk, key hash, pack) is the next
+optimisation target after the port (coordinator 2026-11-21: document only).
+
 ## 20. Generic divide loops on the mesh path: families 17 (f46) / 18 (3ee4 Div) (agent gpu-gen, 2026-11-21, PC)
 Ext branch **gow2-gen** (`ext/PS2Recomp-gen`), commits 76ad9a7 (worker, models, shaders), cc209b3 (V 3 batches, VSTATE), e1c808e (deko3d table).
 **`GOW_GPU_MESH` bit 17 (0x20000) = family 17 `gsmesh::kinds::kGenF46`, bit 18 (0x40000) = family 18 `kGenEe4`**; use
