@@ -763,5 +763,16 @@ Checks (PC, port/part, t7 inputs):
 - b2 (`0x13F35 CHECK KEYCHK SETCHK VCHK AFAIL`, 330 s, the GPU drawing the commands: `part gpu N cpu 0`): 1.09 M
   elements, CHECK 0 bad, **VCHK 119 k batches / 8.18 M vertices 0 bad, 0 bad triangle lists**.
 - **tee t3 (`0x10000`, family 16 alone, 10.8 M elements converted in the run): 121 shots 6000-12000, 0 px.**
-Other routines still on the CPU (step A packets): axes 0x1a68 (13 % of the drawn elements in gow2-gpu22's census), point,
-streak (< 0.5 %); facing / dot / strip2 not seen.
+- Worker time (PC, `GOW_VU1PKT_KINDTIME=1`, 240 s, `0x13F35`, k1 step B / k0 `GOW_GPU_MESH_PARTB=0`): kind 255 **9.67 vs
+  14.13 us per run (-32 %)**, with the packet commit 10.91 vs 15.25 us (79 k / 81 k runs).
+Exactness note: the polynomial's FMACs could meet a denormal product (|f7| near 2^-16 .. 2^-26) where maddc's exact path
+keeps it and the GPU's mzk flushes it; not seen (VCHK 0 in 8.2 M vertices; angle 0 gives f7 about 2^-26, whose products
+underflow below 2^-149 or stay normal). VCHK stays the measure.
+**Other routines stay on the CPU (step A packets): axes 0x1a68 (12-18 % of the drawn elements in the t7 fight window,
+census c1), point / streak (< 0.5 %), facing / dot / strip2 not seen.** Axes' packet has the sprite's layout (one tag,
+RGBAQ + 4 x (UV, XYZ2), PRIM 0x154), but what follows its cull test is only the four corners' DIV + projection, and their Z
+lies at the bottom of the normal range (XYZ2 z bits 0x0081xxxx: projOff.z about FLT_MIN, the depth in the low mantissa bits),
+where the projection's products are denormal and maddc's exact path keeps them; the GPU would need exact denormal FMACs.
+Keeping Z on the worker keeps the DIV there too (nothing saved). Point / streak / dot project before their cull test (only
+the stores follow it). Census c1 (`GOW_VU1PKT_PARTCENSUS=1`, family 16 on, per 10 s): ~515 k elements, key / age / track
+part ~60 ms, routines (step B on: up to the cull test + the records) sprite ~12 ms, strip1 ~19 ms, axes ~8-13 ms: the key part is now the particle program's main cost.
