@@ -193,6 +193,46 @@ rebind, and two program switches per pass. Gameplay at default clocks slightly w
 `firstInstance` as the segment base (one Draw per segment, no rebind; needs deko3d's base-instance fetch confirmed on
 the console with the check), no switch back to the raw program at the end of a pass, merge fan runs.
 
+### Base-instance segments (gow2-gpu25, ext branch gow2-gpu25)
+- Four vertex arrays with **fixed** attribute pointers, made once: `vaoPull[ring * 2 + fan]`, corner c's three words at
+  `c * 40 + k * 16`, divisor 1 (a fan's corner 0: 2^30, so every instance reads the segment's first vertex). A segment is
+  one `DrawArraysInstancedBaseInstance(TRIANGLES, 0, 3, count - 2, base)` with base = the segment's first vertex (batch
+  segments: + the batch's stream position). No attribute calls per segment, the vertex array is bound only when strip /
+  fan / ring changes. GL 4.2 `glDrawArraysInstancedBaseInstance`; deko3d passes it as `dkCmdBufDraw`'s firstInstance
+  (instanced attribute index = firstInstance + instance / divisor, as GL).
+- `pullFirst`: a pulled batch whose first segment comes before any indexed triangle binds the pull program / vertex
+  array directly; drawPulled no longer switches back to the raw stage at its end (draw() sets the stage up per batch).
+- Check (`GOW_GS_HW_RAWCHECK=<n>`), new part `pullGpuCheck`: every segment of a checked batch is drawn once more with
+  `kVsPullCheckMain` (same vertex arrays and base instance, nothing rasterised), which writes each (instance, corner)'s
+  10 fetched words into storage buffer 2 (deko3d binds SSBO 2 for the vertex stage in that draw); the CPU compares them
+  with the vertex the CPU indices name. `[gs-hw-pull] ... gpu_checked gpu_bad_batches gpu_full` (gpu_bad must be 0). This
+  is what proves deko3d's base-instance fetch on the console.
+
+### Run ring (step 2, gow2-gpu25, `GOW_GS_HW_RING`, default on where pulled runs are on)
+- The hw backend owns a 2^19-vertex (20 MB) buffer `ringVbo`. deko3d: its CPU-cached storage itself is the ring
+  (`ringCpu`); GL (PC oracle): a host array, each run uploaded into ringVbo with BufferSubData when the GS thread takes it.
+- Producer (`GSThreadedBackend::SubmitKicksRun`, GS stage thread): asks the ring once (`KickRing`, on the worker), then
+  writes each run into the ring (contiguous; a run that would cross the end starts at slot 0; runs > capacity / 8 use the
+  old `Op::Kicks`) instead of into the queue chunk, and queues `Op::KicksRing` (serial, info, position, count). Positions
+  count vertices and only grow; `retired` (atomic, written by the GS thread) is where writing may continue. Full ring:
+  the producer queues `Op::RingIdle`, publishes and waits (yield) for `retired`.
+- GS thread (`submitKicksRun(..., ringPos)`): reads the run in place (all CPU paths read the ring), flushes it out of the
+  CPU cache (`BufferFlush`, DC CVAC by VA) and records a ring segment (`PullSeg::ring`, first = ring slot) instead of
+  copying it into the batch's stream: the ~1.9 ms/f run copy is gone. `ringRetire` (after every batch): safe position =
+  min(last run taken, the pending batch's first ring run); deko3d retires it once the GPU serial that was open at that
+  time completed (`GpuSerialOpen` / `GpuSerialDone`, fences polled every 16th batch or when half the ring is in use);
+  GL retires at once (an upload is ordered after the draws before it). `RingIdle`: flush the batch, `Finish`, retire all.
+- Fallback (a pulled batch that needs a CPU path): the ring runs are appended to the batch's vertices and drawn as before.
+- Checks: pullCheck / pullGpuCheck read ring segments from the ring; `[gs-hw-pull] ... ring_runs ring_verts ring_segs
+  ring_idles ring_fallback ring_ahead`.
+
+**Verified on PC GL** (port/gpu25/run.sh, 330 s, title -> fight, `GOW_GS_HW_RAWCHECK=4`; logs port/gpu25/runs/, not in
+git): base instance alone (ext 33d0fd7): 58.2 M pulled triangles compared 0 bad, GPU fetch check 260 M (instance,
+corner) fetches 0 bad, extent / count / range 0 bad, fallback 0. With the ring (ext 459bdee): 60.7 M triangles 0 bad, 269 M
+fetches 0 bad, 9.5 M ring runs, ring_idles 0, fallback 0. (The raw compute check still shows only the known PC 1-ulp Z
+differences, field 2; with the ring it covers only the batches' own vertices, the ring vertices' words are covered by
+the fetch check.)
+
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
 ~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the
