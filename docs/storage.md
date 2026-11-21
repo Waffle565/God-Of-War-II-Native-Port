@@ -1,19 +1,76 @@
 # Storage
 
 The project folder `C:\Users\lovas\Claude\God Of War II` (SSD) holds what current work needs. Archive material
-lives on the slow HDD in `D:\Claude Archive\GoW-Archive` (shared with GoW1, see the GoW1 repo's docs/storage.md);
-it is never moved or deleted from here, only copied.
+lives on the slow HDD under `D:\Claude Archive\GoW-Archive` (shared with GoW1, see the GoW1 repo's docs/storage.md):
+GoW II's part is `port\gow2\` (repo paths under `port/` keep their relative path there, e.g. `port/gpu20/f1` →
+`D:\Claude Archive\GoW-Archive\port\gow2\gpu20\f1`), the ISOs are in `gamedata\ref\gow2\`, WSL leftovers in
+`wsl\gow2\`.
 
+Policy (user rule, same as GoW1): useless → delete; maybe needed, not urgent → the D: archive (keep the relative
+path); game data and save / card data are never deleted, only moved; disc data and builds never go into git
+(`.gitignore`). Agents clean their own run folders, bins and WSL copies when their branch is done (their handoff in
+status.md lists them).
+
+## Layout (after the gow2-tidy pass, 2026-11-21)
 | Path | Size | In git | What |
 |---|---|---|---|
-| `iso/God of War II (USA).iso` | 8.5 GB | no | copy of `D:\...\gamedata\ref\gow2\` (SHA1 in `port/iso_sha1.txt`) |
-| `disc/` | 8.5 GB | no | extracted disc + `.disc_layout` / `.disc_meta` (runtime cwd later) |
-| `ext/PS2Recomp/` | ~0.3 GB + builds | no (own git repo) | PS2Recomp clone, branches `gow1-usa-kl`, `gow1-switch`, `gow2` (status.md) |
-| `ext/PS2Recomp/out/build-tools/` | small | no | Release build of ps2_recomp + ps2_analyzer only |
-| `port/output/` | ~105 MB | no | generated C++ (regenerate: status.md) |
-| `port/*.toml`, `functions.csv`, `sdk_map.csv` | < 1 MB | yes | recompiler config and maps |
-| `port/*.log` | small | no | run logs |
+| `disc/` | 8 GB | no | extracted USA disc + `.disc_layout` / `.disc_meta` (runtime data) |
+| `disc_eu/` | 8 GB | no | extracted PAL disc: dubbed voices / movie sound for the language overlay (docs/lang-audio.md) |
+| `iso/` | 0 | no | empty: both ISOs are in `D:\...\gamedata\ref\gow2\` (USA SHA1 in `port/iso_sha1.txt`); nothing reads them at run time |
+| `docs/` | 2 MB | yes | this documentation; `docs/history/` = old handoffs and retired studies, moved unchanged |
+| `tools/` | 1 MB | yes | build, Switch, VU1, texts, survey tools |
+| `port/*.toml`, `functions.csv`, `sdk_map.csv`, `overrides/` | < 1 MB | yes | recompiler config, maps, game hooks |
+| `port/output/` | ~100 MB | no | generated C++ (regenerate: status.md) |
+| `port/vu1rec/` | 2.5 GB | no | VU1 recordings (replay harness inputs, game data) |
+| `port/hw/` | 0.1 GB | scripts | console test fixtures: `con1/hw_test.mcd`, `con1/hw_mig.mcd`, `card_console.mcd` (read by the console scripts) |
+| `port/<agent>/` | small | scripts | each agent's scripts (committed); run output is gitignored and removed when the agent is done |
+| `port/gpu16` `gpu17` `gpu18` `gpu21` `gpu23` `gpu25` `gpu20` | ~1.5 GB | scripts | open GPU branches: bins / runs kept for the next agent |
+| `port/switch/out/update_gpu20m/` | 51 MB | no | the CURRENT_DEFAULT package (status.md line 4) |
+| `port/switch/out/lang_eu3/` | 0.7 GB | no | the language overlay source (LANG_OVERLAY line in status.md) |
+| `port/switch/out/God of War II*.nsp` | 8 GB | no | base NSP + control NSPs (install) |
+| `port/switch/nsp/romfs/` | (8 GB) | no | hard links into `disc/` (no extra space) |
+| `port/switch/saves_backup_g2/`, `port/texts/con*/user_saves_backup/` | small | no | user save backups: never delete |
+| `ext/PS2Recomp/` | 6 GB | own repo | PS2Recomp clone (branches in status.md); `out/build` = the PC runner of `tools/run.sh`, `out/build-tools` = ps2_recomp / ps2_analyzer |
+| `ext/PS2Recomp-<x>/` | 30 MB each + `out/` | worktrees | see below |
 
-Policy (same as GoW1): useless → delete; maybe needed, not urgent → `D:\Claude Archive\GoW-Archive`; game data is
-never deleted, only moved; disc data and builds never go into git (`.gitignore`).
-Free space on C: at setup: ~146 GB; this project uses ~18 GB now, a full PC + Switch build tree ~35–40 GB.
+Worktrees kept (branch): `-switch` (gow2-switch, the default's source), `-gpu7` (gow2-gpu16), `-gpu17` (gow2-gpu17),
+`-gpu20` (gow2-gpu25, WIP), `-iop` (gow2-iop; its `out/build` seeds every PC build), `-gstex` (gow2-hw; its runner is
+`tools/texts/run_pc.sh`'s fallback), and the worktrees of branches not merged into gow2-switch (ee1, ee2, gpu, gpu12,
+gpu4, gpu6, lang2, nat26, nat31, nat33, nat35, par1). Worktrees of merged branches were removed (`git worktree add
+ext/PS2Recomp-<x> <branch>` recreates one; the branches stay).
+
+WSL (`/root`, shared with GoW1; only GoW II's entries listed): `g2sw/` (Switch build inputs incl. `inputs-ee2`),
+`src-gow2/` + `gow2-switch-build/` (base pair that `tools/switch/build_private.sh` bind-mounts over), `src-gpu20/` +
+`gpu20-switch-build/` (gow2-gpu25's private copies: `BRANCH=gow2-gpu25 port/gpu20/build_sw.sh <name>`),
+`src-gpu13/` + `gpu13-switch-build/` (build tree of the gpu16 / gpu17 lineage, kept until those branches are done),
+`src-gow2-iop/` + `gow2-iop-build/` (gow2-iop), `elf_update_gpu20m.elf` (the default's ELF, for symbolizing logs),
+`nsp-tools/`, `gow2-nsp/`, small harness / recording dirs (`g2nat`, `g2fps`, `g2vu`, `g2vu_gen`, `g2pkd`, `g2rec`).
+Deleting inside WSL frees space in its ext4 disk; `C:` only gets it back when the VHDX is compacted (needs
+`wsl --shutdown`, i.e. with no agent running: ask the user).
+
+## gow2-tidy pass (2026-11-21): plan and what was done
+Inventory before: repo 102 GB (iso 16, disc 8, disc_eu 8, ext 39, port 32 of which port/switch 20), WSL /root ~175 GB
+used (GoW1 + GoW II), C: 106 GB free, D: 91 GB free.
+
+| What | Action | Why |
+|---|---|---|
+| `iso/God of War II (USA).iso` | delete (C: copy) | identical copy (SHA1) already in `D:\...\gamedata\ref\gow2\` |
+| `iso/... (Europe, Australia) ....iso` | move to `D:\...\gamedata\ref\gow2\` (SHA1 checked) | game data, only needed to re-extract `disc_eu/` |
+| `ext/PS2Recomp-gpu20/out` (5.4 GB), `ext/PS2Recomp-gpu6/out` (4.2 GB) | delete | gpu25 handoff lists gpu20's PC build as pending cleanup; gpu6 (census) finished; rebuildable |
+| 14 worktrees of merged branches (ee3, gpu11=gow2-gpu14, lang3, nat19=gow2-nat23, nat20, nat21, nat24, nat25, nat27, nat28, nat29, nat30, nat32, nat34) | `git worktree remove` (clean, merged) | branches kept, recreate with `git worktree add` |
+| `port/switch/out/update_*` except update_gpu20m | delete; `update_iopn42c` (previous default) → archive | superseded packages; update_gpu20a = same md5 as update_gpu20m |
+| `port/switch/out/lang_eu1`, `lang_nx`, `lang_nx_texts1`, `lang3_runs`, `update/` | archive | superseded overlays / scratch, small |
+| `port/switch/logs/*` (non-script files) | archive | old console logs |
+| `port/**` `.exe` copies (bin*/, b0-b10, bin_vu1, bin_play, skyz_pc_run) outside the open GPU dirs | delete | rebuildable |
+| `port/**` card images (`.mcd`, `.ps2`) outside `port/hw`, `port/texts`, the open GPU dirs | one copy per md5 to `port\gow2\_cards\<md5>.<ext>` + `index.txt` (original path → md5), then delete | card data is never lost; 776 files were 83 distinct images |
+| `port/**` recordings / game-data copies / work sources (`.rec .vifr .wad .toc .bin .glsl .inc .cpp .h .csv .lst ...`) and loose files directly in `port/<agent>/` | move to the archive | maybe needed |
+| `port/**` run output in agent subfolders (logs, shots, traces, dumps, `.out`), `syms_update_*.txt.gz` of deleted ELFs, `port/boot*.png` | delete | junk; results are in the docs |
+| `port/gpu20/{c1,f1,f2,runs}` | archive | the full check of the default (evidence) |
+| untracked agent scripts (`.sh .py .md .ps1 .toml` in `port/`) | commit in place | docs reference them by path (e.g. `port/hw/build_sw.sh`) |
+| WSL `/root/elf_update_*.elf` except `elf_update_gpu20m.elf` | delete | ELFs of superseded packages |
+| WSL private copies of finished agents: `src-ee3` + `ee3-switch-build`, `src-gpu2` + `gpu2-switch-build`, `src-gstx` + `gstx-switch-build`, `src-hw` + `hw-switch-build`, `src-clip` + `clip-switch-build`, `src-gow2-gpu4` + `gow2-gpu4-build` + `g2gpu4`, `ee2-out-plain` / `ee2-out-rl3`, `g2pk*` harness copies (not `g2pkd`) | delete | branches merged or superseded; recreate with `cp -a` from the base pair |
+| `tools/switch/dk_shaders.py` (uncommitted) | committed (d2c6861) | gow2-gpu20's pulled-run stage, matches ext gow2-gpu20 17435db in gow2-switch 734b420 |
+
+Left in place (not GoW II's or unclear): WSL `/root` dumps / logs at top level (`x_*`, `y_*`, `aq_*`, `hb_*`, `vg_*`,
+`vu1h`, `vu1pregen-*`, `nrs`, `vrec`, `piper-train`, `dips*`, `src-*` of GoW1, ...), referenced by GoW1 or by nobody;
+the GoW1 tidy agent owns them.
