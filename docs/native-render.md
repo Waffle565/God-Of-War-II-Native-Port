@@ -780,7 +780,7 @@ part ~60 ms, routines (step B on: up to the cull test + the records) sprite ~12 
 ## 19. Worker census after gow2-gpuk + gow2-part (agent gpu-gen, 2026-11-21, PC)
 Ext branch **gow2-gen** (worktree `ext/PS2Recomp-gen`, off gow2-part 0320f3b, which already contains gow2-gpuk 4e8da71: no
 merge conflicts, the deko3d table of 0320f3b is current), scripts `port/gen/` (`seed.sh` / `seed.py`: worktree + build folder
-seeded from ext/PS2Recomp-part; `pcbuild.sh`, `run.sh`, `tee.sh`; `gensum.py`). New in ext 1f0bb2e: `GOW_VU1PKT_KINDTIME=1`
+seeded from ext/PS2Recomp-part; `pcbuild.sh`, `run.sh`, `tee.sh`; `gensum.py`). New in ext 8b59769: `GOW_VU1PKT_KINDTIME=1`
 also prints `[vu1-gen]` every 10 s: per run kind K and nmisc loop kind (`nmisc::loopKind`) the generic loop calls (tags),
 their vertices, those on the clip path (undo) and those of strip-clip runs (`port/gen/gensum.py <log> [first last]`).
 
