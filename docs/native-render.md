@@ -962,12 +962,21 @@ family 13 (`GOW_GPU_MESH` 0x2000, section 17). Use `0x73F35` as before.
   loop for the lit kinds) and ran on runFamily, which reads the same flags as a strip-clip run (`ibltz`), the strip test
   and output pass 0x2320, and kicked the whole batch: the ~46 k runs / 168 MB per 10 s of section 19. Now the bit is tested
   directly (`(vi10() & 0x4000) != 0`, equal for 16-bit values); `GOW_VU1PKT_BIT14=0` restores the old expression. Whether the
-  Switch build (clang) had the same fault is not known (no console run; the explicit test is right on both).
+  Switch build (clang) had the same fault is not known: the milestone console run (gow2-gpuk) measures the fight's k6 time
+  and kick bytes to tell (the explicit test is right on both).
 - How it was found: a typed clip path for the lit kinds was tried first (cull_clip + the module callbacks, then the loop
   they name). The callbacks of 6df5c750's module (`jr vi14; isubiu vi15, vi15, 38` at entry - 0x10, then the 39f38df4 entry's
   `jalr vi15, vi14; iaddiu vi8, vi0, 1` at entry - 0x128) lead to 39f38df4's skin loop (entry - 0x118), and every converted run
   differed from runFamily; a pc trace of runFamily showed it never runs the clip path for them (vi10 = 0x7d00, `ibltz` taken).
   That attempt is not kept: no run of the recording takes the lit entries' clip path without bit 14.
+- **The same pattern elsewhere** (ext daea32c): `static_cast<int16_t>(x + x) < 0` occurs nowhere else, but the typed
+  decoders and families shift header bits into register signs through the 16-bit sign extensions (`s16(i[10] + i[10])`, then
+  `i[6] < 0`, ... in the set-up / later-tag code; `seti(6, vi(10) + vi(10))` in the families), the same cast + sign test once
+  inlined. All of those helpers (`vu1n::sx16`, `vu1hle::sx`, vu1pkt `s16`, the nrun / npart `seti`) now sign-extend in
+  arithmetic (`((v & 0xFFFF) ^ 0x8000) - 0x8000`) instead of an int16 cast: the same values, no narrowing cast for the
+  optimiser to fold. Checks after it (c30-c33): FAMCHK=6 1.85 M runs 0 diffs; CHECK family 13 1.24 M runs / 69.6 M vertices
+  0 bad, all families 0 bad, KEYCHK 0, VSTATE k6 0, packet-prefix / carry 0; VCHK 96.7 M vertices / 1.49 M batches 0 bad, 0
+  bad triangle lists; SETCHK 0. Worker cost unchanged (k6 5.73 us / run, all kinds 2930 ms / 10 s).
 - **`GOW_VU1PKT_FAMCHK=<kind>`** (new check): every run of that kind through the typed decoder on a copy and through runFamily
   (the oracle, kept); the carried qwords (0-927, 930.w, 967.w) and the packets compared; `[vu1-famchk]` every 10 s. Run with
   `GOW_GPU_MESH=0`.
