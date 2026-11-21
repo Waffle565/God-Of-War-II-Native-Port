@@ -71,6 +71,8 @@ used (GoW1 + GoW II), C: 106 GB free, D: 91 GB free.
 | WSL private copies of finished agents: `src-ee3` + `ee3-switch-build`, `src-gpu2` + `gpu2-switch-build`, `src-gstx` + `gstx-switch-build`, `src-hw` + `hw-switch-build`, `src-clip` + `clip-switch-build`, `src-gow2-gpu4` + `gow2-gpu4-build` + `g2gpu4`, `ee2-out-plain` / `ee2-out-rl3`, `g2pk*` harness copies (not `g2pkd`) | delete | branches merged or superseded; recreate with `cp -a` from the base pair |
 | `tools/switch/dk_shaders.py` (uncommitted) | committed (d2c6861) | gow2-gpu20's pulled-run stage, matches ext gow2-gpu20 17435db in gow2-switch 734b420 |
 
+Result: repo 102 GB -> ~59 GB (iso 16 -> 0, port 32 -> 21, ext 39 -> 29); port run output: 10.4 GB deleted, 6.6 GB of card images (776 files) kept as 83 distinct images in the archive, 0.2 GB archived; WSL /root used 172 -> 105 GB (inside the VHDX: not yet returned to C:); C: free 106 -> 150 GB, D: free 91 -> 81 GB (PAL ISO 8 GB + 1.6 GB under port\gow2). Docs: status.md cut to the current state, handoffs in docs/history/.
+
 Left in place (not GoW II's or unclear): WSL `/root` dumps / logs at top level (`x_*`, `y_*`, `aq_*`, `hb_*`, `vg_*`,
 `vu1h`, `vu1pregen-*`, `nrs`, `vrec`, `piper-train`, `dips*`, `src-*` of GoW1, ...), referenced by GoW1 or by nobody;
 the GoW1 tidy agent owns them.
