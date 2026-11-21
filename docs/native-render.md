@@ -691,3 +691,29 @@ unchanged); only what reaches the GS changes:
 - The command's tag: RGBAQ, UV, XYZ2 (FST 1) or ST, RGBAQ, XYZ2 (FST 0: ST first, so RGBAQ takes the latched Q; an
   element whose last RGBAQ took another Q than the last ST's is refused). A UV command lacks ST (tagLacks bit 1): its
   records' S / T are the draw-time ST, which nothing reads under FST 1.
+
+Checks (PC, ext 22e589d, port/part/run.sh / tee.sh, t7 inputs; logs port/part/runs, not in git):
+- r3 (`0x13F35 VCHK TAIL AFAIL`, 300 s): 968 k of 975 k elements taken (the rest: other primitives, `type`), 6.3 M vertices /
+  4.3 M triangles in 24 k commands (one per run, a few runs split at a refusal), every command drawn on the GPU (`[gs-hw-mesh]
+  ... part gpu N cpu 0`); **VCHK 106 M vertices 0 bad, 0 bad triangle lists** (all families).
+- tee t1 (`0x10000`, family 16 alone, sprites only: before ext 22e589d the fans were refused): 61 shots 6000-12000, 0 px.
+  **tee t2 (`0x10000`, ext 22e589d, with the fans): 61 shots 6000-12000, 0 px** (10.8 M elements / 72 M vertices converted in the
+  run). Not teed together with the other families: gow2-gpuk's open tee difference (section 17) would hide a result.
+- What this does not prove by itself: that `add` reads a packet as the frontend does (both renderers of the tee and VCHK get
+  the same command). The decoder follows GS::processPacked's rules (RGBAQ / ST / UV / XYZ2 as read there, PRIM resets the
+  vertex queue: writeRegister).
+
+**Step B (next): the element routines on the GPU.** The run's constants into the command (mat0-3, proj, projOff, scale after
+the routine's own clears, c14-c18: 12 of the slot's 20 rows) and per drawn element one record per output vertex holding the
+routine's inputs (qw 546 colour, 547 position / size, 548 / 549 axes or angle; 12-16 words spread over the element's
+records, word 5 = the corner / rim index); a vertex-stage function per routine (`meshPart` by form) repeats the routine's
+operations rounded toward zero (azk / mzk, VU clamp, rcpwk, ftoik as family 13) for its vertex: sprite 0x1488 (the sin / cos
+polynomial, 4 corners), strip1 0x1db0 (centre + 2 segs + 1 rim points: rim point k repeats the c17 / c18 recurrence k
+times). Model = the routine's own vu1n operations on the record (CHECK: against the form-0 decode of the exact packet). The
+worker keeps the key / age / track part and the clip test (cull: no record); to keep VU memory exact (the double buffer
+563 / 793 is carried and VSTATE-checked) it replays the exact routine at the run's end only for the last drawn element of
+each buffer (its 546-549 put back for the call, then the run's final values), and a culled element after it writes only
+its tag (sprite: `sqw(c16)` before the cull test). Census for the share: native-render.md section 11 (sprite 411 ms,
+strip1 267 ms of 1.63 s program time per 300 s on PC).
+Before any Switch build of this branch: regenerate the deko3d table (`tools/switch/dk_shaders.py`, as gpu-strip's
+adad623), the mesh vertex stage changed (meshPart).
