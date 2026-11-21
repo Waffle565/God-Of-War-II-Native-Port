@@ -1,0 +1,26 @@
+#!/bin/bash
+# gow2-nat31: make update_nat31f the console default once the console lock is free: CURRENT_DEFAULT committed first (only
+# if it is still update_iopn31c and docs/status.md has no other uncommitted change), then a restore-only console_hw
+# session (phase "none": its restore installs CURRENT_DEFAULT and reads the md5 back). usage: inst.sh
+G2="/c/Users/lovas/Claude/God Of War II"; L="$G2/port/switch/console.lock"
+while [ -f "$L" ]; do sleep 30; done
+cd "$G2" || exit 1
+cur=$(grep "^CURRENT_DEFAULT:" docs/status.md | head -1)
+case "$cur" in "CURRENT_DEFAULT: update_iopn31c "*) ;; *) echo "CURRENT_DEFAULT is no longer update_iopn31c: ${cur:0:80}"; exit 1;; esac
+[ -z "$(git diff --name-only docs/status.md)" ] || { echo "docs/status.md has uncommitted changes: stop"; exit 1; }
+M=$(md5sum port/switch/out/update_nat31f/atmosphere/contents/0100D0D0600C0000/exefs/main | cut -d' ' -f1)
+[ "$M" = 068dd525c1c8d00aec3ddaa893ef6787 ] || { echo "update_nat31f main md5 $M unexpected"; exit 1; }
+NEW="CURRENT_DEFAULT: update_nat31f main_md5=$M source=ext gow2-nat31-sw 33d852b (= gow2-switch 05cfcef / update_iopn31c + gow2-nat31: VU1 worker cull strip lean pass + clipFast2, single-bit MAC tests, four-vector unpacks; gow2-nat31 checks c1 (update_nat31d on 129c64e) and c2 \`M 1 2 3 1b Pb Pb 1b\`: ACCEPT ok, missing_audible 0, gameplay worker per run -2.2 %)"
+python -I - "$NEW" <<'EOF'
+import sys
+p = 'docs/status.md'; b = open(p, 'rb').read().decode('utf-8'); lines = b.split('\n')
+i = next(k for k, l in enumerate(lines) if l.startswith('CURRENT_DEFAULT:'))
+lines[i] = sys.argv[1]; open(p, 'wb').write('\n'.join(lines).encode('utf-8'))
+EOF
+[ "$(git diff --numstat docs/status.md | awk '{print $1+$2}')" = 2 ] || { echo "unexpected diff: stop"; git checkout docs/status.md; exit 1; }
+git add docs/status.md && git -c user.name=Waffle565 -c user.email=lovascodaniele@gmail.com commit -q -m "status: CURRENT_DEFAULT = update_nat31f (gow2-nat31-sw 33d852b = gow2-switch 05cfcef + gow2-nat31; check c2 passed, gameplay worker per run -2.2 %)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || exit 1
+git log --oneline -1
+cd "$G2/port/nat31" && UPD=update_nat31f bash runcon.sh inst none
+grep -E "readback|restored|locked|^exit" inst.log
