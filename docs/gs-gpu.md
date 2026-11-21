@@ -233,6 +233,13 @@ fetches 0 bad, 9.5 M ring runs, ring_idles 0, fallback 0. (The raw compute check
 differences, field 2; with the ring it covers only the batches' own vertices, the ring vertices' words are covered by
 the fetch check.)
 
+**Console check c2** (update_gpu25b, main md5 1d250fb67839c92d6cefd08ace993cad = ext e7b95ac, `GOW_GS_HW_RAWCHECK=4`,
+phases M + 1b, max clocks; logs port/gpu25/c2, not in git): both ACCEPT ok; pulled triangles 83.7 M compared 0 bad,
+**GPU fetch check 365.6 M (instance, corner) fetches 0 bad** (deko3d's base-instance fetch and the ring's cache flush
+confirmed), 11.4 M ring runs in 1b, ring_idles 0, fallback 0, raw check 0 bad; default restored (md5 read back).
+The fetch-check vertex shader needs its deko3d build: tools/switch/dk_shaders.py lists it in the draw family (the table
+`gs_dk_shaders_gen.cpp` regenerated in the branch, 95 shaders). Timing against the default not measured yet.
+
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
 ~108 000 vertex kicks (93 % already in `processPackedUnitsFast`: one `GSVertex` of 40 B per XYZ2 / XYZF2, built from the

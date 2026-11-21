@@ -5,7 +5,7 @@ set -e
 export MSYS2_ENV_CONV_EXCL=CL
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 free=$(df -BG /c | tail -1 | awk '{print $4}' | tr -d G); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 1; }
-if [ -d port/iop_mods ]; then bash tools/iop/iopn_sync.sh copy ext/PS2Recomp-gpu20/ps2xIOP/src/native; else echo "port/iop_mods archived: iopn files kept as they are"; fi
+bash tools/iop/iopn_sync.sh copy ext/PS2Recomp-gpu20/ps2xIOP/src/native
 CMK="/c/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
 cd ext/PS2Recomp-gpu20; "$CMK" -S . -B out/build -DPS2X_IOP_IRX=ON > "$ROOT/port/gpu25/pc_cfg.log" 2>&1 || { echo CFG_FAILED; exit 1; }
 L="$ROOT/port/gpu25/pc_build.log"
