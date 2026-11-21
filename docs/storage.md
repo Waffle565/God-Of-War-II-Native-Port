@@ -24,7 +24,7 @@ status.md lists them).
 | `port/vu1rec/` | 2.5 GB | no | VU1 recordings (replay harness inputs, game data) |
 | `port/hw/` | 0.1 GB | scripts | console test fixtures: `con1/hw_test.mcd`, `con1/hw_mig.mcd`, `card_console.mcd` (read by the console scripts) |
 | `port/<agent>/` | small | scripts | each agent's scripts (committed); run output is gitignored and removed when the agent is done |
-| `port/gpu16` `gpu17` `gpu18` `gpu21` `gpu23` `gpu25` `gpu20` | ~1.5 GB | scripts | open GPU branches: bins / runs kept for the next agent |
+| `port/gpu16` `gpu17` `gpu18` `gpu21` `gpu23` `gpu25` | ~1.3 GB | scripts | open GPU branches: bins / runs kept for the next agent (`port/gpu20`: scripts + the default's symbol map only) |
 | `port/switch/out/update_gpu20m/` | 51 MB | no | the CURRENT_DEFAULT package (status.md line 4) |
 | `port/switch/out/lang_eu3/` | 0.7 GB | no | the language overlay source (LANG_OVERLAY line in status.md) |
 | `port/switch/out/God of War II*.nsp` | 8 GB | no | base NSP + control NSPs (install) |
