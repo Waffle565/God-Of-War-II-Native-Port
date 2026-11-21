@@ -552,3 +552,54 @@ its outputs are the undivided float XYZ, the strip clip test / clipper read them
 28; clip kinds 10 / 11 / 12 / 17 and wind 8 / 9 (section 5: per-triangle reject on the GPU from the same bits, clipper
 batches whole on the CPU); then the particle framework (section 11: FST 1, fans, one command for many packets) and
 particles (sprite, strip1 first); then 22 / 31-33.
+
+## 16. Clip path on the mesh path, kind 12 (agent gpu-clip, 2026-11-21, PC)
+Ext branch **gow2-gpuk** (worktree `ext/PS2Recomp-gpu17`), commits 2870c56 (code) + 894809e (deko3d table) + a445388 (row 7), scripts
+`port/gpu17/`. Census before (c0, t7 inputs, 300 s, `GOW_GPU_MESH=0xF35`): the families' only ineligibility was the clip
+path (`why undo`: kind 11 via family 8 ~20 k runs / 10 s, kinds 10 / 17 via families 9 / 10 ~9.5 k / ~1.7 k, wind 8 / 9 ~7.5 k);
+no strip-clip, continuation or 0x15d0 runs reach these families.
+
+**The clip path without the clipper is now eligible** (`tv::meshu::clipEligible`, used by meshu and meshw; `GOW_GPU_MESH_NOCLIP=1`
+= ineligible as before). Why it is exact: on the clip path (header bit 13) `clipTagsT` (vu1hle::kCullClip as typed code) runs
+*before* the vertex loop and writes the ADC word (0x8001) into the XYZ.w of the vertices that close a rejected triangle;
+the loop then runs on those inputs, and the mesh families pack the input XYZ.w (kind 2's ADC bit, the wind kinds' flags),
+so the GPU sees the same ADC / flags. Nothing after the loop reads its in-place outputs unless a triangle is partly
+outside (929.z bit 1: the copy 0x0940 + polygon clipper), and that run is a strip-clip run (`stripClip`, still ineligible).
+The `why undo` counter now counts the clip-path runs seen (converted), `ineligible` only the refused ones.
+- The per-triangle cull test itself stays on the worker: its result decides synchronously whether the run needs the
+  polygon clipper (CPU) or not, so the codes have to be computed there anyway (the reject writes are a few stores per
+  rejected triangle). This is the same split as the sphere test (section 5).
+- Effect: the wind runs 8 / 9 on the clip path go to the GPU, so the family-11 batches no longer get pulled back by the
+  join rule (`joined cpu`).
+
+**Kind 12 (verticesColDiv) = family 12** (`GOW_GPU_MESH` bit 12, 0x1000): kind 2's position / Q (posDiv), STQ = (itof12 S,
+itof12 T, vf8.z) * Q, colour = min(vf31 + 0 + N(vf30) * itof0(RGBA), I = 0x4b0000ff) per lane (PACKED RGBAQ takes its low
+byte). The loop uses the nlit::x operations; the worker converts only tags whose rows 0-3 and the colour rows (row 4 =
+N(vf30), 5 = vf31 + 0, 6 = N(vf8)) are `rowsPlain` and whose RGBA words are all 0..255 (the ITOF0 operands; else `range`,
+the exact loop), S >= 3, and the GIF tag must write ST and RGBAQ (kind 2's two layouts: the colour is an output). VSTATE's
+allow list covers the RGBA qword too. Model `gsmesh::kinds::colDiv`, shader `meshColDiv` (azk / mzk as the head's RZ
+helpers). Row 7 is zeroed (rowsPlain checks rows 4-7; a stale ring row 7 refused ~60 % of the tags as `range`
+before a445388). Converted after the fix (c6): ~100 k runs / ~7.2 M vertices per 10 s; `range` only for RGBA words that are
+not bytes (seen: 1.0 as float bits, text = an unused slot), a few per 10 s. Refused tags are printed under
+`GOW_GPU_MESH_CHECK=1`.
+
+Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 300 s each):
+- c1 (`0xF35 CHECK KEYCHK VSTATE`): CHECK 0 bad (unlit ~9 M, ab ~0.66 M, pos ~0.13 M, wind ~3.2 M vertices per 10 s incl. exit
+  / mem), KEYCHK 0 differing; VSTATE packet-prefix 0, carry 0. VSTATE data diffs at qwords 931 / 933 / 934 (the prime
+  pass scratch after 930) are **the same with `GOW_GPU_MESH_NOCLIP=1`** (c2: same qwords, same first values): pre-existing
+  with TAIL=1, not from this change (open: which family leaves them; CHECK / tees say nothing reads them).
+- c3 / c6 (`0x1F35 CHECK KEYCHK`, c6 after the row-7 fix): family 12 **0 bad of ~7.2 M vertices per 10 s**; all other
+  families 0 bad.
+- c4 / c7 (`0x1F35 VCHK SETCHK`; c7 after the row-7 fix): **VCHK 27.0 M vertices / 439 k batches 0 bad, 0 bad triangle
+  lists; SETCHK 367 k 0 bad** (c4: 25.5 M / 422 k, 0 bad).
+- t9 / t10 tees (`0x1F35`, shots every 100 presents 3000-15000; t10 after the row-7 fix): **both 121 / 121 shots 0 px** (no shot missing, stale 0). Per 10 s there: counting flushes on the GPU `wrap gpu` ~385 (c0 before: 3-6), `joined cpu` ~10.5 k batches (c0: 24-36 k).
+
+**Still on the CPU (next, in order)**: (1) strip-clip runs (header bits 13 + 14, the lit / generic entries: Skin28 kind 6,
+Lit / Skin with the strip test, kind 28 / 33, the clipper's copy): the vertex loop writes undivided positions, the strip
+test 0x1728 (`tclip::strip`) reads them per vertex (ADC / polygon clipper), then an output pass divides and kicks
+(`unlit11Loop` 0x2320, `nwind::loop2438 / 21f8 / 2250` 0x2438 / 0x21f8 / 0x2250, set up by `stripOutSet`). GPU form: the
+worker keeps a position-only pass (the strip test needs the positions; a run whose test calls the clipper falls back
+whole), the GPU does the full vertex (Skin28's lighting / ST / colour: family `kSkin28` = 1 is reserved in gs_mesh.h) and
+the output pass's divide / ftoi, one family per output loop (0x2438 / 0x21f8 / 0x2250 are winding outputs: corner records
+as family 11). (2) The clipper runs (3, 31): stay on the CPU (the polygon clipper creates vertices). (3) Particles, then
+22 / 31-33 (sections 11 / 15).
