@@ -41,7 +41,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 ## Project layout
     God Of War II/
       docs/            this documentation
-      iso/             empty: the ISOs are in D:\Claude Archive\GoW-Archive\gamedata\ref\gow2 (storage.md)
+      iso/             empty: the ISOs are in D:\Claude Archive\GoW-Archive\gamedata\gow2\iso (storage.md)
       disc_eu/         extracted PAL disc (dubbed voices / movie sound for the language overlay, gitignored)
       disc/            all disc files extracted + .disc_layout/.disc_meta (gitignored)
       port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)

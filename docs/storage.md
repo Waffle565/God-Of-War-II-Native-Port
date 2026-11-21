@@ -2,9 +2,14 @@
 
 The project folder `C:\Users\lovas\Claude\God Of War II` (SSD) holds what current work needs. Archive material
 lives on the slow HDD under `D:\Claude Archive\GoW-Archive` (shared with GoW1, see the GoW1 repo's docs/storage.md):
-GoW II's part is `port\gow2\` (repo paths under `port/` keep their relative path there, e.g. `port/gpu20/f1` →
-`D:\Claude Archive\GoW-Archive\port\gow2\gpu20\f1`), the ISOs are in `gamedata\ref\gow2\`, WSL leftovers in
-`wsl\gow2\`.
+GoW II's part is `gow2\port\` (repo paths under `port/` keep their relative path there, e.g. `port/gpu20/f1` →
+`D:\Claude Archive\GoW-Archive\gow2\port\gpu20\f1`), the card images in `cards\gow2\`, the game data in
+`gamedata\gow2\` (`iso\` = both ISOs + `files\SCUS_974.81`, `demo\` = the Colossus Battle demo, and all GoW II zips),
+WSL leftovers in `wsl\gow2\`. The archive root `README.md` lists the whole layout. Since 2026-11-21 (disk-d pass)
+identical files in the archive are hard links of one copy. Paths written before that pass map as
+`port\gow2\_cards\` -> `cards\gow2\`, `port\gow2\X` -> `gow2\port\X`, `gamedata\ref\gow2\` -> `gamedata\gow2\iso\`,
+`gamedata\ref\gow2demo\` -> `gamedata\gow2\demo\`, `gamedata\gow2-regions\*.zip` and `gamedata\God of War II (USA).zip`
+-> `gamedata\gow2\`.
 
 Policy (user rule, same as GoW1): useless → delete; maybe needed, not urgent → the D: archive (keep the relative
 path); game data and save / card data are never deleted, only moved; disc data and builds never go into git
@@ -62,7 +67,7 @@ used (GoW1 + GoW II), C: 106 GB free, D: 91 GB free.
 | `port/switch/out/lang_eu1`, `lang_nx`, `lang_nx_texts1`, `lang3_runs`, `update/` | archive | superseded overlays / scratch, small |
 | `port/switch/logs/*` (non-script files) | archive | old console logs |
 | `port/**` `.exe` copies (bin*/, b0-b10, bin_vu1, bin_play, skyz_pc_run) outside the open GPU dirs | delete | rebuildable |
-| `port/**` card images (`.mcd`, `.ps2`) outside `port/hw`, `port/texts`, the open GPU dirs | one copy per md5 to `port\gow2\_cards\<md5>.<ext>` + `index.txt` (original path → md5), then delete | card data is never lost; 776 files were 83 distinct images |
+| `port/**` card images (`.mcd`, `.ps2`) outside `port/hw`, `port/texts`, the open GPU dirs | one copy per md5 to `cards\gow2\<md5>.<ext>` + `index.txt` (original path → md5), then delete | card data is never lost; 776 files were 83 distinct images |
 | `port/**` recordings / game-data copies / work sources (`.rec .vifr .wad .toc .bin .glsl .inc .cpp .h .csv .lst ...`) and loose files directly in `port/<agent>/` | move to the archive | maybe needed |
 | `port/**` run output in agent subfolders (logs, shots, traces, dumps, `.out`), `syms_update_*.txt.gz` of deleted ELFs, `port/boot*.png` | delete | junk; results are in the docs |
 | `port/gpu20/{c1,f1,f2,runs}` | archive | the full check of the default (evidence) |
@@ -75,4 +80,10 @@ Result: repo 102 GB -> ~59 GB (iso 16 -> 0, port 32 -> 21, ext 39 -> 29); port r
 
 Left in place (not GoW II's or unclear): WSL `/root` dumps / logs at top level (`x_*`, `y_*`, `aq_*`, `hb_*`, `vg_*`,
 `vu1h`, `vu1pregen-*`, `nrs`, `vrec`, `piper-train`, `dips*`, `src-*` of GoW1, ...), referenced by GoW1 or by nobody;
-the GoW1 tidy agent owns them.
+handled by the disk-d pass below.
+
+## disk-d pass (2026-11-21): WSL leftovers, D: archive layout
+See the GoW1 repo's docs/storage.md "disk-d pass" for the full list. GoW II-relevant: `/root/vrec` (8 VU1 recordings
+of 2026-11-09, named by no doc) is archived as `wsl\gow2\root-vrec-20261109.tar.gz` and deleted from WSL; `/root/vu1h`
+(harness outputs of `tools/vu1/harness/build.sh`) keeps every entry from 2026-11 on, older (GoW1) entries were deleted.
+Untouched: everything listed above as GoW II's, `/root/piper-train` and `/root/.cache/uv` (not GoW, the user's).

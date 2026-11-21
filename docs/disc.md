@@ -3,12 +3,12 @@
 ## Images on this PC (searched 2026-11-08: C:\Users\lovas incl. the GoW1 repo, D:, Z:)
 | Image | Where | Size | Notes |
 |---|---|---|---|
-| God of War II (USA).iso | `D:\Claude Archive\GoW-Archive\gamedata\ref\gow2\` (+ `files\SCUS_974.81`) | 8,533,671,936 | **used**; copied to `iso/` here |
-| God of War II (USA).zip | `D:\Claude Archive\GoW-Archive\gamedata\` | 6.8 GB | the user's original archive of the same ISO |
-| God of War II - The Colossus Battle (USA) (Demo).iso | `D:\...\gamedata\ref\gow2demo\` (+ `files\SCUS_974.82`) | 1,917,648,896 | demo, not copied |
+| God of War II (USA).iso | `D:\Claude Archive\GoW-Archive\gamedata\gow2\iso\` (+ `files\SCUS_974.81`) | 8,533,671,936 | **used**; copied to `iso/` here |
+| God of War II (USA).zip | `D:\Claude Archive\GoW-Archive\gamedata\gow2\` | 6.8 GB | the user's original archive of the same ISO |
+| God of War II - The Colossus Battle (USA) (Demo).iso | `D:\...\gamedata\gow2\demo\` (+ `files\SCUS_974.82`) | 1,917,648,896 | demo, not copied |
 
 | God of War II (Europe, Australia) (En,Fr,De,Es,It,Ru).iso | `iso/` here (from the user's zip, 2026-11-13) | 8,383,463,424 | **European disc**, texts only (docs/texts.md "European languages"); files in `disc_eu/` |
-| God of War II (Europe Australia) (EnFrDeEsItRu).zip | `D:\Claude Archive\GoW-Archive\gamedata\gow2-regions\` | 6.5 GB | the user's archive of that ISO |
+| God of War II (Europe Australia) (EnFrDeEsItRu).zip | `D:\Claude Archive\GoW-Archive\gamedata\gow2\` | 6.5 GB | the user's archive of that ISO |
 
 The European image came from the user on 2026-11-13 (until then only the USA disc was on this PC). No Japanese image.
 The D: copies stay where they are (archive); `iso/` is a copy, verified by size and SHA1
