@@ -701,13 +701,13 @@ thread, the largest 2.6 %).
 One run, handheld, max clocks, `tools/switch/g2run.sh <out> <env> 75 300` with env.txt `GOW_PERF_DIAG=1
 GOW_DK_GPU_TIME=1` + Skip Cutscenes pnach (`port/switch/logs/gpu1/t1/`, not in git): fights 35.0 fps (29.6-40.8),
 worker 27.6 ms per frame, **GPU busy 1832 ms per 5 s (~10.5 ms per frame: draws 7.9, shuffles 1.8)**. The GPU is not
-the limit in fights; see [gpu-vu1.md](gpu-vu1.md) for what that allows.
+the limit in fights; see [gpu-vu1.md](history/gpu-vu1.md) for what that allows.
 
 ## GPU-path cost model (2026-11-11, agent gow2-gpu2): installed update_ee2 (unchanged)
 One A/B run, handheld, max clocks, `g2run.sh <out> <env> 75 300` with env.txt `GOW_PERF_DIAG=1 GOW_GSW_FINE=1
 GOW_VSKIP=a` + Skip Cutscenes pnach, build update_vskip1 (ext gow2-switch 3a88cdc, test only, not kept installed); log
 `port/switch/logs/gpu2/ab1/` (not in git). In the skip windows characters and most geometry vanish by design. Result:
-~8.8 ms per frame less worker time (see [gpu-vu1.md](gpu-vu1.md) "Step 1"). Afterwards update_ee2 was reinstalled (read
+~8.8 ms per frame less worker time (see [gpu-vu1.md](history/gpu-vu1.md) "Step 1"). Afterwards update_ee2 was reinstalled (read
 back), the test env.txt and gow2.pnach were deleted, no saves were made, `lang/` was kept, and the console was left on the
 home menu.
 
@@ -733,7 +733,7 @@ logs `port/switch/logs/iop1/` (not in git), `eesum.py` / `fightsum.py`:
   retry only with a free core (e.g. if the GS stage moves) or a cheaper lead handshake.
 
 ## GPU positions for 39f38df4 (2026-11-11, agent gow2-gpu4): test packages only, update_ee2 stays installed
-[gpu-vu1.md](gpu-vu1.md) "Step 4". Built from ext branch gow2-gpu4 with separate WSL folders (`SRC=/root/src-gow2-gpu4
+[gpu-vu1.md](history/gpu-vu1.md) "Step 4". Built from ext branch gow2-gpu4 with separate WSL folders (`SRC=/root/src-gow2-gpu4
 BUILD_DIR=/root/gow2-gpu4-build BRANCH=gow2-gpu4 tools/switch/build_switch.sh`; ELFs `/root/elf_g2gpu4a/b/c.elf`),
 deko3d table regenerated in the branch. Packages `port/switch/out/update_gpu4a` (md5 85577519...), `update_gpu4b`
 (dfa01fe7...), `update_gpu4c` (3d11c657...), local only, none installed. Console runs: `port/switch/logs/gpu4/bench.sh

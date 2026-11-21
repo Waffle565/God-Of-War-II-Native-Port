@@ -15,7 +15,7 @@
 #include <map>
 #include <memory>
 #include <vector>
-// gow2-gpu1 (docs/gpu-vertex.md): with GOW_GPU_VTX=1 the typed path leaves GPU vertices raw + marked in its packets;
+// gow2-gpu1 (docs/history/gpu-vertex.md): with GOW_GPU_VTX=1 the typed path leaves GPU vertices raw + marked in its packets;
 // gpuResolve runs the vertex stage's model (gs_vu1pos_model.h) on them, compares with the family's packet at the same
 // offsets (XYZ ints, STQ bits, colour bytes, XYZ w) and then puts the family's qwords in, so the packet compare below
 // still checks everything else

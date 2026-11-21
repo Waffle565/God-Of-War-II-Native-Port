@@ -38,3 +38,17 @@ port/nat20/head.tar
 
 # Movie picture comparisons (game imagery)
 port/lang4/frames/
+
+# Agent run output (gow2-tidy 2026-11-21: scripts are committed, run output is not)
+*.out
+*.trace
+*.norm
+*.dump
+*.ps2
+syms_update_*.txt.gz
+port/*.png
+port/*/runs/
+port/*/shots/
+port/*/bin/
+port/*/bin_*/
+port/bin_*/

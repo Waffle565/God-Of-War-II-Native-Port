@@ -1,4 +1,4 @@
-# GPU-path A/B summary (agent gow2-gpu3, docs/gpu-vu1.md "Step 3"): a GOW_GPU_VU1_AB=1 log split by the [gpuvu1-ab]
+# GPU-path A/B summary (agent gow2-gpu3, docs/history/gpu-vu1.md "Step 3"): a GOW_GPU_VU1_AB=1 log split by the [gpuvu1-ab]
 # tag of each 5 s window (ab=1: that window used the GPU path). Fight windows: GSWorker job_ms >= 95 % of the window.
 # Per side: fps ([gs-hw-present] full / 5), worker ms per frame (gsw-split job_ms / frames), GPU busy ms per frame
 # ([gs-dk-gpu] busy_ms / frames, GOW_DK_GPU_TIME=1) and GS-thread draw ms per frame when logged. The other lines are

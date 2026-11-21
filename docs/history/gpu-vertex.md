@@ -1,3 +1,5 @@
+> Retired study (moved here unchanged by gow2-tidy, 2026-11-21): measured slower and superseded by [../gpu-mesh.md](../gpu-mesh.md) / [../native-render.md](../native-render.md); relative links below point into docs/.
+
 # Vertex work on the GPU (design, agent gow2-gpu1, 2026-11-13)
 
 User order 2026-11-13: move the graphics vertex work from the CPU to the GPU and optimize it there. Target: fights

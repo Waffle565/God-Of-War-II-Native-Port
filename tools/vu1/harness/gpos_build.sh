@@ -1,5 +1,5 @@
 #!/bin/bash
-# gow2-gpu4 (docs/gpu-vu1.md "Step 4"): x86 replay harness of the gow2-gpu4 worktree (WSL root). Default with the
+# gow2-gpu4 (docs/history/gpu-vu1.md "Step 4"): x86 replay harness of the gow2-gpu4 worktree (WSL root). Default with the
 # GPU-position self-test (-DVU1N_GPOS_SELFTEST: GPU-path call, then the CPU path from the same start, compared);
 # EXTRA=-DVU1N_NOSELF <name> builds without it (GOW_GPU_VU1=4 then leaves the markers in the packets and the replay's
 # [gpos-pk] check decodes them as the GS frontend does).

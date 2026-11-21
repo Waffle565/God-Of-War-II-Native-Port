@@ -13,14 +13,13 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 ## Documents
 | File | Contents |
 |---|---|
-| [status.md](status.md) | What exists now, the next steps. **Read first.** |
-| [plan.md](plan.md) | How the GoW1 PS2Recomp setup is reused: what carries over, what is redone, the order of work. |
+| [status.md](status.md) | Current state: the CURRENT_DEFAULT line (read by scripts), what is open per area (branch, worktree, next step), rules. **Read first.** |
+| [play.md](play.md) | Playability on PC: scripted play tests, what was verified, where the card lives, the save-menu debug hook, audio clipping, frame clock / pacing, movies in real time. |
 | [disc.md](disc.md) | Disc images found, layout (LSNs, layers), SYSTEM.CNF, IRX modules, extraction. |
 | [elf.md](elf.md) | SCUS_974.81 facts: sections, libraries, comparison with GoW1, function map, survey scripts. |
 | [fmv.md](fmv.md) | Movies: the game's player and state machine, movie sound path (SPU ADPCM via 989snd), fixes, diagnostics. |
 | [vu1.md](vu1.md) | VU1: captures, compiled programs, native blocks (default, bit-exact on all recordings) and GoW1's hand-written families (on, PC and Switch; A57 costs from the aarch64 harness), recording / replay checks and fixes, hardware MAX/MINI switch, speed, clip timing, green-layer result; native VU1 (gow2-nat): what still runs on generated blocks / emulated VU state, the fight packet formats and carried state a native packet path needs; native packet path (gow2-pkt, gow2-pkt2): per-kind carried-state map, carried input regions, 3d0d1206 (incl. multi-tag) / 7ab32108 / b45e3bab / 9ffe612e from the VIF stream (bit-exact), and since gow2-pkt3 every run (the other families on the explicit carried state, the particle program's carried registers) as the game's VU1 path (GOW_VU1PKT), tools/vu1/pkt (pktcheck, reccheck); typed batch inputs and the vertex kernels on stream views (gow2-nat21, path 19: sv::BatchIn / StreamDesc for a GPU consumer). |
-| [gpu-vertex.md](gpu-vertex.md) | Vertex work on the GPU (user order 2026-11-13): where the frame goes, what the GPU takes (transform, skinning, lighting, divide) and what stays on the CPU, the data flow through the kicked packet and the constant ring, the VU1 / GS-side interface (marker, constant block, ownership), float exactness and checks, GPU budget at 307 MHz, expected gains, steps (`GOW_GPU_VTX`). |
-| [gpu-vu1.md](gpu-vu1.md) | VU1 vertex work on the GPU (deko3d): per-family data flow, what a by-reference vertex path needs, run-to-run vertex-data dependencies (replay `KICKPOISON`), exactness and visual risks, console GPU time in fights, expected worker savings, the staged plan; Steps 3-4 (lighting, then 39f38df4 positions on the GPU): built, exact, measured, not kept. |
+| [history/](history/) | Moved unchanged, for reference: [status-2026-11.md](history/status-2026-11.md) (every agent handoff 2026-11-08 .. 11-17), the setup plan [plan.md](history/plan.md) (how the GoW1 pipeline was reused, phase order), the retired GPU studies [gpu-vertex.md](history/gpu-vertex.md) (per-vertex GPU path, gow2-gpu1/2) and [gpu-vu1.md](history/gpu-vu1.md) (VU1 vertex work steps 1-4), both measured slower and superseded by gpu-mesh.md / native-render.md. |
 | [gpu-mesh.md](gpu-mesh.md) | Meshes on the GPU (study, 2026-11-15): the mesh vertex data is static (WAD VIF packets sent by DMA REF / CALL), static GPU vertex + index buffers per mesh, per-frame constants only, per-family mapping (skin, lit, colDiv, clip, winding, particles), GS-side mesh command, hazards, cost estimate per thread and GPU, phased plan (`GOW_GPU_MESH`); phase 0 census results (`GOW_MESH_CENSUS`, OUTPOISON replay; go for phase 1, design corrections); phase 1 Skin on the GPU, console A/B, same-frame tee check, fail-pass bug causes (shader precision, ftoi4 saturation, batch split) and why the Skin path cannot buy worker time (section 9). |
 | [gs-gpu.md](gs-gpu.md) | GS thread (deko3d backend) CPU cost on the Switch: where its time goes in fights, raw-vertex batches (GS vertices converted in the vertex shader, bit-exact Z / position / UV, `GOW_GS_HW_RAWVTX`, `GOW_GS_HW_RAWBULK`, check mode `GOW_GS_HW_RAWCHECK`), CLUT load cache, console A/B. |
 | [native-render.md](native-render.md) | Native object renderer (feasibility, gow2-gpu15): VU1 runs replaced by GPU draws at the worker (run skip keyed by in-place REF segment addresses), the EE packet-buffer API and the chain builders (virtual draw methods), what is static / per frame, GS order / passes / Z, clipping per kind, tee status, expected GSWorker saving per kind, plan; section 10 the mesh framework hooks for the other kinds (gow2-gpu16), section 11 those kinds (gow2-gpu17: kind 2 on the GPU, checks). |
@@ -42,14 +41,16 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 ## Project layout
     God Of War II/
       docs/            this documentation
-      iso/             the USA ISO (copy of the D: archive, gitignored)
+      iso/             empty: the ISOs are in D:\Claude Archive\GoW-Archive\gamedata\ref\gow2 (storage.md)
+      disc_eu/         extracted PAL disc (dubbed voices / movie sound for the language overlay, gitignored)
       disc/            all disc files extracted + .disc_layout/.disc_meta (gitignored)
       port/            functions.csv (function map), sdk_map.csv (GoW1 SDK bindings → GoW II addresses)
       port/recomp.toml recompiler config (recomp-analyzer.toml = raw analyzer output); port/output/ generated C++
       port/overrides/  gow2_overrides.cpp: the GoW II game hooks (copied into the runner by sync_runner)
       tools/           switch/ (Switch build + deko3d shaders), pad_icons/ (Switch button icons: FLP patch + disc overlay), texts/ (Switch wording of the message table), vu1/ (VU1 tools; harness/: replay harness, x86 + aarch64/qemu; pkt/: native packet path checks), iso_extract.py, mc2store.py (save store / card image list + compare), find_functions.py, sync_runner.sh/.py, run.sh + shot.ps1 (test run), iop/ (IOP
                        native generator), all from GoW1; survey/ (ELF survey scripts, sigfind.py: GoW1 -> GoW II)
-      ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md)
+      ext/PS2Recomp/   PS2Recomp clone (own git repo, gitignored here; branches in status.md); ext/PS2Recomp-<x>/ its worktrees (storage.md)
+      port/<agent>/    each agent's scripts (committed); run output gitignored, cleaned when the agent is done
 
 ## Rules
 - Update the relevant doc in the same step as a discovery or code change; mark unverified facts as such.

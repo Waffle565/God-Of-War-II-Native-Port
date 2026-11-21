@@ -1,3 +1,5 @@
+> Retired study (moved here unchanged by gow2-tidy, 2026-11-21): measured slower and superseded by [../gpu-mesh.md](../gpu-mesh.md) / [../native-render.md](../native-render.md); relative links below point into docs/.
+
 # VU1 vertex work on the GPU (deko3d): feasibility (agent gow2-gpu, 2026-11-11)
 
 Question: in Switch fights the VU1 worker (core 2) takes 28-30 ms per frame and sets the frame rate; 50 fps needs

@@ -37,5 +37,5 @@ authors named in the file: CRASHARKI & nemesis2000 widescreen, Ezedequias skip c
 is read at run time from the user's PCSX2 copy; it is not stored in this repo. GameIndex fixes: see prior-work.md.
 
 ## God of War I port
-Everything under "Reuse directly" in [plan.md](plan.md) (recompiler, runtime, native IOP, GS renderer, tools) comes
+Everything under "Reuse directly" in [plan.md](history/plan.md) (recompiler, runtime, native IOP, GS renderer, tools) comes
 from our own GoW1 port.

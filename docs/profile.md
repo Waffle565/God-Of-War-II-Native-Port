@@ -146,7 +146,7 @@ Gains are per frame on the named thread; fps only moves when the critical thread
 |---|---|---|---|---|
 | 1 | VU1 kernels: Skin / Lit / Skin28 typed tags, cull strip, verticesColDiv / vertices, tset (tagT / pathA / pro), tpart::run - NEON / data-layout rewrites of the top 10 | GSWorker | 3-5 ms (of 15.4 in these) | section 3; worker must reach < 19 ms for 50 fps |
 | 2 | VIF1 path on the worker: memmove 1.3 + processVIF1Data 1.1 + unpackFastT 1.9 (by-reference unpack into the kernels) | GSWorker | 1.5-2.5 ms | section 3 |
-| 3 | split the worker: a second VU1 core (runs depend on earlier runs' VU memory, vu1.md "Two VU1 workers") or VU1 vertex work on the GPU (gpu-vu1.md Step 1: up to ~8.8 ms/f) | GSWorker | 5-9 ms | earlier measurements |
+| 3 | split the worker: a second VU1 core (runs depend on earlier runs' VU memory, vu1.md "Two VU1 workers") or VU1 vertex work on the GPU (history/gpu-vu1.md Step 1: up to ~8.8 ms/f) | GSWorker | 5-9 ms | earlier measurements |
 | 4 | **EE hand rewrites, top 10 functions** (sub_00170DB8, 001759C0, 00112380, 0027CB48, 00143F28, 001034C8, 00166D50, 00173B28, 0027CC00, 00179E08) at ~2x | GameThread | ~1.3 ms (top 50 at 2x: ~3 ms) | section 2 |
 | 5 | newlib malloc / free: one global lock shared by GameThread and GSThread (ArbitrateLock waits 1.0 ms/f on each) + allocator code 1.2 (EE) / 0.6 (GS); per-thread pools / no allocation in per-packet paths | GameThread, GSThread | ~1.5 + ~1 ms | svc callers `rmutexLock <- _malloc_r / _free_r / _memalign_r` |
 | 6 | VIF1 chain copy on the EE (memmove 1.6 + appendGuestBytes 0.6 + sendDmaChain 0.3): by-reference chains | GameThread | 1.5-2 ms | section 2 |

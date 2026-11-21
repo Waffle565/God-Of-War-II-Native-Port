@@ -1,7 +1,7 @@
 # Meshes on the GPU: static vertex buffers + per-frame constants (study, agent gow2-gpu5, 2026-11-15)
 
 Question (user, 2026-11-15): instead of replaying the VU1 microprograms bit-exactly per vertex (the path of
-[gpu-vertex.md](gpu-vertex.md) / [gpu-vu1.md](gpu-vu1.md), measured slower: per-vertex CPU bookkeeping, deferred
+[gpu-vertex.md](history/gpu-vertex.md) / [gpu-vu1.md](history/gpu-vu1.md), measured slower: per-vertex CPU bookkeeping, deferred
 outputs that later runs read), recognise the game's meshes, upload their vertex data to GPU buffers once, and per frame
 send only matrices / camera / lights; deko3d vertex shaders do the rest. Exactness relaxes to "visually identical"
 (screenshot diffs). **Study only**: no runtime code, builds, game runs or console use. Lessons used from GoW1
@@ -30,7 +30,7 @@ targets 0x000 / 0x155 / 0x2AB (= 0 / 341 / 683, exactly the three triple-buffere
 "Optimization 7"), STCYCL, STROW, MSCAL (ends a batch). Streams per batch, told apart by format: VertexMeta (V4-32 at
 the slot base: the batch tag; two joint indices in bytes 12 / 13), Boundaries (V4-32 elsewhere: bounding sphere,
 = the "sphere +244" that `tset::pro` tests), XYZW (V4-16: position, w = 15-bit skin weight | bit 15 strip skip = ADC),
-UV (V2-16 or V2-32), normal (V3-8), RGBA (V4-8). This is the input layout every family in [gpu-vu1.md](gpu-vu1.md)
+UV (V2-16 or V2-32), normal (V3-8), RGBA (V4-8). This is the input layout every family in [gpu-vu1.md](history/gpu-vu1.md)
 "What the families compute" decodes (8 / 16-bit streams converted by ITOF in the loop).
 
 **So the vertex qwords are static model data in EE RAM** (the loaded WAD); the EE does not generate them per frame.
@@ -41,7 +41,7 @@ palette rows, the whole palette for kinds 5 / 6 / 28 / 33; 64..78 run constants:
 rows by kind; 69 flags; 79-85 bookkeeping, vu1.md "Optimization 8" read sets), then the CALL into the mesh's REF list.
 The per-batch set-up on the VU1 side (`tset::tagT` / `pathA` / `pro`: ERLENG of the first row, the second matrix,
 light rows of both matrices, scaled rows, sphere test) turns those rows into the kernel constants (`Setup`, 20 qwords
-for Skin: gpu-vertex.md 2b). Bone matrices come from the EE's skeleton code (GoW1: world palette at skeleton + 0x8C,
+for Skin: history/gpu-vertex.md 2b). Bone matrices come from the EE's skeleton code (GoW1: world palette at skeleton + 0x8C,
 same engine; GoW II address not looked up), lights / camera from the EE's per-object set-up: all already in the chain.
 Not verified on GoW II's own stream yet (phase 0): that every vertex UNPACK of the fight comes from a REF block inside a
 loaded WAD (and none from CNT data), that the game CALLs the lists as the format implies, and that the blocks never
@@ -56,7 +56,7 @@ RAM, `GOW_*` verify mode re-hashing every sighting). The VIF stream the worker p
 knows).
 
 ## 2. Per family
-Kinds / entries from gpu-vu1.md and vu1.md; ms/f = fight, profile.md section 14 (s1 / c1).
+Kinds / entries from history/gpu-vu1.md and vu1.md; ms/f = fight, profile.md section 14 (s1 / c1).
 | family (kind, entry) | computes per vertex | as a vertex shader | per-frame inputs | ms/f now |
 |---|---|---|---|---|
 | Skin (5, 39f38df4) | `M_B p + w (M_A p)` (two joints of the batch, weight from XYZ.w), normal through both, lit with the light matrix + colours, ambient, min 255; divide, ST * Q, ftoi4 | yes: skinning with 2 bones / batch, lighting, projection | the batch's two `Setup` matrices + light rows (tagT) | 1.65-2.09 |
@@ -72,10 +72,10 @@ Kinds / entries from gpu-vu1.md and vu1.md; ms/f = fight, profile.md section 14 
 Static per batch, built once at upload: the decoded streams (XYZ int16 + weight, normal int8, UV, RGBA u8) in one GPU
 vertex buffer per mesh, and an **index list from the strip ADC bits** (the skip flag is in the static XYZ.w), odd
 triangles flipped for the winding kinds. Indexed triangles run the vertex stage ~once per vertex (post-transform
-cache) instead of 3 (n - 2) times (gpu-vu1.md's non-indexed plan, and the cause of part of gpu2's +2.3 ms GPU).
-Per frame per batch call: one constant record (the family's `Setup`, ~20 qwords; unchanged from gpu-vertex.md 2b),
+cache) instead of 3 (n - 2) times (history/gpu-vu1.md's non-indexed plan, and the cause of part of gpu2's +2.3 ms GPU).
+Per frame per batch call: one constant record (the family's `Setup`, ~20 qwords; unchanged from history/gpu-vertex.md 2b),
 written by the worker straight into a CPU-mapped deko3d memory ring (no copy on GSThread, which cost ~1 MB/f in
-gpu-vu1.md Step 3), indexed by a call id.
+history/gpu-vu1.md Step 3), indexed by a call id.
 
 **CPU keeps** (worker): the VIF walk of the per-frame part, the header buffer, the per-run / per-tag set-up (tset,
 ~2.7 ms/f: exact, it also writes the header bookkeeping words later runs read), the GIF tag and A+D state, the kick
@@ -112,10 +112,10 @@ inverted depth folded into the clip-space z.
 - **Clipping**: GPU clip-space clipping replaces the guard-band reject + VU polygon clipper (kinds 3 / 31): equal
   geometry up to the clipped edges; the "giant polygons" class of bugs (ps2-web-recomp's notes) cannot occur on this
   path. Near-plane (w <= 0) is handled by the rasteriser instead of the clipper.
-- **Runs reading earlier runs' outputs**: only the particle program reads kicked vertex data (gpu-vu1.md Step 2: one
+- **Runs reading earlier runs' outputs**: only the particle program reads kicked vertex data (history/gpu-vu1.md Step 2: one
   quad per frame reads four XYZ of a lit run, q567 / q571 / q797 / q801): keep a CPU computation for vertices whose
   output slots fall there (or for that one lit call). The in-place outputs and V3 W lanes that later runs carry
-  (gpu-vertex.md 6: RGBA.w under a later normal, ending in a NOP qword the GS ignores) no longer need exact
+  (history/gpu-vertex.md 6: RGBA.w under a later normal, ending in a NOP qword the GS ignores) no longer need exact
   bookkeeping: only lanes that reach a visible register matter. Phase 0 proves that on the recordings (below).
 - **CPU-side consumers of VU output**: none (XGKICK feeds the GS only; the EE never reads VU1 memory in these runs).
 - **Set-up stays exact**: the header bookkeeping words (0.x, 69, 79-85) that consecutive runs read are written by the
@@ -133,7 +133,7 @@ inverted depth folded into the clip-space z.
 | GPU (307 MHz) | 15.2 (draw 11.1, shuffle 2.9, scale 0.5, present 0.4) | gpu2's exact rounding emulation not needed | ~100 k vertices x ~100-250 plain-float ops, indexed, vertex pulling: **~0.4-1.0** | **~16** |
 
 Phase 1 alone (Skin + Skin28, the characters): worker -2.5..-3.0 ms, GSStage / GSThread -2..-3 each (Skin is
-~12-18 k vertices per frame in fights, gpu-vertex.md 7), GPU +0.2-0.4.
+~12-18 k vertices per frame in fights, history/gpu-vertex.md 7), GPU +0.2-0.4.
 
 After phases 1-3 the slowest thread is GameThread (~17 ms, ~30 % of it VBlank pacing wait today) and the GPU (~16 ms):
 **~50-55 fps in fights**; 60 fps (16.7 ms) then needs GameThread work (profile.md section 6 rows 4-8, phase 4) and
@@ -162,7 +162,7 @@ gpuabsum.py) and fight fps, the stop rule unchanged (each phase must save >= 1 m
 | 4 | EE side: skip copying cached REF blocks in `sendDmaChain` (the worker gets the mesh token, not the bytes); particles as instanced quads | GameThread ms/f, fps; particle screenshots | DMA completion semantics (the copy is what lets the EE reuse its buffers; static WAD data is not rewritten, so only the per-frame parts must still be copied) | 3-4 |
 
 **Main risks**: (1) the census contradicts the format (vertex data generated / patched per frame, or STROW-relative
-positions from the per-frame part): then only the constant path of gpu-vertex.md remains; (2) the GS backend's
+positions from the per-frame part): then only the constant path of history/gpu-vertex.md remains; (2) the GS backend's
 CPU-position logic (extents for texture reinterpretation, z inversion) misfiring on a draw class not foreseen: kept
 per family / per object with a fallback; (3) depth equality between texture layers and against CPU-path draws;
 (4) the worker still runs ~2.7 ms of exact set-up plus the VIF walk, so the worker floor is ~13-15 ms, not 0;
@@ -598,6 +598,6 @@ depth buffer, but that pass may read the Z memory image another way).
   XYZW w & 0x7FFF, skip = bit 15).
 - deko3d (`/opt/devkitpro/libnx/include/deko3d.h` in WSL): `dkCmdBufDrawIndexed`, `dkCmdBufDrawIndexedIndirect`,
   `dkCmdBufSetPrimitiveRestart`, `dkCmdBufBindStorageBuffers`.
-- Earlier GPU work this replaces: gpu-vertex.md (exact, per-vertex marker path, section 7 verdict), gpu-vu1.md
-  (Steps 1-4); the reusable parts: the `Setup` constant block layout (gpu-vertex.md 2b), gpu4's extent-from-scissor
+- Earlier GPU work this replaces: history/gpu-vertex.md (exact, per-vertex marker path, section 7 verdict), history/gpu-vu1.md
+  (Steps 1-4); the reusable parts: the `Setup` constant block layout (history/gpu-vertex.md 2b), gpu4's extent-from-scissor
   backend changes, the `GOW_GPU_VU1_AB` / `gpuabsum.py` A/B method.

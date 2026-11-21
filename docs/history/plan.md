@@ -1,3 +1,5 @@
+> Setup-era plan (2026-11-08), moved here unchanged by gow2-tidy (2026-11-21); relative links below point into docs/.
+
 # Plan: God of War II native port, reusing the God of War I pipeline
 
 Reference project: `C:\Users\lovas\Claude\God Of War` (GoW1, USA SCUS-97399 port on `ext/PS2Recomp-kl`, branch

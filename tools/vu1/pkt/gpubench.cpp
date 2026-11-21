@@ -1,4 +1,4 @@
-// gow2-gpu2: worker-side cost of the GPU-vertex path (docs/gpu-vertex.md) on a recorded VIF1 stream (.vifr): the stream
+// gow2-gpu2: worker-side cost of the GPU-vertex path (docs/history/gpu-vertex.md) on a recorded VIF1 stream (.vifr): the stream
 // replayed as the game does (vu1pktFeed = parser + UNPACKs, vu1pktRun = the typed path / families), timed per part,
 // the whole stream `reps` times (the session is made again for each pass). Run once with GOW_GPU_VTX=0 and once with 1.
 // usage: gpubench <in.vifr> [reps]   -> feed ms / run ms per pass (best of reps)

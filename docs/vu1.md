@@ -592,7 +592,7 @@ gow2-ee); the VU1 worker itself can only get faster by cutting the bodies or the
 Re-check 2026-11-16 (gow2-par1, [threads.md](threads.md)): with GameThread half idle the shared-memory helper stays at -3.5 .. -14 % (M 1.3 .. 1.0, parsim at half a core); whole objects per executor (owner by header buffer, `GOW_VU1N_REPLAY_PAR_BY=hdr`) cut the failing runs from 870 to 148 of 6000, but those read in-place slot data of the other executor at object boundaries, and forwarding it serializes the objects. Still not built.
 
 ## VU1 vertex work on the GPU (agent gow2-gpu, 2026-11-11): feasibility only
-See [gpu-vu1.md](gpu-vu1.md): per-family data flow, `GOW_VU1N_REPLAY_PAR_KICKPOISON` (12 of 6000 fight runs read
+See [gpu-vu1.md](history/gpu-vu1.md): per-family data flow, `GOW_VU1N_REPLAY_PAR_KICKPOISON` (12 of 6000 fight runs read
 earlier kicked vertex data), console GPU time, expected worker savings (~9.4 ms per frame if all lit / skin / clip /
 wind loops move), and the staged plan.
 
@@ -646,7 +646,7 @@ the program's VI save words), and ~120 qw per slot that the UNPACKs leave alone 
 (tags, constant register qwords written by an earlier run in the same slot). A native parser per family therefore
 needs, per family: the header / constant layout it reads, the vertex stream formats, the output packet layout with
 the qwords it does not rewrite (kept per slot as explicit state), and the scratch qwords other runs read (qw 912-943,
-the particle run's XYZ from 93febeec, gpu-vu1.md "Step 2"). Oracle for each step: the replay harness on the
+the particle run's XYZ from 93febeec, history/gpu-vu1.md "Step 2"). Oracle for each step: the replay harness on the
 recordings plus a stream replay of vif_f1.vifr (`GOW_VU1N_REPLAY_PAR` already re-applies the parsed VIF stream run by
 run; a packet-path decoder can be checked there against the VU-memory path, GIF packets compared).
 
@@ -1816,7 +1816,7 @@ the worker.
   memory at every distance: "Two VU1 workers"); splitting one run's vertex loop (GoW1's GOW_VU1_SPLIT,
   ps2_vu1_split.inl) costs more than it saves for ~5 us loops; a VIF / unpack stage on another core makes the worker
   read the expanded data across cores (the pre-decoder of "Fight levers": VIF 2.0 -> 5.6 us per run). The GPU path was
-  slower (gpu-vertex.md 7). What is left for the worker is its own work: the kernels' and set-up's cost per run.
+  slower (history/gpu-vertex.md 7). What is left for the worker is its own work: the kernels' and set-up's cost per run.
 
 ## Optimization 3: a memo of the set-up groups, measured slower (agent gow2-nat26, 2026-11-13; ext gow2-nat26 0ca167b, reverted dc4057e)
 Lead (profile.md section 8): inside tset::tagT the three set-up groups `nlit::Op::scaleRows4V`, `lightRows3V` and
