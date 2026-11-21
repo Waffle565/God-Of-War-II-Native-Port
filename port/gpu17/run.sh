@@ -7,7 +7,7 @@ NAME=$1; SECS=$2; shift 2
 free=$(df -BG /c | tail -1 | awk '{print $4}' | tr -d G); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 1; }
 D="$ROOT/port/gpu17/runs/$NAME"; rm -rf "$D"; mkdir -p "$D"; cd "$D"
 W="$(cygpath -w "$D")"
-g="15:x,22:x,30:x,35:x,40:x"
+g="${G0:-15:x,22:x,30:x,35:x,40:x}"  # G0: the start inputs (gow2-gpu-kinds)
 END=${PAUSE_AT:-$((SECS - 10))}  # PAUSE_AT=<s>: Start at that time (pause menu: a still scene), no more inputs
 for t in $(seq 50 3 $((END - 3))); do
   case $(( (t / 3) % 4 )) in 0) b=lup*2;; 1) b=square*0.2;; 2) b=lleft*1;; 3) b=triangle*0.2;; esac

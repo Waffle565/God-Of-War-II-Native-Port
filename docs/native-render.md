@@ -504,3 +504,51 @@ tags' set-up **0.61 -> 0.33** (6.5 tags), vertices phase 1.77 -> ~1.60, but kick
 batch's last vertex for the frontend state) computes the last tag's rows again on the worker (setupRows). Net Skin run
 about equal (~2.37 us). Next: do not defer the last tag (`t + 1 < nTags` in the later-tag loop of ps2_vu1_pkt.inl; tried,
 not built), then re-time.
+
+## 15. Wind batches on the GPU, kinds merged onto the framework (gow2-gpu-kinds, 2026-11-21, PC)
+Ext branch **gow2-gpuk** (worktree `ext/PS2Recomp-gpu17`: gow2-gpu17 + the family-11 fix, then gow2-gpu16 merged in),
+scripts `port/gpu17/` (`pcbuild.sh`, `run.sh` with `G0=` for the start inputs, `tee.sh <name> <GOW_GPU_MESH> [ENV=V]`
+with `SHOTS=` / `SECS=`).
+
+**Family 11 never reached the GPU** (gpu24's open item): every wind batch is the shadow-volume counting pass (ALPHA
+0x80_00000068 = Cs * FIX + Cd with FIX 128, untextured, FRAME mask ffff00ff = G only, COLCLAMP 0) and `submitMesh` sent
+every COLCLAMP-0 batch to the CPU (`[gs-hw-mesh] ... gate 40`; the gate bits: 1 GOW_GPU_MESH_CPU, 2 uber, 4 not a strip,
+8 FST, 16 FGE, 32 frame format, 64 COLCLAMP, 128 Z alias, 256 fail split, 512 no indices, 1024 mesh program failed).
+Now:
+- COLCLAMP 0 is allowed where it changes nothing (no blend, or A = B) and for the counting state (`meshWrapState`).
+- `flushPending` runs `meshWrapPlan` on a pending counting batch: the CPU path draws such a batch as one constant
+  fixed-function draw (one flat colour) or as wrap groups (amounts of at most 1, the adds first); the plan gets each
+  triangle's colour from the pool (the draw-time RGBAQ `Cmd::gsRgba` for a tag without RGBAQ, which is every fight wind
+  tag (S 1), else the three strip vertices' RGBA word, all equal), allows one colour (any amount) or two colours as at
+  most one adding and one subtracting group (inside a group every fragment does the same saturating add, so the order
+  does not matter; both paths draw the adds first), and writes the index list in group order (`meshWrapIdx`). The CPU
+  path decides over its drawn triangles, the mesh path over all of them (culled ones are degenerate): within these
+  bounds the pixels are the same; anything else (alpha test on, other families in the batch, a triangle not flat, a
+  third colour, GOW_GS_HW_STENCILVOL) goes back with `meshToCpu`. `draw()` takes the plan (`drawWrapGroupsR`: the
+  groups as indexed draws). Counters: `[gs-hw-mesh] ... wrap gpu N cpu M`.
+- Checks (PC fight): VCHK alone (`GOW_GPU_MESH=0x800 AFAIL=1 VCHK=1`, g4) ~3.5 M wind vertices, **0 bad, 0 bad
+  triangle lists**; tee `0xF30` (t7, `G0=15:x,22:x,30:x` so the intro movie plays and the run reaches the wind scene,
+  shots every 100 presents 3000-15000): **117 of 117 shots 0 px** (4 presents without a shadow shot: gpu23's shortcut
+  fix was not in that exe), 299 counting flushes on the GPU. A tee run with the default start inputs (t6, 121 / 121
+  shots 0 px) has no wind kinds at all: the movie is skipped and the scene differs.
+- Most wind batches still end on the CPU: they share their state with the clip-path wind runs (kinds 8 / 9,
+  `ineligible undo`) drawn by the CPU in the same batch, so the join rule (gpu9: one batch, one set of passes) sends the
+  mesh part to the CPU too (`joined cpu` / `to cpu`). They go to the GPU with the clip kinds (GPU clipping).
+
+**Merge (gow2-gpuk d9da993)**: gpu16's framework (stage 2, precise gl_Position, KINDTIME split, slot 112 words) into
+the kinds; conflicts took gpu16's layout (`kRows` 20, `kConstQw` 24, `kSlotQw` 28, `setupRows` in ExpandMesh /
+setLast) and the 112-word stride in VCHK's `rep` strings (gpu17's `* 96u`); deko3d table regenerated (bc4e2db). Stage 2
+no longer defers the run's last tag (`t + 1u < nTags`: `gsmesh::setLast` reads its rows at the kick).
+
+Checks on the merged tree (PC fight, `GOW_GPU_MESH=0xF35 TAIL=1 AFAIL=1`): VCHK + SETCHK (m2) **20.5 M vertices / 356 k
+batches 0 bad, 0 bad triangle lists; 421 k deferred tags 0 bad** (160 undone); tee t8 (default start inputs, shots every
+50 presents 6000-12000) **121 / 121 shots 0 px**. PC timing of the last-tag change (k1, `GOW_GPU_MESH=5 KINDTIME=1`,
+`port/gpu17/k5.sh`, us per Skin run): set-up 0.357, vertices 1.931, kick 0.456, later tags 0.444 (6.0 tags) against
+gpu23's k2 0.296 / 1.572 / 0.437 / 0.323: everything ~20 % slower in this run (machine load), so not conclusive; scaled,
+the kick fell ~15 % and the later tags rose ~10 %. Needs a quiet A/B (or the console milestone run).
+
+**Next (kinds, in order)**: Skin28 (kind 6: `tv::Skin28`, ps2_vu1_pkt_vtx.inl, loop call ps2_vu1_pkt.inl ~1831-1899;
+its outputs are the undivided float XYZ, the strip clip test / clipper read them, so it goes with GPU clipping) and kind
+28; clip kinds 10 / 11 / 12 / 17 and wind 8 / 9 (section 5: per-triangle reject on the GPU from the same bits, clipper
+batches whole on the CPU); then the particle framework (section 11: FST 1, fans, one command for many packets) and
+particles (sprite, strip1 first); then 22 / 31-33.
