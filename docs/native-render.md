@@ -713,6 +713,11 @@ Tee investigation, part 2 (agent gpu-tee2, 2026-11-21, PC; ext gow2-gpuk a653fa4
   even with the depth / alpha test off, the GPU mesh draw 83.8 k. The mesh renderer's shot is the broken one (teal), the
   shadow's is right.
 - **w23: `GOW_GPU_MESH_CPUIF=2` (alpha-tested mesh batches on the CPU) -> 121 / 121 shots 0 px** (430 s, 0x3F35).
+- w24: z equal too (z NDC 0.0019-0.0029 on both sides, no NaN). So the CPU draw gets the same triangles / positions / z
+  / GL viewport / scissor / uInvSize and still rasterises nothing, while the GPU draw covers 83.8 k samples. Not yet
+  checked: what GL really holds at the CPU draw (its VBO range at `first` and IBO at `firstIndex`, read back and compared
+  with `pending` / `pendingIdx`) and the GPU draw's IBO triples in order (`[tee-vid]` compared sets only); why a445388
+  does not show it (whether this pass was a mesh batch there).
 
 ## 18. Particle framework: the particle program's packets as one mesh command per run (agent gpu-gs3, 2026-11-21, PC)
 Ext branch **gow2-part** (worktree `ext/PS2Recomp-part`, off gow2-gpuk 4e8da71), scripts `port/part/` (`seed.sh` = how the
