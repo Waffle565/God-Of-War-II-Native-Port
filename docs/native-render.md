@@ -817,3 +817,43 @@ ad23 only in K33 (gpu-tee2), 3ee4 Div in K35 / K34. Together (K28 + K34 + K35) ~
 Where the fight worker time is: Skin28 (k6) 23 %, the converted kinds' per-run remainder (k2 / 11 / 4 / 5: set-up, VIF walk,
 key hash, pack; ~1.3-1.9 us / run) ~42 %, k33 10 %, particles 6 %, k3 4 %. Largest open items: the ~46 k plain Skin28 runs
 per 10 s (family 1), k33 / k7 (gpu-tee2), the per-run worker cost of the converted kinds.
+
+## 20. Generic divide loops on the mesh path: families 17 (f46) / 18 (3ee4 Div) (agent gpu-gen, 2026-11-21, PC)
+Ext branch **gow2-gen** (`ext/PS2Recomp-gen`), commits 76ad9a7 (worker, models, shaders), cc209b3 (V 3 batches, VSTATE), e1c808e (deko3d table).
+**`GOW_GPU_MESH` bit 17 (0x20000) = family 17 `gsmesh::kinds::kGenF46`, bit 18 (0x40000) = family 18 `kGenEe4`**; use
+`0x73F35` for every family so far. Bits 14 / 15 are left free (gpu-tee2's strip-clip kinds 33 / 7 may take them).
+
+- **Which runs**: the plan's "kinds 22 / 31 / 32" are nmisc loop kinds (section 19): loop 22 = `nwind::loop0f46` (tv::F46 =
+  Ad23T<true>) runs in run kind 28; loop 32 = `nwind::loop3ee4<true>` (3ee45362, tv::Ee4T<true>) in run kinds 34 / 35 (35 on
+  the clip path without the strip test); loop 31 (ad23) only in kind 33 (strip clip, gpu-tee2). Kind 31 (loop 17, clip path +
+  clipper) stays on the CPU.
+- **Eligible** (`tv::meshg::begin` in runUnlit<28 / 34 / 35>): the generic loop selection, named values, no strip clip test,
+  no continuation, not the 0x15d0 copy, at most 32 tags, no KCHECK. The clip path (undo) is eligible: the clip tags wrote
+  their ADC words into the inputs before the loops and nothing after the loops reads the outputs (as family 12);
+  `GOW_GPU_MESH_GENNOCLIP=1` excludes it. Family 17 takes V 4 batches (ST NOP RGBAQ XYZ2), family 18 V 3 batches (NOP RGBAQ
+  XYZ2: no ST qword, S / T / Q are the draw-time registers; `tv::mesh::Run::stride / gifNreg / gifRegs` tell
+  `tv::mesh::finish` the stride and the PACKED registers), no 0x13f8 doubled tags.
+- **Worker** (`ps2_vu1_pkt_mesh_gen.inl`, on `tv::mesh::Run` + `tv::mesh::finish`, the generic branch's `typedK` calls
+  `meshg::tag<F46 / Ee4T<true>>` in place of `tagT`): per tag the fit test (XYZ / normal int16, family 18's RGBA bytes), the
+  inputs packed (Skin's compact vertex words: x | y, z | XYZ.w, 0, 0, nx | ny, nz | family, family 18's RGBA bytes, the tag;
+  the key from the packed words), the rows from the kernel's Setup, the exact kernel on the tag's last vertex only (the exit
+  registers). At the kick `meshg::finish`: the mesh command, or (a tag not converted / unexpected GIF tag / layout) every
+  converted vertex's in-place outputs written from the model and the batch kicked as it is; the particle quad's vertices
+  are written from the model either way.
+- **Model** (`gs_mesh_kinds.h` `f46Out` / `ee4Out`): the kernels' a() / b() as ExactOps operations (`s28::smadd / smul /
+  sadd`, `vu1n::rcpv`, `ftoiv<4>`), so bit for bit. f46: rows 0-18 = vf11, vf12-14, vf15 + 0, vf16-18, vf19 + 0, vf20-22, vf23 + 0,
+  vf24-26, vf27, vf28, vf29 + 0; row 19 = (0, 0, vf8.z, min(vf7.w, I)): the loop's carry vf7 reaches only RGBA.w, constant over
+  a tag (the prime pass sets it). Outputs ST.xy = the transformed normal (z = vf8.z), RGBA, XYZ = ftoi4(p / p.w). 3ee4 Div:
+  rows 0-20 = vf9, vf11, vf12-13, vf14, vf16-18, vf20-22, vf24-26, vf27, vf28, vf29, vf30, vf23 + 0, vf31 + 0, vf15 + 0 (row 20 =
+  slot qword 24). Shaders `meshF46` / `meshEe4` (gs_mesh_kinds.cpp: the same operations through mzk / azk / rcpwk / ftoik).
+- `GOW_GPU_MESH_CHECK=1`: per run the exact loops on a copy (tagT per tag), every converted vertex's ST / RGBA / XYZ words
+  compared bit for bit (`[gpu-mesh-gen] ... check`); `[gpu-mesh-gen]` every 10 s per family: runs, vertices, begun, off,
+  mixed, finish failed, quad, the tag refusals by reason. VSTATE covers kinds 28 / 34 / 35.
+
+Checks (PC, `run.sh` default inputs, 330 s each):
+- c4 (`0x73F35 CHECK KEYCHK VSTATE TAIL AFAIL`): **family 17 2.33 M vertices / 40.9 k runs, family 18 1.26 M / 20.2 k runs,
+  CHECK 0 bad**; VSTATE k28 0 / 40964, k34 0 / 2090, k35 0 / 18605 runs with data diffs (all kinds: only the old 931 / 933 /
+  934), packet-prefix 0, carry 0; KEYCHK 2.56 M hits 0 differing; every other family's CHECK 0 bad.
+- c5 (`0x73F35 VCHK SETCHK TAIL AFAIL`): **VCHK 82.4 M vertices / 1.25 M batches 0 bad, 0 bad triangle lists**; SETCHK 0 bad.
+- Family 17 runs mostly between the movie and the fight (up to ~28 k runs / 1.6 M vertices per 10 s), family 18 in the fight
+  (~1.4 k runs / 89 k vertices per 10 s).
