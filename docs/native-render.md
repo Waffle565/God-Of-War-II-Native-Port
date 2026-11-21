@@ -603,3 +603,57 @@ whole), the GPU does the full vertex (Skin28's lighting / ST / colour: family `k
 the output pass's divide / ftoi, one family per output loop (0x2438 / 0x21f8 / 0x2250 are winding outputs: corner records
 as family 11). (2) The clipper runs (3, 31): stay on the CPU (the polygon clipper creates vertices). (3) Particles, then
 22 / 31-33 (sections 11 / 15).
+
+## 17. Strip-clip runs on the mesh path: kind 6 = family 13 (agent gpu-strip, 2026-11-21, PC)
+Ext branch **gow2-gpuk** (worktree `ext/PS2Recomp-gpu17`), commits 72645ae (code) + adad623 (deko3d table), scripts `port/gpu17/`.
+Use `GOW_GPU_MESH=0x3F35` from now on (family 13 = bit 0x2000).
+
+**Census** (s0, t7 inputs, 300 s, `GOW_VU1PKT_KINDTIME=1`: new `[vu1-strip]` line per 10 s: per kind the runs that reach the
+strip test, their vertices, by output loop, with the clipper, declined, via the clip path): every strip-clip run of the
+recording is kind 6 (Skin28, ~80 k runs / ~4.5 M vertices per 10 s in movie and fight, the largest worker kind: k6 ~660 ms /
+10 s), kind 7 (movie only, ~80 k runs / 4.8 M vertices) or kind 33 (fight, ~48 k runs / 2.7 M vertices); kind 6 always outputs
+through 0x2320 (`unlit11Loop`), kinds 7 / 33 through 0x2250; the polygon clipper ~24 runs per 10 s (kind 6) and every kind 31
+run (that one via the clip path's copy). 0x2438 / 0x21f8 do not occur.
+
+**Family 13** (`gsmesh::kinds::kStrip28`, worker `ps2_vu1_pkt_mesh_strip.inl` = `tv::meshs`, on `tv::mesh::Run` and
+`tv::mesh::finish`). Eligible: kind 6 on the strip test (header bits 13 + 14) without the clip path, named, the typed strip
+flow (TV bit 34) and Skin28 loop on, at most 32 tags, not the 0x15d0 copy / a continuation, no KCHECK.
+- Per tag (`meshs::tag` in place of `tagT<Skin28>`): the fit test (XYZ / normal int16, RGBA bytes) and every vertex packed
+  (Skin's compact vertex, word 5 bits 16-31 = 13), the set-up rows (Skin's rows 0-19 from `Skin28::Setup`); the exact kernel on
+  the tag's last vertex alone (the exit registers: the next tag's prime pass and the strip test read them; only vf2.w differs,
+  and only the dead output-pass exit registers take it); for vertices 0 .. n - 2 only Skin28's position
+  (`kinds::strip28Pos`, the kernel's operations) into XYZ.xyz, all the strip test reads. A refusal on the first tag turns the
+  mesh path off for the run (the exact loop); on a later tag the run declines before the strip test. 0x13f8 tags (two tags
+  interleaved, stride 8) are taken.
+- The strip test runs exactly (its ADC stores into XYZ.w). A triangle that needs the polygon clipper declines the run
+  (`kMeshStrip`: the undo log restores the batch, the family path draws it).
+- The output pass (`meshs::outPass`, in place of `unlit11Tag`; n >= 2, stride 4): its rows into every tag's record (rows
+  20-22 = vf20 / vf21 / vf23 normalised, row 23 = (0, 0, vf22.w + 0, vf8.z): `Unlit11::Setup`), vi1 / 2 / 3 / 5 as the loop leaves
+  them. Its exit registers are dead: after it the run only kicks and stores 0(vi12), and registers do not reach the next run.
+- At the kick (`meshs::finish`): each vertex's ADC bit from XYZ.w into the compact vertex (word 1 bit 31; the weight is bits
+  16-30) and into the key (the index list depends on it), then `tv::mesh::finish` (Skin's GIF tag test, pool, index list, command).
+  The particle quad's in-place outputs (q565 .. 571 / q795 .. 801) are written from the model (`kinds::strip28Out`: exact, the
+  kernels' operations). `[gpu-mesh-s28]` every 10 s: runs, vertices, begun, off, declined (tag / clipper / out / finish), quad,
+  the tag refusals by reason, CHECK.
+- Model `kinds::strip28` (Skin28 then `Unlit11::a / b` in ExactOps form: maddc, clampv, rcpv, ftoiv), shader `meshStrip28`
+  (gs_mesh_kinds.cpp, the kinds' azk / mzk / rcpwk / ftoik helpers). The VU data left behind differs from the exact path only in
+  the batch's ST / RGBA / XYZ qwords (inputs or Skin28's values instead of the output pass's), which nothing reads; VSTATE's
+  allow list covers them (not the quad's).
+- GOW_GPU_MESH_CHECK=1: per run the exact path on a copy (`tagT<Skin28>` per tag, `unlit11Tag`), its final qwords against
+  `strip28Out` per vertex.
+
+Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 300 s each):
+- c11 (`0x3F35 CHECK KEYCHK VSTATE TAIL AFAIL`): family 13 **0 bad of every converted run's vertices** (~1.6 M vertices per
+  10 s in the fight, ~5.7 M in the movie), every other family 0 bad, KEYCHK 0 differing; VSTATE data diffs only at the
+  scratch qwords 931 / 933 / 934 (pre-existing, section 16), packet-prefix 0, carry 0. Declines then: ~220 runs per 10 s with
+  more than 32 tags (now not eligible), clipper ~24.
+- c12 (`0x3F35 VCHK SETCHK TAIL AFAIL`): **VCHK 31.8 M vertices / 770 k batches 0 bad, 0 bad triangle lists** (family 13: 20.0 M
+  vertices / 360 k runs converted in the run), SETCHK 0 bad. c13 (`VCHK=2`, the check right before the pending draw): 23.7 M
+  vertices 0 bad.
+- **Tee t11 (`0x3F35`, shots every 100 presents 3000-15000): shots 3000-8600 0 px (the movie, family 13 ~130 k runs per 10 s),
+  every shot from 8700 on differs (~96 % of the pixels; 64 of 121)**: in the GPU image the environment is smeared teal streaks,
+  Kratos and the rest are right; the tee's CPU image is right. Vertices and triangle lists are the CPU path's in every check
+  above (also at the draw), so the cause is outside the vertex stage: open (see the handoff). Fix tried in the same commit:
+  the GL backend drew pending mesh batches only at `flushPending` while their tag slots / pool half were already rewritten at
+  submit when the slots wrapped (8192) or a pool half got a new generation; it now draws the pending batches first
+  (`[gs-hw-mesh] ... slot / half flushes`).
