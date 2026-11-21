@@ -718,6 +718,49 @@ Tee investigation, part 2 (agent gpu-tee2, 2026-11-21, PC; ext gow2-gpuk a653fa4
   checked: what GL really holds at the CPU draw (its VBO range at `first` and IBO at `firstIndex`, read back and compared
   with `pending` / `pendingIdx`) and the GPU draw's IBO triples in order (`[tee-vid]` compared sets only); why a445388
   does not show it (whether this pass was a mesh batch there).
+Tee investigation, part 3: root cause and fix (agent gpu-tee3, 2026-11-21, PC; ext gow2-gpuk cd61778 / 830d454; runs
+port/gpu17/runs/x1-x10):
+- **Which side is right: the CPU.** `[tee-glbuf]` (a traced CPU draw: the bound VAO / VBO / IBO, the VBO range at `first`
+  and the IBO range at `firstIndex` read back) gives 0 differing vertices / indices in every traced draw, and the
+  triangles' coverage counted on the CPU (host pixel centres in the scissor) matches the probe's samples (e.g. 1 146 880 /
+  1 147 007). For the 605-triangle family 8 object the CPU coverage is **0**: its triangles cover no pixel of the 512 x 448
+  view. The GPU draw's 83.8 k samples are wrong. The mesh draw's IBO read back equals `idx` too.
+- **The GPU positions are wrong, only gl_Position.x.** `[tee-tfb]`: the draw program re-linked as drawn (meshVsId + the
+  key's fragment stage) with gl_Position captured by transform feedback over the draw's triangles: every family 8
+  vertex's x differs from the model (30-700 px, e.g. 862.5 for 830.0, 601.5 for -112.3), y / z / w are right; 50 of 51
+  traced family 8 draws. meshVsId linked alone (no fragment stage) gives the same wrong x. The probes of part 2 missed it
+  because each of them is another compile: `[tee-vsp]` / VCHK's debug program are the text with a record appended (their
+  x / y and even their recorded gl_Position are right), meshVsId with a plain fragment stage (`[tee-fsn]`, no varyings
+  live) rasterises the CPU's 0 samples.
+- **Source variants** (the vertex text compiled with one change, transform feedback over the same draws, x7 / x8):
+  meshStrip28's body reduced to one meshOut: right (as gpu-tee's t24); no `precise gl_Position`, the clip transform through
+  a precise temporary, family 8 dispatched first, meshStrip28's colour 0, meshStrip28's XYZ in posDivK's form, msubFlagsK's
+  double path removed, meshOut's x0 / y0 through int: all still wrong; **one meshOut call site** (the families store their
+  lanes, meshKind calls meshOut once after the dispatch): right in all 51.
+- **Root cause**: the NVIDIA GL compiler (RTX 3080 Ti, driver 616.56) miscompiles the mesh vertex stage when every
+  family's function ends in its own (inlined) meshOut call and meshStrip28's body is in the text: family 8's (kind 2)
+  gl_Position.x comes out wrong. No undefined behaviour in the text was found (meshStrip28 does not run for those
+  vertices). Alpha-tested environment objects (family 8, both passes on the GPU) then cover pixels the GS does not draw;
+  their colour / G channel feeds the wind shadow-volume counts, which leave the teal frames. `GOW_GPU_MESH_CPUIF=2` hid it
+  by sending exactly those batches to the CPU. a445388 had no meshStrip28 (and gpu-tee's t24 had its body out).
+- **Fix (ext 830d454, gs_mesh_kinds.cpp)**: each family hands its lanes to `kindOut(ip, col, stq)` (globals kIp / kCol /
+  kStq); a wind corner that culls its triangle sets `kCull`; meshKind calls `meshOut(kIp, kCol, kStq, cb)` once after the
+  dispatch and then applies the cull position. Same arithmetic, only the call structure.
+- **New check `GOW_GPU_MESH_VCHK=3`**: as 1, plus every batch's strip records through meshVsId itself (transform feedback,
+  uInvSize 0.5 so gl_Position.xy = x - 1, y - 1 exactly) compared bit for bit with the CPU path's x / y / Z (`[gs-hw-vchk] gl
+  (real compile) verts / bad` every 10 s). It checks the compile every mesh draw program links, not a debug copy.
+  VCHK=3 also captures vCol / vSTQ (all ten lanes) and restores the bound VAO afterwards (VCHK's debug program draws with
+  it; with VAO 0 bound its records went stale).
+- Checks after the fix (PC, t7 inputs, 300 s): **VCHK=3 v8: 45.7 M vertices / 713 k batches, debug program 0 bad, real
+  compile 0 bad (x / y / Z / RGBA / STQ), 0 bad triangle lists**. Tee (0x3F35, 430 s, shots 6000-12000): x9 120 / 121
+  shots 0 px (6050: max 2 on 0.17 % of the pixels), x10 119 / 121 (9650 max 2 on 0.15 %, 11350 max 1 on 0.04 %); before
+  the fix 50-60 of 121 shots were teal from the fight on. The remaining max-2 shots move between runs.
+  Tee 0x1F35 (family 13 off, x12): 2 such shots too (9350 max 3, 10150 max 1, a few pixels); mesh off (x11): 121 / 121
+  0 px. So the residue is older than family 13 (gpu-tee's t17 had 3 such shots); open.
+- To carry to gow2-gen (ext/PS2Recomp-gen): the kindOut / kCull / single meshOut structure of meshKind in
+  gs_mesh_kinds.cpp (any family added there must call kindOut, never meshOut), GOW_GPU_MESH_VCHK=3 in gs_hw_backend.cpp
+  (meshVchkGl, gs_gl.h / gs_gl.cpp: optional TransformFeedbackVaryings / Begin / EndTransformFeedback), and the deko3d
+  table regenerated after the text change.
 
 ## 18. Particle framework: the particle program's packets as one mesh command per run (agent gpu-gs3, 2026-11-21, PC)
 Ext branch **gow2-part** (worktree `ext/PS2Recomp-part`, off gow2-gpuk 4e8da71), scripts `port/part/` (`seed.sh` = how the

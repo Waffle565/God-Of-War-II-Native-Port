@@ -536,6 +536,10 @@ the model on the GS threads), the GPU rounds to nearest; gpu9's "exact" reciproc
 every operation of the mesh vertex stage is rounded toward zero by hand (`rz` / `mz` / `az`: the nearest result and its
 exact residual by fma / TwoSum, one step toward zero; FTZ; overflow -> largest finite; `rcpZ`, `itofZ`, the Z quotient
 one step down when above): **VCHK 0 of 6.0 M vertices (Skin), 0 of 6.8 M (Skin + Lit)**, 0 triangle lists differ.
+`GOW_GPU_MESH_VCHK=3` (gpu-tee3): as 1, plus the real compile: the batch's records through `meshVsId` itself (the shader
+object every mesh draw program links) with gl_Position / vCol / vSTQ captured by transform feedback, bit for bit against
+the CPU path. VCHK 1 / 2 read a debug copy of the text (a record appended), which is another compile: it missed an NVIDIA
+GL miscompile of family 8's x (native-render.md section 17, part 3). Use 3 after any change of the mesh vertex text.
 `GOW_GPU_MESH_VCHK=2` (the check right before the batch's draw) then found 0.5 % of the vertices differing again (CPU
 larger): the GS threads take the EE's MXCSR through the threaded backend's Mxcsr op, which is not always RZ, so the CPU
 expansion (fallback batches, joined batches, the tee's shadow) rounded to nearest at times. Fix: `gsfp::RzScope`
