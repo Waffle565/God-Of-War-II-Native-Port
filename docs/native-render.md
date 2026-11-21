@@ -685,6 +685,30 @@ Tee investigation (agent gpu-tee, 2026-11-21, PC; tee.sh defaults: 430 s, shots 
   text is exact, incl. the wind cull flag), so the difference is in the draw programs or in the counting draw path, not in
   the model.
 
+Tee investigation, part 2 (agent gpu-tee2, 2026-11-21, PC; ext gow2-gpuk a653fa4..; runs port/gpu17/runs/w1-w18):
+- Debug switches added (all off by default, PC tee only): `GOW_GPU_MESH_TEE_WRAPTRACE=<n>` (the first n COLCLAMP-0 counting
+  batches traced in both renderers, `[tee-wrap]` = their groups), `_WRAPTRACE_ALL=<k>` (full trace from the first one),
+  `_RING=<n>` (the last n batch states before it, `[tee-ring]`), **`GOW_GPU_MESH_TEE_LOADTRACE=<p>`** (from present p on, every
+  draw of each scene start: after 10 presents with at most 10 batch draws, up to 2 presents after the last quiet one; the
+  same trigger in both renderers), `GOW_GPU_MESH_TEE_PIXCMP=1` (traced draws compared pixel by pixel in the process,
+  `[tee-pix]`); with any trace: `[tee-tex]` (texture memory / palette hashes), `[tee-samp]` (a CPU batch's samples, box, first
+  vertices), and for a traced GPU mesh draw `[tee-meshv]` (pool / slot words the GPU reads + the model on them), `[tee-vid]`
+  (the gl_VertexID values delivered vs the index list), `[tee-vsp]` (the mesh vertex text with an appended x / y record,
+  drawn as points over the draw's index range, vs the model), `[tee-unif]` (key / program / uInvSize of the draw).
+  `port/gpu17/wrapcmp.py` / `texcmp.py` compare the logs (tracecmp.py compares `vtx`, which always differs for mesh draws).
+- **The counting batches are not where it starts**: the first wind counting batch already finds the two targets different
+  (pre / depth hashes) or matches and a later draw diverges. With LOADTRACE the first different draw is, in every run
+  (w7-w18), at the scene start (the first busy present after a load / fade, 7365-9443): the second pass of a 605-triangle
+  family 8 object (kind 2), alpha `2000000001` ((Cd - Cs) As + Cs), T4 texture 37a0, AFAIL RGB_ONLY, drawn on the GPU mesh
+  path (its first pass, alpha 44, tex 3618, goes to the CPU in both renderers). Target and depth are all zero before it. The
+  shadow's draw changes nothing (0 samples); the mesh renderer's writes ~47 k pixels (x 0-398, y 0-447 PS2), 15.9 k
+  samples passing the alpha test, 83.8 k rasterised.
+- Same inputs on both sides: texture memory and palette hashes equal; the pool / slot words the GPU holds give the
+  shadow's vertices through the model (first vertex x 830 / y 91: outside the 512-wide target); the delivered
+  gl_VertexID set equals the index list; the vertex text with an appended record over the same indices gives the model's
+  x / y for all 837 invocations; uInvSize of the bound program = 1 / 512; the program is the mesh variant `40207425`
+  (meshDrawing 1). `GOW_GPU_MESH_SELFCPU=1` and `GOW_GS_HW_ASEL=0` (two passes instead of Select) still fail.
+
 ## 18. Particle framework: the particle program's packets as one mesh command per run (agent gpu-gs3, 2026-11-21, PC)
 Ext branch **gow2-part** (worktree `ext/PS2Recomp-part`, off gow2-gpuk 4e8da71), scripts `port/part/` (`seed.sh` = how the
 worktree and its build folder were seeded from ext/PS2Recomp-gpu17, `pcbuild.sh`, `run.sh`, `tee.sh`). **Family 16 =
