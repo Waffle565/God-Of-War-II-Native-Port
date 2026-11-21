@@ -1151,3 +1151,46 @@ Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 0xFF35):
 - m7v1 (VCHK=3 SETCHK TAIL AFAIL, 300 s; at VCHK speed the run stays in the movie, so no VCHK_AT): **38.6 M vertices / 837 k
   batches 0 bad on the debug program and on the real compile (x / y / z / RGBA / STQ), 0 bad triangle lists** (family 15:
   513 k runs / 30.6 M vertices of them), SETCHK 359 0 bad.
+- Tees (t7 inputs): m7t1 (`0x8000` alone, shots every 20 presents 400-2400 = the movie): **101 / 101 shots 0 px** (family 15:
+  220 k runs / 13.2 M vertices); m7t2 (`0xFF35`, shots 400-2400 every 40 + 6000-12000 every 100, 430 s): **112 / 112 shots 0
+  px**, stale 0 (the tee's slower clock kept this run in the movie all the way: family 15 4.35 M runs / 260 M vertices, no
+  fight).
+- Fight tees (`tee.sh` default inputs, shots every 50 presents 6000-12000, family 15 idle there: no kind 7 runs in the
+  fight): m7t3 (`0xFF35`) 117 / 121 shots 0 px, 4 shots with max 14 / 8 / 8 / 2 on <= 0.055 % of the pixels (presents
+  9850-10350); A/B m7t4 (`0x7F35`, the same build) 121 / 121 0 px; repeat m7t5 (`0xFF35`) **121 / 121 0 px**, stale 0 in all.
+  So m7t3's shots are the open residual of section 17 part 3 (moving between runs), but larger than the max 2 seen before:
+  coordinator item.
+
+Worker time, kind 7 (KINDTIME, the same build, t7 inputs, 330 s, the 4 movie lines; `kindtime.py <log> 7`):
+
+| GOW_GPU_MESH | k7 runs / 10 s | k7 kind phase ms / 10 s | k7 run ms (incl. kick) | k7 kick | all kinds run ms (movie) |
+|---|---|---|---|---|---|
+| 0x7F35 (m7k0) | 198.4 k | 271.8 | 424.8 | 376.1 MB | 1598 |
+| 0xFF35 (m7kt) | 198.2 k | 272.3 | 313.7 | 8.3 MB | 1439 |
+
+Per run 2.14 -> 1.58 us: the kick's copy of ~1.9 KB per run is gone; the kind phase stays (packing, rows, the last vertex's
+exact kernel cost about what the cheap texDiv loop cost). Later optimisation: the per-run set-up / pack, as for the other
+converted kinds.
+
+**Census: what VU1 work is still drawn by the CPU on gow2-gpuk** (m7kt: `0xFF35`, `GOW_VU1PKT_KINDTIME=1`, t7 inputs, 330 s;
+`port/gpu13/kindsum.py`, movie = `[vu1-kind]` lines 0-3, fight = lines 17-31; PC worker per 10 s). A converted run kicks the
+header packet + one mesh command (~25-90 B per run); a kind whose kick is KB per run still sends its vertices to the GS.
+
+| kind (path) | movie runs / kick per 10 s | fight runs / kick per 10 s | fight run ms | status |
+|---|---|---|---|---|
+| 255 particles | 2.3 k / 13.0 MB | 10.9 k / 86.9 MB (8 KB / run) | 332 | CPU here; gow2-part's family 16 (sprite / strip1) moves most, axes / point / streak stay on the CPU (section 18) |
+| 18 (lit_st loop, lit callbacks) | 6.7 k / 19.9 MB (3 KB / run) | 39.4 k / 73.9 MB (1.9 KB / run) | 79 | **CPU, not designed**: shares kind 4's loop (family 2), never converted (no begin for K 18) |
+| 28 (generic loop 22 = f46) | - | 2.9 k / 10.3 MB | 14 | CPU here; gow2-gen family 17 |
+| 29 / 32 (generic loop 27 = 66bf, kX) | - | 5.0 k / 7.5 MB, 0.3 k / 0.7 MB | 11 / 1 | **CPU, not designed** (typed tagX, no family) |
+| 31 (loop 17 + polygon clipper) | - | 2.4 k / 6.8 MB | 24 | CPU by design (the clipper creates vertices) |
+| 35 / 34 (generic loop 32 = 3ee4 Div; 35 on the clip path) | - | 2.3 k / 6.5 MB, 0.15 k / 0.4 MB | 19 / 1 | CPU here; gow2-gen family 18 |
+| 19 (generic loop 11 = 541e, kX) | - | 1.0 k / 2.5 MB | 7 | **CPU, not designed** |
+| 6 / 33 strip-clip runs that need the polygon clipper | - | declines: k33 0, k6 few | - | CPU by design (decline whole run) |
+| 7 texDiv (family 15) | 198 k / 8.3 MB (42 B / run) | - | - | GPU (this section) |
+| 2, 3 cb, 4, 5, 6, 10-17, 33 | | 25-115 B / run | | GPU (families 0 / 2 / 8-14) |
+
+So on gow2-gpuk after family 15 the movie draws nothing per vertex on the CPU but kind 18 (20 MB / 10 s) and the particles
+(13 MB); the fight's CPU-drawn VU1 traffic is ~200 MB / 10 s: particles 87, kind 18 74, the generic kinds 28 / 29 / 31 / 35 / 19
+/ 32 / 34 ~35. With gow2-gen merged (families 16-18) what is left without a design: **kind 18, the kX generic loops (27 = 66bf
+in kinds 29 / 32, 11 = 541e in kind 19; 17 = 7137 only in kind 31 with the clipper, 26 = fb1e not seen)**, the particle axes / point / streak forms; the
+clipper runs (kind 31, strip-clip runs with a clipped triangle) stay on the CPU.
