@@ -1005,3 +1005,35 @@ same exe without the fix; after = c21 lines 18-32):
 
 k6 is still the largest worker kind (18 % of the fight worker): what is left per run is the typed strip test on the
 worker (positions for every vertex, the strip test, the ADC bits) plus set-up / key / pack (section 17).
+
+## 22. gow2-gpuk's tee fix merged into gow2-gen (agent gpu-int, 2026-11-21, PC)
+
+Ext branch **gow2-gen** (`ext/PS2Recomp-gen`): b0cd625 merges gow2-gpuk e9a0974 (section 17 part 3: the kindOut / kCull /
+one meshOut call site structure of `gs_mesh_kinds.cpp`, `GOW_GPU_MESH_VCHK=3`, the tee debug switches a653fa4..d499901 and
+traces cd61778); f4dd2e5 is the regenerated deko3d table (92 shaders, 0 failed). gow2-gpuk's later commits (agent gpu-k33,
+kinds 33 / 7) are not in yet.
+
+- **Every family goes through kindOut now**, the ones added on gow2-part / gow2-gen too: family 16 (meshPartSprite /
+  meshPartStrip1 / meshPart's pass-through form), 17 (meshF46), 18 (meshEe4). `meshOut` has one call site, in meshKind
+  after the dispatch (the NVIDIA GL miscompile of section 17 part 3 needs a meshOut per family function).
+- Family 16 set `vUV` (the FST UV of forms 1 / pass-through with w5 bit 2) after its own meshOut, which zeroes vUV. That
+  write moved too: the family stores it in the globals `kUv` / `kUvOn`, and meshKind writes `vUV = kUv` after meshOut
+  (and after the kCull position) when kUvOn is set. Same values as before, only the call structure changed.
+- `gs_mesh_kinds.cpp` is LF again (the gow2-gen copy had turned CRLF, which made git see the whole file as one
+  conflict); the merge was done 3-way on LF copies.
+
+Checks (PC, `GOW_GPU_MESH=0x73F35`, `port/gen/run.sh` default inputs or t7 = `G0=15:x,22:x,30:x` (intro movie, wind
+scene); script `port/gen/int_checks.sh`, totals by `port/gen/intsum.py`; logs `port/gen/runs/i1-i7`, not in git):
+
+| run | inputs, s | switches | result |
+|---|---|---|---|
+| i1 | default, 330 | VCHK=3 SETCHK | 591.8 k batches / 37.4 M vertices: debug program 0 bad, **real compile 0 bad** (all ten lanes), 0 bad triangle lists; SETCHK 0 |
+| i2 | t7, 300 | VCHK=3 SETCHK | 832.5 k batches / 35.9 M vertices: 0 bad, real compile 0 bad, 0 bad triangle lists; SETCHK 0 |
+| i3 | default, 330 | CHECK KEYCHK VSTATE | CHECK 0 bad in every family (s28 1.18 M runs / 66.2 M vertices, gen fam 17 37.8 k runs / 2.16 M vertices, fam 18 1.9 k runs / 120 k vertices, particles 3.8 M elements, unlit / ab / pos / coldiv / wind 0); KEYCHK 67.8 M + unlit 86.9 M hits 0 differing; VSTATE only k4 / k5 with the old qwords 931 / 933 / 934, every other kind 0, packet-prefix / carry 0; particle VSTATE 0 |
+| i4 | t7, 300 | CHECK KEYCHK VSTATE | as i3: CHECK 0 bad (gen fam 17 83 k runs, fam 18 4.2 k runs, wind 36.9 M vertices), KEYCHK 0, VSTATE only k4 / k5 931 / 933 / 934 |
+| i5 | default, 330 (`GOW_GPU_MESH=0`) | FAMCHK=6 | 1.90 M kind 6 runs, all typed, 0 data / 0 packet differences |
+| i6 | default, 430 | tee (shots 6000-12000) | 120 / 121 shots 0 px; 11300 max 2 on 0.0013 % of the pixels (the known residue, section 17 part 3); stale 0 |
+| i7 | t7, 430 | tee | **121 / 121 shots 0 px**, stale 0 |
+
+So the merged branch keeps gow2-gen's exactness (families 13 / 16 / 17 / 18) and gow2-gpuk's tee fix; the residual
+max-2 shot is the one still open on gow2-gpuk.
