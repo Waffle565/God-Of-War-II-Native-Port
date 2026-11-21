@@ -220,6 +220,8 @@ def programs(ext, keys):
          # gow2-gpu20: the pulled-run stage (kVsPullHead + kRawWordsGlsl + kRawConvGlsl + the raw main renamed + kVsPullMain)
          ([('vert', k['kVsPullHead'] + k['kRawWordsGlsl'] + k['kRawConvGlsl'] + k['kPullRenameMain'] + k['kVsRawMain'] +
                     k['kVsPullMain'])] if 'kVsPullHead' in k else []) +
+         # gow2-gpu25: GOW_GS_HW_RAWCHECK's fetch check of the pulled stage (kVsPullHead + kVsPullCheckMain, SSBO 2)
+         ([('vert', k['kVsPullHead'] + k['kVsPullCheckMain'])] if 'kVsPullCheckMain' in k else []) +
          [('frag', s) for s in draw_fs]),
         ('shuffle', [('vert', k['kShuffleVs']), ('frag', k['kShuffleFs'])]),
         ('present', [('vert', k['kPresentVs']), ('frag', k['kPresentFs'])]),
