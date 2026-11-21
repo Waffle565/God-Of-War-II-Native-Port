@@ -238,7 +238,20 @@ phases M + 1b, max clocks; logs port/gpu25/c2, not in git): both ACCEPT ok; pull
 **GPU fetch check 365.6 M (instance, corner) fetches 0 bad** (deko3d's base-instance fetch and the ring's cache flush
 confirmed), 11.4 M ring runs in 1b, ring_idles 0, fallback 0, raw check 0 bad; default restored (md5 read back).
 The fetch-check vertex shader needs its deko3d build: tools/switch/dk_shaders.py lists it in the draw family (the table
-`gs_dk_shaders_gen.cpp` regenerated in the branch, 95 shaders). Timing against the default not measured yet.
+`gs_dk_shaders_gen.cpp` regenerated in the branch, 95 shaders).
+
+**Timing t1** (update_gpu25b vs the default update_gpu20m, `1b Pb Pb 1b`, default clocks, handheld; logs
+port/gpu25/t1, not in git; `port/gpu11/gssum.py`, `tools/switch/profsum.py`), fight t = 105-330 s, test 1b / 1b_2 vs
+default Pb / Pb_2:
+
+| | GSThread ms/f | draw part | GSStage gs_ms | GSWorker job ms/f | GameThread busy ms/f | fps |
+|---|---|---|---|---|---|---|
+| fight | **8.70 / 9.11 vs 10.95 / 11.80** | 3.9-4.1 vs 4.9-5.4 | 13.6 / 15.2 vs 13.8 / 15.7 | 19.7 / 22.9 vs 19.8 / 21.6 | 11.5 / 11.8 vs 11.6 / 12.1 | 45.8 / 40.0 vs 45.7 / 42.1 |
+| gameplay | 6.67 / 6.62 vs 8.43 / 8.43 | 3.0 vs 3.9 | 11.0 / 11.3 vs 11.2 / 11.4 | 15.1 / 15.0 vs 14.9 / 14.8 | 9.9 vs 10.0 | 50.2 vs 50.7 |
+
+GSThread **-2.5 ms/f in fights (-22 %)**, -1.8 ms/f in gameplay: the run copy and the per-segment attribute calls are
+gone. GSWorker / GameThread / fps unchanged (the fight frame is GSWorker-bound). Both 1b ACCEPT ok; default restored
+and md5 read back.
 
 ## Next milestone (design): strip / fan runs decoded and assembled on the GPU (step 1 built: "Pulled runs")
 What is still CPU per-vertex graphics work in a fight (f1 1b, per frame): GSStage ~12 ms/f, of it the PACKED decode of
