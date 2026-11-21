@@ -653,7 +653,9 @@ Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 300 s each):
 - **Tee t11 (`0x3F35`, shots every 100 presents 3000-15000): shots 3000-8600 0 px (the movie, family 13 ~130 k runs per 10 s),
   every shot from 8700 on differs (~96 % of the pixels; 64 of 121)**: in the GPU image the environment is smeared teal streaks,
   Kratos and the rest are right; the tee's CPU image is right. Vertices and triangle lists are the CPU path's in every check
-  above (also at the draw), so the cause is outside the vertex stage: open (see the handoff). Fix tried in the same commit:
+  above (also at the draw), so the cause is outside the vertex stage. **Baseline t13 (`0x1F35`, family 13 off, same exe):
+  also 74 of 121 shots differ from 7700 on**; the first differing shot moves between runs (8700 / 9500 / 7700): not family
+  13, a tee race or a change since a445388 (t10 0 px): open (see the handoff). Fix tried in the same commit:
   the GL backend drew pending mesh batches only at `flushPending` while their tag slots / pool half were already rewritten at
   submit when the slots wrapped (8192) or a pool half got a new generation; it now draws the pending batches first
   (`[gs-hw-mesh] ... slot / half flushes`).
