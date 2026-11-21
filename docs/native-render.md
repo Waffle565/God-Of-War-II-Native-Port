@@ -1108,3 +1108,46 @@ also with `GOW_VU1PKT_BIT14=0` (k5). gpu-strip's census (s0, 72645ae) saw ~88 k 
 property of that build (the miscompiled bit 14 test, section 21), not of the game. Family 15 was removed again (ext
 17f3d53: no dead family in the mesh vertex text, cf. the miscompile of section 17 part 3); bit 0x8000 stays free. Kind 7's
 real runs (named / clip path, ~230 k runs and ~230-260 ms of worker time per 10 s in the movie) need their own design.
+
+## 23. Kind 7 (intro movie) on the mesh path: family 15 (agent gpu-k7, 2026-11-21, PC)
+Ext branch **gow2-gpuk** (worktree `ext/PS2Recomp-gpu17`), scripts `port/gpu17/`. Ext commits 2cd85d6 (family 15 + census),
+71392b9 (scratch test, VSTATE covers kind 7), fcf8527 (deko3d table: 92 shaders, 0 failed). Use **`GOW_GPU_MESH=0xFF35`**
+(bit 0x8000 = family 15; 0xFF35 was the full gpuk mask already, the bit was free).
+
+**What kind 7's runs are** (census `[gpu-mesh-k7]`, `GOW_VU1PKT_KINDTIME=1`, t7 inputs, movie ~t 5-40 s): every run is a
+single tag of b66a3e7a's **texDivLoop** (nmisc loop kind 1, `tv::TexDiv` / `texDivTag`, prime count vi5 2), V 4, PACKED ST NOP
+RGBAQ XYZ2, PRE with prim 0x05c (textured, Gouraud, alpha-blended triangle strip, STQ), named; ~78 % on the clip path
+(header bit 13: clipTagsT writes the ADC words), none with the strip clip test. b66a3e7a's own loop (nmisc kind 24) only ran
+in the old build's miscompiled strip-clip branch (section 21 / 22). texDiv per vertex: pos = vf23 + vf20-22 * itof4(XYZ),
+Q = 1 / pos.w, XYZ.xyz = ftoi4(pos * Q) (b + 4), ST.xy = vf19 + vf16-18 * itof15(normal) (b + 2; the env map, not divided),
+ST.z = vf8.z (b + 1), RGBA (b + 3) not touched; the loop is two passes deep (Q one pass later, prime stores into 931-938).
+
+**Family 15** (`gsmesh::kinds::kTexDiv`, worker `ps2_vu1_pkt_mesh_tex.inl` = `tv::mesht`, model `texDivOut`, shader
+`meshTexDiv` through kindOut): families 12 / 17's design.
+- Eligible (runUnlit<7> after the sphere test): the generic loop selection, named, no strip clip test / continuation /
+  0x15d0 copy, at most 32 tags, TV bit kKTexDiv; the clip path without the clipper too (`meshu::clipEligible`,
+  `GOW_GPU_MESH_NOCLIP=1` = not), for the reason of section 16 (the ADC words are in the inputs' XYZ.w before the loop,
+  nothing after the loop reads its outputs). Hook: the named generic branch's texDiv call (`kTex`, `texDivTag<SetA>`).
+- Per tag (`mesht::tag`): V 4, vi5 2, vi3 930, vi2 = b3; vertices 0 .. n clear of the prime stores (931 .. 938: the short
+  call below loads vertex n between the prime passes; vertex n + 1 is loaded after them by both calls); XYZ / normal lanes
+  int16; rows 0-7 rowsPlain (every lane 0 or in [2^-60, 2^60]: then texDiv's x:: operations, maddc included, are the plain
+  RZ ones, as for families 9-12). Compact vertex: kind 2's w0 / w1 (XYZ.w low 16 bits, bit 31 = ADC), w2 / w3 = the normal
+  (int16), w6 = the RGBA low bytes. Rows: 0-2 vf20-22 (normalised), 3 vf23 + 0, 4-6 vf16-18, 7 (vf19 + 0).xy, 8 = (0, 0, vf8.z
+  raw, 0). Then **the exact kernel on the tag's last vertex alone** (`texDivTag(b3 + (n - 1) V, 1)`): its prime stores depend
+  only on the entry registers, its exit registers only on vertices n - 1 .. n + 1, so both are the full call's.
+- At the kick (`mesht::finish`): `tv::mesh::finish` replaces the batch by the command; where it does not (a tag not
+  converted, a tag the generic branch ran another way, an unexpected GIF tag) the converted vertices' ST / XYZ are written
+  from the model and the batch kicks as it is (exact, the model is checked bit for bit); the particle quad's (q565 .. 571 /
+  q795 .. 801) always (~1.9 per run: the movie's batches cover the quad).
+- `[gpu-mesh-tex] fam 15` every 10 s per worker thread: runs, vertices, begun (clip path), off, mixed, finish-failed, quad,
+  why (2 tags, 3 n, 4 vertices, 5 stride, 6 vi5, 7 vi3, 8 vi2, 9 kernel declined, 10 scratch, 11 int16, 12 rows), CHECK.
+  `[gpu-mesh-k7]` (KINDTIME): kind 7's runs at the kick by path bits, loop kind, V, vi5, GIF tag.
+
+Checks (PC, t7 inputs `G0=15:x,22:x,30:x`, 0xFF35):
+- m7k2 (CHECK KEYCHK VSTATE TAIL AFAIL KINDTIME, 300 s): family 15 **0 bad of 23.4 M vertices (392 k runs, off 0, mixed 0,
+  finish-failed 0, every why 0)**; all families 105 M vertices 0 bad; KEYCHK 2.95 M hits 0 differing (also the unlit one);
+  VSTATE **k7 0 diffs** (all meshed kind 7 runs), packet-prefix 0, carry 0, the other diffs only the old 931 / 933 / 934 of
+  kinds 4 / 5. (A first build, m7k1, tested the whole span n + 2 against the scratch: ~21 % of the runs off with why 10.)
+- m7v1 (VCHK=3 SETCHK TAIL AFAIL, 300 s; at VCHK speed the run stays in the movie, so no VCHK_AT): **38.6 M vertices / 837 k
+  batches 0 bad on the debug program and on the real compile (x / y / z / RGBA / STQ), 0 bad triangle lists** (family 15:
+  513 k runs / 30.6 M vertices of them), SETCHK 359 0 bad.
