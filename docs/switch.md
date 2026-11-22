@@ -615,6 +615,12 @@ shown), so no screenshots exist. Even a GL build would show a black picture in C
   were not checked beyond a successful link.
 - **kx1 divergence**: the Switch branch has GoW1's kx1 fixes, the PC branch `gow2` not yet: a PC/Switch behaviour
   difference in memory card, MPEG end-of-program or callback stacks may come from that.
+- **Debug deko3d** (gpu-dk, 2026-11-22): `PS2X_DK_DEBUG=ON bash switch/build.sh` (port/mile/build_sw.sh passes the env
+  through `WSLENV=PS2X_DK_DEBUG`) links `libdeko3dd`; messages go to `sdmc:/switch/gow2/dk_debug.txt` (fetch + remove:
+  `port/mile/dkfetch.sh`). Never let the debug library's own error fallback run: it opens the system error applet, which
+  crashed and left the console on an Atmosphère fatal screen (only a physical POWER press clears it; FTP and the bot
+  still answer, so scripts "restore" fine while the screen stays fatal). gs_dk.cpp's callback aborts by itself since
+  then. Check the screen (`switch_bot.py shot`) after any debug-build crash. Details: native-render.md section 28.
 - **Shared-tree merge**: GoW1's tree does not have the GoW II changes; whoever merges must re-run GoW1's console
   checks (see above).
 
