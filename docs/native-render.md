@@ -1476,9 +1476,11 @@ one max-1 shot. For the merge into gow2-mile: cherry-pick 66a0312 (only `gs_hw_b
 `GOW_GPU_MESH_PARTB` can go back on (gsmesh::kDefaultPartB on the Switch). On the console the fault most likely did not
 exist (separate stage compiles), so the Switch gain of the fix is nil; its value is a correct PC oracle.
 
-## 27. gow2-mile on the console: the GPU mesh draw faults deko3d; particle step B cause (agent gpu-mile3, 2026-11-22)
-- **Switch defaults** (`gs_mesh.h`): mask 0x3FFF35, TAIL 1, AFAIL 1, and particle step B off (`gsmesh::kDefaultPartB`;
-  `GOW_GPU_MESH_PARTB=1` turns it on; the PC default stays on).
+## 28. gow2-mile on the console: the GPU mesh draw faults deko3d (agents gpu-mile3, gpu-dk, 2026-11-22)
+- **Switch defaults** (`gs_mesh.h`): mask 0x3FFF35, TAIL 1, AFAIL 1, particle step B on (`gsmesh::kDefaultPartB`, as on
+  PC; `GOW_GPU_MESH_PARTB=0` turns it off). gpu-mile3 had it off while the step-B fault was open; gow2-mile now carries
+  gpu-glow's fix (section 27, cherry-pick of ext 66a0312). PC re-check on gow2-mile (port/mile/checks6.sh): VCHK=4 full mask
+  ~90 M vertices 0 bad, tee full mask RAWCPU=1 5 / 121 shots with tiny residuals (max 17), as before.
 - **Console crash**: the first console runs of the GPU mesh path (update_mile4 / update_mile4b) end ~10 s after boot with
   "software closed because of an error". Crash report: User Break, `svcBreak` <- `dk::detail::RaiseError` <- `submit()`
   `dkQueueFlush` (gs_dk.cpp) <- `present()` <- `GSHwBackend::Present`, i.e. the queue is in error state after a GPU fault
@@ -1488,12 +1490,26 @@ exist (separate stage compiles), so the Switch gain of the fix is nil; its value
   vertex; indexed draws). Not the cause on its own: the queue's per-warp scratch (the mesh vertex stages' DKSH headers ask
   for 10 KB against deko3d's default 2 KB): gs_dk.cpp now sizes it from the shader table (`[gs-dk] queue scratch`), the crash
   stayed. The deko3d debug callback printed nothing before the break.
+- **gpu-dk diagnostics** (gow2-mile): `PS2X_DK_DEBUG=ON` (env of switch/build.sh -> CMake option) links `libdeko3dd`, the
+  debug deko3d: API misuse and GPU queue errors (page fault address + read / write, method error) reach the debug
+  callback. The release library prints nothing (that is why the callback was silent). The callback writes every message
+  synchronously to `sdmc:/switch/gow2/dk_debug.txt` (`GOW_DK_LOGFILE`) with the last draw's program (vertex / fragment
+  source hashes); the log ring is lost when deko3d aborts. On an error it aborts itself (result 359-x, a normal crash
+  report): the debug library's own fallback (`errorApplicationShow`) crashed the system error applet and left the console
+  on an Atmosphère fatal screen (2002-0001, program 0100000000001005) that only a POWER press clears. `GOW_DK_SYNC=1`
+  submits and waits after every draw, so the error names the faulting draw. `[gs-dk] bind ssbo3 / index` (and the same
+  lines in dk_debug.txt) give the first GPU addresses of the mesh storage / index buffers. `port/mile/dkfetch.sh` fetches
+  and removes dk_debug.txt. Also fixed on the way: a vertex array without attributes (the present quad, the mesh stage)
+  now disables the attribute fetch (deko3d kept the previous draw's attribute state, so mesh draws with indices
+  slot << 19 | vertex fetched the previous vertex stream; `GOW_DK_STALE_ATTRIBS=1` = old behaviour). It was not the crash
+  fix on its own (update_dk1 crashed both ways).
 - **Particle step B cause (PC)**: GOW_GPU_MESH_TEE_TRACE + PIXCMP after the onset: the step-B batches draw 0 samples
   ([tee-fsn] 0 even with depth ALWAYS); [tee-tfb] variant 0 (the vertex stage linked with the draw's fragment stage, as
   drawn) gives other corners than the CPU model for sprites (all) and fans (rim points), variant 1 (the vertex stage alone,
   which VCHK uses) 0 bad. The float `mzk` / `azk` corner arithmetic (with `precise`) is not kept exact by the driver in the
-  linked program; the run-dependent onset is when the specialised draw variant gets used. Fix WIP
-  (`port/mile/stepb_sv.patch`, handed to agent gpu-glow): forms 1 / 2 in the integer VU arithmetic (`svMul`, new
+  linked program; the run-dependent onset is when the specialised draw variant gets used. Not used: the adopted fix is
+  gpu-glow's (section 27). Kept as an alternative (`port/mile/stepb_sv.patch`, applies to gow2-mile a68d4f3; the shader
+  text changes, so the deko3d table would need regenerating): forms 1 / 2 in the integer VU arithmetic (`svMul`, new
   `svAddF` / `svSubF` = `svMadd(a, +-b, 1.0)`, checked against vu1n add / sub by `port/mile/svtest.sh`, 10 M 0 bad). PC with
   the patch, step B on: tee 0x10000 121 / 121 0 px, [tee-tfb] 0 bad in both variants, full-mask tee 3 / 121 (max 15) and 8 / 121
   (t7, max 33) tiny residuals as with step B off, VCHK=3 93.1 M 0 bad.
