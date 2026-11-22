@@ -267,9 +267,38 @@ def compile_all(items, work):
         dst = os.path.join(work, f'{key}.dksh')
         if os.path.exists(dst) and os.path.getsize(dst) > 0:
             out[key] = open(dst, 'rb').read()
+            bad = pret_check(out[key])
+            if bad:
+                out[key] = 'uam output rejected: ' + bad
         else:
             out[key] = open(dst + '.log', errors='replace').read() if os.path.exists(dst + '.log') else 'no output'
     return out
+
+
+def pret_check(dksh):
+    """gpu-dk2: '' if every PRET (pre-return: uam's early main-level return) targets a later block with an EXIT after
+    it (the exit epilogue), else the reason. uam once emitted the mesh vertex stage with its PRET target 0 and no EXIT at all (update_dk5: the RET at the
+    end went back to the start, the GPU timed out on the first mesh draw). Maxwell: 64-bit words, every 4th a
+    scheduling word; PRET = top 12 bits 0xe27, signed 24-bit byte offset in bits 20-43 from the next instruction;
+    EXIT = 0xe30000000007000f. The code section starts after the control section; graphics code after its 0x80 bytes
+    (padding + SPH)."""
+    import struct
+    _, _, control, code_sz, prog_off, _ = struct.unpack_from('<6I', dksh, 0)
+    ptype, entry = struct.unpack_from('<2I', dksh, prog_off)
+    base = control + (0x80 if ptype != 5 else entry)
+    code = dksh[base:control + code_sz]
+    n = len(code) // 8
+    words = struct.unpack_from(f'<{n}Q', code, 0)
+    for i, w in enumerate(words):
+        if i % 4 == 0 or (w >> 52) != 0xe27:
+            continue
+        off = (w >> 20) & 0xFFFFFF
+        off -= (1 << 24) if off & 0x800000 else 0
+        t = (i * 8 + 8 + off) // 8
+        exits = [j for j in range(max(t, 0), n) if j % 4 and words[j] & ~0xF0000 == 0xe30000000007000f & ~0xF0000]
+        if not (i < t < n) or not exits:
+            return f'PRET at 0x{i * 8:x} targets 0x{t * 8:x} (backwards / no EXIT after it)'
+    return ''
 
 
 def read_keys(path):
