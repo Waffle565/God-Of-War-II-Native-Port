@@ -1359,3 +1359,61 @@ itself (census: up to the cull test + records vs the whole routine + packet) **0
 - **Open: family 16 step B** draws a small glow effect (vertex-alpha batches, Kratos' hand / blade) differently from the CPU
   model once it appears (`GOW_GPU_MESH_PARTB=0`: 0 px); VCHK=3 finds no vertex / index difference. Details and the runs:
   history/status-2026-11.md, gpu-mile2 handoff.
+
+## 26. GS sprites and lines on the GPU mesh path: point / streak / dot, family 16 forms 4 / 5 (agent gpu-sprite, 2026-11-22, PC)
+
+Ext branch **gow2-part2** (`ext/PS2Recomp-part2`), commits on top of d8b1a12 (the amended f93ae12: the same tree plus the
+dk_work files): 93f5050 the path, abab3cd / bc8c2da the checks, 22da1a6 the deko3d table. Scripts `port/part2/spchecks.sh`,
+`sftest.sh` / `sftest.cpp`. `GOW_GPU_MESH_PARTP=0`: off (the packets are refused by type and kicked as before).
+
+The last particle forms drew GS primitives the mesh path could not: point (0x1128) a **sprite** (PRIM 0x156), streak (0x0f88)
+a **line** (PRIM 0x089), dot (0x0ea0) a **point**. The hardware backend expands sprites and lines on the CPU in submit();
+that expansion now also runs in the mesh vertex stage, bit for bit, so those packets go to the GPU like the others.
+- **Worker** (ps2_vu1_pkt_mesh_part.inl, step A's `decode`): a point / line / sprite PRIM is taken. Every XYZ2 is a form 0
+  record as before; the vertex that closes a line / sprite (the second since the PRIM write, not ADC; the GS's vertex queue)
+  adds 4 **corner records** (form 4 sprite / 5 line: w0 = the primitive's first vertex record, w5 bits 3-4 = the corner) and
+  two triangles of corners 0 1 2 / 1 3 2 (the CPU's six vertices in their order). At flush the corners go after the vertex
+  records (`Cmd::extra`), w0 becomes a pool index, sprites get w1 / w2 = the previous / next sprite of the command, and the
+  index list is offset past the vertex records. A point draws nothing (the backend draws no GS points): its command has no
+  triangles and ends on the CPU path, which skips it as before. The element routines run exactly as before.
+- **CPU path** (gs_backend.h): `ExpandMesh`'s kick for these commands is the GS rule (every vertex of a point, every second
+  one of a line / sprite since the restart, not ADC), `MeshPrims` pairs the vertices into primitives, and SubmitMesh
+  (the tee's shadow renderer) / the hardware backend's CPU fallback (`cpuMesh`, also meshToCpu) send them through
+  SubmitRun -> submit() one by one, as the frontend's packets did.
+- **Backend** (gs_hw_backend.cpp): submit()'s expansions became `lineVerts` / `spriteVerts` (same operations, same order;
+  `convertVertex` = addVertexC's conversion; `sharedSide` = openSharedSide's test). The mesh gate takes a family 16 sprite
+  command with FST 1 and without centreToHost (a point-sampled render-target texture at scale > 1, whose pendingHostSub is
+  the batch's), and every line command. Slot words 96-99: coverNative on (scale > 1 and nativeTexelMode), the texture
+  width / height, a line's centre offset 0.5 - 0.5 / scale (computed on the GS thread as lineVerts does). A sprite command
+  that joins a pending mesh batch whose last command draws sprites goes to the CPU (with the pending batch: meshToCpu) when
+  the two commands' facing sprites share a side (`meshSpriteSeam`): the CPU path opens it across commands, the vertex
+  stage links the sprites of one command only (`[gs-hw-mesh] ... sprite / line gpu N cpu N (seam N)`).
+- **Vertex stage** (gs_mesh_kinds.cpp, `meshPartSprC` / `meshPartLineC`): from the corner's records the GS vertices as
+  ExpandMesh decodes them, then the expansion: sprites' sampled-texel clamp (`spSampled`), the side shared with the previous /
+  next sprite of the command (`spShared` = sharedSide, opening this sprite's cur / prev side), `spCover` = coverNative;
+  lines' direction / length (sqrt, the two divisions), short-line extension, the quad around the segment. Every rounded
+  operation is **integer IEEE arithmetic** (`sfAdd` / `sfMul` / `sfDiv` / `sfSqrt` between `// sf-begin` and `// sf-end`,
+  correctly rounded to nearest or toward zero as the batch's slot word 87 says: the GS thread's MXCSR / FPCR at submit,
+  the rounding submit() runs in); comparisons, min / max, ceil and sign flips stay float (exact). meshKind converts the
+  corner's own position (kPos, addVertexC's `x - offX + half` in sf) past meshOut's 12.4 lanes and replaces STQ (sprites:
+  texel / texture size, Q 1), UV and the clamp range (kStqF / kUv / kClamp). One meshOut call site, as section 22 requires.
+
+Checks (PC, ext 93f5050 / bc8c2da; logs port/part2/runs, not in git):
+- **sftest** (`port/part2/sftest.sh [count] [seed]`: the sf text compiled as C++ against the CPU's own add / mul / div /
+  sqrt, nearest and toward zero, both FTZ + DAZ; random bits, edge exponents, 1 / 16-grid coordinates, near-equal
+  subtractions): **0 bad in 5 M + 40 M + 3 M operations per mode**.
+- s1 (`0x73F35 VCHK=3 VCHK_AT=150 SETCHK`, default inputs, 330 s): 502.7 k batches / 32.9 M vertices 0 bad, real compile 0
+  bad, 0 bad triangle lists; **sprite / line commands 122, 4040 primitives, 16.2 k corners 0 bad** (real compile, transform
+  feedback of position, colour, STQ, UV, clamp range against spriteVerts / lineVerts in the batch's rounding).
+- s1b (`0x10000 VCHK=3 VCHK_AT=150 PRIMTEST=400`, 400 s): **1571 commands, 26.1 k sprites + 8.3 k lines, 137.7 k corners 0
+  bad, 0 bad index lists**, every command on the GPU (cpu 0, seam 0); family 16 records 17.2 M vertices 0 bad.
+  `GOW_GPU_MESH_PRIMTEST=<n>`: n synthetic commands through the real vertex stage from a buffer of their own before the
+  first real check (sprite chains whose neighbours share a side with the texture continuing, flipped corners, empty
+  extents, lines of every length down to 0, random XY offsets / texture sizes / rounding mode; the game's particles rarely
+  reach those paths): **400 commands, 12.8 k sprites (6.3 k placed on a shared side) + 12.8 k lines, 102.4 k corners 0 bad**.
+- s2 (`0x73F35 CHECK KEYCHK SETCHK VSTATE`, default inputs, 330 s): step B CHECK 4.35 M elements 0 bad, every family's CHECK
+  0 bad, KEYCHK 174 M hits 0 differing, **particle VSTATE 102.3 k runs (99.6 k with converted elements) 0 data / 0 Carry
+  diffs**, other families' VSTATE only the known k4 / k5 qwords 931 / 933 / 934; 19.9 k sprites / lines converted.
+- **Tee t1s (`0x10000`, family 16 alone, 430 s): 121 / 121 shots 0 px, stale 0**; 56.6 k sprites / lines converted, 2294
+  commands drawn on the GPU.
+- deko3d table regenerated (uam compiles the sf code): 92 shaders, 780 KB (was 630 KB: the mesh vertex stage grew), 0 failed.
