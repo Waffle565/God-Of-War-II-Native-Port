@@ -621,6 +621,11 @@ shown), so no screenshots exist. Even a GL build would show a black picture in C
   crashed and left the console on an Atmosphère fatal screen (only a physical POWER press clears it; FTP and the bot
   still answer, so scripts "restore" fine while the screen stays fatal). gs_dk.cpp's callback aborts by itself since
   then. Check the screen (`switch_bot.py shot`) after any debug-build crash. Details: native-render.md section 28.
+- **uam pitfall** (gpu-dk2, 2026-11-22): no early `return` in a shader's main. uam (nouveau codegen) compiles it as
+  PRET + RET to the exit block, and in the large GPU mesh vertex stage that block was lost (PRET target 0, no EXIT): the
+  GPU ran the stage forever ("GPU timeout"). `tools/switch/dk_shaders.py` rejects such output (`pret_check`). A game that
+  crashed leaves "software closed because of an error" + OK on screen; dismiss it before the next launch (the launch
+  script's tile guess breaks): `port/mile/dkrun.sh` takes a screenshot after each debug run.
 - **Shared-tree merge**: GoW1's tree does not have the GoW II changes; whoever merges must re-run GoW1's console
   checks (see above).
 

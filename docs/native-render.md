@@ -1515,3 +1515,17 @@ exist (separate stage compiles), so the Switch gain of the fix is nil; its value
   (t7, max 33) tiny residuals as with step B off, VCHK=3 93.1 M 0 bad.
 - `port/ee1/console_hw.sh`: ACCEPT also requires the game's last `[gow-perf] t=` >= `ACCEPT_MIN_T` (60 s): a crashed test
   run printed "ACCEPT ok" before.
+- **Cause found (gpu-dk2): uam lost the mesh vertex stage's exit block.** The debug deko3d first stopped at a debug-only
+  check (`dkCmdBufPushConstants` "misaligned size: uboSize": a program's uniform block must be a multiple of 256 bytes; the
+  release library rounds it; fixed in gs_dk.cpp, ext 0da70f7), then (update_dk5, `GOW_DK_SYNC=1`) reported **"Queue
+  entered error state ... GPU timeout"** at the first mesh draw (vertex stage ba9ca866aa34b090). Disassembly (envytools'
+  envydis, `-m gm107`, built in WSL /root/envytools; graphics code starts 0x80 bytes into the DKSH code section) showed the
+  stage starting with `pret` whose target is 0 and ending with `ret`, with **no `exit` anywhere**: kVsMeshMain had an early
+  `return` in main (after meshKind), which nouveau's codegen (uam) turns into PRET (to the exit epilogue) + RET; in this
+  large stage the epilogue block got no position, so every vertex returned to the start of the program and never ended.
+  The older, smaller mesh stage (gpu8, console-tested) had the same PRET but a real target (its `exit`). Fix (ext
+  bfa017b): main has no return (`if (fam != 0u) meshKind(...); else meshSkin();`, the Skin body moved into meshSkin), the
+  new stage 527d71dbe4064394 ends in `exit`; deko3d table regenerated (96 shaders, 0 failed). `tools/switch/dk_shaders.py`
+  now rejects any uam output whose PRET does not reach a later EXIT (`pret_check`), so this cannot reach a package again.
+  Ruled out on the way: the graphics CRS (call / return stack) spill area, which uam leaves at 0 for vertex / fragment
+  programs (update_dk6 with 0x800 still timed out; kept as `GOW_DK_CRS=<bytes>`, default off).
