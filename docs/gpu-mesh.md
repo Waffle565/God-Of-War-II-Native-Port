@@ -635,6 +635,45 @@ plain `precise` operations would cut the stages several times, but the PC GL ora
 rows are ~100 storage loads per vertex (a per-batch constant / uniform block instead); the storage writes could avoid
 copies + per-batch barriers with fences at the ring's overwrite points only (slot wrap, pool half generation).
 
+## 13. Branch-free stages, CPU-written storage, the barrier count (agent gpu-sh, 2026-11-22)
+**Barriers.** The mile packages draw ~410 TextureBarriers per console fight frame against ~30 in update_gpu25b. They are
+not the mesh path's: gow2-gpu18 (ext 52cd917, on the gow2-gen line only, not in gow2-switch) draws a non-indexed CPU
+batch that samples its own render target (`texSelf`) and the target-reading batches (`selfRead`: DATE, shader blend, Z
+alias) as barrier runs (triangles with disjoint boxes per draw, a barrier between runs) so that overlapping triangles
+see each other's results as on the GS. `GOW_GS_HW_SELFRUN=0` turns both off: console 38 barriers / frame (414 with them),
+fps unchanged (the GPU is not the limit; port/sh/t1 run1y). Kept on (defined results; the PC tee checks rely on them).
+**Stages without divergent branches.** uam (nouveau's codegen) compiled the exact-rounding helpers' `if` / early
+`return` forms into divergent branches: the Skin stage had 308 SYNC / 154 SSY / 154 BRA in 4616 instructions (envydis
+of the DKSH code). Now (gs_hw_backend.cpp kVsMeshHead, gs_mesh_kinds.cpp rcpwk / ftoik):
+- `rz(r, e)`: one step toward zero when e is non-zero and its sign bit differs from r's (`(rb ^ eb) >> 31`); the same as
+  the comparison form for every value the GPU's arithmetic gives (FTZ comparisons; a NaN result of FADD / FMUL / FFMA
+  is the positive default NaN); no `r != 0` test (a zero r has a zero e: exact, or flushed with its residual);
+- `mz(a, b) = rz(a * b, fma(a, b, -a * b))` without an overflow test: finite factors whose product overflows give
+  r = +-inf and e = -+inf, so rz steps to +-FLT_MAX (the old explicit result); an infinite factor gives e = NaN as before;
+- `az(a, b)`: the residual as Fast2Sum (`(larger - s) + smaller`, exact for a sum rounded to nearest = TwoSum's) which
+  also gives -+inf on an overflow of finite operands, so again no overflow test (TwoSum gave NaN there);
+- rcpZ, itofZ, ftoi4, rcpwk, ftoik, the Z step in meshOut: selects (`&&` / `||` of side-effect-free comparisons and
+  `?:` compile to predicates, not branches);
+- slot rows and the compact vertex as 128-bit loads: a second view `uvec4 mw4[]` of storage binding 3 (`C(b, k)`).
+Skin stage 4616 -> 2090 instructions (14 SYNC left, uniform), loads 95 -> 27; uam sizes 46 -> 22 KB, the kinds roughly
+halved. NVIDIA GL no longer links the branch-free all-kinds stage ("assembly compile error"); the all-kinds stage is
+only GOW_GPU_MESH_FAMVS=0's, so meshReady() then holds family 0's stage in kMeshUber, and GOW_GPU_MESH_VCHK's debug
+program is built per stage family (meshDbgProgF). Console GPU per fight frame (GOW_DK_GPU_TIME, update_fam3 ->
+update_sh1): Skin 6.94 -> 2.87 ms, family 8 5.90 -> 3.53, 12 3.92 -> 1.88, 11 2.74 -> 1.33, 17 1.83 -> 0.81, 16 1.25 ->
+0.52, 13 0.96 -> 0.37; busy 41.5 -> 20.0 ms.
+**Storage written by the CPU (deko3d).** gpu-fam's GL-ordered writes (a staged dkCmdBufCopyBuffer + a WAR and a RAW
+barrier per BufferSubData, ~2000 copies and ~280 barriers per fight frame, ~10 ms of GPU) are replaced by CPU writes
+straight into the storage buffer (`meshCpu` = BufferCpu of meshBuf, `meshWrite`: memcpy + BufferFlush). Nothing in
+flight is overwritten: the pool is rewritten only in a half's next generation and the slot ring by quarters, and the
+first write into a half's new generation / a quarter's new lap waits (`meshReuse` -> GpuSerialWait, gs_dk.cpp
+dkGpuSerialWait: submit if needed, wait for that list's fence) for the command list that last drew from it
+(meshHalfSerial / meshQuarterSerial: GpuSerialOpen() after a pending mesh draw is recorded, flushPending). Visibility:
+deko3d invalidates the image / shader / descriptor / L2 caches after every queue flush (Queue::postSubmitFlush), so a
+list reads the CPU writes made before its submit. `GOW_GPU_MESH_DIRECT=0`: BufferSubData (gpu-fam's copies);
+`[gs-hw-mesh] direct writes N, ring waits M (ms)`. A list's serial completes only with the whole list (about a frame),
+so the slot ring must lap in well over two frames: 8192 slots lapped in ~1.7 fight frames and the GS thread waited
+~8 ms / frame (update_sh1); kVtxBits 19 -> 18 gives 16384 slots (pool 2^18 vertices; its halves still last many frames).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
