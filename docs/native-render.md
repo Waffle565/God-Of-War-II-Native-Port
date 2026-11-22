@@ -1615,3 +1615,57 @@ Open: the console measurement (after gow2-mile's crash fix; the hash and memory-
 A57 than on PC: 64-bit MUL throughput, DRAM latency). Next candidates on the worker, by the profile: the strip-clip
 families' strip test (tclip::strip / cull::run, ~15 % of the fight worker), the unlit tags' scalar per-vertex code
 (~9 %), the VIF walk (~11 %), the set-up's exact VU arithmetic (pro / path A / later tags, ~9 %).
+
+## 30. Worker cuts 2: the strip clip test and the unlit packing (agent gpu-wk2, 2026-11-22, PC)
+Ext branch **gow2-wk** (worktree `ext/PS2Recomp-wk`), fast-forwarded to gow2-mile 56b7632 (gow2-sh with section 29's 8fbd941
+merged), then worker-file commits only (`ps2_vu1_pkt_clip.inl`, `ps2_vu1_pkt_mesh_unlit.inl`, `ps2_vu1_pkt_vtx.inl`).
+Scripts `port/wk/seq5.sh` .. `seq9.sh` (the measuring tools of section 29).
+
+1. **tclip::strip** (the strip clip test 0x1728: kind 6 = family 13 Skin28, kind 33 = family 14, the unlit clip kinds) as
+   `stripT<Fast>`. The exact form (`Fast` 0) is the old code: per vertex four FMACs through `maddcM` (a magnitude / tiny test,
+   a UMAXV and a branch each on the A57). `Fast` 2, the default, runs them as `nlit::x::FastOpsF` (plain mul / add, the
+   results' magnitudes tracked in their DEST lanes, one `ok()` per call): the factors' xyz lanes (vf1 per vertex, vf22 /
+   vf23 once per call) are tracked as "zero or >= 2^-32", which is FastOpsF's argument that no product underflows and no
+   sum ends tiny (the FastOpsF comment in `ps2_vu1_nat_lit.inl`). FastOpsF's one caveat, the MAC flags of a
+   cancelled sum, cannot reach the call's `mac` (the last FMAC's state): that FMAC is `msub.xy` with ACC.xy = +0, its sum is
+   -product (no cancellation; a zero factor gives the same zero in both forms); the cancellable lane, madd.z with ACC.z =
+   vf22w, is a value only, +0 in both engines. If `ok()` fails (or the 128-entry log of the ADC stores runs full) the ADC
+   bits written are restored (newest first; the run's Undo log keeps its entries, so a declined run still restores
+   exactly), nothing is written back, and the exact form runs on the unchanged state. `Fast` 1 is FastOps (per-FMAC tiny
+   test, no factor bounds). Switch: `GOW_VU1PKT_STRIPFAST=0 / 1 / 2` (default 2), read once in `n30Switches()`.
+   On PC the strip's remaining cost is x86 `clipValv` (scalar compares: ~40 % of tclip::strip's samples); the A57's
+   clipValv is the NEON form, so the FMAC part is a larger share there.
+2. **meshu::tag** (families 8 / 9 / 10 / 12: kinds 2, 10 / 15, 16 / 17, 12): the per-vertex packing (fit test, word
+   assembly, the RGBA byte test) by byte shuffles, branch-free per vertex: both compact forms (int16 XYZ, or wide: x, z, y as
+   int32 with the ADC bit in word 5) are built and one chosen by the vertex's fit mask; the key is fed the same words (H4),
+   so keys and pool contents are unchanged. The particle-quad test (q565 .. 571 / q795 .. 801) runs per vertex only when the
+   tag's address span reaches those qwords (`spanHitsQuad`). The per-vertex code stays for its declines (kC: an RGBA lane >
+   0xFF; kP: a wide vertex) and runs from the same key lanes. `GOW_GPU_MESH_UVEC=0`: the per-vertex code only.
+   A first form (bin_new6) tested fit over the whole tag and redid failing tags per vertex: in gameplay ~37 % of the unlit
+   vertices are wide and ~39 % of the tags touch the quad span, so it ran twice on most tags (gameplay worker +4.7 %);
+   the branch-free form replaced it.
+
+Base observation (not from these changes): on gow2-mile 56b7632 the PC worker's `mesh::finish` / `meshu::finish` /
+`packRest` samples are ~2.3x section 29's (the mesh storage is written straight into the GPU buffer since gow2-sh 04c5720:
+on PC a mapped GL buffer), and the KEYCHK hit counts per run are far lower than section 29's (Skin / Lit 46 M vs 177 M,
+unlit 7.9 M vs 145 M per c-run, the same in the base and the new builds). Both are the GS / pool side (gow2-sh), not the
+worker code; noted for the owner.
+
+Results (PC, `PS2X_GS_WORKER=1`, base = bin of 56b7632, new = af36acb; another agent's builds loaded the machine in ab9
+pairs 1-2):
+| measure | base | new | change |
+|---|---|---|---|
+| fight GSWorker ms/f, 4 pairs (ab9 x3, kb9) | 8.24 / 7.89 / 6.28 / 6.32 (mean 7.18) | 6.79 / 7.17 / 6.39 / 6.29 (6.66) | -7 % (quiet pairs ~0 / +2 %) |
+| gameplay ms/f (20 s window), same pairs | 6.08 / 5.17 / 5.13 / 5.29 (5.42) | 6.43 / 5.96 / 4.77 / 5.06 (5.56) | noise (+-10 % per pair) |
+| KINDTIME fight, all kinds ms / 10 s (kb9) | 3476 | 3356 | **-3.5 %** |
+| KINDTIME gameplay, all kinds ms / 10 s | 2967 | 2759 | **-7.0 %** |
+| us / run fight: k2 / k11 / k12 / k3 / k6 / k33 | 1.64 / 2.10 / 1.91 / 2.51 / 5.47 / 6.34 | 1.47 / 1.90 / 1.76 / 2.38 / 5.37 / 6.25 | -10 / -10 / -8 / -5 / -2 / -1 % |
+The CPU-time ms/f includes the worker's back-pressure spins (`[gpu-mesh] waits`), KINDTIME only the runs; on PC the
+strip test's x86 clipValv hides most of item 1 (the A57 should gain more on kinds 6 / 33: console measurement open).
+
+Exactness (check switches 0 for the timings): KCHECK (mesh off, k6): 0 strip differences (the 6 `poly differs ... vf6`
+lines are the base's as well: k7); CHECK 0 bad in every family (c6 / c9: unlit 200 M, coldiv 125 M, s28 71 M, sad 24 M,
+Skin / Lit 152 M vertices ...); KEYCHK 0 differing; VSTATE only the known k4 / k5 qwords 931 / 933 / 934 (5496 runs, as the
+base: c7), k6 0 / 72 k; VCHK=4 692 M (v6) / 544 M (v9) vertices 0 bad; tee full mask RAWCPU=1: new7 t11 5 / 121 nonzero
+max 5, new7 with both switches off t10 2 / 121 max 6, new6 t8 6 / 121 max 18; base t9 3 / 121 max 3, t12 4 / 121 max 10
+(the known run-dependent residual, no pixel > 32 off in any).
