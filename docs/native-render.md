@@ -1529,3 +1529,17 @@ exist (separate stage compiles), so the Switch gain of the fix is nil; its value
   now rejects any uam output whose PRET does not reach a later EXIT (`pret_check`), so this cannot reach a package again.
   Ruled out on the way: the graphics CRS (call / return stack) spill area, which uam leaves at 0 for vertex / fragment
   programs (update_dk6 with 0x800 still timed out; kept as `GOW_DK_CRS=<bytes>`, default off).
+- **Correction (gpu-fam): update_mile5b does not render correctly.** Its console shots (port/mile/t5: run1b
+  fight_end.jpg flat yellow, s_6 a huge black shape, run1x s_4 black shards) differ from the default's (runPb); "ACCEPT
+  ok" only meant no crash. update_fam1 (per-family stages, section 12 of gpu-mesh.md) shows the same garbage geometry
+  (port/fam/t1/run1b s_10: stretched green triangles). Cause (strong hypothesis, under test): **the mesh path's storage
+  buffer writes are not ordered with the GPU on deko3d.** The backend rewrites storage buffer 3 in place (the 8192-slot
+  ring of tag set-up rows, the two pool halves reused by generation) with BufferSubData, which GL orders after the draws
+  recorded before it; gs_dk.cpp's BufferSubData was a CPU memcpy into GPU memory, so draws recorded earlier but run
+  later by the GPU read the next lap's slots / the next generation's vertices (wrong matrices: giant triangles, screens
+  covered by one colour; also a large part of mile5b's GPU time). Fix (ext 64a0538): on the SSBO target the write is
+  staged and copied on the GPU (dkCmdBufCopyBuffer) with a Primitives barrier before it when a draw with a storage
+  buffer bound came since the last barrier (write after read) and a Full barrier with image / shader / L2 invalidation
+  before the next draw or dispatch (read after write); `GOW_DK_SSBO_COPY=0` = the old CPU write; `[gs-dk-ssbo]` counts
+  copies / KB / barriers. Every console check of this path is now judged by its shots against the default's
+  (port/fam/montage.py: test | Pb side by side, mean grey difference per shot), not by ACCEPT alone.
