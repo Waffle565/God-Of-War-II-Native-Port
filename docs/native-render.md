@@ -1600,8 +1600,8 @@ Results (PC, GSWorker CPU ms/f, interleaved pairs, base = d5db75a):
 
 Samples in the exe over the fight window (same 110 s, same rate): 18999 (base) -> 17720 (new2), -6.7 %; gone or shrunk:
 fnv 304 -> 0, setLast 336 -> 54, meshu::tag 2311 -> 1657, mesh::tag<Skin> 387 -> 161, packRest 189 -> 80, KeyTab::find 655
--> 570 (then 8 k slots, item 2). The KINDTIME A/B (`kab.sh`, us per run per kind) and the samples of the final build:
-`port/wk/seq3.out` (kb*, s3).
+-> 570 (then 8 k slots, item 2). Final build 8fbd941 (s3): 17079 samples in the exe (**-10.1 %** vs base; mesh::tag<Lit> 859 -> 528, meshs::tag 589 -> 384).
+The KINDTIME A/B (`kab.sh`, us per run per kind): `port/wk/seq3.out` (kb*).
 
 Exactness (mask 0x3FFF35, TAIL=1, AFAIL=1, check switches 0 for the timings):
 - CHECK (`GOW_GPU_MESH_CHECK=1`, every family): 0 bad (c3: s28 84.0 M, sad 29.4 M, unlit 243 M, coldiv 157 M, Skin / Lit
