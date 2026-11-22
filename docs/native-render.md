@@ -1344,3 +1344,18 @@ fight lines with >= 9 k particle runs): kind 255 **median 13.10 -> 12.30 us per 
 heavier scene at 27-30 us, more of them in k1b: the means, 14.1 / 16.7 us, compare different scene mixes); the axes routine
 itself (census: up to the cull test + records vs the whole routine + packet) **0.143 -> 0.107 us per element** (1.07 M /
 1.12 M elements); kick bytes unchanged (family 16's packets were already one mesh command per run).
+
+## 25. gow2-mile: restarted fans, merges, the tee on PC (agent gpu-mile2, 2026-11-22, PC)
+
+- **Restarted fans in mesh expansions** (ext cdeef89): family 16 expands to strips / fans that restart inside one run
+  (`GSVertex::restart`). `submitKicks`' first loop honoured it, but the raw bulk path (`submitKicksBulk`), the run info
+  (`GSRasterBackend::KickRunInfo`) and pulled runs took the run's first vertex as every fan triangle's first corner. Now the
+  bulk loop refills its window at a restart, `KickRunInfo` uses the restarted fan's start and sets `GSKickRunInfo::restarts`,
+  and such runs are not pulled. Affects the CPU expansions only (meshToCpu, CPU fallbacks, the tee's shadow renderer).
+- **Family 16 sprite UV**: the CPU model now keeps 14 bits (`u & 0x3FFF`), as the GS's UV register and the shader's `kUv`.
+- **Tee on PC**: the raw-vertex stage's Z is 1 ulp off on the PC GPU (docs/gs-gpu.md, console exact), which shows as small
+  (max <= 10) differences where the shadow renderer's expanded mesh vertices go through it: tee runs use
+  `GOW_GS_HW_RAWCPU=1`. Tee windows must be long: some effects appear at run-dependent times.
+- **Open: family 16 step B** draws a small glow effect (vertex-alpha batches, Kratos' hand / blade) differently from the CPU
+  model once it appears (`GOW_GPU_MESH_PARTB=0`: 0 px); VCHK=3 finds no vertex / index difference. Details and the runs:
+  history/status-2026-11.md, gpu-mile2 handoff.
