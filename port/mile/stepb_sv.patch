@@ -1,0 +1,146 @@
+diff --git a/ps2xRuntime/src/lib/gs/gs_mesh_kinds.cpp b/ps2xRuntime/src/lib/gs/gs_mesh_kinds.cpp
+index 00df270..52d6e48 100644
+--- a/ps2xRuntime/src/lib/gs/gs_mesh_kinds.cpp
++++ b/ps2xRuntime/src/lib/gs/gs_mesh_kinds.cpp
+@@ -521,64 +521,71 @@ uint svMadd(uint xb, uint sb, uint tb)
+     uvec3 r = svFmac(xb, sb, tb);
+     return r.z != 0u ? r.y : r.x;
+ }
++// gpu-mile3: vu1n add / sub (clampv(a +- b), RZ + FTZ + DAZ) as the FMAC a +- b * 1 (the product exact; checked against
++// vu1n by port/mile/svtest.sh)
++uint svAddF(uint ab, uint bb) { return svMadd(ab, bb, 0x3F800000u); }
++uint svSubF(uint ab, uint bb) { return svMadd(ab, bb ^ 0x80000000u, 0x3F800000u); }
+ // sv-end
+ // family 16 (gow2-part): the particle program's packets (gsmesh::kinds::part). Form 0: the vertex as the packet gave it
+ // (XYZ2 low 16 bits of X / Y, Z, the ST / Q bits, RGBA); a UV record (word 5 bit 2) samples at U / 16, V / 16 texels (FST 1).
+ // Forms 1 / 2 (step B): the element routines' corners from the element record (gs_mesh_kinds.h partSpriteXY /
+ // partStrip1XYZ: the same operations in the same order; the routines' operands are finite, so mzk / azk are their
+ // normalised, clamped FMACs)
+-// 0x1488's sin / cos polynomial on one lane (t: the lane after the angle's + 0 / - pi / 2)
+-float partPoly(float t)
+-{
+-    precise float f7 = abs(t);
+-    precise float a = mzk(f7, uintBitsToFloat(0xbe22f983u));
+-    a = azk(a, -12582912.0);
+-    a = azk(a, 12582912.0);
+-    a = azk(a, -mzk(f7, uintBitsToFloat(0xbe22f983u)));
+-    f7 = abs(azk(a, -0.5));
+-    f7 = azk(f7, -0.25);
+-    precise float f2 = mzk(f7, f7);
+-    precise float f6 = mzk(f7, uintBitsToFloat(0xc2992661u));
+-    precise float f9 = mzk(f7, uintBitsToFloat(0xc2255de0u));
+-    precise float f8 = mzk(f7, uintBitsToFloat(0x42a33457u));
+-    precise float f3 = mzk(f2, f2);
+-    f6 = mzk(f6, f2);
+-    a = mzk(f9, f2);
+-    f9 = mzk(f7, uintBitsToFloat(0x421ed7b7u));
+-    f2 = mzk(f3, f3);
+-    a = azk(a, mzk(f6, f3));
+-    a = azk(a, mzk(f8, f3));
+-    a = azk(a, mzk(f7, uintBitsToFloat(0x40c90fdau)));
+-    return azk(a, mzk(f9, f2));
++// 0x1488's sin / cos polynomial on one lane (t: the lane after the angle's + 0 / - pi / 2). gpu-mile3: forms 1 / 2 in the
++// integer VU arithmetic (sv*, as form 3): the float version (mzk / azk with precise) gave other corners where the driver
++// compiled the vertex stage linked with a draw's fragment stage (PC GL: [tee-tfb] variant 0 bad, variant 1 0 bad; the
++// particle glow at Kratos' hand missing, docs/native-render.md section 26)
++uint partPoly(uint t)
++{
++    uint f7 = t & 0x7FFFFFFFu;
++    uint a = svMul(f7, 0xbe22f983u);
++    a = svAddF(a, 0xcb400000u);
++    a = svAddF(a, 0x4b400000u);
++    a = svAddF(a, svMul(f7, 0xbe22f983u) ^ 0x80000000u);
++    f7 = svAddF(a, 0xbf000000u) & 0x7FFFFFFFu;
++    f7 = svAddF(f7, 0xbe800000u);
++    uint f2 = svMul(f7, f7);
++    uint f6 = svMul(f7, 0xc2992661u);
++    uint f9 = svMul(f7, 0xc2255de0u);
++    uint f8 = svMul(f7, 0x42a33457u);
++    uint f3 = svMul(f2, f2);
++    f6 = svMul(f6, f2);
++    a = svMul(f9, f2);
++    f9 = svMul(f7, 0x421ed7b7u);
++    f2 = svMul(f3, f3);
++    a = svAddF(a, svMul(f6, f3));
++    a = svAddF(a, svMul(f8, f3));
++    a = svAddF(a, svMul(f7, 0x40c90fdau));
++    return svAddF(a, svMul(f9, f2));
+ }
+ // form 1: routine 0x1488's corner (w5 bits 3-4) from the divided centre f5 (w0-w3) and the angle (w4); rows 0 (c15.xy,
+ // scale.xy) and 2 / 3 (the corners' U / V)
+ void meshPartSprite(uint vb, uint cb, uint w5)
+ {
+-    vec4 f5 = uintBitsToFloat(uvec4(mw[vb], mw[vb + 1u], mw[vb + 2u], mw[vb + 3u]));
+-    float w = uintBitsToFloat(mw[vb + 4u]);
+-    vec4 k0 = C(cb, 0u);
+-    precise float lx = azk(0.0, w);
+-    precise float ly = azk(0.0, lx);
+-    lx = azk(lx, -uintBitsToFloat(0x3fc90fdbu));
+-    precise vec2 s = vec2(partPoly(lx), partPoly(ly));
+-    precise vec2 f7 = vec2(mzk(k0.x, s.x), mzk(k0.y, s.x));
+-    precise vec2 f8 = vec2(mzk(k0.x, s.y), mzk(k0.y, s.y));
+-    precise vec2 f3 = vec2(azk(f8.x, -f7.y), azk(f8.y, f7.x));
+-    precise vec2 g = vec2(mzk(f3.x, f5.w), mzk(f3.y, f5.w));
+-    precise vec2 a = vec2(azk(f5.x, 0.0), azk(f5.y, 0.0));
++    uvec4 f5 = uvec4(mw[vb], mw[vb + 1u], mw[vb + 2u], mw[vb + 3u]);
++    uint w = mw[vb + 4u];
++    uvec4 k0 = uvec4(mw[cb], mw[cb + 1u], mw[cb + 2u], mw[cb + 3u]);
++    uint lx = svAddF(0u, w);
++    uint ly = svAddF(0u, lx);
++    lx = svAddF(lx, 0xbfc90fdbu);
++    uvec2 s = uvec2(partPoly(lx), partPoly(ly));
++    uvec2 f7 = uvec2(svMul(k0.x, s.x), svMul(k0.y, s.x));
++    uvec2 f8 = uvec2(svMul(k0.x, s.y), svMul(k0.y, s.y));
++    uvec2 f3 = uvec2(svAddF(f8.x, f7.y ^ 0x80000000u), svAddF(f8.y, f7.x));
++    uvec2 g = uvec2(svMul(f3.x, f5.w), svMul(f3.y, f5.w));
++    uvec2 a = uvec2(svAddF(f5.x, 0u), svAddF(f5.y, 0u));
+     uint k = (w5 >> 3u) & 3u;
+-    precise vec2 r;
++    uvec2 r;
+     if (k == 0u)
+-        r = vec2(azk(a.x, mzk(k0.z, g.x)), azk(a.y, mzk(k0.w, g.y)));
++        r = uvec2(svAddF(a.x, svMul(k0.z, g.x)), svAddF(a.y, svMul(k0.w, g.y)));
+     else if (k == 1u)
+-        r = vec2(azk(a.x, -mzk(k0.z, g.y)), azk(a.y, mzk(k0.w, g.x)));
++        r = uvec2(svAddF(a.x, svMul(k0.z, g.y) ^ 0x80000000u), svAddF(a.y, svMul(k0.w, g.x)));
+     else if (k == 2u)
+-        r = vec2(azk(a.x, mzk(k0.z, g.y)), azk(a.y, -mzk(k0.w, g.x)));
++        r = uvec2(svAddF(a.x, svMul(k0.z, g.y)), svAddF(a.y, svMul(k0.w, g.x) ^ 0x80000000u));
+     else
+-        r = vec2(azk(a.x, -mzk(k0.z, g.x)), azk(a.y, -mzk(k0.w, g.y)));
++        r = uvec2(svAddF(a.x, svMul(k0.z, g.x) ^ 0x80000000u), svAddF(a.y, svMul(k0.w, g.y) ^ 0x80000000u));
+     uvec2 uv = uvec2(mw[cb + 8u + 2u * k], mw[cb + 9u + 2u * k]);
+-    uvec2 xy = floatBitsToUint(r) & 0xFFFFu;
++    uvec2 xy = r & 0xFFFFu;
+     kindOut(ivec3(int(xy.x), int(xy.y), int(mw[vb + 2u])), rgbaK(vb), vec3(uintBitsToFloat(uv), 0.0));
+     if ((w5 & 4u) != 0u)
+     {
+@@ -594,21 +601,21 @@ void meshPartStrip1(uint vb, uint cb)
+     uvec3 o = uvec3(mw[vb], mw[vb + 1u], mw[vb + 2u]);
+     if (k != 0u)
+     {
+-        vec4 f5 = uintBitsToFloat(uvec4(o, mw[vb + 3u]));
+-        vec4 k0 = C(cb, 0u), k1 = C(cb, 1u);
++        uint f5w = mw[vb + 3u];
++        uvec4 k1 = uvec4(mw[cb + 4u], mw[cb + 5u], mw[cb + 6u], mw[cb + 7u]);
+         uint segs = mw[cb + 16u], j = k - 1u;
+-        precise float a = mzk(k0.z, f5.w);
++        uint a = svMul(mw[cb + 2u], f5w);
+         bool rim2 = j >= segs && j < 2u * segs;
+-        precise vec2 F = rim2 ? vec2(azk(0.0, -a), 0.0) : vec2(a, 0.0);
++        uvec2 F = rim2 ? uvec2(svAddF(0u, a ^ 0x80000000u), 0u) : uvec2(a, 0u);
+         uint steps = j >= 2u * segs ? 0u : (rim2 ? j - segs : j);
+         for (uint i = 0u; i < steps; ++i)
+         {
+             if (!rim2 && i == 0u)
+-                F = vec2(mzk(k1.x, F.x), mzk(k1.y, F.x));
++                F = uvec2(svMul(k1.x, F.x), svMul(k1.y, F.x));
+             else
+-                F = vec2(azk(mzk(k1.x, F.x), mzk(k1.z, F.y)), azk(mzk(k1.y, F.x), mzk(k1.w, F.y)));
++                F = uvec2(svAddF(svMul(k1.x, F.x), svMul(k1.z, F.y)), svAddF(svMul(k1.y, F.x), svMul(k1.w, F.y)));
+         }
+-        o = floatBitsToUint(vec3(azk(f5.x, F.x), azk(f5.y, F.y), azk(f5.z, 0.0)));
++        o = uvec3(svAddF(o.x, F.x), svAddF(o.y, F.y), svAddF(o.z, 0u));
+     }
+     kindOut(ivec3(int(o.x & 0xFFFFu), int(o.y & 0xFFFFu), int(o.z)), rgbaK(vb), vec3(0.0));
+ }
