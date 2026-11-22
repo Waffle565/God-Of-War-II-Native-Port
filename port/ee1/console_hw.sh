@@ -103,6 +103,11 @@ finish() { # <run dir>
     local miss=""
     grep -aq "\[mc2\] native save store" "$1/log.txt" 2>/dev/null || miss="$miss native-save-store"
     grep -aq "\[gow2-hw\] direct hardware calls: on" "$1/log.txt" 2>/dev/null || miss="$miss direct-hardware"
+    # gpu-mile3: a crash / hang must not pass (update_mile4 crashed ~10 s after boot and still printed ACCEPT ok): the
+    # game's own perf line ([gow-perf] t=, GOW_PERF_DIAG=1 in every env.txt) has to reach ACCEPT_MIN_T s (default 60)
+    local lastT
+    lastT=$(grep -ao "\[gow-perf\] t=[0-9]*" "$1/log.txt" 2>/dev/null | tail -1 | sed 's/.*t=//')
+    [ "${lastT:-0}" -ge "${ACCEPT_MIN_T:-60}" ] 2>/dev/null || miss="$miss alive(last-perf-t=${lastT:-none},crash-or-hang)"
     if [ -z "$miss" ]; then echo "ACCEPT ok ($1)"; else echo "ACCEPT MISSING$miss ($1)"; fi
   fi
 }
