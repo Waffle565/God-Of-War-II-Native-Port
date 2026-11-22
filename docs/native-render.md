@@ -1417,3 +1417,61 @@ Checks (PC, ext 93f5050 / bc8c2da; logs port/part2/runs, not in git):
 - **Tee t1s (`0x10000`, family 16 alone, 430 s): 121 / 121 shots 0 px, stale 0**; 56.6 k sprites / lines converted, 2294
   commands drawn on the GPU.
 - deko3d table regenerated (uam compiles the sf code): 92 shaders, 780 KB (was 630 KB: the mesh vertex stage grew), 0 failed.
+
+## 27. Particle step-B fault: NVIDIA GL link-time miscompile of the mesh vertex stage (agent gpu-glow, 2026-11-22, PC)
+
+Ext branch **gow2-glow** (`ext/PS2Recomp-glow`, off gow2-mile b01d789), commit **66a0312** (one file,
+`gs_hw_backend.cpp`). Symptom (gpu-mile2, section 25 / the gow2-mile handoff): with family 16 step B on, from a
+run-dependent moment a small cyan glow + halo at Kratos' hand / blade is missing on the GPU mesh side of the tee, later
+most shots differ; PARTB=0 0 px; VCHK=3 0 bad.
+
+**Cause.** A tee trace after the onset (`GOW_GPU_MESH_TEE_TRACE=17500 .. _TO=17504`, PIXCMP; run port/glow/runs/p1) shows the
+glow batches (family 16 strip1 fans: PRIM fan, TME 0, ABE, key 40201000) drawing **0 samples** on the GPU side (target hash
+unchanged by the draw, `[tee-fsn]` samples 0) while the CPU side draws them; the differing pixels are the target's alpha
+the glow writes (a later pass uses it). The trace's `[tee-tfb]` probe re-links the draw program (mesh vertex stage +
+this key's fragment stage) with gl_Position captured by transform feedback: **variant 0 (as drawn) gives wrong x / y**
+(e.g. a rim corner x -0.2827 instead of -0.2749, y -0.0281 instead of -0.0444 NDC), variant 1 (the vertex stage linked
+alone) is right. The NVIDIA GL linker (RTX 3080 Ti, driver 616.56) re-optimises the vertex stage for the fragment stage
+it is linked with; with the fragment variants that read only part of the varyings (untextured 40201000, FST 1
+40202825 / 40206c25) it miscompiles the step-B corner arithmetic (strip1 rims, sprite corners). VCHK=3 links the vertex
+stage alone, so it could not see it. The "onset" is the first time such a batch is drawn (the effect's first use in the
+pad script's fight), afterwards the missing alpha propagates through the later passes. Same family of driver fault as
+section 17 part 3 (family 8's x), there worked around by the single meshOut call site.
+
+**Fix (GL only).** `compileVariantFs`: a mesh variant's fragment stage (key bit kMeshBit) gets a wrapper main (`#define
+main gsMeshMain` after #version, the original text unchanged, then `void main() { gsMeshMain(); if (uMeshKeep != 0) oColor
++= vCol + vColFlat + vec4(vSTQ, vUV.x) + vec4(vUV.y) + vUVClamp; }` with `uniform int uMeshKeep` never set = 0). Every
+varying is read, so the linker keeps the vertex stage as it is linked alone (the compile VCHK=3 proves equal to the CPU
+path); the pixels do not change (the branch is never taken). `GOW_GPU_MESH_FSKEEP=0` = off (debug). The mesh uber program
+(kMeshUber, unspecialised fragment stage) already reads every varying. **deko3d is not touched**: uam compiles each stage
+on its own (tools/switch/dk_shaders.py builds the mesh vertex stage once and the fragment variants from kFsSource +
+kReinterpretSource + kFsTail), so there is no cross-stage re-optimisation on the Switch and the table needs no
+regeneration; the console most likely never had this fault (not verified on the console).
+
+The integer-IEEE rewrite of the step-B corner math (as forms 3-5) was the other option; it costs Switch shader size and
+time for a PC-only driver fault, and VCHK=4 shows the keep fix is enough (0 bad in every key, every family).
+
+**New check `GOW_GPU_MESH_VCHK=4`** (PC GL debug, with `GOW_GPU_MESH_VCHK_AT`): every GPU mesh batch's draw program
+re-linked as drawn (meshVsId + compileVariantFs(key), gl_Position by transform feedback over the batch's triangles) and
+compared bit for bit with meshVsId linked alone; `[gs-hw-vchk4] batches / verts / bad (keys n) | key batches / bad` every
+10 s, the first bad corners in full. Hooked at the batch's first useDrawProgram (meshChk / meshLinkCheck). `[tee-tfb]`
+now re-links with compileVariantFs too.
+
+Checks (PC, `GOW_GPU_MESH_PARTB=1`, scripts port/glow/checks.sh, runs port/glow/runs, logs only):
+
+| run | mask, inputs, s | switches | result |
+|---|---|---|---|
+| r1 | 0x10000, default, ~250 (stopped) | VCHK=4, **FSKEEP=0** | 9.24 M vertices, **4.86 M bad** (40201000 1.24 M in 2822 batches, 40206c25, 40202825) |
+| r2 | 0x10000, default, 430 | VCHK=4 | 179 k batches / 139.2 M vertices **0 bad** (3 keys) |
+| r3 | 0x3FFF35, default, 430 | VCHK=4 | 456.5 k batches / 313.9 M vertices **0 bad** (6 draw keys, every family) |
+| t1 | 0x10000, default, 430 | tee, RAWCPU=1 | **120 / 121 shots 0 px** (11700 max 1 on 0.0002 %), stale 0 (before: e1 on b01d789 57 / 121, max 227) |
+| t2 | 0x3FFF35, default, 430 | tee, RAWCPU=1 | 117 / 121 0 px; 10250 max 8, 10850 max 2, 11450 max 10, 12000 max 21 (<= 0.08 % px, a few pixels at Kratos' blade) |
+| t3 | 0x3FFF35, t7, 430 | tee, RAWCPU=1 | 117 / 121 0 px; 4 shots max 6-7 (<= 0.03 %) |
+| c1 | 0x3FFF35, default, 330 | VCHK=3 (AT 150), SETCHK | 940 k batches / 62.5 M vertices 0 bad, real compile 0 bad, 0 bad triangle lists; SETCHK 1.09 M 0 bad |
+| c2 | 0x3FFF35, default, 330 | CHECK, KEYCHK, VSTATE | CHECK 0 bad in every family (step B 4.33 M elements checked 0 bad, 195 k replays 0 failed); KEYCHK 104.6 M + unlit 83.6 M hits 0 differing; particle VSTATE 0 diffs; other VSTATE only k4 / k5 qwords 931 / 933 / 934 (known) |
+| t4 | 0x3FFF35, default, 430 | tee, RAWCPU=1, **PARTB=0** (baseline) | 117 / 121 0 px; 4 shots max 1-10 (<= 0.06 %): the same residual class as t2 / t3 |
+
+So step B on adds no difference beyond the full mask's known small residual (t2 / t3 vs t4); family 16 alone is 0 px but
+one max-1 shot. For the merge into gow2-mile: cherry-pick 66a0312 (only `gs_hw_backend.cpp`; no shader table change), then
+`GOW_GPU_MESH_PARTB` can go back on (gsmesh::kDefaultPartB on the Switch). On the console the fault most likely did not
+exist (separate stage compiles), so the Switch gain of the fix is nil; its value is a correct PC oracle.
