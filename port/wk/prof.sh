@@ -9,7 +9,7 @@ M="GOW_GPU_MESH=${MASK:-0x3FFF35} GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 PS2X_
 # max 1 game instance on the PC: wait (up to 60 min) for another agent's run to end
 for i in $(seq 1 720); do tasklist //FI "IMAGENAME eq ps2EntryRunner.exe" | grep -q ps2EntryRunner || break; sleep 5; done
 tasklist //FI "IMAGENAME eq ps2EntryRunner.exe" | grep -q ps2EntryRunner && { echo "a game instance is still running, stop"; exit 1; }
-rm -f "$ROOT/port/wk/runs/$r/winpid"; BIN="${BIN:-$ROOT/ext/PS2Recomp-wk/out/build/ps2xRuntime/RelWithDebInfo}" bash port/wk/run.sh "$r" ${SECS:-330} $M "$@" > /dev/null 2>&1 &
+rm -f "$ROOT/port/wk/runs/$r/winpid"; BIN="${BIN:-$ROOT/port/wk/bin}" bash port/wk/run.sh "$r" ${SECS:-330} $M "$@" > /dev/null 2>&1 &
 rp=$!
 D="$ROOT/port/wk/runs/$r"
 pid=""; for i in $(seq 1 30); do sleep 1; pid=$(cat "$D/winpid" 2>/dev/null); [ -n "$pid" ] && break; done; S="$(cygpath -w "$ROOT/tools/prof/linesamp.exe")"

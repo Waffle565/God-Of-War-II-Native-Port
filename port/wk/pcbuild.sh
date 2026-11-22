@@ -13,5 +13,5 @@ L="$ROOT/port/wk/pc_build.log"
 H="$(cygpath -m "${TEMP:-/tmp}")/gow2_msvc_builtin.h"; printf '#pragma once\n#ifdef _MSC_VER\n#define __builtin_expect(e, v) (e)\n#endif\n' > "$(cygpath -u "$H")"
 CL="-FI$H" "$CMK" --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:1 > "$L" 2>&1 || true
 if grep -q " error " "$L"; then grep " error " "$L" | head -5; echo BUILD_FAILED; exit 1; fi
-mkdir -p "$ROOT/port/wk/bin"; cp out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe "$ROOT/port/wk/bin/"
+O="$ROOT/port/wk/${OUT:-bin}"; mkdir -p "$O"; cp out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe "$O/"
 echo BUILD_OK
