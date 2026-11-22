@@ -595,6 +595,46 @@ divergence starts before present 8000: trace earlier presents (from where the sh
 draw; the depth-as-colour path (Z buffer memory read / written as colour) is the prime suspect (mesh Z equal in the GL
 depth buffer, but that pass may read the Z memory image another way).
 
+## 12. Per-family stages, set-up on the GS thread, GL-ordered storage writes on deko3d (agent gpu-fam, 2026-11-22)
+**Stages.** The mesh vertex stage is built per family: `meshVsSource(fam)` puts `#define MESH_FAM <fam>` after the
+`#version` line; gs_mesh_kinds.cpp's `meshKind` keeps only that family's branch (`#if MESH_ALL || MESH_FAM == n`) and
+main() calls it directly (0 = Skin / Lit: `meshSkin`). Without the define it is the all-kinds stage (dispatch on the
+vertex's family marker), still built as the fallback (`GOW_GPU_MESH_FAMVS=0`: every batch uses it). The stage family is
+in the draw-variant key (bits 24-28; mesh uber programs `meshUberKey(fam)`, VCHK=4's "stage alone" key `0xE0000000 |
+fam << 24`). A pending draw can hold commands of several families (one GS state): `meshSlotFam[slot]` (written at
+submit) splits its index list into runs, `drawRange` draws each run with its family's program, in order (so the alpha
+passes stay whole-batch, as before). `[gs-hw-mesh] fam draws / runs` (PC fight: ~4 % of the draws have 2+ runs).
+tools/switch/dk_shaders.py compiles the 14 family stages + the all-kinds one (`MESH_FAMS`) and reports each vertex
+stage's size / GPRs / local memory.
+**Set-up.** A deferred Skin / Lit tag's stage-2 set-up (gow2-gpu23) is computed once per tag when its slot is written
+(`gsmesh::setupRows` under `gsfp::RzScope`, the defer flag cleared in the slot): no per-vertex `meshSetup`, no `R[20]`
+local array (that array was the 320 B / thread of local memory).
+| stage (uam) | size | GPRs | local |
+|---|---|---|---|
+| all-kinds before (update_mile5b) | 586 KB | 73 | 320 B |
+| all-kinds now | 502 KB | 35 | 0 |
+| Skin / Lit (0) | 45 KB | 26 | 0 |
+| kinds 8-21 | 17-74 KB | 22-35 | 0 |
+PC (port/fam/checks1.sh): VCHK=3 4.06 M vertices 0 bad, VCHK=4 ~31 M / 10 s 0 bad (38 keys), tee RAWCPU=1 8 / 121 shots
+nonzero, max 14 (<= 0.035 % px).
+**deko3d storage-buffer order** (the console's garbage geometry; native-render.md section 28): gs_dk.cpp's
+BufferSubData on the SSBO target is staged + `dkCmdBufCopyBuffer` with a write-after-read barrier (Primitives, when a
+draw with a storage buffer bound came since the last barrier) and a read-after-write barrier (Full, image / shader / L2
+invalidate) before the next draw or dispatch. `GOW_DK_SSBO_COPY=0`: the old CPU write. With it the console renders the
+GPU mesh path like the default (port/fam/t2/run1b vs runPb, port/fam/montage.py).
+**Console cost** (update_fam3, handheld, fight, `GOW_DK_GPU_TIME=1` `[gs-dk-gpu-vs]` per vertex stage, port/fam/t2/run1x):
+GPU busy ~97 %; per fight frame: Skin / Lit ~7 ms, family 8 (kind 2) ~6.5, 12 ~4, 11 ~3, 17 ~1.8, 16 ~1.3, 13 ~1.2,
+14 ~1.1, 9 ~1.0, the rest < 0.3 each; the storage-buffer copies + their barriers ~11 ms (`copy`; ~2000 copies, ~4 MB,
+~140 + 140 barriers per frame). Fight 21.9-25.3 fps, gameplay 33.4 (default update_gpu25b: 46.8 / 51.0, same session).
+Every family costs the GPU more per frame than its whole CPU share of the worker (section 11's table: Skin 23.6 % of
+~20 ms, kind 2 11 %, ...), and the GPU path still builds the commands on the worker (Skin / Lit -30 % per run): no
+family is cheaper on the GPU on the Switch with this design, so no partial mask either. Default kept.
+**What would change that** (not done): the exact round-toward-zero arithmetic is emulated per operation (`mz` / `az`:
+~15-20 instructions per float op); Maxwell has .RZ / .FTZ forms of FADD / FMUL / FFMA (a DKSH post-pass setting them on
+plain `precise` operations would cut the stages several times, but the PC GL oracle cannot check that code); the slot
+rows are ~100 storage loads per vertex (a per-batch constant / uniform block instead); the storage writes could avoid
+copies + per-batch barriers with fences at the ring's overwrite points only (slot wrap, pool half generation).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
