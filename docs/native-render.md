@@ -1276,3 +1276,71 @@ moves sprite / strip1, axes / point / streak stay), the generic loops of gow2-ge
 on the CPU on gpuk until the merge), the clipper runs (kind 31, the strip-clip runs with a clipped triangle: CPU by design),
 loop 26 (fb1e, only in kind 31's clipper second pass) and 17 (7137, kind 31 with the clipper). The VU1 kinds without a
 GPU design are now only the particle forms above.
+
+## 25. Particle axes on the GPU, exact: integer VU arithmetic in the shader (agent gpu-part2, 2026-11-22, PC)
+Ext branch **gow2-part2** (worktree `ext/PS2Recomp-part2`, off gow2-gen f4dd2e5: family 16 already through kindOut / kUv),
+scripts `port/part2/` (`seed.sh` / `seed.py`: worktree + build folder seeded from ext/PS2Recomp-part; `pcbuild.sh`, `run.sh`,
+`tee.sh`, `checks.sh`, `svtest.sh` / `svtest.cpp`, `tools/ed.py`). Family 16, new **form 3 (`kinds::kPartQuad`)**: the axes
+routine 0x1a68. `GOW_GPU_MESH_PARTQ=0`: axes stay on step A (as before).
+
+Why it was left on the CPU (section 18): after its cull test the axes routine only does the four corners' `corner()`: Q =
+DIV proj.w / r.w, xyz = (projOff * r.w + proj * r) * Q. The game puts Z at the bottom of the float range (projOff.z near
+FLT_MIN, the depth in the low mantissa bits), so the Z lane's product proj.z * r.z lies below FLT_MIN; vu1n's maddcM then
+takes maddExact (the product kept as a denormal, the sum corrected from the exact value) **for all three lanes of the
+FMAC**, and the fast path's value is not always maddExact's (a sum exactly at FLT_MIN whose exact value lies under it).
+A GPU's float unit flushes or rounds those differently.
+
+The exact design: **the shader does these operations in integers** (gs_mesh_kinds.cpp, text between `// sv-begin` and
+`// sv-end`): `svMul` = vu1n mul (clampv(a * b) under RZ + FTZ + DAZ), `svDiv` = vu1n::divv (24-step restoring division of
+the mantissas), `svFmac` = one lane of vu1n::maddcM: the fast value (FTZ product, then sum, both RZ), the exact engine's value
+(maddExact1: product rounded toward zero keeping denormals; the sum with a denormal product entering as its signed zero, as
+maddExact's float -> double conversion does under DAZ / FZ; the exact sum's zero / below FLT_MIN / beyond FLT_MAX rules
+decided in a 64-bit window with a sticky bit) and the lane's "bad" bit; `meshPartQuad` gives every lane of the DEST field the
+exact value as soon as one lane is bad, as maddcM does. No float operation reaches the result, so neither the GPU's own
+denormal flush nor its rounding matters. 64-bit integers are `uvec2(lo, hi)`; GLSL 4.30 core only (findMSB).
+- **Checked bit for bit against vu1n on the CPU**: `port/part2/svtest.sh [count] [seed]` compiles the shader text itself as
+  C++ (uvec2 / uvec3 / findMSB shims) and compares it with vu1n under the worker's MXCSR on random and edge operands (edge
+  exponents, products around FLT_MIN, acc = -product +- a few ulp, Z-like FLT_MIN * w operands, huge values) and on
+  4-lane vectors (DEST 7 / 15 / 14, a bad lane beside good ones): **0 bad in 20 M + 50 M iterations (two seeds) of madd,
+  msub, mul, div and the lane vectors**. (The first version kept the denormal product in the sum and took the exact value
+  per lane: the test found both.)
+- Worker (ps2_vu1_pkt_part.inl): `quadCorners<G>` / `quadFrom<G>` / `axes<G>`: the routine up to its cull test as before
+  (qw 0 = c16 written, its EOP set as the sprite's), then `meshp::gpuQuad` (ps2_vu1_pkt_mesh_part.inl): four records, w0-w3 =
+  the corner's homogeneous position (the vector corner() takes), w5 = family | form 3 | corner << 3 | UV | restart / ADC (a,
+  b), w6 = the RGBAQ bytes (ftoi0 of qw 546); triangles a b c / b c d; the register state the packet leaves (RGBAQ, UV of
+  corner d). Rows: 0 = proj, 1 = projOff (bits as the registers hold them), 2 / 3 = the corners' UV (a c17.xy, b (c18.x,
+  c17.y), c (c17.x, c18.y), d c18.xy, & 0x3FFF). The packet layout is the sprite's (gpuBegin's check). The replay of the last
+  converted element per buffer now keeps qw 546-549 (axes reads 549).
+- CPU model (gs_mesh_kinds.h `partQuadXYZ`): the routine's own vu1n operations (divv, mul, maddcM<7>), used by ExpandMesh,
+  CHECK and VCHK.
+
+Checks (PC, ext 10bccd2, `port/part2/checks.sh`; logs port/part2/runs, not in git):
+- a1 (`0x73F35 CHECK KEYCHK SETCHK VSTATE TAIL AFAIL`, 330 s, default inputs): step B 3.64 M elements converted (gpu-part's
+  b1: 1.71 M without axes), **CHECK 3.64 M 0 bad**, replays 0 failed, **VSTATE 86.3 k particle runs (84.0 k with converted
+  elements) 0 data / 0 Carry diffs**, KEYCHK 0 differing; other families' VSTATE only the known k4 / k5 qwords 931 / 933 / 934.
+- a2 (`0x73F35 VCHK=3 VCHK_AT=150 SETCHK`, t7 inputs): **VCHK 38.25 M vertices 0 bad, real compile (transform feedback) 0
+  bad, 0 bad triangle lists**, SETCHK 0 bad; family 16 drawn on the GPU (`part gpu N cpu 0`).
+- deko3d table regenerated (uam compiles the integer code): 92 shaders, 0 failed (ext f93ae12).
+- svtest: 0 bad (above).
+- **Tee (family 16 alone, `0x10000`)**: t1 121 shots, 9 differ (10250-11800, max 54, up to 11 % px: the blade trail of
+  Kratos' swing); **t2 the same with `GOW_GPU_MESH_PARTQ=0` (axes off): 9 differ, the same shots and size**. So it is not
+  form 3; it is in the gow2-gen base (gpu-part's t3 on gow2-part 0320f3b was 121 / 121 0 px; gow2-gen changed family 16
+  to kindOut / kUv and merged gow2-gpuk). Open, not chased here.
+
+**Point / streak / dot stay on the CPU (no exact design on the mesh path yet).** After their cull test only one multiply by Q
+(the second vertex) and the stores remain; what keeps them off the GPU is the primitive, not the arithmetic. Point (0x1128)
+draws a GS **sprite** (PRIM 0x156: TME, ABE, FST; RGBAQ, UV, XYZ2, UV, XYZ2), streak (0x0f88) a **line** (PRIM 0x089:
+Gouraud, ABE; RGBAQ, XYZ2 x 2), dot (0x0ea0, not seen in these inputs) a single XYZ2. Step A already refuses them (`type`)
+and kicks their packets. The mesh path draws triangles from an index list; the hardware backend expands sprites and lines
+on the CPU in `submit()` (gs_hw_backend.cpp): a sprite's corners, its sampled-texel clamp (`sampled()`, a float division per
+axis in the GS thread's rounding mode), the side shared with the previous sprite of the batch (`openSharedSide`, which
+rewrites that sprite's vertices), `centreToHost` / `coverNative` at scale > 1; a line as a one-pixel quad around the
+segment (sqrt / normalisation, short lines extended). Exact GPU drawing needs those expansions in the mesh vertex stage bit
+for bit, the previous-sprite state included: framework work in the GS backend, for < 0.5 % of the drawn particle elements
+(per 10 s in the fight: point ~3-8 k, streak 0.1-3.5 k, against ~550 k). Decision for the coordinator.
+
+Worker time (PC, `GOW_VU1PKT_KINDTIME=1 GOW_VU1PKT_PARTCENSUS=1`, 330 s, `0x73F35`, k0b `GOW_GPU_MESH_PARTQ=0` / k1b form 3;
+fight lines with >= 9 k particle runs): kind 255 **median 13.10 -> 12.30 us per run (-6 %)** (each run has 2-5 lines of a
+heavier scene at 27-30 us, more of them in k1b: the means, 14.1 / 16.7 us, compare different scene mixes); the axes routine
+itself (census: up to the cull test + records vs the whole routine + packet) **0.143 -> 0.107 us per element** (1.07 M /
+1.12 M elements); kick bytes unchanged (family 16's packets were already one mesh command per run).
