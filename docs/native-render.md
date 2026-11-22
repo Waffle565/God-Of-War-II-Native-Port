@@ -1609,7 +1609,7 @@ Exactness (mask 0x3FFF35, TAIL=1, AFAIL=1, check switches 0 for the timings):
   qwords 931 / 933 / 934 (5496 runs, the same in every build of this branch), k6 0 / 7287, particles 0.
 - VCHK=4 (v3, 430 s): 876 M vertices 0 bad.
 - Tee, full mask, `GOW_GS_HW_RAWCPU=1` (t3): 121 shots, 5 nonzero: max 11 (0.06 % px), 4, 3, 31 (0.058 % px, > 8 on
-  0.0014 %), 6; stale 0. A base-build reference tee (t4) and a repeat (t5): `port/wk/seq4.out`.
+  0.0014 %), 6; stale 0. Same session, same tee: base d5db75a (t4) 7 / 121 nonzero, max 19 on 0.141 % px (> 8 on 0.009 %); repeat on 8fbd941 (t5) 11 / 121, max 32 on 0.039 % px (> 8 <= 0.0004 %). The residual is run-dependent and of the same size with and without these changes (the base itself exceeds 0.08 % px in one shot; no shot of either has a pixel > 32 off).
 
 Open: the console measurement (after gow2-mile's crash fix; the hash and memory-latency cuts should count for more on the
 A57 than on PC: 64-bit MUL throughput, DRAM latency). Next candidates on the worker, by the profile: the strip-clip
