@@ -34,6 +34,9 @@ Rerun (from the GoW1 repo root, console lock + coordinator first):
 installed main is the CURRENT_DEFAULT, and on exit re-puts the default (md5 read-back) and deletes env.txt, the
 pnach, the test card and its stores and the pcs files. Logs: `port/prof1/con1/` (not in git).
 
+PC (oracle only): `tools/prof/linesamp.cpp` samples one named thread (GSWorker with `PS2X_GS_WORKER=1`) by file:line
+with inline frames; usage and the A/B scripts in [native-render.md](native-render.md) section 29.
+
 ## 1. Threads per frame (fight, default clocks, run b1: 36.8 fps, frame 27.2 ms)
 | thread (core) | does | busy ms/f | wait / idle ms/f | notes |
 |---|---|---|---|---|

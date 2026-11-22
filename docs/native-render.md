@@ -1543,3 +1543,75 @@ exist (separate stage compiles), so the Switch gain of the fix is nil; its value
   before the next draw or dispatch (read after write); `GOW_DK_SSBO_COPY=0` = the old CPU write; `[gs-dk-ssbo]` counts
   copies / KB / barriers. Every console check of this path is now judged by its shots against the default's
   (port/fam/montage.py: test | Pb side by side, mean grey difference per shot), not by ACCEPT alone.
+
+## 29. Worker per-run cost of the converted kinds (agent gpu-wk, 2026-11-22, PC)
+Ext branch **gow2-wk** (head 8fbd941; worktree `ext/PS2Recomp-wk`, off gow2-mile d5db75a; worker files only: `src/lib/vu/ps2_vu1_pkt*.inl`,
+`ps2_vu1_nat_run.inl`; nothing in the GS / deko3d backends), scripts `port/wk/` (`seed.sh`, `pcbuild.sh` (`OUT=<dir>`: the
+exe into `port/wk/<dir>`), `run.sh`, `tee.sh`, `prof.sh` (one run + the sampler; waits for a free PC slot), `ab.sh` /
+`kab.sh` (interleaved A/B of two builds: GSWorker ms/f / KINDTIME us per run), `wkms.py`, `kcmp.py`, `sampcmp.py`).
+
+**Measuring on PC.** The PC build runs VIF1 / VU1 on the EE thread unless `PS2X_GS_WORKER=1` (the Switch runtime sets it
+and `GOW_GS_FINISH_ASINCRONO=1`): `prof.sh` sets both, so the PC worker is the console's GSWorker thread. New tool
+`tools/prof/linesamp.cpp` (build with the VS x64 tools, copy VS's `dbghelp.dll` next to it: the system one cannot read
+the 2.7 GB PDB): suspends the thread named by SetThreadDescription every ~1 ms for a window, then reports samples by outer
+function, innermost inline function and innermost file:line (DbgHelp inline frames), plus the thread's CPU time over the
+window (`LINESAMP_RATE=0`: CPU time only, no sampling). Raw samples are kept (`<out>.raw`, `linesamp --sym` re-symbolises
+offline; the exe's PDB must be the one it was linked with). Windows: gameplay t 165-185 s, fight t 197-317 s of
+`run.sh`'s blind pad script. **ms/f is noisy** (other agents' load, and the blind script's fights differ: the strip-clip
+run count differed by 35 % between two runs), so builds are compared interleaved (`ab.sh`, pairs) and per run kind
+(`kab.sh`: KINDTIME us per run).
+
+Baseline profile (gow2-mile d5db75a, fight, s0): the worker's busy time spread over many places, nothing dominant:
+converted Skin / Lit / unlit tags + kicks ~26 %, the strip-clip families' worker part (positions, strip test) ~18 %, the
+VIF walk / unpacks ~10 %, the set-up (prologue, path A, later tags) ~9 %, particles ~6 %. Hottest single spots: the key
+table lookup (a cold cache line per run), the per-vertex key hash (two 64-bit multiplies per lane per vertex), the FNV-1a
+of the callback loop on every clip-path run, setLast's read of the pool.
+
+Changes (all exact by construction; each has an A/B switch where the old form stays):
+1. **callbackLoop<K> memoised** per code generation and entry pair (`CodeInfo::cb`; dropped when an invalidateCodeInfo
+   touches a byte it read: the callback pair or the loop): the FNV-1a over the callbacks' loop (120-192 bytes, one
+   multiply per byte) ran on every clip-path / second-pair run of kinds 3 / 8-11 / 17 / 18 (kind 11: ~210 k runs / 10 s).
+   `GOW_VU1PKT_CBMEMO=0` off.
+2. **KeyTab**: key and entry in one 32-byte slot (one line per probe, was a 1 MB key array + a 2 MB entry array), 8 k slots
+   (256 KB; peak use ~1.9 k keys per pool half, `[gpu-mesh] ... tab peak`), clear() by generation (O(1), was a 1 MB fill
+   on every pool-half switch, ~11 / s).
+3. **The run key from the compact vertices**: Skin / Lit (`mesh::tag`, every vertex packed by byte shuffles: `PackSse`,
+   pack()'s words bit for bit where the fit test passes) and the unlit families (`meshu::tag`) hash the compact vertex
+   (what the pool holds and the GPU reads) with one multiply per lane (`mesh::H4`, the lanes in locals: through memory
+   the 32-bit stores did not forward into the 64-bit loads), was two per lane on the raw qwords plus the vertex index /
+   S / n / tag per vertex (the tag shape is in the per-tag record). A lane step is a bijection of the lane for a fixed
+   word, so two runs that differ in one vertex word always differ in that lane. Skin / Lit runs then need no packRest.
+   `GOW_GPU_MESH_RAWKEY=1`: the old Skin / Lit key.
+4. **setLast from the run's own last compact vertex** (Skin / Lit / strip families, unlit, wind; on a hit equal to the
+   pool's, which KEYCHK checks) instead of the pool's copy written frames ago (a cache miss per run).
+5. **Families 13 / 14's worker positions in FastOps** (`mesh::stripPos`: strip28Pos / stripAdPos, 7 FMACs each, in
+   nlit::x::FastOps with one ok() test per tag, the ExactOps forms for the tag where it fails); their fit test + pack()
+   by `PackSse`. `GOW_GPU_MESH_FASTPOS=0` off. (On PC about as fast as maddc's own per-FMAC test; the A57 saves the
+   per-FMAC UMAXV + branch, as the kernels' FastOps did.)
+6. Small: coversQuad / quadHit by a 1024-entry table; the families' 10 s reports checked every 256th run (a clock read
+   per run before); the packed bits set by range.
+
+Results (PC, GSWorker CPU ms/f, interleaved pairs, base = d5db75a):
+| build | fight ms/f (pairs) | gameplay ms/f (pairs) |
+|---|---|---|
+| base d5db75a | 5.91 / 5.71 (ab1), 6.15 / 5.74 (ab2): mean 5.88 | 4.75 / 4.47, 4.44 / 4.34: mean 4.50 |
+| step 1 (a291468: items 1-3 with the key through memory) | 5.67 / 5.64 (ab1): -2.7 % vs its pairs | 4.67 / 4.20: -3.8 % |
+| new2 (1f8c71a: items 1-6 but the KeyTab still 16 k slots) | 5.39 / 5.25 (ab2): **-10.5 %** vs its pairs | 4.17 / 4.21: **-4.6 %** |
+
+Samples in the exe over the fight window (same 110 s, same rate): 18999 (base) -> 17720 (new2), -6.7 %; gone or shrunk:
+fnv 304 -> 0, setLast 336 -> 54, meshu::tag 2311 -> 1657, mesh::tag<Skin> 387 -> 161, packRest 189 -> 80, KeyTab::find 655
+-> 570 (then 8 k slots, item 2). The KINDTIME A/B (`kab.sh`, us per run per kind) and the samples of the final build:
+`port/wk/seq3.out` (kb*, s3).
+
+Exactness (mask 0x3FFF35, TAIL=1, AFAIL=1, check switches 0 for the timings):
+- CHECK (`GOW_GPU_MESH_CHECK=1`, every family): 0 bad (c3: s28 84.0 M, sad 29.4 M, unlit 243 M, coldiv 157 M, Skin / Lit
+  194 M vertices ...); KEYCHK: 0 differing in 322 M hits (Skin / Lit 177 M, unlit 145 M); VSTATE: only the known k4 / k5
+  qwords 931 / 933 / 934 (5496 runs, the same in every build of this branch), k6 0 / 7287, particles 0.
+- VCHK=4 (v3, 430 s): 876 M vertices 0 bad.
+- Tee, full mask, `GOW_GS_HW_RAWCPU=1` (t3): 121 shots, 5 nonzero: max 11 (0.06 % px), 4, 3, 31 (0.058 % px, > 8 on
+  0.0014 %), 6; stale 0. A base-build reference tee (t4) and a repeat (t5): `port/wk/seq4.out`.
+
+Open: the console measurement (after gow2-mile's crash fix; the hash and memory-latency cuts should count for more on the
+A57 than on PC: 64-bit MUL throughput, DRAM latency). Next candidates on the worker, by the profile: the strip-clip
+families' strip test (tclip::strip / cull::run, ~15 % of the fight worker), the unlit tags' scalar per-vertex code
+(~9 %), the VIF walk (~11 %), the set-up's exact VU arithmetic (pro / path A / later tags, ~9 %).
