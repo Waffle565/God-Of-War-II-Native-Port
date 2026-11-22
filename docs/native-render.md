@@ -1194,3 +1194,85 @@ So on gow2-gpuk after family 15 the movie draws nothing per vertex on the CPU bu
 / 32 / 34 ~35. With gow2-gen merged (families 16-18) what is left without a design: **kind 18, the kX generic loops (27 = 66bf
 in kinds 29 / 32, 11 = 541e in kind 19; 17 = 7137 only in kind 31 with the clipper, 26 = fb1e not seen)**, the particle axes / point / streak forms; the
 clipper runs (kind 31, strip-clip runs with a clipped triangle) stay on the CPU.
+
+## 24. Kind 18 and the kX loops 66bf / 541e on the mesh path: families 2 (bit 19), 20, 21 (agent gpu-k18, 2026-11-22, PC)
+Ext branch **gow2-gpuk** (worktree `ext/PS2Recomp-gpu17`), scripts `port/gpu17/` (`seq18.sh`: the VCHK run, the tees and
+the timing A/B in a row). Ext commits 36373f8 (kind 18 + census), 2560021 (families 20 / 21, with the nreg layout fix), c116ad8
+(deko3d table: 92 shaders, 0 failed; the mesh vertex program grew from ~306 KB to ~416 KB of DKSH). New `GOW_GPU_MESH` bits (from 0x80000 up, the bits below are
+taken by gpuk / gow2-part / gow2-gen): **19 = 0x80000 kind 18, 20 = 0x100000 loop 66bf, 21 = 0x200000 loop 541e; full mask
+on gpuk 0x38FF35**.
+
+**Kind 18** (b12c8560: runUnlit<18> reaches the lit loop only through its module callbacks: the second plane pair or the
+clip path, `cbLoop` = kLoopLit, prime count 1). Its tags are kind 4's lit_st tags (same 0x1210 / 0x1218 conventions, V 4,
+PACKED ST NOP RGBAQ XYZ2), so it needs no family of its own: the runs become **family 2 commands** (the Lit model / shader:
+Skin with the weighted rows zero, `tv::mesh::tag<tv::Lit>`), gated by bit 19 (`gsmesh::kinds::kLit18`; `tv::mesh::begin`'s
+`gate` argument) so it can be switched apart from kind 4. Unlike kind 4, the clip path without the clipper is eligible
+(`meshu::clipEligible`, section 16's reason: clipTags wrote the ADC words into the inputs before the loop; the clipper sets
+stripClip). Census (x2, fight, 330 s): 195 k runs not on the clip path + 119 k on it, all eligible (no other loop, all
+named, no strip clip, no continuation). The tag set-up is not deferred for kind 18 (gpu23's stage 2 stays kinds 4 / 5).
+`[gpu-mesh]` line: `k18 eligible ... / not: ...` (with bit 19).
+
+**Census of kinds 19 / 29 / 32** (KINDTIME, `[gpu-mesh-k<kind>]`, fight): every run one tag, named, not on the clip path:
+kinds 29 / 32 = loop 27 (66bf), V 4, vi5 2, PACKED ST NOP RGBAQ XYZ2, prim 0x05c (textured); kind 19 = loop 11 (541e), V 3,
+vi5 1, PACKED **NOP RGBAQ XYZ2** (nreg 3), prim 0x04c (untextured, Gouraud, alpha-blended strip).
+
+**Family 20 = loop 66bf** (`gsmesh::kinds::litTex`, shader `meshLitTex`) and **family 21 = loop 541e** (`litCol`,
+`meshLitCol`), worker `ps2_vu1_pkt_mesh_lx.inl` (`tv::meshx`, in place of `tv::tagX<L66bf / L541e, SetA>` in the generic
+branch's kX form), family 15's design: eligible as kind 7 (named generic run, no strip clip / continuation / 0x15d0 copy,
+<= 32 tags, the clip path without the clipper); per tag the fit test (XYZ / normal int16; family 21 the RGBA words 0..255),
+the compact vertex (w0 / w1 XYZ as kind 2 narrow with XYZ.w's ADC, w2 / w3 the normal, w6 the RGBA bytes), the rows, then
+the exact kernel on the tag's last vertex alone (`tagX` from b3 + (n - 1) V, n 1: prime stores and exit registers are the
+full call's); the scratch test covers the vertices the full call loads after a prime store (`(n + kPrime - 1) V`).
+- 66bf (two deep): ST.xy = vf19 + vf16-18 * itof15(normal), ST.z = the entry's vf8.z (never rewritten), XYZ as posDiv,
+  RGBA.xyz = min(vf29 + vf27 l.z + vf28 l.w, 0x4b0000ff) with l = max(st, vf11), RGBA.w = the register chain
+  min(min(vf7.w, entry I), I) (one value per tag: row 8 .w). The input ST / RGBA are not read.
+- 541e (one deep): light = vf16-18 * itof15(normal) (MUL, MADD, MADD), l = max(light, vf11), f.xyz = ((vf29 + l.z) + vf9
+  l.w + vf27 l.x) + vf28 l.y, f.w = vf30.w, RGBA = min(vf31 + f * itof0(rgba), 0x4b0000ff), XYZ as posDiv. The tag has no
+  ST: `mesh::finish` takes nreg 3 / NOP RGBAQ XYZ2 for family 21 only and untextured only (the vertices' S / T are the GS's,
+  `gsmesh::tagLacks` bit 1; the model's STQ (0, 0, 1) is not used by an untextured draw), and its layout test uses nreg
+  qwords per vertex (was 4 always: the first build's family 21 failed every finish).
+- Exactness: the kernels run the nlit::x operations (normalised operands, maddc's exact path, clamps). They equal the plain
+  RZ / FTZ operations of the model / shader when no product underflows or overflows: the worker converts only tags whose
+  rows are rowsPlain (66bf rows 0-7 and 9-12, 541e rows 0-15), and only vertices whose multiplied light lanes (66bf l.z /
+  l.w, 541e l.x / l.y / l.w) are 0 or >= 2^-66 (then products with rows >= 2^-60 stay normal); a light floor vf11 >= 2^-66
+  in those lanes proves it for the whole tag, else the worker computes l per vertex (`litTexL` / `litColL`, `notTiny`).
+  Overflows cannot change a result: every sum stays below 2^124 except 541e's last MADD, whose MIN with 0x4b0000ff maps
+  FLT_MAX and +Inf to the same value. A zero's sign never reaches the low bytes.
+- `[gpu-mesh-lx] fam 20 / 21` every 10 s: runs, vertices, begun (clip path), off, mixed, finish-failed, quad, why (2 tags,
+  3 n, 4 vertices, 5 stride / family, 6 vi5, 7 vi3, 8 vi2, 9 kernel declined, 10 scratch, 11 fit, 12 rows, 13 light tiny),
+  CHECK; `[gpu-mesh-lx-check]` the first differing vertices.
+
+Checks (PC, `run.sh` fight inputs, 0x38FF35):
+- x2 (CHECK KEYCHK VSTATE TAIL AFAIL KINDTIME, 330 s): **family 20 0 bad of 975 k vertices (18.9 k runs), family 21 0 bad of
+  463 k (7.9 k runs)**, every why 0, finish-failed 0; all families 493 M vertices 0 bad; KEYCHK 0 differing (mesh and
+  unlit); VSTATE k19 0 / 7.6 k meshed, k29 0 / 14.4 k, k32 0 / 4.1 k, k18 84 k / 157 k with diffs **only at qwords 931 / 933 /
+  934** (the lit loop's prime scratch, as kinds 4 / 5: every run writes them before reading), packet-prefix 0, carry 0. k18c1
+  (kind 18 alone, earlier build): CHECK 475 M vertices 0 bad, KEYCHK 0, VSTATE the same 931 / 933 / 934 only.
+- v1 (VCHK=3 VCHK_AT=150 SETCHK TAIL AFAIL, 330 s; families 20 / 21 / kind 18 active in the window): **46.0 M vertices /
+  701 k batches 0 bad on the debug program and on the real compile (every lane), 0 bad triangle lists**, SETCHK 23.4 k 0 bad.
+- Tees (`tee.sh`, fight, shots every 50 presents 6000-12000, 430 s): **ta `0x80000` (kind 18 alone) 121 / 121 shots 0 px**
+  (318 k + 148 k clip-path kind 18 runs), **tb `0x300000` (families 20 + 21 alone) 121 / 121 0 px** (47 k / 22 k runs, 2.4 M /
+  1.3 M vertices), **tc `0x38FF35` (full mask) 121 / 121 0 px**; stale 0 in all three. (The known residual of section 17 part
+  3 / 23 did not show in these three runs.)
+
+Worker time, fight (KINDTIME, the same build, `run.sh` inputs, 330 s, the [vu1-kind] lines with >= 5000 kind 18 runs;
+`kindtime.py`; per 10 s; ka = `0xFF35`, kb = `0x38FF35`; k18t0 / k18t1 = the kind 18 build, `0xFF35` / `0x8FF35`):
+
+| kind | runs (ka / kb) | run ms incl. kick (ka -> kb) | us / run | kind phase ms | kick |
+|---|---|---|---|---|---|
+| 18 | 36.6 k / 38.9 k | 93.9 -> 62.2 | 2.57 -> 1.60 | 54.8 -> 52.9 | 93.0 -> 1.5 MB (2.5 KB -> 39 B / run) |
+| 18 (k18t0 / k18t1) | 36.2 k / 37.3 k | 67.8 -> 56.9 | 1.87 -> 1.52 | 42.5 -> 48.6 | 57.7 -> 1.4 MB |
+| 29 | 4.4 k / 4.7 k | 13.9 -> 9.4 | 3.12 -> 1.98 | 9.1 -> 8.0 | 9.8 -> 0.16 MB |
+| 32 | 0.7 k / 0.2 k | 2.6 -> 0.6 | | 1.7 -> 0.5 | 1.9 -> 0.01 MB |
+| 19 | 0.9 k / 0.9 k | 5.9 -> 6.5 | 6.4 -> 7.2 | 4.0 -> 5.5 | 1.7 -> 0.08 MB |
+
+The run's kick is what goes: ~105 MB per 10 s of GIF traffic in the fight (kind 18's share varies with the content, 58-93
+MB). The kind phase stays (packing, rows, the last vertex's exact kernel); kind 19 is slower per run (its light floor is not
+above 2^-66, so the worker computes l per vertex for the tiny test; 5 ms / 10 s). Later optimisation: the per-run set-up /
+pack, kind 18's set-up deferral (gpu23's stage 2 is kinds 4 / 5 only), a floor-free bound for the light test.
+
+**What the CPU still draws per vertex after this section** (gow2-gpuk, 0x38FF35): the particles (gow2-part's family 16
+moves sprite / strip1, axes / point / streak stay), the generic loops of gow2-gen's families 17 / 18 (kinds 28, 35 / 34;
+on the CPU on gpuk until the merge), the clipper runs (kind 31, the strip-clip runs with a clipped triangle: CPU by design),
+loop 26 (fb1e, only in kind 31's clipper second pass) and 17 (7137, kind 31 with the clipper). The VU1 kinds without a
+GPU design are now only the particle forms above.
