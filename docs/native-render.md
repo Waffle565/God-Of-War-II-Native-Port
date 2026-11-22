@@ -1475,3 +1475,27 @@ So step B on adds no difference beyond the full mask's known small residual (t2 
 one max-1 shot. For the merge into gow2-mile: cherry-pick 66a0312 (only `gs_hw_backend.cpp`; no shader table change), then
 `GOW_GPU_MESH_PARTB` can go back on (gsmesh::kDefaultPartB on the Switch). On the console the fault most likely did not
 exist (separate stage compiles), so the Switch gain of the fix is nil; its value is a correct PC oracle.
+
+## 27. gow2-mile on the console: the GPU mesh draw faults deko3d; particle step B cause (agent gpu-mile3, 2026-11-22)
+- **Switch defaults** (`gs_mesh.h`): mask 0x3FFF35, TAIL 1, AFAIL 1, and particle step B off (`gsmesh::kDefaultPartB`;
+  `GOW_GPU_MESH_PARTB=1` turns it on; the PC default stays on).
+- **Console crash**: the first console runs of the GPU mesh path (update_mile4 / update_mile4b) end ~10 s after boot with
+  "software closed because of an error". Crash report: User Break, `svcBreak` <- `dk::detail::RaiseError` <- `submit()`
+  `dkQueueFlush` (gs_dk.cpp) <- `present()` <- `GSHwBackend::Present`, i.e. the queue is in error state after a GPU fault
+  in an earlier submission. Bisect (1b runs): `GOW_GPU_MESH=0` alive; `GOW_GPU_MESH_CPU=1` (mesh commands built, every batch
+  expanded on the CPU) alive; any GPU mesh family (0x1 alone, 0x10000 alone, 0x000F35, 0x3FF000) crashes. So the GPU mesh
+  draw itself faults (vertex stage with storage buffer 3 = pool + slots, 20 MB; 32-bit index lists with ids slot << 19 |
+  vertex; indexed draws). Not the cause on its own: the queue's per-warp scratch (the mesh vertex stages' DKSH headers ask
+  for 10 KB against deko3d's default 2 KB): gs_dk.cpp now sizes it from the shader table (`[gs-dk] queue scratch`), the crash
+  stayed. The deko3d debug callback printed nothing before the break.
+- **Particle step B cause (PC)**: GOW_GPU_MESH_TEE_TRACE + PIXCMP after the onset: the step-B batches draw 0 samples
+  ([tee-fsn] 0 even with depth ALWAYS); [tee-tfb] variant 0 (the vertex stage linked with the draw's fragment stage, as
+  drawn) gives other corners than the CPU model for sprites (all) and fans (rim points), variant 1 (the vertex stage alone,
+  which VCHK uses) 0 bad. The float `mzk` / `azk` corner arithmetic (with `precise`) is not kept exact by the driver in the
+  linked program; the run-dependent onset is when the specialised draw variant gets used. Fix WIP
+  (`port/mile/stepb_sv.patch`, handed to agent gpu-glow): forms 1 / 2 in the integer VU arithmetic (`svMul`, new
+  `svAddF` / `svSubF` = `svMadd(a, +-b, 1.0)`, checked against vu1n add / sub by `port/mile/svtest.sh`, 10 M 0 bad). PC with
+  the patch, step B on: tee 0x10000 121 / 121 0 px, [tee-tfb] 0 bad in both variants, full-mask tee 3 / 121 (max 15) and 8 / 121
+  (t7, max 33) tiny residuals as with step B off, VCHK=3 93.1 M 0 bad.
+- `port/ee1/console_hw.sh`: ACCEPT also requires the game's last `[gow-perf] t=` >= `ACCEPT_MIN_T` (60 s): a crashed test
+  run printed "ACCEPT ok" before.
