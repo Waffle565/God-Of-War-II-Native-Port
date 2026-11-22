@@ -674,6 +674,19 @@ list reads the CPU writes made before its submit. `GOW_GPU_MESH_DIRECT=0`: Buffe
 so the slot ring must lap in well over two frames: 8192 slots lapped in ~1.7 fight frames and the GS thread waited
 ~8 ms / frame (update_sh1); kVtxBits 19 -> 18 gives 16384 slots (pool 2^18 vertices; its halves still last many frames).
 
+**Pool segments, segment submits, publishing back-pressure (gpu-sh2).** Console t2 / t3 (port/sh) showed the GS thread
+spending ~1 / 3 of its time in meshReuse's GPU wait before writing into a pool region, not in the slot ring: all families
+together use ~128 k pool vertices per fight frame, so the 2^18-vertex pool comes back after ~2 frames, while a list is
+submitted only at present and finishes ~20 ms later. The pool is now kPoolSegs = 8 round-robin segments (gs_mesh.h
+nextSeg: the worker waits for the segment's previous generation, kPoolSegs - 1 back; the backend tracks generation,
+upload level and last serial per segment), and entering a segment submits the open deko3d list (`GOW_GPU_MESH_SEGSUBMIT`,
+default on) so its serial completes soon after its last draw. 8 segments alone did not reduce the waits (t3); the submit
+is in update_sh5. The worker's back-pressure wait (waitConsumed) first publishes what the GS has not been handed yet:
+the GS frontend stage's gathered packets (ps2_gs_stage::publish) and the threaded backend's open 64 KB chunk
+(GSThreadedBackend::PublishFromProducer, `gsmesh::publishHooks`), again every 0.5 ms while it waits; a 200 ms timeout
+prints `[gpu-mesh] wait timeout` (first 20). If the pool waits remain, the next step is a per-draw slot base (a pending
+mesh draw holds contiguous slots of one pool segment), so kVtxBits can grow without shrinking the slot ring.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
