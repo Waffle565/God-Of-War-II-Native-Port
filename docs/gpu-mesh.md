@@ -834,6 +834,13 @@ batches per 10 s in fights) were expanded by the CPU model and drew nothing; the
 (t8 1y): cv idle 17.5 %, svcWaitSynchronization 10.7 %, memmove 10.9 % (submitMesh's storage writes are the largest
 memmove caller), CPU mesh model ~15 % (setupRows 4.6, ExpandMesh 3.2, skin 2.9, strip28Out 2.8, vertexK 2.1).
 
+**Console c3 (update_sh12c = these three, handheld, port/sh6/c3)**: fight 45.5 / 50.0 vs update_sh10 48.5 / 41.4 fps (the
+blind fight script took different paths; paired by path +4.1 / +1.5), gameplay 52.6 / 53.1 vs 51.4 / 51.6; worker idle
+in the fight trace 1.1 ms/f (was 2.6-2.9). **update_sh12c is the default.** With the gap closed the fights are
+**GPU-bound**: `GOW_DK_GPU_TIME` busy 19.3 ms per 20.7 ms frame (draw 16.6, shuffle 2.0), the GS thread waits for the GPU
+18 % of its samples (pool segment / slot ring reuse), the stage for the GS thread 2-5 ms/f. `GOW_DK_CACHED_SSBO=1`
+(the mesh storage in CPU-cached memory) made the GS thread slower (18.2 vs 16.7 ms/f): off.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
