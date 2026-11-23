@@ -754,6 +754,36 @@ for system calls), pathA 3.5 %, vu1pktGameWalk 3.0 %, mesh::tag Skin / Lit 2.8 /
 -mtp=soft), finish (unlit / Skin) 2.3 / 2.1 %. On PC the hottest single line is KeyTab::find's first probe (a cold line
 per run, ~4 % of the busy worker).
 
+## 16. Worker overheads on the A57: TLS, copies, FPCR, key-table misses (agent gpu-sh5, 2026-11-23)
+**Where the console worker's non-kernel time went** (t6 run1y, fight window, per source line by `addr2line -i`, first
+frame outside headers; leaf callers by the sampler's link register, `GOW_PC_SAMPLE_LR` now takes up to 4 ranges):
+`__aarch64_read_tp` 2.9 % (thread_local under `-mtp=soft`: GCC calls it once per basic block that touches a
+thread_local, 66 call sites in meshu::tag alone), memmove (= memcpy, one symbol) 3.5 %, KeyTab::find's first probe
+1.5 %, the FPCR writes around each run 0.4 %. memmove's callers (t7 1y, update_sh8): the GS stage's push (29 %, GIF
+path 2 data from the VIF stream into the stage, needed), path A's SetA copies in / out (15 %), the prologue's
+`p = pro(in)` (7 %), the pool copies of the finishes (~14 %), VU1State zeroing in runUnlit (memset, ~6 %).
+**Changes (ext gow2-sh):**
+- 91c693d: the packet path's statics (`ps2_vu1_pkt*.inl`) are plain statics (`VU1PKT_TLS`, empty; one thread runs the
+  packet path at a time; `-DVU1PKT_TLS=thread_local` = the old form; the vu1nat files keep theirs: VU0 / VU1).
+  Console t7 (update_sh8): gameplay worker per run 9.11 / 9.10 -> 8.76 / 8.75 us (-3.9 %), gameplay 50.8 -> 51.6 fps;
+  fights 45.1 / 47.8 vs 47.9 / 46.3 (the fight's content moves more than this). **update_sh8 is the default.**
+- ebf7f3a: the cull strip's undo hook called directly (it was an indirect call per ADC store, ~14 % of clipTagsT);
+  unlit / Skin / Lit misses write and count their indices in one pass (the index segment is tested with the run's
+  bound 3 (n - 2): an index segment holds 8 corners per pool vertex), Skin / Lit vertices reordered straight into the
+  pool. 127da05: the clip path's second pass gets the first pass's VU1State / SetA by pointer (two whole-state copies
+  per run fewer). 797d31a: KeyTab successor hints (each slot remembers the slot looked up after it, 32 KB; a lookup
+  prefetches its successor: the runs come in about the same order every frame). 465736a: lazy VU float mode (the
+  first run sets RZ + FTZ, `processVIF1Data` / the VU1 job restores the caller's mode when it returns;
+  `GOW_VU1PKT_FPLAZY=0` = per run). 639aaca: the prologue built in place, a named run's path A on its own SetA, and
+  Skin / Lit `GOW_GPU_MESH_RAWKEY` default 2 (t6 / t7 1x: per run -1 % in gameplay, fights not slower).
+PC exactness: port/sh/checks7.out (91c693d + the hook), checks8.out (465736a): CHECK 0 bad, KEYCHK 0, VSTATE only the
+known k4 / k5 qwords, VCHK=3 / SETCHK / VCHK=4 0 bad; tee RAWCPU=1 5 / 121 nonzero, max 10 (the base's level).
+**The frame is not the worker alone:** in fights the worker idles ~2.5-2.9 ms/f in about two waits per frame (no EE
+job queued, `[gsw-idle]`) while GameThread is ~50 % busy and sleeps in its VBlank-paced waits; making the worker
+faster per run has so far moved the gameplay fps a little and the fight fps not measurably (fight content spread
++-3 fps). The next lever is that hand-off (when the EE kicks the next frame's first chain), not only the worker's
+per-run cost.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
