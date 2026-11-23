@@ -713,7 +713,11 @@ changed ~130 times / s, and the GS thread waited for the GPU before rewriting a 
 - `GOW_GPU_MESH_SEGSUBMIT=1` (submit the open deko3d list at each segment entry) is off by default now.
 PC (fight, 10 s): Skin / Lit 83 % hits, unlit 72 %, coldiv 77 %. Exact: CHECK 0 bad, KEYCHK 0 differing (3.8 M + 3.5 M
 hits), VSTATE only the known k4 / k5 931 / 933 / 934, VCHK=3 real compile 0 bad, VCHK=4 0 bad (38 keys), tee RAWCPU=1
-5 / 121 shots nonzero, max 8, <= 0.04 % px (port/sh/checks5.out). Console: see the gpu-sh3 handoff.
+5 / 121 shots nonzero, max 8, <= 0.04 % px (port/sh/checks5.out); worker back-pressure timeouts 0.
+Console t5 (update_sh6, handheld): GS-thread GPU waits 0-2 / 10 s (were ~200), GSThread 14-17 ms / fight frame (t3
+20-29, update_gpu25b 8.5) and idle a third of the time; fight 39.4 / 46.1 fps vs update_gpu25b 47.1 / 45.4, gameplay
+50.2 / 49.5 vs 51.0 / 51.3. The GS worker (19-24 ms/f) is now the limit; the unlit tag's packing before the key lookup
+is its largest item (handoff in history/status-2026-11.md).
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
