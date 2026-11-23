@@ -766,7 +766,7 @@ path 2 data from the VIF stream into the stage, needed), path A's SetA copies in
 - 91c693d: the packet path's statics (`ps2_vu1_pkt*.inl`) are plain statics (`VU1PKT_TLS`, empty; one thread runs the
   packet path at a time; `-DVU1PKT_TLS=thread_local` = the old form; the vu1nat files keep theirs: VU0 / VU1).
   Console t7 (update_sh8): gameplay worker per run 9.11 / 9.10 -> 8.76 / 8.75 us (-3.9 %), gameplay 50.8 -> 51.6 fps;
-  fights 45.1 / 47.8 vs 47.9 / 46.3 (the fight's content moves more than this). **update_sh8 is the default.**
+  fights 45.1 / 47.8 vs 47.9 / 46.3 (the fight's content moves more than this); update_sh8 was the default in between.
 - ebf7f3a: the cull strip's undo hook called directly (it was an indirect call per ADC store, ~14 % of clipTagsT);
   unlit / Skin / Lit misses write and count their indices in one pass (the index segment is tested with the run's
   bound 3 (n - 2): an index segment holds 8 corners per pool vertex), Skin / Lit vertices reordered straight into the
@@ -778,11 +778,22 @@ path 2 data from the VIF stream into the stage, needed), path A's SetA copies in
   Skin / Lit `GOW_GPU_MESH_RAWKEY` default 2 (t6 / t7 1x: per run -1 % in gameplay, fights not slower).
 PC exactness: port/sh/checks7.out (91c693d + the hook), checks8.out (465736a): CHECK 0 bad, KEYCHK 0, VSTATE only the
 known k4 / k5 qwords, VCHK=3 / SETCHK / VCHK=4 0 bad; tee RAWCPU=1 5 / 121 nonzero, max 10 (the base's level).
+**Console t8 (update_sh10 = 639aaca vs update_sh8, handheld, `M 1b Pb Pb 1b 1x 1y`, port/sh/t8, montage port/sh/t8_1b.jpg
+looked at: correct)**: all ACCEPT ok; fight 48.1 / 48.0 fps vs 46.7 / 47.5, gameplay 52.2 / 51.4 vs 51.8 / 51.3; worker
+per run (`[gsw-split]` job_ms / runs) gameplay 8.44 / 8.47 vs 8.85 / 8.80 us (-4.4 %; update_sh7 in t7: 9.11 / 9.10, so
+-7 % over the session), fight 9.27 / 9.35 vs 9.49 / 9.87 us; GSWorker 18.1 / 17.8 ms/f (Pb 18.9 / 18.5), GSThread
+16.7 / 17.4. 1x = `GOW_VU1PKT_FPLAZY=0`: gameplay 8.62 us per run (the lazy FPCR is ~2 % of a run). **update_sh10 is
+the default.** Worker samples (1y, fight): idle 15.0 % (t6: 11.4 %), clipTagsT 5.5 %, tpart::run 4.4 %, pathA 3.6 %,
+memmove 2.8 % (3.5), tagT 2.8 %, meshu::tag 2.8 %, vu1pktGameWalk 2.7 %, tclip::strip 2.7 %, mesh::tag Skin 2.5 %,
+pro 2.2 %, mesh::finish 2.2 %; `__aarch64_read_tp` gone. GameThread (1y): 44 % in the pacing wait
+(`EeScheduler::processDueDeadlines`), 42 % EE code.
 **The frame is not the worker alone:** in fights the worker idles ~2.5-2.9 ms/f in about two waits per frame (no EE
 job queued, `[gsw-idle]`) while GameThread is ~50 % busy and sleeps in its VBlank-paced waits; making the worker
 faster per run has so far moved the gameplay fps a little and the fight fps not measurably (fight content spread
-+-3 fps). The next lever is that hand-off (when the EE kicks the next frame's first chain), not only the worker's
-per-run cost.
++-3 fps). Over t7 / t8, fight fps ~= 1000 / (GSWorker busy ms/f + ~2.7): the gap is the game's
+frame structure (gs-gpu.md, console d1 / d2: the EE waits for the frame's FINISH, which the GS stage posts, then runs
+its own code before kicking the next chain). Both levers count: the worker's busy time per frame and that gap (the
+FINISH's latency through the stage, the EE's code before its first kick).
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
