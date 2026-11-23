@@ -4,6 +4,9 @@
 // its RIP and resumes it. Reports: the thread's CPU time (GetThreadTimes) over the window, then the samples by outer
 // function, by innermost inline function and by innermost file:line (DbgHelp inline trace; the exe needs its PDB).
 // Rate 0 (env LINESAMP_RATE=0): no sampling, only the CPU time (non-intrusive ms/f measurement).
+// Callers of leaf functions: every sample also records the qword at RSP (<out>.ret: "rip ret count"); the report lists,
+// for samples in functions named by LINESAMP_LEAF (comma list, default memcpy,memmove,memset), the caller's file:line
+// and function from that word (right for leaves that push nothing, as vcruntime's memcpy / memmove / memset).
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -92,6 +95,8 @@ int main(int argc, char **argv)
         return 1;
     }
     std::unordered_map<DWORD64, uint32_t> samples;
+    std::map<std::pair<DWORD64, DWORD64>, uint32_t> rets;
+    HANDLE proc = OpenProcess(PROCESS_VM_READ, FALSE, pid);
     FILETIME c0, e0, k0, u0, k1, u1;
     GetThreadTimes(th, &c0, &e0, &k0, &u0);
     LARGE_INTEGER f, w0, w1;
@@ -106,7 +111,13 @@ int main(int argc, char **argv)
             CONTEXT ctx{};
             ctx.ContextFlags = CONTEXT_CONTROL;
             if (GetThreadContext(th, &ctx))
+            {
                 ++samples[ctx.Rip], ++n;
+                DWORD64 ret = 0;
+                SIZE_T got = 0;
+                if (proc && ReadProcessMemory(proc, reinterpret_cast<LPCVOID>(ctx.Rsp), &ret, 8, &got) && got == 8)
+                    ++rets[{ctx.Rip, ret}];
+            }
             ResumeThread(th);
         }
         Sleep(sample ? 1 : 100);
@@ -134,6 +145,12 @@ int main(int argc, char **argv)
         for (const auto &[pc, cnt] : samples)
             std::fprintf(r, "%llx %u\n", (unsigned long long)pc, cnt);
         std::fclose(r);
+        if (FILE *q = std::fopen((std::string(argv[5]) + ".ret").c_str(), "w"))
+        {
+            for (const auto &[k, cnt] : rets)
+                std::fprintf(q, "%llx %llx %u\n", (unsigned long long)k.first, (unsigned long long)k.second, cnt);
+            std::fclose(q);
+        }
         std::fclose(out);
         return symbolize(rp.c_str(), argv[5], top, true);
     }
@@ -232,6 +249,69 @@ static int symbolize(const char *raw, const char *outPath, size_t top, bool appe
     dump("innermost inline function", byInl);
     dump("inline chain (innermost < outer, 3 levels)", byChain);
     dump("innermost file:line", byLine);
+    // leaf callers from <raw minus .raw>.ret
+    {
+        std::string rp = raw;
+        if (rp.size() > 4 && rp.compare(rp.size() - 4, 4, ".raw") == 0)
+            rp.replace(rp.size() - 4, 4, ".ret");
+        const char *lv = std::getenv("LINESAMP_LEAF");
+        const std::string leaves = std::string(",") + (lv ? lv : "memcpy,memmove,memset") + ",";
+        std::map<std::string, uint64_t> byCaller;
+        uint64_t nl = 0;
+        if (FILE *q = std::fopen(rp.c_str(), "r"))
+        {
+            unsigned long long a, b;
+            unsigned cc;
+            while (std::fscanf(q, "%llx %llx %u", &a, &b, &cc) == 3)
+            {
+                sym->SizeOfStruct = sizeof(SYMBOL_INFO), sym->MaxNameLen = 511;
+                DWORD64 disp = 0;
+                const std::string fn = SymFromAddr(process, a, &disp, sym) ? sym->Name : "?";
+                if (leaves.find("," + fn + ",") == std::string::npos)
+                    continue;
+                nl += cc;
+                std::string where = "?";
+                const DWORD64 call = b - 1;
+                DWORD ictx = 0, idx = 0;
+                IMAGEHLP_LINE64 ln{};
+                ln.SizeOfStruct = sizeof(ln);
+                DWORD dd = 0;
+                bool okl = false;
+                std::string inl;
+                if (SymAddrIncludeInlineTrace(process, call) && SymQueryInlineTrace(process, call, 0, call, call, &ictx, &idx))
+                {
+                    DWORD64 d2 = 0;
+                    sym->SizeOfStruct = sizeof(SYMBOL_INFO), sym->MaxNameLen = 511;
+                    if (SymFromInlineContext(process, call, ictx, &d2, sym))
+                        inl = sym->Name;
+                    okl = SymGetLineFromInlineContext(process, call, ictx, 0, &dd, &ln);
+                }
+                else
+                {
+                    sym->SizeOfStruct = sizeof(SYMBOL_INFO), sym->MaxNameLen = 511;
+                    DWORD64 d3 = 0;
+                    if (SymFromAddr(process, call, &d3, sym))
+                        inl = sym->Name;
+                    okl = SymGetLineFromAddr64(process, call, &dd, &ln);
+                }
+                if (okl)
+                {
+                    std::string file = ln.FileName;
+                    const size_t s = file.find_last_of("\\/");
+                    where = file.substr(s == std::string::npos ? 0 : s + 1) + ":" + std::to_string(ln.LineNumber);
+                }
+                byCaller[fn + " <- " + where + " " + inl] += cc;
+            }
+            std::fclose(q);
+        }
+        std::fprintf(out, "== leaf callers (%llu samples in the leaves)\n", (unsigned long long)nl);
+        std::vector<std::pair<uint64_t, std::string>> v;
+        for (const auto &[k, c] : byCaller)
+            v.push_back({c, k});
+        std::sort(v.rbegin(), v.rend());
+        for (size_t i = 0; i < v.size() && i < top; ++i)
+            std::fprintf(out, "%6.2f%% %7llu  %s\n", 100.0 * v[i].first / std::max<uint64_t>(1, n), (unsigned long long)v[i].first, v[i].second.c_str());
+    }
     SymCleanup(process);
     return 0;
 }
