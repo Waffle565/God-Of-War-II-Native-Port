@@ -40,8 +40,8 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
 | shot | mad | PSNR | note |
 |---|---|---|---|
 | title (HW / SW ref) | 9.6 / 9.5 | 24.8 | cloth animation + lifted blacks (4) |
-| load slot list | 7.6 | 24.4 | fire missing (2), haze, date text (explained) |
-| Load Complete | 6.5 | 26.2 | fire missing (2) |
+| load slot list | 7.6 (4.25 after 1c89334 + fa427c8) | 24.4 (27.2) | fire missing (2, fixed), haze (4, fixed), date text (explained) |
+| Load Complete | 6.5 (2.0 after 1c89334 + fa427c8) | 26.2 (35.9) | fire missing (2, fixed) |
 | gameplay start / fight / tutorial | 26-34 | 13-16 | different room shell (1) |
 | Power Up info (HW / SW ref) | 2.2 / 3.0 | 32.4 / 27.1 | button glyph (5), SW text sharper |
 | Athena's Blades page | 3.9 | 29.5 | same |
@@ -69,16 +69,21 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
 2. **Menu backdrop: the brazier fires are missing** (load slot list, "Load Complete"): PCSX2 draws two bright fires at
    the left / right braziers, the port draws the braziers empty - `shots/03_loadlist.png`, `04_loadcomplete.png`,
    `c_brazier_3way.png`. Same on the exact path (run L3). Torch fires inside cutscenes are drawn (Athena scene), so it
-   is this effect / menu, not fire in general. **Open** (pcsx2-fix): the fire draws exist in the port with the same
-   state, vertices (RGBA max 137 / A 39 and 255), T4 indices (histogram = PCSX2's itexraw) and CLUT 0x3781 (= PCSX2's
-   itexp) as PCSX2's, Z passes for ~80 % of the box (`GOW_GS_HW_ZPROBE=3630`: depth median 0x80290E = PCSX2's), yet
-   every fire batch changes 0 pixels in the port's RT dumps (PCSX2: +70 R mean over 3651 px per draw). Ruled out:
-   alpha-test plans (`GOW_GS_HW_NOATEST=1`, `GOW_GS_HW_ASEL=0`), uber vs specialised shaders (`GOW_GS_HW_UBER=1`),
-   CLUT batching (`GOW_GS_HW_CLUT_KEEP=0`), raw vs CPU vertices (`GOW_GS_HW_RAWCPU=1`), render-target / reinterpret
-   texture sources (selfread log: src 0 rsrc 0). Next: the fragment's Cs / As for one fire batch (a debug output of
-   the shader terms, or the batch drawn alone into a cleared target), the blend set-up for ALPHA 0x48 with PABE / FBA. Lead: with `GOW_GS_HW_PLAINTBP=3630` (ext 3rd gow2-cmp commit: draws plain whatever reaches `submit()` or a non-ring
-   `submitKicksRun`) no fire primitive is logged, so the fire reaches the backend another way (the run ring / pulled raw
-   path, `ringPos >= 0`): look there first.
+   is this effect / menu, not fire in general. **Fixed (pcsx2-fix, ext gow2-cmp fa427c8)**: a VU1 MAX semantics
+   regression, not the GS. The fire is the particle program (family 16, `SubmitMesh`, sprite form 0x1488: 106 quads per
+   brazier, textured T4 0x3630 / CLUT 0x3781, ALPHA 0x48, ATST GEQUAL 0x60 with AFAIL RGB_ONLY, so on the GS every fire
+   fragment fails the alpha test and is drawn by the RGB-only write). Its corner c takes its UV through
+   `max.x vf4, vf17, vf17` (the integer 0x400 = 64 texels, a denormal as a float). The hardware compares MAX / MINI
+   operands as integers, so a register with itself is a raw copy; gow2-vu1b had made npart's `maxSelf` flush the word
+   like the exact engine, so corner c's UV became (0, 0): both triangles of every quad sampled only the texture's top row
+   / left column (palette entry 3: black, alpha 1) and the blend Cs * As + Cd changed nothing. Found with
+   `GOW_GS_HW_TRACETBP=3630 GOW_GS_HW_TRACESEC=51.5` (the entry was `SubmitMesh`, not the run ring; the CPU expansion's
+   corners read uv (64,0) (0,0) **(0,0)** (0,64) against PCSX2's (64,0) (0,0) (64,64) (0,64)) and `GOW_GS_HW_TBPMOD`
+   (the batch drew only with the blend off, and then black). Now `g_vuHwMinMax` (self MAX / MINI = raw copy) is on by
+   default in the interpreter, the compiled programs (vector form, fs == ft) and npart's `maxSelf`;
+   `GOW_VU1_SELFMINMAX=0` = old. Each fire batch now changes ~15 000 host px by +63 / +20 / +13 RGB (PCSX2: ~3 650 px at
+   1x, +70 R). No GS shader text changed. `GOW_VU1_HWMINMAX=1` (all MAX / MINI forms as the hardware) also fixes it but
+   routes the compiled programs' MAX / MINI through the interpreter; it stays off.
 3. **GPU mesh path (Switch default mask) shades the menu braziers / columns wrong**: smooth chrome-like highlights,
    brighter, the carved detail lost; the exact path matches PCSX2 - `shots/c_brazier_3way.png` (PCSX2 | port default |
    port `GOW_GPU_MESH=0`). Bisection on the "Load Complete" frame (brazier crop, mean abs diff vs the exact path):

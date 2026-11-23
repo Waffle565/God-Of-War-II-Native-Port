@@ -1,0 +1,3 @@
+03_loadlist | P1/loadlist.png | ../../cmp/runs/c1/gow_pad_test_0.png
+04_loadcomplete | P1/loadcomplete.png | ../../cmp/runs/c1/gow_pad_test_2.png
+09_powerup_hw | P2/powerup.png | ../../cmp/runs/c1/gow_pad_test_[4-7].png

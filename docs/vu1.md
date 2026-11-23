@@ -112,8 +112,11 @@ compared field by field with the exact engine on the same input (`[vu1n-replay-f
 Fixes: 6df5c750's fixed-code loop 0x2320 (`unlit11Loop`) ran its passes with `FastOps` (plain float ops, one overflow
 test per pass): the same MSUB underflow as fix 3 (-0 / +0 in vf2.x). `FastOps` now also tracks maddc's underflow test
 (`tiny`), so such a pass is redone with `ExactOps`. misc (`npart`, the particle program) copied `max.x vf4, vf17, vf17`
-raw (the hardware's integer compare keeps the integer 0x400; the exact engine flushes it): now `maxSelf`, raw only with
-`GOW_VU1_HWMINMAX=1`.
+raw (the hardware's integer compare keeps the integer 0x400; the exact engine flushes it): now `maxSelf`. **pcsx2-fix (ext gow2-cmp fa427c8)**: raw again
+by default, and the exact engine agrees: `g_vuHwMinMax` (MAX / MINI of a register with itself = raw copy, as the hardware)
+is on in the runtime (interpreter, compiled programs' vector form with fs == ft, npart's `maxSelf`; `GOW_VU1_SELFMINMAX=0` =
+the flushed compare). The flushed copy zeroed the particle sprite's corner c UV and the menu brazier fires drew nothing
+([pcsx2-compare.md](pcsx2-compare.md) item 2).
 
 Result on the six recordings rec_a .. rec_g4 (39 769 records, 39 169 taken by a family): **every family matches the exact engine in VF,
 VI, Q, P, I, CLIP, end pc, VU data memory and GIF packets**. What differs is end-of-run state no run reads: the MAC
