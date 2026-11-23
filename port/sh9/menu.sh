@@ -7,10 +7,10 @@ r=$1; shift
 timeout 200 env CARD_FROM=port/pcsx2cmp/cards/rhodes.ps2 bash port/pcsx2cmp/portrun.sh $r ${SECS:-60} "48:ldown,50:x,54:x" "${CAPS:-56,57}" \
   GOW_DEBUG_SAVE=99999 "$@" 2>&1 | tail -3
 python -I - "$r" <<'PY'
-import sys; sys.path.insert(0, 'port/pcsx2cmp')
+import os, sys; sys.path.insert(0, 'port/pcsx2cmp')
 import imgcmp as ic, numpy as np
 R = 'port/pcsx2cmp/runs/'
-a = ic.norm(ic.read_png(R + 'L3/gow_pad_test_5.png'))
+a = ic.norm(ic.read_png(R + os.environ.get('MENUREF', 'L3/gow_pad_test_5.png')))  # gpu-sh10: MENUREF=<run>/<png>
 for f in ('gow_pad_test_0.png', 'gow_pad_test_1.png'):
     try:
         b = ic.norm(ic.read_png(R + sys.argv[1] + '/' + f))
