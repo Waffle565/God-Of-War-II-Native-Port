@@ -1,0 +1,192 @@
+transfer: ftp
+installed test md5 0037ffc632d74c2fde137a4e1cbaa66c (want 0037ffc632d74c2fde137a4e1cbaa66c)
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/sh8/c1/run1b)
+Traceback (most recent call last):
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 84, in <module>
+    main(sys.argv)
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 65, in main
+    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 436, in retrbinary
+    with self.transfercmd(cmd, rest) as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 393, in transfercmd
+    return self.ntransfercmd(cmd, rest)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 359, in ntransfercmd
+    resp = self.sendcmd(cmd)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 281, in sendcmd
+    return self.getresp()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 244, in getresp
+    resp = self.getmultiline()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 230, in getmultiline
+    line = self.getline()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 212, in getline
+    line = self.file.readline(self.maxline + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/sh8/c1/run1x)
+Traceback (most recent call last):
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 84, in <module>
+    main(sys.argv)
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 65, in main
+    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 436, in retrbinary
+    with self.transfercmd(cmd, rest) as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 393, in transfercmd
+    return self.ntransfercmd(cmd, rest)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 359, in ntransfercmd
+    resp = self.sendcmd(cmd)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 281, in sendcmd
+    return self.getresp()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 244, in getresp
+    resp = self.getmultiline()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 230, in getmultiline
+    line = self.getline()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 212, in getline
+    line = self.file.readline(self.maxline + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/sh8/c1/run1y)
+Traceback (most recent call last):
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 84, in <module>
+    main(sys.argv)
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 65, in main
+    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 436, in retrbinary
+    with self.transfercmd(cmd, rest) as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 393, in transfercmd
+    return self.ntransfercmd(cmd, rest)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 359, in ntransfercmd
+    resp = self.sendcmd(cmd)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 281, in sendcmd
+    return self.getresp()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 244, in getresp
+    resp = self.getmultiline()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 230, in getmultiline
+    line = self.getline()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 212, in getline
+    line = self.file.readline(self.maxline + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/sh8/c1/run1b_2)
+Traceback (most recent call last):
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 84, in <module>
+    main(sys.argv)
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 65, in main
+    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 436, in retrbinary
+    with self.transfercmd(cmd, rest) as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 393, in transfercmd
+    return self.ntransfercmd(cmd, rest)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 359, in ntransfercmd
+    resp = self.sendcmd(cmd)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 281, in sendcmd
+    return self.getresp()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 244, in getresp
+    resp = self.getmultiline()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 230, in getmultiline
+    line = self.getline()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 212, in getline
+    line = self.file.readline(self.maxline + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/sh8/c1/run1x_2)
+Traceback (most recent call last):
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 84, in <module>
+    main(sys.argv)
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 65, in main
+    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 436, in retrbinary
+    with self.transfercmd(cmd, rest) as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 393, in transfercmd
+    return self.ntransfercmd(cmd, rest)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 359, in ntransfercmd
+    resp = self.sendcmd(cmd)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 281, in sendcmd
+    return self.getresp()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 244, in getresp
+    resp = self.getmultiline()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 230, in getmultiline
+    line = self.getline()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 212, in getline
+    line = self.file.readline(self.maxline + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/sh8/c1/run1y_2)
+Traceback (most recent call last):
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 84, in <module>
+    main(sys.argv)
+  File "C:\Users\lovas\Claude\God Of War II\port\hw\ftp_tree.py", line 65, in main
+    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 436, in retrbinary
+    with self.transfercmd(cmd, rest) as conn:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 393, in transfercmd
+    return self.ntransfercmd(cmd, rest)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 359, in ntransfercmd
+    resp = self.sendcmd(cmd)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 281, in sendcmd
+    return self.getresp()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 244, in getresp
+    resp = self.getmultiline()
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 230, in getmultiline
+    line = self.getline()
+           ^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\ftplib.py", line 212, in getline
+    line = self.file.readline(self.maxline + 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\socket.py", line 706, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+restoring update_sh13
+readback md5 0037ffc632d74c2fde137a4e1cbaa66c default 0037ffc632d74c2fde137a4e1cbaa66c
+restored
+exit 0
