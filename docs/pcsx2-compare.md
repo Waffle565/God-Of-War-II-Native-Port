@@ -35,7 +35,7 @@ outside oracle: nothing from it goes into the port (zero-emulation rule). First 
 - Flows used: title (6 s after state 3) -> Load (stick down, X) -> slot list -> X -> "Load Complete" -> X -> gameplay
   (state 0xB) -> Start (Power Up menu, state 0xD) -> X (Athena's Blades page). New Game (X, X) for the intro scenes.
 
-## Results (montages in port/pcsx2cmp/shots/, PCSX2 | port | diff x4)
+## Results (montages in port/pcsx2cmp/shots/, PCSX2 | port | diff x4; not in git (repo rule `port/*/shots/`), rebuilt from the kept runs by `python -I port/pcsx2cmp/compare.py port/pcsx2cmp/pairs.txt port/pcsx2cmp/shots`)
 Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (0-255), PSNR.
 | shot | mad | PSNR | note |
 |---|---|---|---|
