@@ -86,6 +86,12 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
    `GOW_VU1_SELFMINMAX=0` = old. Each fire batch now changes ~15 000 host px by +63 / +20 / +13 RGB (PCSX2: ~3 650 px at
    1x, +70 R). No GS shader text changed. `GOW_VU1_HWMINMAX=1` (all MAX / MINI forms as the hardware) also fixes it but
    routes the compiled programs' MAX / MINI through the interpreter; it stays off.
+   **PC checks of gow2-cmp fa427c8** (`port/cmp/checks.sh`, `port/cmp/checks2.out`): CHECK bad 0, KEYCHK differing 0,
+   part-vstate data diffs 0, VCHK=3 bad 0, VCHK=4 bad 0; tee RAWCPU=1 121 shots, 10 nonzero, one above max 11 (present
+   10900: 1.0 % of pixels, max 100, the hall's stained-glass window edge: the same GPU-mesh-vs-CPU difference as 10350 /
+   10750 before). `menucheck.sh bin_cmp3`: CHECK / KEYCHK / VCHK=3 / VCHK=4 all 0 bad; its tee shows the family-8 brazier
+   fault (~20 % of the menu pixels, max 63) because gow2-cmp lacks gow2-sh 5959401 (item 3), and its brazier crop
+   numbers no longer mean anything against run L3 (L3 has no fire).
 3. **GPU mesh path (Switch default mask) shades the menu braziers / columns wrong**: smooth chrome-like highlights,
    brighter, the carved detail lost; the exact path matches PCSX2 - `shots/c_brazier_3way.png` (PCSX2 | port default |
    port `GOW_GPU_MESH=0`). Bisection on the "Load Complete" frame (brazier crop, mean abs diff vs the exact path):
