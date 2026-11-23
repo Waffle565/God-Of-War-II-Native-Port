@@ -505,6 +505,22 @@ memmove share 5.8 % -> 0), masked-unpack fast path (never reached: 0 masked CL >
 fight, 1y with `GOW_GPU12_MASK=2`). Net: busy per run 11.07 -> 10.98 us (-0.8 %), fps 42.65 -> 43.45 mean (content
 spread 35-47 per window): **within the noise, not a default candidate**.
 
+## 17. GPU time by kind of work on the console; fight-route noise (agent gpu-sh7, 2026-11-23)
+- `GOW_GS_GPU_TIME=2` (deko3d): per 5 s `[gs-gpu]` the backend's spans by kind (shader-path letters, `M` = GPU mesh draw)
+  with time, box area, fragment and vertex shader invocations; `port/sh7/gsgpu.py <log> [w0 w1]` sums fight windows per
+  frame (ns per vertex). It costs ~10 % fps (one timestamp pair per draw batch): compare kinds, not fps, in such phases.
+  `GOW_DK_DIAG_NOFILL=1` (wrong picture) leaves the mesh draws' vertex stages alone. `GOW_DK_GPU_TIME=1` stays the cheap
+  per-vertex-stage view (`port/sh7/gputime.py`, `port/sh/sum.py`). Results: gpu-mesh.md section 18.
+- **Fight-route noise.** The pad script runs on the wall clock and the game's clock follows the wall clock
+  (gow2CountdownSkip, catch-up), so enemy AI and hits differ run to run and a fight phase's fps spreads by +-3 fps (paired
+  phases 44.0 / 45.4 for the same build in m2). A frame-locked script would not remove it (the game's time per frame still
+  follows the host's speed). What is repeatable: the GPU's per-frame cost of the passes that do not depend on the route
+  (plain GS draws 4.5-4.6 ms, shuffles 2.0-2.1 ms, scale / present 0.6 ms are flat within +-0.1 ms in every fight window)
+  and the per-family ms per vertex; judge GPU-side changes by `GOW_DK_GPU_TIME` per frame, CPU-side ones by GSThread /
+  GSWorker ms per frame, and fps only over two paired phases each (`M 1b Pb Pb 1b ...`). A paused-fight window
+  (console_hw.sh `PAD_PAUSE_AT` / `PAD_PAUSE_SECS`) was tried in m1: no static stretch showed in the logs and no screenshot
+  covers it, so it is unverified and not used.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.

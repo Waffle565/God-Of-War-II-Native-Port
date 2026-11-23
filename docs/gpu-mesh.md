@@ -870,6 +870,25 @@ alpha-tested textured batches) and drew with the uber stage (`[gs-dk-gpu-prog]` 
 own, the work-around is GL's); the mesh variants then use the specialised fragment stages the table has, as the PC does.
 No change on the PC.
 
+**Console m2 (milestone, update_sh13 = ext 43706d1 vs update_sh12c, handheld, port/sh7/m2, montages port/sh7/m2_1b.jpg /
+m2_1b2.jpg looked at: correct)**: all ACCEPT ok; variant misses 74 -> 2 per run; fight 50.1 / 48.7 fps vs 44.0 / 45.4,
+gameplay 53.6 / 53.6 vs 52.4 / 53.0; GSThread 14.6 / 14.5 vs 17.8 / 17.5 ms/f (the GS thread's ring / pool waits for the
+GPU 2.4 s -> 0.3 s per run), GSWorker 18.8 / 19.4 vs 20.6 / 20.1. GPU per fight frame (1y, DK_GPU_TIME): busy 19.8 ->
+17.7 ms, draw 17.0 -> 14.8 (fam 8 3.27 -> 2.83, Skin / Lit 3.28 -> 2.76, 12 1.95 -> 1.73, 11 1.36 -> 1.00, 17 1.08 ->
+0.54). PC exact (port/sh7/checks1.out, the PC paths are unchanged). **update_sh13 is the default.**
+1x `GOW_GPU_MESH_SEGSUBMIT=1`: fight 51.0, GSThread 13.7 ms/f, GS-thread GPU waits 0 (segment submits 441 per run): no
+fps gain outside the fight's spread from one run; worth a paired check (the waits are gone) before making it default.
+**What is left on the GPU** (17.7 ms per fight frame): plain GS draws 4.6 ms (barrier runs ~3.5 of it, ~410 barriers /
+frame), mesh vertex stages ~6-7 ms (about twice the frame's unique vertices: the alpha-test fail pass draws each two-pass
+batch again with the same vertex stage), mesh fragments, shuffles 2.1 ms (~1.8 ns / fragment, like the other full-screen
+passes). Next levers, by size: (1) the fail pass's vertex work: pass 1 stores each vertex's outputs (x, y, z, colour,
+STQ: 32 bytes) in a per-slot region (slot word 93 = region base - pool base; a command's vertices are contiguous in the
+pool, so the region index is base + (id & 0x7FFFF)) and the fail pass draws them with the plain vertex stage (its
+gl_Position formula is the mesh stage's, gow2-gpu23) through a remapped index list: up to ~3 ms; (2) Maxwell colour / Z
+compression for render targets (deko3d allocImage has no DkImageFlags_HwCompression; lossless, but the comptag life of
+images re-initialised inside 32 MB chunks must be checked first) against the ~2 ns / fragment of the full-screen passes;
+(3) the barrier runs (`GOW_DK_NOBARRIER=1` diagnostic to size them on the console).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
