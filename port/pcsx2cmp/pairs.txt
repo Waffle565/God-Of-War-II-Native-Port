@@ -1,0 +1,18 @@
+# name | pcsx2 (runs/...) | port candidates (runs/..., globs)
+01_title_hw | P1/title.png | Q1/gow_pad_test_0.png | Q1/gow_pad_test_1.png
+02_title_sw | P1/title_sw.png | Q1/gow_pad_test_0.png | Q1/gow_pad_test_1.png
+03_loadlist | P1/loadlist.png | Q1/gow_pad_test_2.png
+04_loadcomplete | P1/loadcomplete.png | Q1/gow_pad_test_5.png
+05_start_hw | x4/hw0.png | Q1/gow_pad_test_[789].png | Q1/gow_pad_test_10.png | L2/gow_pad_test_[01].png
+06_fight_sw | x4/sw1.png | Q1/gow_pad_test_1[789].png | Q1/gow_pad_test_2[01].png | L2/gow_pad_test_[45].png
+07_fight_hw | x4/hw1.png | Q1/gow_pad_test_1[789].png | Q1/gow_pad_test_2[01].png | L2/gow_pad_test_[45].png
+08_tutorial_sw | x4/sw0.png | Q1/gow_pad_test_1[3456].png | L2/gow_pad_test_3.png
+09_powerup_hw | P1/powerup.png | Q1/gow_pad_test_22.png | Q1/gow_pad_test_23.png
+10_powerup_sw | P1/powerup_sw.png | Q1/gow_pad_test_22.png | Q1/gow_pad_test_23.png
+11_blades | P1/saveslots.png | Q1/gow_pad_test_24.png | Q1/gow_pad_test_25.png
+12_cut_athena | n1/n7.png | mk2/gow_pad_test_*.png
+13_cut_athena2 | n1/n8.png | mk2/gow_pad_test_*.png
+14_cut_athena3 | n1/n9.png | mk2/gow_pad_test_*.png
+15_cut_kratos | n1/n10.png | mk2/gow_pad_test_*.png
+16_savemenu | S1/save_c.png | mk4/gow_pad_test_0.png
+17_savemenu_sw | S1/save_sw.png | mk4/gow_pad_test_0.png

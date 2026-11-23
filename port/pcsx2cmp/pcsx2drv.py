@@ -146,12 +146,13 @@ class Pcsx2:
         return self.proc
 
     def minimize(self):
-        """Push PCSX2's visible windows to the bottom without activating them (name kept from the first version)."""
+        """Move PCSX2's visible windows off screen without activating them (name kept from the first version)."""
         if not self.proc:
             return
         for h in windows(self.proc.pid, top_only=True):
             if user32.IsWindowVisible(h):
-                user32.SetWindowPos(h, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)  # HWND_BOTTOM, NOSIZE|NOMOVE|NOACTIVATE
+                # off screen, z-order and activation untouched (HWND_BOTTOM made Qt drop the posted keys)
+                user32.SetWindowPos(h, 0, -3000, 40, 0, 0, 0x0001 | 0x0004 | 0x0010)  # NOSIZE|NOZORDER|NOACTIVATE
         fg = user32.GetForegroundWindow()
         if fg in windows(self.proc.pid, top_only=True):
             self.log('WARNING: PCSX2 took the foreground')

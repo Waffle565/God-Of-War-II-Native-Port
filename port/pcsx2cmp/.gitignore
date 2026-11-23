@@ -1,5 +1,7 @@
 pcsx2/
 runs/
 bin/
+cards/
+*.bmp
 *.png
-!shots/**/*.png
+!shots/*.png

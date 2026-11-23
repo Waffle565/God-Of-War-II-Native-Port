@@ -165,8 +165,10 @@ def montage(a, b, d, out, names=('PCSX2', 'PORT'), scale=1):
     heat = np.clip(d.max(axis=2) * 4, 0, 255)
     dimg = np.zeros((H, W, 3), np.float32)
     m = 4
-    dimg[m:-m, m:-m, 0] = heat
-    dimg[m:-m, m:-m, 1] = heat * 0.5
+    heat[:m] = heat[-m:] = 0
+    heat[:, :m] = heat[:, -m:] = 0
+    dimg[:, :, 0] = heat
+    dimg[:, :, 1] = heat * 0.5
     tiles = [a.copy(), b.copy(), dimg]
     if scale != 1:
         tiles = [np.repeat(np.repeat(t, scale, 0), scale, 1) for t in tiles]
