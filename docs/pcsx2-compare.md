@@ -76,7 +76,9 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
    alpha-test plans (`GOW_GS_HW_NOATEST=1`, `GOW_GS_HW_ASEL=0`), uber vs specialised shaders (`GOW_GS_HW_UBER=1`),
    CLUT batching (`GOW_GS_HW_CLUT_KEEP=0`), raw vs CPU vertices (`GOW_GS_HW_RAWCPU=1`), render-target / reinterpret
    texture sources (selfread log: src 0 rsrc 0). Next: the fragment's Cs / As for one fire batch (a debug output of
-   the shader terms, or the batch drawn alone into a cleared target), the blend set-up for ALPHA 0x48 with PABE / FBA.
+   the shader terms, or the batch drawn alone into a cleared target), the blend set-up for ALPHA 0x48 with PABE / FBA. Lead: with `GOW_GS_HW_PLAINTBP=3630` (ext 3rd gow2-cmp commit: draws plain whatever reaches `submit()` or a non-ring
+   `submitKicksRun`) no fire primitive is logged, so the fire reaches the backend another way (the run ring / pulled raw
+   path, `ringPos >= 0`): look there first.
 3. **GPU mesh path (Switch default mask) shades the menu braziers / columns wrong**: smooth chrome-like highlights,
    brighter, the carved detail lost; the exact path matches PCSX2 - `shots/c_brazier_3way.png` (PCSX2 | port default |
    port `GOW_GPU_MESH=0`). Bisection on the "Load Complete" frame (brazier crop, mean abs diff vs the exact path):
@@ -105,7 +107,11 @@ abs diff against the exact run L3 (~3.9 / ~1.0 is correct, the fault gave 6.2). 
    renderer on one pass pair). `GOW_GS_HW_RTNATIVEPT=0` = old. Title mad 9.6 -> 3.9 (luma p5 / p25 / p99 now 2.5 / 15.4
    / 126 vs PCSX2 1.0 / 13.7 / 125), load list 7.6 -> 6.0, Load Complete 6.5 -> 3.9 (`port/cmp/shots/b2/`). The same
    glow runs in gameplay (start frame mean RGB was ~+10 over PCSX2, now ~+4). **The deko3d table must be rebuilt**
-   (fragment source changed).
+   (fragment source changed). **PC checks of gow2-cmp 1c89334** (`port/cmp/checks.sh`): CHECK + KEYCHK differing 0, VCHK=3 bad 0, VCHK=4 bad 0
+   (2 x ~27.5 M verts); tee RAWCPU=1: 121 shots, 8 nonzero, two large (presents 10350 / 10750: 5.9 / 8.1 % of pixels,
+   max 206) in the **now visible hall** (stained-glass window, GPU mesh vs CPU): the hall was never drawn before, so the
+   earlier tee runs could not see this; whether it is a GPU-mesh-path fault in those draws is for the mesh owner
+   (`port/cmp/shots/ck5/10750_side.png`).
 5. **Button glyph dimmer**: the X glyph in the Power Up text is a darker, less saturated blue on the port -
    `shots/c_powerup_icons.png` (small). Not investigated (the Switch build shows its own button letters there,
    [switch.md](switch.md) "Button icons"); likely the same kind of host-scale sampling of a magnified sprite.
