@@ -1669,3 +1669,6 @@ Skin / Lit 152 M vertices ...); KEYCHK 0 differing; VSTATE only the known k4 / k
 base: c7), k6 0 / 72 k; VCHK=4 692 M (v6) / 544 M (v9) vertices 0 bad; tee full mask RAWCPU=1: new7 t11 5 / 121 nonzero
 max 5, new7 with both switches off t10 2 / 121 max 6, new6 t8 6 / 121 max 18; base t9 3 / 121 max 3, t12 4 / 121 max 10
 (the known run-dependent residual, no pixel > 32 off in any).
+
+Follow-up (gpu-sh4, 2026-11-23): item 2's packing now runs only on a key-table miss; the key comes from the raw input
+qwords by AES rounds ([gpu-mesh.md](gpu-mesh.md) section 15, `GOW_GPU_MESH_URAW=0` = this section's form).
