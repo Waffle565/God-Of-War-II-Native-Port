@@ -1,0 +1,5 @@
+pcsx2/
+runs/
+bin/
+*.png
+!shots/**/*.png
