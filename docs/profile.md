@@ -36,6 +36,11 @@ pnach, the test card and its stores and the pcs files. Logs: `port/prof1/con1/` 
 
 PC (oracle only): `tools/prof/linesamp.cpp` samples one named thread (GSWorker with `PS2X_GS_WORKER=1`) by file:line
 with inline frames; usage and the A/B scripts in [native-render.md](native-render.md) section 29.
+Leaf callers: on the console `GOW_PC_SAMPLE_LR=<lo>-<hi>[,...]` (up to 4 ELF offset ranges, e.g. memmove, memset,
+`__aarch64_read_tp`) records the link register of samples in those ranges as `c 7f <lr> <ra>` lines (gpu-sh5: memmove's
+callers in [gpu-mesh.md](gpu-mesh.md) section 16); linesamp also keeps the qword at RSP per sample (`<out>.ret`) and
+lists the callers of `LINESAMP_LEAF` functions, but on PC memcpy lives in vcruntime (not symbolised) and MSVC inlines
+most copies, so the console form is the one that answers.
 
 ## 1. Threads per frame (fight, default clocks, run b1: 36.8 fps, frame 27.2 ms)
 | thread (core) | does | busy ms/f | wait / idle ms/f | notes |
