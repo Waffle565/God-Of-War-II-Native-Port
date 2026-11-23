@@ -687,6 +687,34 @@ the GS frontend stage's gathered packets (ps2_gs_stage::publish) and the threade
 prints `[gpu-mesh] wait timeout` (first 20). If the pool waits remain, the next step is a per-draw slot base (a pending
 mesh draw holds contiguous slots of one pool segment), so kVtxBits can grow without shrinking the slot ring.
 
+## 14. Key table across segments, draw-relative slots, forward-only ring quarters (agent gpu-sh3, 2026-11-23)
+**Why update_sh3 / sh4 were slow.** The worker's key table (content hash of a run's input -> its pool entry) was cleared
+at every pool segment change, and gow2-sh's 2^18-vertex pool in 8 segments made a segment (32 k vertices) shorter than a
+frame. Static scenery is drawn once a frame, so it never hit: console t3 fight, per 10 s, unlit 178 k runs **0 hits**,
+coldiv 113 k **0 hits**, Skin / Lit 16 % hits (update_sh1 with 262 k-vertex halves: 66 / 70 / 78 %). Everything was
+packed and uploaded again each frame (~110 k pool vertices per fight frame), the pool lapped in ~2 frames, segments
+changed ~130 times / s, and the GS thread waited for the GPU before rewriting a segment (~200 waits / 10 s, ~10 ms each).
+**Changes (ext gow2-sh 0f00a99, 362ea47, 1b6ab60):**
+- The key table is kept across segments. A slot records the pool generation it was uploaded in (`pgen`); find() hits only
+  while `S.gen - pgen <= kHitAge` (4 of the 8 segments). A command names its vertices' generation (`Cmd::gen =
+  entryGen(S, poolBase)`; S.half and S.gen advance together) and is that generation's last command for the worker's
+  back-pressure (`genLastSeq[cmd->gen]`); the backend keys its per-segment upload level / GPU serial on the command's
+  segment as before, so a hit into an older segment costs no upload. A segment is rewritten 8 generations after it was
+  filled, i.e. at least 4 after its last draw. The table has 16 k slots (512 KB) and is cleared only when half full.
+- Pool 2^19 vertices again (kVtxBits 19, segments of 65536) with 16384 ring slots: an index is now `(slot - the draw's
+  first slot) << 19 | pool vertex`, the draw's first slot is the uniform `uMeshSlot0` (DrawUniform locMeshSlot0, set at
+  flushPending); a pending draw names at most kDrawSlots = 8192 slots (more: flushed, counted in wrapFlush). The vertex
+  stages read `id & 0x7FFFF`, `uMeshSlot0 + (id >> 19)`, slots at word 4194304; the VCHK / tee probes set the uniform.
+- No GS-stage publish in the worker's back-pressure wait (update_sh5 froze: the worker may hold uncommitted bytes in the
+  stage's directBuffer, gs_stage.h). The threaded backend's chunk publish (update_sh4) stays.
+- The worker's ring quarters are entered forward only. The families reserve different sizes (Skin / unlit / wind a
+  maximal command, particles their exact size), so the "end of the reservation" quarter toggled across a boundary and the
+  worker waited for commands of the same lap: the 200 ms back-pressure timeouts (need = the last command issued).
+- `GOW_GPU_MESH_SEGSUBMIT=1` (submit the open deko3d list at each segment entry) is off by default now.
+PC (fight, 10 s): Skin / Lit 83 % hits, unlit 72 %, coldiv 77 %. Exact: CHECK 0 bad, KEYCHK 0 differing (3.8 M + 3.5 M
+hits), VSTATE only the known k4 / k5 931 / 933 / 934, VCHK=3 real compile 0 bad, VCHK=4 0 bad (38 keys), tee RAWCPU=1
+5 / 121 shots nonzero, max 8, <= 0.04 % px (port/sh/checks5.out). Console: see the gpu-sh3 handoff.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
