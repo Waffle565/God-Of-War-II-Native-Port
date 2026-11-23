@@ -1,0 +1,10 @@
+01_title_hw | P1/title.png | ../../cmp/runs/B2/gow_pad_test_[012].png
+03_loadlist | P1/loadlist.png | ../../cmp/runs/B2/gow_pad_test_3.png
+04_loadcomplete | P1/loadcomplete.png | ../../cmp/runs/B2/gow_pad_test_4.png
+05_start_hw | x4/hw0.png | ../../cmp/runs/B2/gow_pad_test_[5-8].png
+06_fight_sw | x4/sw1.png | ../../cmp/runs/B2/gow_pad_test_[5-9].png | ../../cmp/runs/B2/gow_pad_test_1[012].png
+07_fight_hw | x4/hw1.png | ../../cmp/runs/B2/gow_pad_test_[5-9].png | ../../cmp/runs/B2/gow_pad_test_1[012].png
+08_tutorial_sw | x4/sw0.png | ../../cmp/runs/B2/gow_pad_test_[5-9].png
+09_powerup_hw | P1/powerup.png | ../../cmp/runs/B2/gow_pad_test_13.png | ../../cmp/runs/B2/gow_pad_test_14.png
+11_blades | P1/saveslots.png | ../../cmp/runs/B2/gow_pad_test_14.png
+12_start_g1 | G1/start.png | ../../cmp/runs/B2/gow_pad_test_[5-9].png

@@ -55,12 +55,28 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
    `shots/more/05_start_hw.png`, `07_fight_hw.png`, `08_tutorial_sw.png`. Floor, lion statues, lamps, Kratos, enemies
    and HUD match in position. PCSX2 HW and SW agree; reached the same way by Load and by New Game. The port shows it
    on the exact path too (`GOW_GPU_MESH=0`, run L2), so not the GPU mesh path, and it is old (play.md's "balcony arena"
-   2026-11-08). Either the room's shell geometry is not drawn (and the vista behind it shows), or the game selects
-   another state / visibility set of the level (the broken parapet suggests a "destroyed" variant). Not yet narrowed.
+   2026-11-08). **Fixed (pcsx2-fix, ext gow2-cmp 89e0318)**: a GS depth clear the port dropped. The GS draw lists of
+   both (PCSX2 GS dump vs the port's `[gs-hw-dump]`, `seqcmp.py`) are the same draws with the same boxes, except one
+   VIF DIRECT packet (DMA CALL to EE 0x4767C0 from the frame's chain): after the distant vista (sky, sea, city, which
+   write Z) a 512x224 sprite strip with **FRAME = PSMZ24 at the scene's ZBP** (colour 0 -> rows 0-223 of the depth) and
+   its own **ZBUF Z24 at ZBP + 56 pages** (vertex Z 0 -> rows 224-447) clears the whole depth; the hall shell (ZTST
+   GEQUAL, Z ~0x8039xx, below the city's ~0x81xxxx) then covers the vista. The backend's `submit()` skipped every
+   non-colour FRAME (`skippedPsm`), so the vista's depth stayed and every shell draw failed its Z test (RT dumps: 18
+   draws with 0 changed pixels). `submitDepthWrite` turns such a draw into depth-only draws into the target whose depth
+   is at FBP (plain form: no texture, one colour, blend output Cs, no alpha / destination alpha test, ZTST ALWAYS; the
+   own-ZBUF part when it lies whole page rows inside that depth). `GOW_GS_HW_ZFRAME=0` = old drop. Hall now matches
+   (`port/cmp/shots/b2/12_start_g1.png`; start / tutorial mad 13.5 -> 7.5 / 14.4 -> 9.3, fight frames are timing-bound).
 2. **Menu backdrop: the brazier fires are missing** (load slot list, "Load Complete"): PCSX2 draws two bright fires at
    the left / right braziers, the port draws the braziers empty - `shots/03_loadlist.png`, `04_loadcomplete.png`,
    `c_brazier_3way.png`. Same on the exact path (run L3). Torch fires inside cutscenes are drawn (Athena scene), so it
-   is this effect / menu, not fire in general.
+   is this effect / menu, not fire in general. **Open** (pcsx2-fix): the fire draws exist in the port with the same
+   state, vertices (RGBA max 137 / A 39 and 255), T4 indices (histogram = PCSX2's itexraw) and CLUT 0x3781 (= PCSX2's
+   itexp) as PCSX2's, Z passes for ~80 % of the box (`GOW_GS_HW_ZPROBE=3630`: depth median 0x80290E = PCSX2's), yet
+   every fire batch changes 0 pixels in the port's RT dumps (PCSX2: +70 R mean over 3651 px per draw). Ruled out:
+   alpha-test plans (`GOW_GS_HW_NOATEST=1`, `GOW_GS_HW_ASEL=0`), uber vs specialised shaders (`GOW_GS_HW_UBER=1`),
+   CLUT batching (`GOW_GS_HW_CLUT_KEEP=0`), raw vs CPU vertices (`GOW_GS_HW_RAWCPU=1`), render-target / reinterpret
+   texture sources (selfread log: src 0 rsrc 0). Next: the fragment's Cs / As for one fire batch (a debug output of
+   the shader terms, or the batch drawn alone into a cleared target), the blend set-up for ALPHA 0x48 with PABE / FBA.
 3. **GPU mesh path (Switch default mask) shades the menu braziers / columns wrong**: smooth chrome-like highlights,
    brighter, the carved detail lost; the exact path matches PCSX2 - `shots/c_brazier_3way.png` (PCSX2 | port default |
    port `GOW_GPU_MESH=0`). Bisection on the "Load Complete" frame (brazier crop, mean abs diff vs the exact path):
@@ -78,9 +94,21 @@ abs diff against the exact run L3 (~3.9 / ~1.0 is correct, the fault gave 6.2). 
 4. **Title screen and menu backdrop look hazier**: blacks lifted and highlights lower on the port (title luma
    percentiles 5 / 25 / 99 %: PCSX2 1.2 / 13.0 / 137, port 4.5 / 19.5 / 118; load list 4.8 / 15.2 vs 7.0 / 19.0),
    both port paths alike - `shots/01_title_hw.png`. Cutscene frames have the same luma distribution as PCSX2, so it is
-   specific to these screens (a full-screen glow / fog pass), not a global colour error.
+   specific to these screens (a full-screen glow / fog pass), not a global colour error. **Fixed (pcsx2-fix, ext
+   gow2-cmp 1c89334)**: not the fog (its alpha and lerp match PCSX2's draw dumps to the value) but the glow: downsample
+   -> 64x64 ping-pong sprites at u = x + 1 / u = x -> upsample -> additive composite (ALPHA 0x48). On the GS each pass is
+   a 2x2 mean (bilinear at the pixel's integer sample point) truncated per lerp, so the glow blurs and loses energy
+   (PCSX2 mean 23.9 -> 20.4 over the ping-pong); the port's rtNative read sampled at the host pixel's own point (the
+   second host pixel of a PS2 pixel read one texel) and lerped in float with rounding (24.6 -> 25.0): a brighter glow.
+   Now every host pixel of a sprite's rtNative read uses the GS sample point (`uNativeTexel = -scale`, all slopes) and
+   the lerps are the GS's (`c0 + floor((c1 - c0) * w)`, horizontal then vertical; bit-exact against PCSX2's software
+   renderer on one pass pair). `GOW_GS_HW_RTNATIVEPT=0` = old. Title mad 9.6 -> 3.9 (luma p5 / p25 / p99 now 2.5 / 15.4
+   / 126 vs PCSX2 1.0 / 13.7 / 125), load list 7.6 -> 6.0, Load Complete 6.5 -> 3.9 (`port/cmp/shots/b2/`). The same
+   glow runs in gameplay (start frame mean RGB was ~+10 over PCSX2, now ~+4). **The deko3d table must be rebuilt**
+   (fragment source changed).
 5. **Button glyph dimmer**: the X glyph in the Power Up text is a darker, less saturated blue on the port -
-   `shots/c_powerup_icons.png` (small).
+   `shots/c_powerup_icons.png` (small). Not investigated (the Switch build shows its own button letters there,
+   [switch.md](switch.md) "Button icons"); likely the same kind of host-scale sampling of a magnified sprite.
 
 ### Differences that are explained (not bugs)
 - Save date on the slot list: PCSX2 21:31:30, port 18:01:30 for the same card: the game converts the card's Japan
@@ -93,6 +121,19 @@ abs diff against the exact run L3 (~3.9 / ~1.0 is correct, the fault gave 6.2). 
   presents its frame at 16:9 (`gs_host_present.cpp`, displayAspect 16/9) while the runtime reports OSD screen type 4:3 (`Runtime.h`; the game's widescreen
   flag 0x2D86D8 was not read), i.e. stretched 4:3 on a 16:9 screen, as PCSX2's "Stretch" / 16:9 output would show it. Whether
   that is wanted is a product decision (PCSX2 default shows 4:3 pillarboxed); not checked on the console.
+
+## Draw-level comparison (pcsx2-fix tooling, port/pcsx2cmp/ + port/cmp/)
+- PCSX2 side: `pcsx2seq.py ... k=F6*0.1` saves a GS dump of one frame (`GSDumpSingleFrame`, uncompressed), `ss=<slot>`
+  a savestate over PINE (`p2s.py` extracts eeMemory.bin etc.: zstd members). `gsdump.py <dump.gs> --merge [--uploads]`:
+  the frame's draw list in the port's `[gs-hw-dump]` terms (path / transfer index per draw). `gsreplay.py <dump.gs> <dir>`:
+  replays the dump in the private PCSX2 with its per-draw dumps on (software renderer, 1x): `NNNNN_context.txt`,
+  `_vertex.txt`, `rt0` / `rt1` (target before / after), `rz0` / `rz1` (depth), with `SaveTexture` the texture / CLUT.
+- Port side: `[gs-hw-dump]` (`GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1`), RT dumps per batch
+  (`GOW_GS_HW_RTDUMPAT / RTDUMPFBP / RTDUMPRANGE`, read with `rtsheet.py`), `GOW_GS_HW_ZPROBE=<tbp>[:n]` (depth under a
+  textured batch; with `GOW_GS_HW_RAWCPU=1` for raw batches), `GOW_RAMDUMP=<s,..>` (overrides: EE RAM to
+  gow_ram_<n>.bin). Alignment: `seqcmp.py <draws.txt> <run.log>`, `texcmp.py`; stage compare `port/cmp/stagecmp.py`,
+  `port/cmp/glowcmp.py`. Runs: `port/cmp/run.sh` (own lock, `CMPBIN=`), `port/cmp/runload.sh` (load flow retried when
+  the title misses the wall-clock pad script, which happens ~1 run in 3).
 
 ## Not compared (yet) and why
 - Save menu: compared only while fading in (PCSX2 reached it by the PINE write 0x2D84C4 = 1 in state 0xB, the

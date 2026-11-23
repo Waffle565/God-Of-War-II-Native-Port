@@ -56,6 +56,7 @@ VU1 steps 1-4) were measured slower and retired: [history/gpu-vertex.md](history
 - Languages / texts / saves / button icons: done ([lang-audio.md](lang-audio.md), [texts.md](texts.md),
   [saves.md](saves.md), [switch.md](switch.md)); the overlay is the LANG_OVERLAY line above.
 - Workspace layout, what was cleaned and where the archive is: [storage.md](storage.md).
+- PCSX2 comparison fixes (agent pcsx2-fix, ext `gow2-cmp` = `ext/PS2Recomp-cmp` off gow2-switch 43706d1, PC only, not merged): Rhodes hall (Z-format FRAME depth clear) and the glow haze (GS bilinear sample point / truncation) fixed; menu brazier fires still open; deko3d table needs a rebuild after the merge ([pcsx2-compare.md](pcsx2-compare.md)).
 
 ### Rules for the next agents
 - A new handoff goes at the end of [history/status-2026-11.md](history/status-2026-11.md) (or a new month file);
