@@ -3,7 +3,7 @@
 # (bad must be 0) + CHECK / KEYCHK / VSTATE + trace, s2 VCHK=3 + SETCHK, s3 tee RAWCPU=1. Max 1 PC instance (waits).
 cd "$(dirname "$0")/../.."
 export BIN="$PWD/port/sh/${PCBIN:-bin12}"
-waitfree() { while powershell -NoProfile -c "if (Get-Process ps2EntryRunner -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"; do sleep 20; done; }
+waitfree() { while powershell -NoProfile -c "if (@(Get-CimInstance Win32_Process -Filter \"Name='ps2EntryRunner.exe'\" | Where-Object { \$_.ExecutablePath -like '*\port\sh\bin*' }).Count) { exit 0 } else { exit 1 }"; do sleep 20; done; } # only this tool's runners (gpu-sh9)
 M=0x3FFF35; C="GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 GOW_EE_PACE_STEPS=64"
 S=${ONLY:-1234}
 case $S in *1*) waitfree
