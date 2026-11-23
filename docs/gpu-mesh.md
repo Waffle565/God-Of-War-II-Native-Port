@@ -889,6 +889,58 @@ compression for render targets (deko3d allocImage has no DkImageFlags_HwCompress
 images re-initialised inside 32 MB chunks must be checked first) against the ~2 ns / fragment of the full-screen passes;
 (3) the barrier runs (`GOW_DK_NOBARRIER=1` diagnostic to size them on the console).
 
+## 19. Fail-pass vertex reuse, exact barrier runs, barrier / SEGSUBMIT sizing (agent gpu-sh8, 2026-11-23)
+**Fail-pass vertex reuse (`GOW_GPU_MESH_FREUSE`, default on; ext gow2-sh 996f53e).** An alpha-tested GPU mesh batch with
+AFAIL != KEEP is drawn as two passes over the same indices (pass draw, then the fail draw); the fail draw ran the family's
+vertex stage again (~half of the mesh vertex time, s. 18). Now:
+- at submit, a command of an alpha-tested state with AFAIL != KEEP gets an **output region** of `nVerts + extra` entries in a
+  ring of kOutVerts = 2^18 entries of 3 rows (48 bytes) after the slots in the mesh storage buffer (word 6029312 =
+  gsmesh::kGpuWords, +12 MB); slot word 93 = region base - the command's pool base, so a vertex's entry is word 93 + its
+  pool vertex (a command's vertices are its pool range, each with one tag). The ring is filled forward; a pending draw
+  holds at most a quarter (else it is flushed first); entering a quarter waits for the GPU serial of the list that last
+  drew from it (meshOutQuarterSerial, set at flushPending, as the slot quarters);
+- the pass draw uses the family's **store stage** (`#define MESH_STORE 1` after the MESH_FAM line; draw-variant key bit 29,
+  its uber fallback = the family uber key with bit 23 clear): main() ends by writing gl_Position x y z, vCol, vSTQ, vUV
+  (`mo4[]`, a writable view of binding 3; gl_Position.w is always 1, vColFlat = vCol, vUVClamp is constant);
+- then a **storage barrier** (deko3d `dkStorageBarrier`: DkBarrier_Primitives + shader / image cache invalidate; GL:
+  glMemoryBarrier(SHADER_STORAGE)) and the fail draw as one draw of the whole batch with the **replay stage**
+  (kVsMeshHead with `MESH_REPLAY` + kVsMeshReplayMain, family id kMeshFamReplay = 30): the stored bits as its outputs.
+  Not for split / wrap-group / barrier-run / traced draws or VCHK=4's checked ones; a family whose store stage does not
+  build draws as before. `[gs-hw-mesh] fail-pass reuse draws N (indices), fail draws without it M`.
+deko3d table: 15 store stages + the replay stage (1 KB, 16 GPRs), 126 shaders. tools/switch/dk_shaders.py builds the
+same texts (mesh_store_text / mesh_replay_text). VCHK=3's debug stage patches meshSkin's `cb` line by its last
+occurrence (meshOutAt in the head has the same text).
+
+**Barrier runs of own-pixel reads (`GOW_GS_HW_RUNEXACT`, default on; ext a77b5f0 / d38899d).** Console c1: ~386 of the
+~415 barriers per fight frame are barrier-run barriers (drawRuns: a barrier before a triangle whose vertex box meets a box
+of the current run, closed intervals), and `GOW_DK_NOBARRIER=1` (diagnostic) gave GPU busy 14.8 / 15.5 ms per fight frame
+against ~17.7 with them. For batches that read the target only at the pixel they write (DATE, shader blend, Z alias; not
+texSelf, which samples anywhere) two triangles now meet only when they may share a sample: the host-pixel boxes of the
+sample centres they can cover (`ceil(v * scale - 0.5 - 1/32)` .. `floor(v * scale - 0.5 + 1/32)`: the margin covers the
+GPU's 1/256 snapping) overlap, and they are not a shared-edge pair (two bit-identical vertices, third vertices more than
+1/64 host pixel on opposite sides: GL / Maxwell rasterise a sample on a shared edge for exactly one of them). A triangle
+covering no sample centre joins any run. `[gs-hw-mesh] ... barrier-run triangles joined without a box barrier N`.
+
+**PC checks** (port/sh/bin8 = 996f53e, bin9 = a77b5f0, bin10 = + VCHK patch; port/sh8/checks_t*.out): s1 KEYCHK 0, chain-
+stream check 0 bad, VSTATE only the known k4 / k5 931 / 933 / 934; SETCHK 0 bad; VCHK=3 (bin10) 2.25 M vertices 0 bad, real compile 0 bad; VCHK=4 19.4 M
+vertices 0 bad (38 keys); tee RAWCPU=1: reuse 5 / 121 nonzero max 10 (tee_sh8s3), reuse + RUNEXACT 10 / 121 max 11 and the same binary with RUNEXACT=0 10 / 121 (tee_sh8r0), all
+<= 0.04 % px (tee_sh8r1; the base's residual: sh7 6 / 121 max 14, earlier up to max 29), ~53 k triangles / 10 s joined
+without a barrier on the PC fight; fail draws without reuse 0.
+
+**Console c1 (update_sh13 = the default, paired, port/sh8/c1)**: 1b fight 53.1 / 51.6, gameplay 53.9 / 53.3; 1x
+`GOW_GPU_MESH_SEGSUBMIT=1` fight 51.2 / 49.9, gameplay 53.8 / 53.4 (GS-thread waits 0, but not faster): **SEGSUBMIT stays
+off**. 1y NOBARRIER + DK_GPU_TIME: fight 53.2 / 51.1 (same as 1b: the fight was not GPU-bound in these runs; GSWorker
+17.5-18.8 ms/f).
+
+**Console m1 (update_sh15 = ext d38899d: reuse + RUNEXACT, md5 bde655f9, vs update_sh13, handheld, port/sh8/m1)**: ACCEPT
+ok; reuse ~42 k fail draws / 10 s in fights, 0 without it; barriers 341 / 355 per fight frame (default 409 / 415); fight
+48.0 / 44.7 vs 47.2 / 48.1 fps, gameplay 53.9 / 53.6 vs 53.8 / 53.6. **Not adopted**: run1b_2 had 221 GS-thread ring
+waits (2.45 s; pool segment waits only 10, the default's runs ~50 / ~0.4 s) and GSThread 18.3 ms/f: the **output-region
+ring laps too fast** (each command reserves nVerts + extra entries, ~60-170 k a fight frame, against 2^18 entries: a
+quarter comes back within ~1-2 frames and meshReuse waits for the open list). Next: a larger ring (2^20 entries = 48 MB)
+or smaller entries (colour packed to one word once every family's colour is proven 0-255 integers: 32 bytes), or regions
+only for commands that are drawn as two passes; then the same milestone again.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
