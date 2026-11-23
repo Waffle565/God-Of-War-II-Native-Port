@@ -741,7 +741,18 @@ packing on demand (packRest, now by PackSse, and the hit's setLast vertex packed
 key with every vertex packed in tag()); 1 = the old multiply raw key.
 PC exactness (a4445bb, port/sh/checks6.out): CHECK 0 bad, defer 0 differing, KEYCHK 0 differing (unlit 3.5 M, Skin / Lit
 3.8 M hits; also with RAWKEY=2), VSTATE only the known k4 / k5 931 / 933 / 934, VCHK=3 real compile 4.5 M vertices 0 bad,
-SETCHK 0, VCHK=4 0 bad (38 keys); hits unlit 69 %, coldiv 74 %, Skin / Lit 81 %.
+SETCHK 0, VCHK=4 0 bad (38 keys); hits unlit 69 %, coldiv 74 %, Skin / Lit 81 %. Tee RAWCPU=1, same session
+(port/sh/tee1.sh): new 4 / 121 nonzero, max 10; update_sh6 5 / 121 max 5, 3 / 121 max 5; base gow2-mile 56b7632 4 / 121
+max 29 (one shot 0.60 % px) and 5 / 121 max 9, 3 / 121 max 10: the residual is the base's.
+**Console t6 (update_sh7 = gow2-sh 3cb0df5, handheld, `M 1b Pb Pb 1b 1x 1y`, port/sh/t6, montage port/sh/t6_1b.jpg:
+renders right)**: fight 45.5 / 45.9 fps vs update_gpu25b 45.3 / 42.3, gameplay 50.1 / 51.1 vs 50.7 / 50.4; GSWorker
+19.4 / 19.6 ms/f (update_sh6 19.3-23.9; Pb 20.0 / 21.5), GSThread 15.5 ms/f (Pb 8.7). 1x (RAWKEY=2): fight 45.8, gameplay
+50.8, GSWorker 19.3: no clear gain, default stays 0. Worker samples (1y): meshu::tag 10.2 % -> 3.2 % + packAll 2.0 %.
+**update_sh7 became the console default** (standing rule: exact and at least gpu25b's fps in fights and gameplay).
+Next on the worker (1y): clipTagsT 5.4 %, tpart::run 3.9 %, memmove 3.5 % (callers unknown: the sampler has stacks only
+for system calls), pathA 3.5 %, vu1pktGameWalk 3.0 %, mesh::tag Skin / Lit 2.8 / 2.4 %, __aarch64_read_tp 2.5 % (TLS under
+-mtp=soft), finish (unlit / Skin) 2.3 / 2.1 %. On PC the hottest single line is KeyTab::find's first probe (a cold line
+per run, ~4 % of the busy worker).
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
