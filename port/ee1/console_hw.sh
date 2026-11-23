@@ -185,7 +185,13 @@ Pb|1b|1x|1y) # (gow2-nat30: 1x = 1b with EXTRA_ENV2, dir run1x; gow2-ee1: 1y wit
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
    # the guest pad script drives the menus relative to the save request (r1+<s>), then attacks for the fight
    g="15:x,20:x,25:x,30:x,35:x,40:x,45:x,50:x,r1+12:x,r1+20:lright*0.3,r1+23:x,r1+33:x,r1+37:x"
-   for k in $(seq 0 140); do case $((k % 6)) in 0) b=x;; 1|3) b=triangle;; *) b=square;; esac; g="$g,r1+$((45 + k)):$b*0.2"; done
+   # gpu-sh7: PAD_PAUSE_AT=<s> [PAD_PAUSE_SECS=20]: Start at r1+<s>, Start again <secs> later (no attacks in between):
+   # the paused scene is the same in every run (repeatable GPU / GS-thread load, docs/profile.md "Pause window")
+   P0=${PAD_PAUSE_AT:-}; PS=${PAD_PAUSE_SECS:-20}
+   for k in $(seq 0 140); do case $((k % 6)) in 0) b=x;; 1|3) b=triangle;; *) b=square;; esac
+     [ -n "$P0" ] && [ $((45 + k)) -ge $((P0 - 1)) ] && [ $((45 + k)) -le $((P0 + PS + 1)) ] && continue
+     g="$g,r1+$((45 + k)):$b*0.2"; done
+   [ -n "$P0" ] && g="$g,r1+$P0:start*0.3,r1+$((P0 + PS)):start*0.3"
    if [ $ph = 1x ]; then XE=${EXTRA_ENV2:-}; elif [ $ph = 1y ]; then XE=${EXTRA_ENV3:-}; else XE=${EXTRA_ENV:-}; fi
    envf "$S/env.txt" $CARD 60 1 GOW_PAD_TEST=1 "GOW_PAD_GUION=$g" $XE # (gow2-nat19: EXTRA_ENV, e.g. GOW_VU1PKT_TV=...)
    start "$S" "$S/env.txt"
