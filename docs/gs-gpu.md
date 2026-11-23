@@ -132,7 +132,7 @@ Console d1 / d2 (update_gpu14a, fight, max clocks; logs port/gpu14/d1, d2, not i
   `sceGsSyncPath` / CSR syncs only at boot). The kick path has no queue back-pressure (jobs are appended, the worker
   is woken).
 - `GOW_EE_SAMPLE=1000` (`[ee-wait]`): the EE's ~9.6 ms/f of idle is all scheduler pacing sleeps (cause 7, ~600 / s):
-  the game's own wait for its "DMA / GS done" flag, run on the 1/16-field pacing grid; the GS FINISH posts an
+  the game's own wait for its "DMA / GS done" flag, run on the 1/16-field pacing grid (1/64 since gpu-sh6, `GOW_EE_PACE_STEPS`, gpu-mesh.md section 17); the GS FINISH posts an
   ExternalWake, so the EE wakes as soon as the stage processed the FINISH.
 - So the gap is the game's frame structure: it waits for frame N's display list to finish (FINISH) and then does its
   own work before kicking N+1's chain; the worker idles in between. No runtime queue / sync lever fills it (a deeper

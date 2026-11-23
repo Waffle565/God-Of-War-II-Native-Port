@@ -795,6 +795,45 @@ frame structure (gs-gpu.md, console d1 / d2: the EE waits for the frame's FINISH
 its own code before kicking the next chain). Both levers count: the worker's busy time per frame and that gap (the
 FINISH's latency through the stage, the EE's code before its first kick).
 
+## 17. The frame gap: FINISH round trip, EE pacing lead, chain walk (agent gpu-sh6, 2026-11-23)
+**What the worker waits for between frames** (console, fight, `PS2X_GS_WORKER_TRACE=<s>`: 2 s of host-us events, ext
+gow2-sh 1cceb7d / 8603284 / bbfa72d; `port/sh6/trace_frame.py` timeline, `port/sh6/gapsplit.py` per-gap split). GoW II's
+frame: vid::WaitForDMAComplete (0x186E08) waits in its countdown loop for the FINISH of the frame's main chain, then
+the VSync wait 0x186D38 and 0x186C48 (a 56-byte chain via 0x14E380 when flag 0x20 is set, the display set-up, the
+FINISH word 0x2D8104 = 1), then the game kicks the next main chain (~160 KB, in place). The worker idles ~2.6-2.9 ms per
+fight frame in two gaps:
+- after the main chain (~0.9-1.5 ms): **stage lag** 0.55-1.4 ms (worker job-done -> the GS stage processes the FINISH;
+  the stage waits for room in the GS thread's queue, `gsq_wait_ms` 1.3-3 ms/f, `gsq-wait` trace events) + the EE's
+  **pacing lead** 0.5 ms + ~0.1 ms of EE code;
+- after the small chain (~0.8-1.4 ms): the lead again 0.3-0.8 ms + ~0.45 ms of EE code, of which ~0.39 ms is the EE's
+  walk of the main chain (`chain-start` -> `kick`).
+**The pacing lead**: the countdown skip (gow2CountdownSkip, ee-native.md) takes the guest clock to the next pacing
+point (1/16 field, ~1.04 ms) and the EE sleeps to that point's host time; the FINISH's ExternalWake wakes it early, the
+handler runs, but the guest clock is still at the pacing point, so the next checkpoint sleeps again until that host
+time. Guest time may not run ahead of the wall clock by more than one pacing step; that is the game-visible rule (game
+speed, T0, the IOP's sample clock) and it is kept. **Change**: `GOW_EE_PACE_STEPS` (EeScheduler, default now 64 = 1/64
+field, ~0.26 ms; was 16): the same rule with a finer grid, so the lead after a FINISH is at most ~0.26 ms. Lead sleeps per
+fight frame 1.27 -> ~0.5 ms (c1 / c2 traces); fight fps over c1 / c2: PACE 64 48.3 / 50.2 / 48.8 vs 16: 47.2 / 49.0 /
+44.6; audio unchanged (no missing samples in the fights); 256 did not cut more (0.42 ms) and costs more sleeps.
+**Not changed (why)**: FINISH earlier than the stage. The EE's FINISH read (`gsFinishPending`) and the flip
+(`ps2_gs_display::setDisplay`) both sync with the worker *and* the stage (the stage is part of the worker: every EE
+access that synced sees all queued GS work done; the flip's sync also orders the next VBlank's Present after the
+frame's draws in the GS thread's queue). A FINISH posted by the worker would still wait for the stage at the flip;
+moving SIGNAL / FINISH / LABEL to the worker plus a presentation fence is possible but not done. A deeper GS thread
+queue (`PS2X_GS_QUEUE_CHUNKS` 32 / 96, c2) does not help: the GS thread falls behind the GPU (mesh ring / pool segment
+waits) and the worker waits on the stage instead.
+**Chain walk**: `GOW_CHAIN_INPLACE_STREAM` (default 1, ext d85fdab): an in-place VIF1 chain's closed segments go to the
+worker while the EE walks (GsChainStream with segMode: published / consumed count segments, base = the inline bytes;
+the EE reallocates the segment list or the inline bytes only while the worker waits with everything published consumed;
+the job is queued at the first publish, >= 16 KB of RAM data or 64 segments). The worker's runVif1SegsT runs the same
+segments in the same order, each parsed in streaming mode unless it is the last (it waits until the next segment is
+published or the chain is done before it parses one), so its results are those of the whole chain at once.
+**GS thread**: mesh batches without indices (`idxCount == 0`: every triangle ADC; gate 0x200, ~61 k of ~110 k CPU mesh
+batches per 10 s in fights) were expanded by the CPU model and drew nothing; they are now skipped
+(`GOW_GPU_MESH_EMPTY`: 0 old, 2 expand and count drawing kicks: PC 764 k batches, 0 with one). GS thread fight profile
+(t8 1y): cv idle 17.5 %, svcWaitSynchronization 10.7 %, memmove 10.9 % (submitMesh's storage writes are the largest
+memmove caller), CPU mesh model ~15 % (setupRows 4.6, ExpandMesh 3.2, skin 2.9, strip28Out 2.8, vertexK 2.1).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
