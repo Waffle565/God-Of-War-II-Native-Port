@@ -1,3 +1,6 @@
 03_loadlist | P1/loadlist.png | ../../cmp/runs/c1/gow_pad_test_0.png
 04_loadcomplete | P1/loadcomplete.png | ../../cmp/runs/c1/gow_pad_test_2.png
 09_powerup_hw | P2/powerup.png | ../../cmp/runs/c1/gow_pad_test_[4-7].png
+13_pause | P3/pause.png | ../../cmp/runs/c5/gow_pad_test_[01].png
+14_options | P3/options.png | ../../cmp/runs/c5/gow_pad_test_[23].png
+11_blades | P2/saveslots.png | ../../cmp/runs/c2/gow_pad_test_1.png

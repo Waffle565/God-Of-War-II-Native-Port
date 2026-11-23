@@ -47,6 +47,8 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
 | Athena's Blades page | 3.9 | 29.5 | same |
 | intro cutscene, Athena close-up (best frame) | 4.1 | 31.0 | same (luma percentiles equal within 1) |
 | save menu ("Gaia has given you...", fading in; HW / SW ref) | 0.6 / 1.2 | 37.7 / 31.6 | same |
+| pause menu (Select in gameplay; runs P3 / c5) | 4.3 | 30.7 | same (the blurred backdrop is a different gameplay moment) |
+| pause -> Options page | 4.9 | 30.0 | same (values, layout; backdrop as above) |
 
 ### Real differences, ranked
 1. **Rhodes start (first fight room): the port shows an open terrace at night (sea, cliffs, star sky, broken parapet)
@@ -118,8 +120,16 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
    earlier tee runs could not see this; whether it is a GPU-mesh-path fault in those draws is for the mesh owner
    (`port/cmp/shots/ck5/10750_side.png`).
 5. **Button glyph dimmer**: the X glyph in the Power Up text is a darker, less saturated blue on the port -
-   `shots/c_powerup_icons.png` (small). Not investigated (the Switch build shows its own button letters there,
-   [switch.md](switch.md) "Button icons"); likely the same kind of host-scale sampling of a magnified sprite.
+   `shots/c_powerup_icons.png` (small). **Explained, not a render error (pcsx2-fix)**: the glyph draw is the same in
+   both (untextured strip, bbox 268-278 x 185-196, colour 0x7a7acc, ALPHA 0x44 with As 0x80, on the exact path too), and
+   the port's render target holds it exactly (RT dump of the Power Up frame, run `port/cmp/runs/c3`: 87 host px all
+   (122, 122, 204), PCSX2's shot: 85 px, peak 204). The dimming is the PCRTC: the game outputs PMODE 0x8023 (both
+   circuits, MMOD, ALP 0x80) with DISPFB1 DBY 1 and DISPFB2 DBY 0, i.e. every TV line is the 50 % mean of two frame
+   lines (the PS2 anti-flicker filter); the port's present reproduces it (capture peak 185, mean 137 over the glyph),
+   while PCSX2's default "PCRTC Anti-Blur" drops the offset circuit. The same halving softens every thin horizontal
+   detail (text edges) in all port captures. Whether a progressive screen should keep the TV filter is a product choice
+   (it does not matter for the Switch's button letters, which replace this glyph: [switch.md](switch.md) "Button
+   icons"); not changed.
 
 ### Differences that are explained (not bugs)
 - Save date on the slot list: PCSX2 21:31:30, port 18:01:30 for the same card: the game converts the card's Japan
@@ -145,12 +155,22 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
   gow_ram_<n>.bin). Alignment: `seqcmp.py <draws.txt> <run.log>`, `texcmp.py`; stage compare `port/cmp/stagecmp.py`,
   `port/cmp/glowcmp.py`. Runs: `port/cmp/run.sh` (own lock, `CMPBIN=`), `port/cmp/runload.sh` (load flow retried when
   the title misses the wall-clock pad script, which happens ~1 run in 3).
+- Per-block tracing (pcsx2-fix, ext gow2-cmp 0bcc01b): `GOW_GS_HW_TRACETBP=<tbp>[:n]` logs which backend entry
+  (`Submit`, `SubmitRun`, `SubmitKicks`, `SubmitKicksRun`, `SubmitKicksRing`, `SubmitMesh`) receives draws textured from
+  that block, the CPU expansion of such mesh batches (vertex count, kicks, colour range, first corners), and with
+  `GOW_GS_HW_TRACESEC=<s>` (from that time on) the CLUT and index histogram each such batch reads and the pixels it
+  changed (with the alpha plan and blend factors). `GOW_GS_HW_TBPMOD=<tbp>:<bits>` redraws that block's mesh batches
+  with 1 ZTST ALWAYS, 2 no alpha test, 4 no blend, 8 DECAL; `GOW_GS_HW_PLAINTBP` covers mesh batches too.
+  `port/cmp/firediff.py <run>`: changed pixels per batch of an RT dump window.
 
 ## Not compared (yet) and why
 - Save menu: compared only while fading in (PCSX2 reached it by the PINE write 0x2D84C4 = 1 in state 0xB, the
   port's debug-save hook does the same write); the slot page of the save menu was not compared.
-- Pause menu (Select) and HUD alone: gameplay frames differ by finding 1, so the HUD was only checked by eye (health /
-  magic bar, orb counter: same).
+- HUD alone: gameplay frames are timing-bound (wall-clock pad script vs posted keys), so the HUD was only checked by eye
+  (health / magic bar, orb counter: same). The pause menu and its Options page are compared (table above; flow: Load,
+  X, Start = Power Up, X = Athena's Blades page, Triangle twice back to gameplay, Select = pause, Down + X = Options;
+  PCSX2 run P3 with GS dumps, port run `port/cmp/runs/c5`, montages `port/cmp/shots/c1/`). The "pause" / "save menu"
+  shots of run P1 were not those screens (Start while the Power Up info box is open does not close it).
 - Later levels / fights with particles or fog: need saves further in; the card holds only the start.
 - Frame-exact gameplay: timing differs (wall-clock pad script vs posted keys); menus and cutscene best-frame matches were
   used instead.
