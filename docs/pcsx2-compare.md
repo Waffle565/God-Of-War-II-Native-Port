@@ -65,7 +65,16 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
    brighter, the carved detail lost; the exact path matches PCSX2 - `shots/c_brazier_3way.png` (PCSX2 | port default |
    port `GOW_GPU_MESH=0`). Bisection on the "Load Complete" frame (brazier crop, mean abs diff vs the exact path):
    0x3FFF35 3.19, 0x3F0000 0.14, 0xFF35 3.24, 0x35 0.39, 0xF00 3.25, **0x100 3.21**, 0x200 0.24, 0x400 0.63: **family 8 (`GOW_GPU_MESH` bit 0x100, unlit kind 2 and its Div loop, native-render.md "Kind 2")** alone reproduces it. The GPU checks (VCHK / SETCHK) only
-   ran on gameplay / fight routes, never on this menu.
+   ran on gameplay / fight routes, never on this menu. **Fixed (gpu-sh9, ext gow2-sh 5959401)**: Z rounding differed
+   between the raw stages and the mesh / CPU paths, a mesh layer over a raw layer failed its ZTST GEQUAL
+   ([gpu-mesh.md](gpu-mesh.md) section 20); the menu is now in the standard PC checks (below).
+
+## Menu check (part of the standard PC exactness checks since gpu-sh9)
+`bash port/pcsx2cmp/menucheck.sh <runner dir under port/pcsx2cmp> [stages]` (copy the PC build's ps2EntryRunner.exe to
+`port/pcsx2cmp/bin_<name>/`, gitignored): the load-menu route above with the Switch default mesh configuration;
+1 CHECK + KEYCHK + VSTATE, 2 VCHK=3 + SETCHK, 3 VCHK=4, 4 tee (GPU mesh vs CPU, 17 menu presents, **without**
+`GOW_GS_HW_RAWCPU=1`: the fight tee's RAWCPU=1 hides faults between raw and mesh batches), each with the brazier crop's mean
+abs diff against the exact run L3 (~3.9 / ~1.0 is correct, the fault gave 6.2). One menu run: `port/sh9/menu.sh <run> [ENV..]`.
 4. **Title screen and menu backdrop look hazier**: blacks lifted and highlights lower on the port (title luma
    percentiles 5 / 25 / 99 %: PCSX2 1.2 / 13.0 / 137, port 4.5 / 19.5 / 118; load list 4.8 / 15.2 vs 7.0 / 19.0),
    both port paths alike - `shots/01_title_hw.png`. Cutscene frames have the same luma distribution as PCSX2, so it is

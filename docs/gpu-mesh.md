@@ -941,6 +941,34 @@ quarter comes back within ~1-2 frames and meshReuse waits for the open list). Ne
 or smaller entries (colour packed to one word once every family's colour is proven 0-255 integers: 32 bytes), or regions
 only for commands that are drawn as two passes; then the same milestone again.
 
+## 20. Z rounding across paths (menu braziers), fail-pass ring 2^20 (agent gpu-sh9, 2026-11-23)
+**The fault** (docs/pcsx2-compare.md finding 3): on the load-menu backdrop the braziers / columns looked chrome-like with the
+GPU mesh path (bit 0x100, family 8 alone reproduces it), right on the exact path. Every vertex check passed on that route
+(CHECK, KEYCHK, VSTATE, VCHK=3, VCHK=4: the mesh vertices are right); `GOW_GPU_MESH_CPUIF` 2 (alpha test) or 4 (blend) and
+`GOW_GS_HW_RAWCPU=1` hid it. The tee trace of a menu present (port/sh9/tracecmp.py) showed the object drawn as two layers
+over the same triangles: layer 1 (alpha 0x44) a **raw** batch of another kind, layer 2 (alpha 0x01, ZTST GEQUAL, AFAIL
+RGB_ONLY) a family 8 mesh batch that rasterised but wrote nothing.
+
+**Root cause**: the Z -> depth conversion rounded differently per path. The raw / pulled stages (zUnit) round z / zmax to
+nearest; the CPU path (convertVertex: `float(double(z) / zmax)`) and the mesh stage (meshOut, told by slot word 87) used
+the GS thread's rounding mode, the EE's MXCSR / FPCR, toward zero in the menu. The mesh layer came out one ulp below the raw
+layer and failed GEQUAL. Exact path: both layers raw; RAWCPU=1: both on the CPU: they agreed. The fight tee runs with RAWCPU=1
+and so never saw it.
+
+**Fix (ext gow2-sh 5959401)**: Z always rounds to nearest, in every path and mode: `gsZUnit` (the CPU twin of zUnit, bit
+for bit; `port/sh9/zunit_check.py`: every Z16 / Z24 value and 18.9 M Z32 samples equal `float(double(z) / zmax)` rounded to
+nearest) in convertVertex, rawDepth and the VCHK / RAWCHECK references; `gsOneMinus` (1 - z to nearest) for the inverted
+depth (draw's flip, the references); meshOut's Z = the nearest quotient (its toward-zero step removed), 1.0 - z. X / Y are
+exact in either mode (1/16 steps), colours / STQ are passed through. deko3d table regenerated (bc23104, 126 shaders, 0 failed).
+
+**Fail-pass ring (ext 46c8640)**: kOutVerts 2^20 entries (48 MB after the slots; 2^18 lapped in 1-2 console fight frames,
+s. 19), and no output region for ATST NEVER / ALWAYS (one draw: alphaPlanFor's FailOnly / PassOnly).
+
+**Checks** (PC bin12 = 46c8640): menu route (`port/pcsx2cmp/menucheck.sh bin_sh12`, port/sh9/menu12.out): brazier crop as the
+exact path, CHECK 1.17 M vertices 0 bad, KEYCHK 0, VSTATE only k18's known 931 / 933 / 934, VCHK=3 1.74 M vertices 0 bad
+(real compile 0), VCHK=4 10.9 M vertices 0 bad (20 keys), **tee without RAWCPU 17 / 17 menu shots 0 px**. Fight route:
+port/sh9/checks1.out (s6 = the fight tee without RAWCPU, new).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
