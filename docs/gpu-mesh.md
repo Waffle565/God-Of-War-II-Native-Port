@@ -999,7 +999,7 @@ read-footprint rule (texel box +-1 against write boxes, both ways) gives the sam
 holding an earlier triangle it conflicts with: a shared sample for own-pixel reads, the footprint rule for texSelf, a shared
 GS pixel for the T8H pass; one draw per layer through an index list, a barrier between layers; never more barriers than the
 greedy runs): fight windows gave exactly the greedy count for every kind (Z alias, shader blend, DATE, glow, T8H): the
-triangles of these batches form one conflict chain each (stacked full-area sprites), so the barriers are the minimum for an
+triangles of these batches form one conflict chain each (geometry of the T8H / Z-alias sprites not looked at), so the barriers are the minimum for an
 exact picture. The layered draw was written and removed again (an O(n^2) pass on the GS thread for nothing). What is left
 for these kinds is the barrier's own cost (`DkBarrier_Fragments` + texture-cache invalidate with wait-for-idle).
 
