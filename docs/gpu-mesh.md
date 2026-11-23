@@ -841,6 +841,35 @@ in the fight trace 1.1 ms/f (was 2.6-2.9). **update_sh12c is the default.** With
 18 % of its samples (pool segment / slot ring reuse), the stage for the GS thread 2-5 ms/f. `GOW_DK_CACHED_SSBO=1`
 (the mesh storage in CPU-cached memory) made the GS thread slower (18.2 vs 16.7 ms/f): off.
 
+## 18. Where the fight frame's GPU time goes; mesh draws on the uber fragment stage (agent gpu-sh7, 2026-11-23)
+**Tools.** `GOW_GS_GPU_TIME=1|2` now works on deko3d (ext gow2-sh ec21909 / 8c2627b): the backend's GL time queries
+(`GpuSpan` around each draw batch, shuffle, CLUT readback, clear, present) are end-of-pipe timestamp reports in gs_dk.cpp
+(`qMem`, available once the list's serial is done); `=2` also reads the fragment / vertex shader invocations of each span
+(pnames 0x7F01 / 0x7F02, deko3d only). Kinds are the shader-path letters of gpuKindName plus `M` (GPU mesh draw); shuffles
+are tagged `R` (own target) / `Z` (Z source). `GOW_DK_DIAG_NOFILL=1` (diagnostic, wrong picture) gives mesh-stage draws a
+1x1 scissor: their time is then the vertex stage's. Summaries: `port/sh7/gsgpu.py <log> [w0 w1]` (per kind, per frame:
+ms, spans, fragments, vertex invocations, ns / vertex), `port/sh7/gputime.py <log>` (GOW_DK_GPU_TIME per vertex stage).
+**Console m1** (update_sh13t = update_sh12c + the tools, handheld, fight windows 35-60; port/sh7/m1): GPU busy ~19-20
+ms per fight frame (1b, DK_GPU_TIME); with GS_GPU_TIME=2 (1x, ~10 % slower) per frame:
+| kind | ms/f | fragments | vertex inv. | note |
+|---|---|---|---|---|
+| mesh TIFLM (textured, alpha-test fail pass) | 9.41 | 991 K | 168 K | NOFILL: 4.30 ms, 142 K vertices |
+| mesh WM / TILM / M / TIFL | 1.33 / 1.31 / 0.56 / 0.13 | 35 / 219 / 140 / 22 K | 27 / 10 / 11 / 10 K | NOFILL: 1.23 / 0.72 / 0.42 / 0.34 |
+| barrier runs AV / TXV / TRAVFL / TRVFL / BV / DV | 0.92 / 0.78 / 0.77 / 0.47 / 0.38 / 0.15 | 0.22-0.45 M each | - | ~410 barriers / frame |
+| other plain draws TRFL / draw / TIBL | 0.76 / 0.36 / 0.11 | 612 / 559 / 33 K | - | |
+| shuffles R / plain / RZ | 0.89 / 0.75 / 0.40 | 448 / 448 / 224 K | - | 2.0 ms, ~1.7-2 ns / fragment |
+| present span | 3.2 | 1.35 M | - | scale + present ~0.6 ms, the rest GPU idle before the next list |
+So the mesh draws are ~12.7 ms, about 7 ms of it vertex stages (~30 ns per vertex invocation; ~2 x the frame's unique
+vertices: the alpha-test fail pass draws every two-pass batch again) and ~5.5 ms fragments (~5 ns per mesh fragment
+against ~2 ns for the full-screen passes). **Why the mesh fragments are slow:** every GPU mesh draw ran the *uber* fragment
+stage. `meshFsKeep()` (gpu-glow, a GL linker work-around: the mesh variant's fragment text gets a `gsMeshMain` wrapper and
+a never-taken tail) was on on the Switch too, and that text is not in the deko3d table, so each mesh variant missed
+(`[gs-dk] no deko3d build of draw variant key=205425 / 203425 / ... (uber used)`: the pass-1 / pass-2 keys of the
+alpha-tested textured batches) and drew with the uber stage (`[gs-dk-gpu-prog]` p21 / p22 / p25 ...: fragment hash
+15705cb0, the uber). **Change (ext, next commit):** `meshFsKeep()` is false under PS2X_DK (uam compiles each stage on its
+own, the work-around is GL's); the mesh variants then use the specialised fragment stages the table has, as the PC does.
+No change on the PC.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
