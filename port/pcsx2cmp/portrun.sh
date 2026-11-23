@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # PC run of the port for the PCSX2 comparison (docs/pcsx2-compare.md): silent, background window, no host pad, the
 # Switch default's GPU mesh configuration (gs_mesh.h __SWITCH__ defaults: mask 0x3FFF35, TAIL=1, AFAIL=1, part B on).
+#   PORTBIN=<dir under port/pcsx2cmp> (default bin): the runner copy to use (e.g. bin_sh10; bin_* is gitignored).
 # usage: port/pcsx2cmp/portrun.sh <name> <secs> <pad script> <capture times> [ENV=VALUE ...]
 #   CARD_FROM=<.ps2>: copied to <run>/card.ps2 first (slot 1; GOW_NATIVE_MC2=0 keeps the card image as the save medium,
 #   so PCSX2 can read the same file). Shots: <run>/gow_pad_test_<n>.png. Refuses to start while its own runner runs.
@@ -11,7 +12,7 @@ free=$(df -BG /c | tail -1 | awk '{print $4}' | tr -d G); [ "$free" -lt 10 ] && 
 ram=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -dc '0-9')
 [ "$ram" -lt 6 ] && { echo "free RAM ${ram} GB < 6, stop"; exit 1; }
 # only this tool's copy of the runner (its own exe path); `env` spawns it as a separate Windows process
-PSSEL='Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "*\pcsx2cmp\bin\ps2EntryRunner.exe" }'
+PSSEL='Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "*\pcsx2cmp\bin*\ps2EntryRunner.exe" }'
 mine() { powershell -NoProfile -c "@($PSSEL).Count" | tr -dc '0-9'; }
 killmine() { powershell -NoProfile -c "$PSSEL | ForEach-Object { taskkill /PID \$_.ProcessId /T /F }" >/dev/null 2>&1; }
 [ "$(mine)" != 0 ] && { echo "a pcsx2cmp runner is still running"; exit 1; }
@@ -22,7 +23,7 @@ W="$(cygpath -w "$D")"
 env GOW_PC_NOPAD=1 GOW_AUDIO_OUT=0 GOW_SILENT=1 GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=5 \
     GOW_GPU_MESH=0x3FFF35 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 GOW_NATIVE_MC2=0 \
     GOW_PAD_GUION="$GUION" GOW_PAD_CAPTURAS="$CAPS" GOW_MC0="$W\\card.ps2" "$@" \
-    "$ROOT/port/pcsx2cmp/bin/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
+    "$ROOT/port/pcsx2cmp/${PORTBIN:-bin}/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
 pid=$!
 trap 'killmine; kill -9 $pid 2>/dev/null' EXIT INT TERM
 sleep "$SECS"
