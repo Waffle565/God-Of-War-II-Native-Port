@@ -9,6 +9,7 @@ steps:  st=<s1>/<s2>/..:<timeout>   wait until the game state word 0x2D8EC0 is o
         sw                           toggle the software renderer (F9; give it ~2 s before the next shot)
         r=<HW renderer>              (only before the first step) Renderer id written to the ini: 3 D3D11, 14 Vulkan, 12 GL
         mem=<hex addr>:<hex value>   PINE write32 (not used for the pictures, test only)
+        ss=<slot>                    PINE save state to that slot (pcsx2/sstates/, eeMemory.bin inside the .p2s zip)
 The card is copied to pcsx2/memcards/Mcd001.ps2 first (the PCSX2 copy only reads / writes its own memcards folder).
 """
 import os
@@ -78,6 +79,10 @@ def main():
                 a, val = v.split(':')
                 p.pine.write32(int(a, 16), int(val, 16))
                 log(f'mem {a} = {val}')
+            elif k == 'ss':
+                p.pine._call(9, bytes([int(v)]))
+                time.sleep(3)
+                log(f'save state slot {v}')
             p.minimize()
     finally:
         log('stop')

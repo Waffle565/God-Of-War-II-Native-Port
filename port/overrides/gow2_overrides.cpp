@@ -336,6 +336,27 @@ namespace
                 next = comma ? comma + 1 : nullptr;
             }
         }
+        // GOW_RAMDUMP="t1,t2,..." (test only, docs/pcsx2-compare.md): at those seconds the 32 MiB EE RAM is written to
+        // gow_ram_<n>.bin (cwd), to compare with a PCSX2 savestate's eeMemory.bin (port/pcsx2cmp/p2s.py).
+        static const char *ramDump = std::getenv("GOW_RAMDUMP");
+        static unsigned ramDumps = 0;
+        if (ramDump)
+        {
+            static const char *nextDump = ramDump;
+            if (nextDump && seconds >= std::atof(nextDump))
+            {
+                char name[64];
+                std::snprintf(name, sizeof(name), "gow_ram_%u.bin", ramDumps++);
+                if (FILE *f = std::fopen(name, "wb"))
+                {
+                    std::fwrite(rdram, 1, 0x02000000u, f);
+                    std::fclose(f);
+                }
+                std::fprintf(stderr, "[gow2-ramdump] t=%.1f %s state %u\n", seconds, name, FAST_READ32(0x2D8EC0u));
+                const char *comma = std::strchr(nextDump, ',');
+                nextDump = comma ? comma + 1 : nullptr;
+            }
+        }
         applyPnach(rdram);
         g_vsyncWaitOriginal(rdram, ctx, runtime);
     }
