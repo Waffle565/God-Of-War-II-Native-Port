@@ -969,6 +969,40 @@ exact path, CHECK 1.17 M vertices 0 bad, KEYCHK 0, VSTATE only k18's known 931 /
 (real compile 0), VCHK=4 10.9 M vertices 0 bad (20 keys), **tee without RAWCPU 17 / 17 menu shots 0 px**. Fight route:
 port/sh9/checks1.out (s6 = the fight tee without RAWCPU, new).
 
+## 21. Render-target compression; the barrier runs are already minimal (agent gpu-sh10, 2026-11-23)
+**Measured first (console c1, update_sh17, port/sh10/c1).** Fight: GSWorker 17.4-21.4 ms/f (idle ~7 %, a flat profile:
+clipTagsT 5.2 %, tpart::run 4.1 %, pathA 4.1 %, meshu::tag 3.9 %, tclip::strip 3.7 %, memmove 3.0 %, nothing above), GSThread
+14.3-16.1 ms/f, GPU busy 17-19.5 ms/f. Both the worker and the GPU sit near the frame time; the fight fps spread is +-4 (47.0 /
+52.4 / 42.9 for one package). GPU per fight frame by kind (1x, `GOW_GS_GPU_TIME=2`, windows 19-39): mesh TIFLM 8.4 ms with
+**2.0 M fragments** (991 K before the Rhodes hall was drawn), present 2.0, TILM 1.3, shuffles 2.1, barrier-run kinds AV 0.9,
+TXV 0.8, TRAVFL 0.5, TRVFL 0.5, BV 0.35, DV 0.1, plain TRFL 0.8.
+
+**Render-target compression (`GOW_DK_COMPRESS`, deko3d only, default 3; ext gow2-sh 5b5b9ce).** Bit 0 colour, bit 1 depth:
+images allocated without pixels (glTexImage2D(..., nullptr): render targets, depth buffers, the CLUT / present targets) of at
+least 512 KB in RGBA8 or ZF32 get `DkImageFlags_HwCompression` (Maxwell C32_2CRA / ZF32_2CZ kinds; DEPTH32F_STENCIL8 and the
+integer formats never). The compression state lives in the comptag lines of the memory, not in the image, and images share
+32 MB chunks (`imageAlloc`): a new image may sit on lines an older compressed image left compressed, and writes through the
+generic (uncompressed) kind of a later image on the same memory do not update them. **Clear-on-allocate rule**: `allocImage`
+clears a compressed image as a whole render target right after placing it (`clearNewImage`: bind, full scissor, clear colour
+0 / depth 0, a fragment barrier with the texture cache invalidated, the bound targets / viewport marked dirty), before
+anything else reads or writes it; a clear is a ROP write of every tile, and every compressed image starts and ends on a big
+page (dkImageLayoutGetAlignment), so no comptag line is shared with a neighbour. Readbacks are GPU copies (through L2, which
+decompresses); the swapchain image already was compressed (decompressed by dkQueuePresentImage). `[gs-dk-img] ... compressed=N`
+counts them (13 per console run). PC unchanged.
+
+**Barrier runs: layering does not remove any (PC diagnostics `GOW_GS_HW_TEXSELFLOG` / `TEXSELFSUM` / `RUNSIM`).** The
+texSelf runs are three kinds: the glow blur (target 152, 256 x 256, eight 32-px strips per pass at u = x - 0.25 / x + 0.75,
+bilinear: each strip reads one column its neighbour wrote and the two halves of a strip read each other's pixels, so every
+barrier is a real read-after-write), and the T8H fog-alpha pass (reinterpreted own target, 16 sprites, nearest, u = x). A
+read-footprint rule (texel box +-1 against write boxes, both ways) gives the same count as the box rule for all of them.
+`GOW_GS_HW_RUNSIM=1` also places every barrier-run batch's triangles in **layers** (a triangle goes after the last layer
+holding an earlier triangle it conflicts with: a shared sample for own-pixel reads, the footprint rule for texSelf, a shared
+GS pixel for the T8H pass; one draw per layer through an index list, a barrier between layers; never more barriers than the
+greedy runs): fight windows gave exactly the greedy count for every kind (Z alias, shader blend, DATE, glow, T8H): the
+triangles of these batches form one conflict chain each (stacked full-area sprites), so the barriers are the minimum for an
+exact picture. The layered draw was written and removed again (an O(n^2) pass on the GS thread for nothing). What is left
+for these kinds is the barrier's own cost (`DkBarrier_Fragments` + texture-cache invalidate with wait-for-idle).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
