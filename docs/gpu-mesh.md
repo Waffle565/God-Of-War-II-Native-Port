@@ -719,6 +719,30 @@ Console t5 (update_sh6, handheld): GS-thread GPU waits 0-2 / 10 s (were ~200), G
 50.2 / 49.5 vs 51.0 / 51.3. The GS worker (19-24 ms/f) is now the limit; the unlit tag's packing before the key lookup
 is its largest item (handoff in history/status-2026-11.md).
 
+## 15. Raw-input keys by AES rounds, packing on a miss (agent gpu-sh4, 2026-11-23)
+**Unlit families (8 / 9 / 10 / 12, `meshu::tag`).** gow2-wk2 packed every vertex (branch-free shuffles) and hashed the
+compact vertex before the key lookup, so the ~70 % hits paid for the packing. Now (ext gow2-sh a4445bb, 3cb0df5) the key
+is taken from the raw input words the compact vertex is made of: the ST qword's x y (kinds 16 / 17: x y z), the RGBA
+qword's lane low bytes (kind 12: whole lanes, an RGBA lane > 0xFF still declines the tag in tag()), the whole XYZ qword;
+the family, tag index, block parity and the tag's shape are absorbed too, so equal keys mean equal compact vertices. The
+vertices are packed only on a miss (`finish`: `packAll`), for KEYCHK, under CHECK (all in tag(); finish packs them again
+and compares: `[gpu-mesh-unlit-defer] ... repacked differing`), the hit's last vertex (setLast), and the particle quad's
+vertices (packed in tag() before the exact loop writes its outputs over their inputs). A kinds 16 / 17 wide vertex (no
+word for Q) now declines at the miss (`wideQ`), the same exact loop as before. `GOW_GPU_MESH_URAW=0`: gow2-wk2's form.
+**The hash.** One AES round per input qword and lane (`tv::mesh::aabs`: A57 AESE + AESMC, x86 AESENC with the word as the
+round key), three 128-bit lanes per run, folded by four more rounds (`aesFold`). Each step is a permutation of the lane for
+a fixed word and of the word for a fixed lane, so two runs that differ in one absorbed word never meet in that lane (the
+argument H4's multiply steps had). Cost per vertex: 3 loads, 2 ANDs, 3 rounds, no 64-bit multiply (A57: 64-bit MUL
+throughput 1 / 3 cycles, plus the NEON-to-GPR moves the multiply hash needed). The Switch build's last `-march` has no
+`+crypto` (PS2Recomp's CMakeLists adds `-march=armv8-a+fp+simd` after the toolchain's `+crc+crypto`), so sse2neon's
+`_mm_aesenc_si128` is its table form there; `aabs` uses inline-asm AESE / AESMC (`.arch_extension crypto`) instead.
+**Skin / Lit (`mesh::tag`).** `GOW_GPU_MESH_RAWKEY=2`: the raw-qword key by AES rounds (four lanes, two kept per run),
+packing on demand (packRest, now by PackSse, and the hit's setLast vertex packed alone); default still 0 (gow2-wk's compact
+key with every vertex packed in tag()); 1 = the old multiply raw key.
+PC exactness (a4445bb, port/sh/checks6.out): CHECK 0 bad, defer 0 differing, KEYCHK 0 differing (unlit 3.5 M, Skin / Lit
+3.8 M hits; also with RAWKEY=2), VSTATE only the known k4 / k5 931 / 933 / 934, VCHK=3 real compile 4.5 M vertices 0 bad,
+SETCHK 0, VCHK=4 0 bad (38 keys); hits unlit 69 %, coldiv 74 %, Skin / Lit 81 %.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
