@@ -92,7 +92,7 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
 `port/pcsx2cmp/bin_<name>/`, gitignored): the load-menu route above with the Switch default mesh configuration;
 1 CHECK + KEYCHK + VSTATE, 2 VCHK=3 + SETCHK, 3 VCHK=4, 4 tee (GPU mesh vs CPU, 17 menu presents, **without**
 `GOW_GS_HW_RAWCPU=1`: the fight tee's RAWCPU=1 hides faults between raw and mesh batches), each with the brazier crop's mean
-abs diff against the exact run L3 (~3.9 / ~1.0 is correct, the fault gave 6.2). One menu run: `port/sh9/menu.sh <run> [ENV..]`.
+abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~3.9 / ~1.0 was correct and the fault gave 6.2; with it a correct frame gives ~5.9 / ~3.3, so judge by the tee and the crop, port/pcsx2cmp/crop.py). One menu run: `port/sh9/menu.sh <run> [ENV..]`.
 4. **Title screen and menu backdrop look hazier**: blacks lifted and highlights lower on the port (title luma
    percentiles 5 / 25 / 99 %: PCSX2 1.2 / 13.0 / 137, port 4.5 / 19.5 / 118; load list 4.8 / 15.2 vs 7.0 / 19.0),
    both port paths alike - `shots/01_title_hw.png`. Cutscene frames have the same luma distribution as PCSX2, so it is
