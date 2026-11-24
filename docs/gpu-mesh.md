@@ -1279,7 +1279,8 @@ point in each renderer, so its pass / fail (or add / subtract group) order diffe
 (the buffer is not the displayed one yet, and the next present redraws over it), sometimes shown (t8's 8489 px present).
 Not a renderer fault: each renderer on its own draws what its stream says. **Fix (ext 922bbda)**: every tee call reaches both
 renderers under one recursive lock (`GOW_GPU_MESH_TEE_NOLOCK=1`: as before). Debug-only code (PC tee); the normal path and
-the console are unchanged. A kick-ring-full flush (`ringIdle`) was suspected too and kept whole in a trial (8a64723, reverted
+the console are unchanged. **Proof** (e9, bin14 = ext 922bbda, default switches, every present 6000-12000 with GPUHASH):
+**0 differing presents, 0 per-draw hash mismatches** (the same route before: 84-278 per-draw mismatches per run). A kick-ring-full flush (`ringIdle`) was suspected too and kept whole in a trial (8a64723, reverted
 ea7782a / f6cc585): it never fired on the PC fight route.
 
 Still true for one renderer (not a path difference, not fixed): a present flushes the pending batch, so where the present
