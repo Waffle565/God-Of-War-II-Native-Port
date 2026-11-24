@@ -1,0 +1,121 @@
+# ../sh10/m1/run1y/pcs_GSWorker.txt.gz samples 216689 frames 10800 ms/f total 20.06
+ 1.223   6.1%  svcWaitProcessWideKeyAtomic
+ 1.089   5.4%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Undo&, unsigned int&)
+ 0.848   4.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsigned int, unsigned int, std::vector<unsigned char, std::allocator<unsi
+ 0.814   4.1%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, unsigned int, unsigned char const*, bool, vu1pkt::tv::tset::AOut&)
+ 0.796   4.0%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std::array<unsigned int, 4ul>*, unsigned int, unsigned int, std::array<uns
+ 0.641   3.2%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Undo&, vu1pkt::tv::tcli
+ 0.610   3.0%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, unsigned int, VIFRegisters&)
+ 0.585   2.9%  memcpy
+ 0.539   2.7%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, unsigned char const*, vu1pkt::tv::tset::TagIn const&)
+ 0.526   2.6%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&)
+ 0.522   2.6%  vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&)
+ 0.473   2.4%  vu1pkt::tv::mesh::finish(std::array<unsigned int, 4ul> const&, std::vector<unsigned char, std::allocator<unsigned char> >&, unsigned char*, 
+ 0.467   2.3%  vu1pktGameRun(PS2Memory*, unsigned char*, unsigned char const*, unsigned int, unsigned int, unsigned int, bool)
+ 0.465   2.3%  PS2Memory::processVIF1Data(unsigned char const*, unsigned int)
+ 0.423   2.1%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+ 0.391   1.9%  void vu1pkt::unpackFastT<1u, 1u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.371   1.8%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+ 0.302   1.5%  void vu1pkt::unpackFastT<2u, 2u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.296   1.5%  vu1pkt::tv::meshu::finish(std::array<unsigned int, 4ul> const&, std::vector<unsigned char, std::allocator<unsigned char> >&, std::array<unsi
+ 0.291   1.4%  void vu1pkt::tv::mesh::stripPos<false>(float const*, unsigned int const*, int, __Float32x4_t*)
+ 0.273   1.4%  void vu1pkt::unpackFastT<3u, 2u, true, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.259   1.3%  bool vu1pkt::tv::tagT<vu1pkt::tv::Skin28, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, vu1pkt::tv::Skin28::Set
+ 0.259   1.3%  void vu1pkt::unpackFastT<3u, 1u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.253   1.3%  vu1pkt::unpackInto(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*, unsigned int const*)
+ 0.240   1.2%  bool vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+ 0.222   1.1%  vu1pkt::tv::tset::tagDefer(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, unsigned char const*, vu1pkt::tv::tset::TagIn const&, vu1pkt::tv:
+ 0.216   1.1%  void vu1pkt::unpackFastT<3u, 0u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.200   1.0%  bool vu1pkt::runUnlit<4>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigne
+ 0.185   0.9%  bool vu1pkt::runUnlit<5>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigne
+ 0.178   0.9%  bool vu1pkt::runUnlit<2>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigne
+ 0.147   0.7%  vu1pkt::runKind(vu1pkt::MainState&, vu1pkt::RunCmds const&, int, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned ch
+ 0.137   0.7%  bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+ 0.137   0.7%  vu1pkt::tv::mesh::KeyTab::find(unsigned long)
+ 0.133   0.7%  bool vu1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+ 0.131   0.7%  bool vu1pkt::runUnlit<11>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsign
+ 0.131   0.7%  void vu1pkt::tv::mesh::stripPos<true>(float const*, unsigned int const*, int, __Float32x4_t*)
+ 0.129   0.6%  vu1pkt::tv::OnA<vu1pkt::tv::Skin>::setup(vu1pkt::tv::tset::SetA const&)
+ 0.129   0.6%  bool vu1pkt::tv::tagT<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, vu1pkt::tv::Ad23T<
+ 0.127   0.6%  gsmesh::setupRows(float const*, float*)
+ 0.120   0.6%  vu1pkt::tv::meshw::finish(std::array<unsigned int, 4ul> const&, std::vector<unsigned char, std::allocator<unsigned char> >&, std::array<unsi
+ 0.114   0.6%  svcArbitrateLock
+ 0.114   0.6%  bool vu1pkt::runUnlit<6>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigne
+ 0.112   0.6%  vu1pkt::tv::mesh::packRest(unsigned char const*)
+ 0.111   0.6%  gsmesh::vertex(unsigned int, float const*, unsigned int const*, gsmesh::VOut&)
+ 0.107   0.5%  bool vu1pkt::tv::tagT<vu1pkt::tv::Ad23T<false>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, vu1pkt::tv::Ad23T
+ 0.098   0.5%  gsmesh::kinds::strip28Out(float const*, unsigned int const*, unsigned int*, int*, int*)
+ 0.095   0.5%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, std::array<unsigned int, 4ul>*, int, in
+ 0.095   0.5%  __aarch64_read_tp
+ 0.094   0.5%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, std::array<unsigned int, 4ul>*, int, i
+ 0.091   0.5%  void std::vector<unsigned char, std::allocator<unsigned char> >::_M_range_insert<unsigned char const*>(__gnu_cxx::__normal_iterator<unsigned
+ 0.086   0.4%  vu1nat::canonicalGen(unsigned char const*, unsigned long, PS2Memory const*)
+ 0.083   0.4%  vu1pkt::tv::meshs::finish(unsigned char*, int, std::vector<unsigned char, std::allocator<unsigned char> >&)
+ 0.082   0.4%  PS2Memory::runVif1SegStream(PS2Memory::GsChainStream&)
+ 0.081   0.4%  gsmesh::kinds::vertexK(unsigned int, float const*, unsigned int const*, gsmesh::VOut&)
+ 0.080   0.4%  gsmesh::setLast(gsmesh::Cmd*, unsigned int const*)
+ 0.079   0.4%  vu1pkt::runUnlit<33>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned ch
+ 0.079   0.4%  memset
+ 0.077   0.4%  vu1pkt::runUnlit<6>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned cha
+ 0.076   0.4%  ps2_gs_stage::commitDirect(GifPathId, unsigned int)
+ 0.076   0.4%  bool vu1pkt::runUnlit<3>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigne
+ 0.074   0.4%  vu1nat::npart::isProgram(unsigned char const*, unsigned long)
+ 0.074   0.4%  ps2_gs_stage::push(GifPathId, unsigned char const*, unsigned int)
+ 0.072   0.4%  vu1pkt::tv::meshu::begin(unsigned int, unsigned int)
+ 0.069   0.3%  bool vu1pkt::runUnlit<12>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsign
+ 0.065   0.3%  vu1pkt::d3::verticesColDiv(vu1pkt::d3::VtxSetup const&, std::array<unsigned int, 4ul>*, unsigned int, unsigned int)
+ 0.062   0.3%  bool vu1pkt::runUnlit<33>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsign
+ 0.060   0.3%  gsmesh::check()
+ 0.056   0.3%  bool vu1pkt::tv::windTag<false, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, int, unsigned int&, int, int, int
+ 0.056   0.3%  vu1pkt::tv::meshg::finish(std::array<unsigned int, 4ul> const&, std::vector<unsigned char, std::allocator<unsigned char> >&, unsigned char*,
+ 0.056   0.3%  vu1pkt::runUnlit<5>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned cha
+ 0.054   0.3%  PS2Memory::gifDirectBuffer()
+ 0.050   0.3%  bool vu1pkt::runUnlit<28>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsign
+ 0.049   0.2%  vu1pkt::kickHeader(vu1pkt::HdrBuf const&, std::vector<unsigned char, std::allocator<unsigned char> >&)
+ 0.049   0.2%  bool vu1pkt::tv::windTag<true, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, int, unsigned int&, int, int, int)
+ 0.049   0.2%  vu1pkt::tv::tpart::TRun::replay()
+ 0.049   0.2%  vu1pkt::tv::mesh::begin(unsigned int, bool, unsigned int)
+ 0.048   0.2%  vu1nat::nrun::codeInfoFor(unsigned char const*, unsigned long)
+ 0.046   0.2%  vu1pktFpLeave()
+ 0.045   0.2%  bool vu1pkt::tv::tagX<vu1pkt::tv::L7137, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int)
+ 0.045   0.2%  memcmp
+ 0.045   0.2%  vu1pkt::tv::tset::pathAChecked(vu1nat::nlit::Op&, VU1State&, vu1pkt::HdrBuf const&, unsigned int, unsigned char*, bool, vu1pkt::tv::tset::AO
+ 0.043   0.2%  void vu1pkt::tv::tset::loopA<vu1pkt::runUnlit<5>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char
+ 0.043   0.2%  vu1pkt::tv::mesh::tab()
+ 0.042   0.2%  bool vu1pkt::tv::tclip::clipTailS<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Undo&, unsigned char const*
+ 0.040   0.2%  vu1pkt::tv::tset::proChecked(vu1pkt::tv::tset::ProIn const&, VU1State&, vu1pkt::tv::tset::Pro&, bool*)
+ 0.039   0.2%  vu1pkt::tv::mesh::deferOk(int)
+ 0.039   0.2%  void vu1pkt::unpackFastT<3u, 1u, false, 1u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.039   0.2%  vu1pkt::tv::meshsa::finish(unsigned char*, int, std::vector<unsigned char, std::allocator<unsigned char> >&)
+ 0.036   0.2%  vu1pkt::tv::tset::p1120CheckedA(vu1pkt::tv::tset::SetA&, VU1State const&, vu1pkt::HdrBuf const&, std::array<unsigned int, 4ul> const&, unsig
+ 0.035   0.2%  vu1pkt::tv::Skin28::fastIn(vu1pkt::tv::Skin28::Mid const&, vu1pkt::tv::Skin28::Carry const&)
+ 0.035   0.2%  bool vu1pkt::tv::meshx::tag<vu1pkt::tv::L66bf, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+ 0.035   0.2%  vu1pkt::tv::OnA<vu1pkt::tv::Lit>::setup(vu1pkt::tv::tset::SetA const&)
+ 0.034   0.2%  svcArbitrateUnlock
+ 0.033   0.2%  gsmesh::kinds::stripAdOut(float const*, unsigned int const*, unsigned int*, int*, int*)
+ 0.031   0.2%  vu1pkt::tv::meshu::exact(vu1pkt::d3::VtxSetup const&, std::array<unsigned int, 4ul>*, unsigned int, unsigned int, unsigned int)
+ 0.031   0.2%  vu1pkt::sv::VtxView::bind(unsigned char*, int, int, int, vu1pkt::sv::Layout const&)
+ 0.030   0.1%  void vu1pkt::unpackFastT<1u, 1u, false, 1u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+ 0.029   0.1%  gsmesh::tailMode()
+ 0.028   0.1%  vu1nat::nrun::Undo::touch(unsigned char const*, unsigned int)
+ 0.027   0.1%  resolveHandlerByName
+ 0.025   0.1%  bool vu1pkt::runUnlit<18>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsign
+ 0.024   0.1%  PS2Memory::vif1RecFlush(unsigned char const*, unsigned int)
+ 0.023   0.1%  vu1pkt::runUnlit<28>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned ch
+ 0.022   0.1%  PS2Memory::vu1AsyncWait()
+ 0.022   0.1%  vu1pkt::runUnlit<4>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned cha
+ 0.022   0.1%  vu1nat::nmisc::loopKind(unsigned char const*, unsigned int)
+ 0.022   0.1%  bool vu1pkt::tv::tagT<vu1pkt::tv::Ee4T<false>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, vu1pkt::tv::Ee4T<f
+ 0.022   0.1%  bool vu1pkt::tv::outTag<vu1pkt::tv::outl::L2250, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, __Float32x4_t&, 
+ 0.021   0.1%  bool vu1pkt::tv::tclip::stripHead<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Undo&, int, unsigned int, v
+ 0.021   0.1%  vu1pkt::tv::tset::tagCheckedA(vu1pkt::tv::tset::SetA&, VU1State const&, vu1pkt::HdrBuf const&, unsigned char*, vu1pkt::tv::tset::TagIn const
+ 0.021   0.1%  gsmesh::on(unsigned int)
+ 0.021   0.1%  gsmesh::store()
+ 0.020   0.1%  vu1pkt::tv::tclip::polyClipS<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Undo&, unsigned int, std::vector
+ 0.020   0.1%  vu1pkt::runUnlit<2>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::allocator<unsigned cha
+ 0.020   0.1%  svcSignalProcessWideKey
+ 0.020   0.1%  __Float32x4_t vu1n::maddExact<true>(__Float32x4_t, __Float32x4_t, __Float32x4_t, __Float32x4_t&)
+ 0.019   0.1%  __Float32x4_t vu1n::maddExact<false>(__Float32x4_t, __Float32x4_t, __Float32x4_t, __Float32x4_t&)
+ 0.019   0.1%  gsmesh::kinds::f46Out(float const*, unsigned int const*, unsigned int*, unsigned int*, int*)
+ 0.018   0.1%  vu1n::divv(float, float)
+ 0.018   0.1%  void vu1pkt::tv::tset::loopA<vu1pkt::runUnlit<4>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char

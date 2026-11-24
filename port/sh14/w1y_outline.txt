@@ -1,0 +1,121 @@
+# ../sh10/m1/run1y/pcs_GSWorker.txt.gz samples 216689 frames 10800 ms/f total 20.06
+ 1.223   6.1%  svcWaitProcessWideKeyAtomic @ /home/davem/projects/devkitpro/pacman-packages/libnx/src/libnx-4.12.0/nx/source/kernel/svc.s:172
+ 0.585   2.9%  memcpy @ ??:?
+ 0.157   0.8%  void vu1pkt::unpackFastT<1u, 1u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:179
+ 0.146   0.7%  void vu1pkt::unpackFastT<2u, 2u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:127
+ 0.139   0.7%  void vu1pkt::unpackFastT<1u, 1u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:174
+ 0.133   0.7%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ include/runtime/ps2_vu1_native.h:891
+ 0.132   0.7%  void vu1pkt::tv::mesh::stripPos<false>(float const*, unsigned int cons @ src/lib/vu/ps2_vu1_nat_lit.inl:159
+ 0.129   0.6%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ include/runtime/ps2_vu1_native.h:1691
+ 0.122   0.6%  void vu1pkt::unpackFastT<3u, 2u, true, 0u>(std::array<unsigned int, 4u @ src/lib/vu/ps2_vu1_pkt.inl:174
+ 0.118   0.6%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:206
+ 0.114   0.6%  svcArbitrateLock @ /home/davem/projects/devkitpro/pacman-packages/libnx/src/libnx-4.12.0/nx/source/kernel/svc.s:162
+ 0.105   0.5%  void vu1pkt::unpackFastT<3u, 0u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:117
+ 0.102   0.5%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:307
+ 0.098   0.5%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ src/lib/vu/ps2_vu1_hle.inl:103
+ 0.097   0.5%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&) @ include/runtime/ps2_vu1_native.h:995
+ 0.092   0.5%  vu1pkt::tv::mesh::KeyTab::find(unsigned long) @ src/lib/vu/ps2_vu1_pkt_mesh.inl:266
+ 0.091   0.5%  void vu1pkt::unpackFastT<3u, 1u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:174
+ 0.090   0.4%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, uns @ src/lib/vu/ps2_vu1_pkt.inl:406
+ 0.088   0.4%  vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&) @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:97
+ 0.087   0.4%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1889
+ 0.087   0.4%  __aarch64_read_tp @ /home/davem/projects/devkitpro/pacman-packages/libnx/src/libnx-4.12.0/nx/source/runtime/readtp.s:8
+ 0.086   0.4%  vu1pkt::unpackInto(std::array<unsigned int, 4ul>*, vu1pkt::Unpack cons @ src/lib/vu/ps2_vu1_pkt.inl:270
+ 0.080   0.4%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu @ src/lib/vu/ps2_vu1_pkt_mesh.inl:487
+ 0.080   0.4%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, uns @ src/lib/vu/ps2_vu1_pkt.inl:374
+ 0.079   0.4%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:2057
+ 0.079   0.4%  memset @ ??:?
+ 0.077   0.4%  vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&) @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:91
+ 0.076   0.4%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&) @ include/runtime/ps2_vu1_native.h:891
+ 0.075   0.4%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, @ src/lib/vu/ps2_vu1_nat_lit.inl:381
+ 0.075   0.4%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>(v @ src/lib/vu/ps2_vu1_pkt_mesh.inl:399
+ 0.074   0.4%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:2068
+ 0.072   0.4%  vu1pkt::tv::mesh::finish(std::array<unsigned int, 4ul> const&, std::ve @ src/lib/vu/ps2_vu1_pkt_mesh.inl:877
+ 0.070   0.3%  vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&) @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:49
+ 0.069   0.3%  vu1pkt::tv::meshw::finish(std::array<unsigned int, 4ul> const&, std::v @ src/lib/vu/ps2_vu1_pkt_mesh_wind.inl:323
+ 0.069   0.3%  void vu1pkt::unpackFastT<2u, 2u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:140
+ 0.064   0.3%  vu1pkt::unpackInto(std::array<unsigned int, 4ul>*, vu1pkt::Unpack cons @ src/lib/vu/ps2_vu1_pkt.inl:266
+ 0.061   0.3%  vu1pkt::tv::mesh::finish(std::array<unsigned int, 4ul> const&, std::ve @ src/lib/vu/ps2_vu1_pkt_mesh.inl:266
+ 0.060   0.3%  void vu1pkt::unpackFastT<3u, 1u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:192
+ 0.060   0.3%  vu1pkt::unpackInto(std::array<unsigned int, 4ul>*, vu1pkt::Unpack cons @ src/lib/vu/ps2_vu1_pkt.inl:265
+ 0.058   0.3%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1950
+ 0.057   0.3%  ps2_gs_stage::push(GifPathId, unsigned char const*, unsigned int) @ include/runtime/ps2_zva.h:41
+ 0.057   0.3%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:2010
+ 0.056   0.3%  void vu1pkt::tv::mesh::stripPos<true>(float const*, unsigned int const @ src/lib/vu/ps2_vu1_nat_lit.inl:159
+ 0.055   0.3%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ include/runtime/ps2_vu1_native.h:891
+ 0.055   0.3%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>(v @ src/lib/vu/ps2_vu1_pkt_mesh.inl:487
+ 0.055   0.3%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ include/runtime/ps2_vu1_native.h:1618
+ 0.055   0.3%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_nat_lit.inl:381
+ 0.055   0.3%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1989
+ 0.054   0.3%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_hle.inl:103
+ 0.054   0.3%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ include/runtime/ps2_vu1_native.h:1218
+ 0.053   0.3%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&) @ src/lib/vu/ps2_vu1_hle.inl:103
+ 0.051   0.3%  vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&) @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:92
+ 0.050   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ include/runtime/ps2_vu1_native.h:889
+ 0.049   0.2%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, uns @ src/lib/vu/ps2_vu1_pkt.inl:3376
+ 0.049   0.2%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ src/lib/vu/ps2_vu1_pkt_clip.inl:963
+ 0.049   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ src/lib/vu/ps2_vu1_pkt_part.inl:130
+ 0.048   0.2%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:304
+ 0.047   0.2%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:2011
+ 0.047   0.2%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu @ src/lib/vu/ps2_vu1_hle.inl:52
+ 0.047   0.2%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:308
+ 0.047   0.2%  void vu1pkt::unpackFastT<3u, 2u, true, 0u>(std::array<unsigned int, 4u @ src/lib/vu/ps2_vu1_pkt.inl:186
+ 0.046   0.2%  PS2Memory::processVIF1Data(unsigned char const*, unsigned int) @ src/lib/ps2_vif1_interpreter.cpp:797
+ 0.046   0.2%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:2062
+ 0.045   0.2%  memcmp @ ??:?
+ 0.045   0.2%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ include/runtime/ps2_vu1_native.h:891
+ 0.045   0.2%  vu1pktGameRun(PS2Memory*, unsigned char*, unsigned char const*, unsign @ src/lib/vu/ps2_vu1_nat_run.inl:595
+ 0.045   0.2%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, uns @ src/lib/vu/ps2_vu1_pkt.inl:381
+ 0.044   0.2%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ src/lib/vu/ps2_vu1_nat_lit.inl:327
+ 0.044   0.2%  void vu1pkt::unpackFastT<3u, 0u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:149
+ 0.043   0.2%  vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&) @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:85
+ 0.042   0.2%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_pkt_setup.inl:619
+ 0.041   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ include/runtime/ps2_vu1_native.h:995
+ 0.041   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ src/lib/vu/ps2_vu1_pkt_part.inl:325
+ 0.041   0.2%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:309
+ 0.039   0.2%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&) @ include/runtime/ps2_vu1_native.h:1044
+ 0.039   0.2%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:306
+ 0.039   0.2%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_pkt_setup.inl:620
+ 0.038   0.2%  vu1pkt::tv::mesh::finish(std::array<unsigned int, 4ul> const&, std::ve @ src/lib/vu/ps2_vu1_pkt_mesh.inl:872
+ 0.038   0.2%  void vu1pkt::unpackFastT<3u, 1u, false, 0u>(std::array<unsigned int, 4 @ src/lib/vu/ps2_vu1_pkt.inl:149
+ 0.037   0.2%  vu1pkt::tv::OnA<vu1pkt::tv::Skin>::setup(vu1pkt::tv::tset::SetA const& @ include/runtime/ps2_vu1_native.h:889
+ 0.036   0.2%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, @ src/lib/vu/ps2_vu1_nat_lit.inl:468
+ 0.036   0.2%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ include/runtime/ps2_vu1_native.h:889
+ 0.035   0.2%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1886
+ 0.035   0.2%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ src/lib/vu/ps2_vu1_nat_lit.inl:323
+ 0.035   0.2%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, uns @ src/lib/vu/ps2_vu1_pkt.inl:385
+ 0.035   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ src/lib/vu/ps2_vu1_pkt_mesh_part.inl:390
+ 0.034   0.2%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA>(vu1pkt::tv @ src/lib/vu/ps2_vu1_pkt_mesh_wind.inl:136
+ 0.034   0.2%  svcArbitrateUnlock @ /home/davem/projects/devkitpro/pacman-packages/libnx/src/libnx-4.12.0/nx/source/kernel/svc.s:167
+ 0.034   0.2%  PS2Memory::runVif1SegStream(PS2Memory::GsChainStream&) @ src/lib/ps2_vif1_interpreter.cpp:678
+ 0.034   0.2%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, @ src/lib/vu/ps2_vu1_nat_lit.inl:444
+ 0.034   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ src/lib/vu/ps2_vu1_pkt_part.inl:195
+ 0.034   0.2%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ include/runtime/gs/gs_mesh_kinds.h:46
+ 0.033   0.2%  gsmesh::setupRows(float const*, float*) @ include/runtime/gs/gs_mesh.h:534
+ 0.033   0.2%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1908
+ 0.033   0.2%  unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt:: @ src/lib/vu/ps2_vu1_pkt_clip.inl:932
+ 0.032   0.2%  gsmesh::check() @ include/runtime/gs/gs_mesh.h:96
+ 0.032   0.2%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_pkt_setup.inl:16
+ 0.032   0.2%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu @ src/lib/vu/ps2_vu1_pkt_mesh.inl:485
+ 0.032   0.2%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&) @ include/runtime/ps2_vu1_native.h:1217
+ 0.032   0.2%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA>(vu1pkt::t @ src/lib/vu/ps2_vu1_pkt_mesh_wind.inl:136
+ 0.032   0.2%  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std: @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:315
+ 0.032   0.2%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, @ src/lib/vu/ps2_vu1_nat_lit.inl:1541
+ 0.032   0.2%  vu1pkt::tv::meshu::finish(std::array<unsigned int, 4ul> const&, std::v @ src/lib/vu/ps2_vu1_pkt_mesh_unlit.inl:658
+ 0.031   0.2%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1984
+ 0.031   0.2%  ps2_gs_stage::commitDirect(GifPathId, unsigned int) @ src/lib/gs/gs_stage.cpp:309
+ 0.031   0.2%  gsmesh::kinds::strip28Out(float const*, unsigned int const*, unsigned  @ include/runtime/gs/gs_mesh_kinds.h:202
+ 0.030   0.2%  vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsi @ src/lib/vu/ps2_vu1_pkt_part.inl:227
+ 0.030   0.1%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_pkt_setup.inl:653
+ 0.030   0.1%  vu1pkt::unpackInto(std::array<unsigned int, 4ul>*, vu1pkt::Unpack cons @ src/lib/vu/ps2_vu1_pkt.inl:357
+ 0.030   0.1%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, @ include/runtime/ps2_vu1_native.h:891
+ 0.030   0.1%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1990
+ 0.030   0.1%  vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&) @ include/runtime/ps2_vu1_native.h:1051
+ 0.030   0.1%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1887
+ 0.029   0.1%  gsmesh::vertex(unsigned int, float const*, unsigned int const*, gsmesh @ include/runtime/gs/gs_mesh.h:405
+ 0.029   0.1%  vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, @ src/lib/vu/ps2_vu1_pkt_setup.inl:1251
+ 0.029   0.1%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:2054
+ 0.029   0.1%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ src/lib/vu/ps2_vu1_nat_lit.inl:444
+ 0.029   0.1%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::S @ src/lib/vu/ps2_vu1_pkt_vtx.inl:1861
+ 0.029   0.1%  vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const& @ include/runtime/ps2_vu1_native.h:995
+ 0.028   0.1%  vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, uns @ src/lib/vu/ps2_vu1_pkt.inl:393

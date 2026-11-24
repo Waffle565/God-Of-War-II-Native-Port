@@ -1107,6 +1107,27 @@ up: measure M first on the console (the helper re-running a copied run on its pr
 result, which needs part 4 done), then the commit split (part 2) on its own in serial mode, where VSTATE / KEYCHK /
 chain-stream must stay identical.
 
+## 24. Key-table misses by cause; expired keys rehomed, full table keeps live entries (agent gpu-sh14, 2026-11-24)
+**Console worker by line (update_sh19, sh10 m1 run1y, fight 105-330 s, `port/sh14/lines.py`: addr2line -i, first frame
+outside headers / sse2neon)**: flat. No source line is above 0.16 ms/f; the hottest lines are unpack loads / stores
+(`unpackFastT` ~1.9 ms/f in all), `nrm()` (ps2_vu1_native.h:891, 0.44 ms/f summed over every caller), sse2neon loads.
+Outputs `port/sh14/w1y_{func,line,outline,pair}.txt`.
+**Miss census (PC, `GOW_GPU_MESH_MISSCENSUS=1`, port/gen/runs/sh14cen, fight, per 10 s report, Skin / Lit / unlit / wind
+share one KeyTab)**: ~1.11 M finds, ~826 K hits, ~285 K misses, of which **~160 K expired at age 5** (one generation past
+kHitAge = 4; age 6 ~33 K, 7 ~0.2 K, 8+ ~1.5 K), lost to a full clear at age <= 4 ~10 K, keys last put 16+ generations
+ago ~30 K, new keys ~40 K. The pool advances ~2.3 segments per fight frame (particles and the uncached families fill
+it), so a static run's entry is about 5 generations old when it is looked up again: it misses about every fifth frame,
+and its records are still intact (a segment of generation g is rewritten at g + kPoolSegs).
+**Change (ext gow2-sh 8174e07, PC build only)**: `KeyTab::rehome` (GOW_GPU_MESH_REHOME, default 7, 0 = off): find
+remembers an expired matching slot; the miss site (mesh / unlit / wind finish) calls rehome first, which copies the
+entry's pool records (wind: + its corner records) and indices from the old segment into the current one (nextSeg first
+if needed, as a miss), sets pgen = now and returns it as a hit. The indices are relative to the batch's first record,
+so they copy as they are. `KeyTab::full` (GOW_GPU_MESH_KEEPLIVE, default on): a full table re-puts its live entries
+(age <= kHitAge) in a fresh generation instead of dropping them all. The `[gpu-mesh]` line shows `rehomed N (records M)`.
+Expected: misses -70 % (the packing / finish / pool-write share of the worker, ~1.5 ms/f on the console, then mostly a
+copy). **Not yet checked or measured**: the checks (`port/sh14/checks.sh`, stages 1 2 3 5 6 m; KEYCHK also covers the
+rehomed hits) and a console run are the next step.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
