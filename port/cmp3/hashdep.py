@@ -14,6 +14,6 @@ for b in blocks:
     M, S = b['m'].get(b['i']), b['s'].get(b['j'])
     if not M or not S: continue
     d = lambda f: '?' if f not in M else 'diff' if M[f] != S[f] else 'same'
-    k = 'fam=%s test=%s mesh=%s dep %s col %s rgb %s tex %s pal %s' % (M['fam'], M['test'], M['mesh'], d('dep'), d('col'), d('rgb'), d('tx'), d('pl'))
+    k = 'fam=%s test=%s mesh=%s dep %s col %s rgb %s tex %s pal %s' % (M['fam'], M['test'], M['mesh'], d('dep'), d('col'), d('rgb'), d('tx'), d('pl')) + ' vin %s' % d('vin')
     c[k] += 1
 for k, v in c.most_common(): print('%5d %s' % (v, k))

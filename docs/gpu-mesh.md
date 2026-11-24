@@ -1264,8 +1264,27 @@ B = two-pass 5360b): t8 base 28 / ~40; t9 `GOW_GPU_MESH_OPAQUEUV=1` 138 / ~110 (
 two-pass / counting mesh batch as CPU vertices in the mesh renderer) 42 / ~205, now all `mesh=0` (not the GPU vertex stages);
 e3 `GOW_GS_HW_RAWCPU=1` 45 / ~60 (not the raw / pulled stages); e4 `GOW_GPU_MESH=0` (both renderers on the same path) 0 / 2:
 the same kind of draw (two-pass, PSMT8, depth differs) differs even between two identical renderers, rarely. Most B origins
-(and all four e4 / e2 CPU-vs-CPU ones looked at) read PSMT8 / PSMT4 textures; next: the draw's decoded texture and palette are
-hashed too (`tx=` / `pl=`, ext bin11).
+(and all four e4 / e2 CPU-vs-CPU ones looked at) read PSMT8 / PSMT4 textures. e5 (ext 74e3a7e: the draw's decoded texture
+and palette hashed too, `tx=` / `pl=`): equal at every origin. e7 (ext 4f433fc: `vin=<hash>/<n>` = the batch's input kicks
+as the renderer received them, GSVertex x .. fog in order, CPU and raw runs alike; with TWOPASSCPU so the mesh batches are
+kicks too): **the inputs differ at every A / B origin** (238 of 240 with a different vertex count, mostly more in the mesh
+renderer), and **232 of 247 first mismatches are the last draw before a present** (t8 80 / 84, e3 104 / 109, e5 264 / 268,
+e4 2 / 2).
+
+**Cause of A / B: the tee itself.** `GSTeeBackend` forwarded each call as `a->X(); b->X();` without a lock, and the calls
+come from more than one thread (the mesh commands / kicks from the VU1 / GS worker side, the present from the EE). A command
+submitted while the other thread presented reached one renderer before the present and the other after it: the last batch
+of that present (in the fight a two-pass or counting batch into the draw buffer of the next frame) was cut at a different
+point in each renderer, so its pass / fail (or add / subtract group) order differed where its parts overlap. Mostly invisible
+(the buffer is not the displayed one yet, and the next present redraws over it), sometimes shown (t8's 8489 px present).
+Not a renderer fault: each renderer on its own draws what its stream says. **Fix (ext 922bbda)**: every tee call reaches both
+renderers under one recursive lock (`GOW_GPU_MESH_TEE_NOLOCK=1`: as before). Debug-only code (PC tee); the normal path and
+the console are unchanged. A kick-ring-full flush (`ringIdle`) was suspected too and kept whole in a trial (8a64723, reverted
+ea7782a / f6cc585): it never fired on the PC fight route.
+
+Still true for one renderer (not a path difference, not fixed): a present flushes the pending batch, so where the present
+falls inside the next frame's first two-pass batch decides that batch's pass / fail order at its overlaps (timing dependent
+on the console too). The GS draws primitive by primitive; both paths approximate that the same way.
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
