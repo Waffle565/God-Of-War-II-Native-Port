@@ -1287,6 +1287,30 @@ Still true for one renderer (not a path difference, not fixed): a present flushe
 falls inside the next frame's first two-pass batch decides that batch's pass / fail order at its overlaps (timing dependent
 on the console too). The GS draws primitive by primitive; both paths approximate that the same way.
 
+**Results (PC, ext gow2-sh 2193453 .. 187c1da; port/sh16: checks.sh stages K / 3 / P, split.py; runs with the GS worker
+`PS2X_GS_WORKER=1 GOW_GS_FINISH_ASINCRONO=1`: without it the PC has no in-place chains and nothing is recorded).**
+- Exactness: KEYCHK with lazy keys 0 differing (8.9 M unlit + 9.2 M Skin / Lit hits, sh16aK); tee RAWCPU=1 with the
+  poison (`GOW_VU1_LAZY=2`) 0 / 121 (tee_sh16f3, prediction build) and 2 / 121 max 36 px 0.11 % on the first build
+  (tee_sh16d3; the same build's LZ=0 tee 0 / 121: within the known intermittent residual, not proven either way);
+  clobbered 0 in every poison run. VCHK / SETCHK / VSTATE / menu not run on it (the feature is off by default).
+- What it removes (fight, per 10 s): ~900 K records, ~65 M qwords deferred, ~52 M of them dropped unread (81 %), 10.5 M
+  materialized, 1.9 M touched one by one; lazy tags ~243 K (of ~470 K unlit-family tags; 141 K with particle-quad
+  vertices, 35 K not covered), lazy hits ~228 K runs, misses ~2 K. Without the prediction (record only after a lazy-kind
+  run) the typed Skin / Lit runs materialized their own records right away (216 M deferred, 54 M dropped).
+- **Speed: slower.** Worker job per run in the fight window (`[gsw-split]`, windows 20-60, ~16.6 M runs each): LZ=0
+  2.209 / 2.289 / 2.173 us (three builds: the PC's noise is ~4 %); LZ=1 2.733 (first form), 2.411 (fast path when
+  nothing is pending in an UNPACK's extent), 2.411 (O(1) record removal; its own LZ=0 2.173: +11 %): vif 0.41-0.44 ->
+  0.52 us, vu 1.77-1.85 -> 1.89 us per run. The ~62 qwords
+  per run left unexpanded are worth ~0.06-0.09 us on the PC; the record / mask / coverage bookkeeping costs more (the
+  unlit families are only ~24 % of the eligible qwords; Skin / Lit's ~55 % are not covered: V3-8 normals need
+  lane-wise records). By the console's VIF / VU ratio (~4.6x / 3.8x the PC's per run) the A57 would gain ~0.4 us per run
+  only if the overhead did not scale the same way; not run on the console (no default candidate).
+- **State**: `GOW_VU1_LAZY` stays 0 on both builds (code kept, env-gated). To make it pay: (1) Skin / Lit (mesh::tag,
+  qwords b+1 .. b+4; the normal's xyz from a V3-8 UNPACK: lane-wise live masks, materialization that keeps the w lane),
+  which roughly triples the dropped share; (2) cut the per-run overhead first measured by a PC sampler on lazyTag /
+  flushSpan / unpackSlow (each typed run's flushSpan and every eager UNPACK into a slot with records pay the mask work);
+  (3) then one console run with `1x = GOW_VU1_LAZY=0` paired against it.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
