@@ -521,6 +521,14 @@ spread 35-47 per window): **within the noise, not a default candidate**.
   (console_hw.sh `PAD_PAUSE_AT` / `PAD_PAUSE_SECS`) was tried in m1: no static stretch showed in the logs and no screenshot
   covers it, so it is unverified and not used.
 
+## 18. Thread loads in fights on update_sh19: GSStage and GameThread (agent gpu-sh11, 2026-11-24)
+- Console c1 1b (port/sh11/c1/run1b, `GOW_PC_SAMPLE=1000 GOW_PC_SAMPLE_THREADS=GSStage,GameThread`, fight t = 105-330 s,
+  46.3 fps, `port/gpu12/stages.py`): **GSStage (core 3) busy 3.7 ms/f, waiting 17.9 ms/f (83 %)** (its poll loop 1.1,
+  processGIFPacket 0.47, SubmitMesh 0.28, writeRegister / drawState ~0.3); **GameThread (core 1) busy 12.6 ms/f, waiting
+  8.6 ms/f** (condvar: the FINISH of the worker's frame); GSWorker 19.8 ms/f (94 % of the frame), GSThread 16.2 ms/f.
+  The GPU mesh path moved the GS frontend's work off core 3 (s. 12 had GSStage at ~12.5 ms/f); the fight frame is the
+  worker's. Details and the second-executor bound: gpu-mesh.md s. 22.
+
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached
   (`port/prof1/sdspace.py`); the SD was left with only users/ and lang/ in switch/gow2.

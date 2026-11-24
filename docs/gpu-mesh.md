@@ -1006,6 +1006,39 @@ triangles of these batches form one conflict chain each (geometry of the T8H / Z
 exact picture. The layered draw was written and removed again (an O(n^2) pass on the GS thread for nothing). What is left
 for these kinds is the barrier's own cost (`DkBarrier_Fragments` + texture-cache invalidate with wait-for-idle).
 
+## 22. Who limits the fight frame: the worker; the fail draw's fragments are not the GPU's cost (agent gpu-sh11, 2026-11-24)
+**Console c1** (update_sh19 = the default, handheld, port/sh11/c1, phases `1b 1x 1y`): 1b sampler on GSStage + GameThread
+(`GOW_PC_SAMPLE_THREADS=GSStage,GameThread`), 1x `GOW_GS_GPU_TIME=2`, 1y the same + `GOW_GS_HW_FAILGT=1` (inexact
+experiment: the fail draw tests GREATER, so the pass draw's own fragments are rejected by early Z instead of shaded and
+discarded: the upper bound of any exact fail-draw fragment skip). Fight 46.3 / 52.1 / 47.0 fps (route noise), GSWorker
+19.8 / 17.9 / 19.6 ms/f, GSThread 16.2 / 14.5 / 15.3.
+- **Fail draw fragments (task a)**: FAILGT cut TIFLM's fragment shader invocations 1856 K -> 1319 K per fight frame (-29 %:
+  ~540 K re-shaded passing fragments), but TIFLM's GPU time did not drop (8.14 -> 8.49 ms/f, its vertex invocations 138 K ->
+  170 K: other content; at the fight's ~15 ns / vertex that is +0.5 ms, so the 540 K fragments were worth <= ~0.2-0.6 ms).
+  The fail draw's discarded fragments are cheap (the shader exits at the alpha test's discard; Maxwell already runs the
+  fail draw early-Z, it writes no Z). An exact skip would also need a per-pixel primitive id (MRT; gs_dk has one colour
+  target and the two-pass batches use dual-source blending): **not worth building**. Early Z for the *pass* draw is not
+  possible exactly (Z write + discard is late Z; a stencil pre-test is late too). TIFLM's cost is its vertex stage and the
+  ~1.0 M fragments of the pass draw, not the fail pass.
+- **The GPU is not the limit**: 1y ran slower (47 vs 52) with *more* GPU idle (present span 4.3 vs 2.1 ms/f, the idle
+  before the next list), as sh8's NOBARRIER run (-3 ms GPU, no fps change).
+- **The worker is**: GSWorker job 94 % of the wall clock (idle 1.4-1.7 ms/f = the EE kick round trip), GameThread waits
+  8.6 ms/f (40 %, guest_wait 1.7-2.0 s / 5 s: the EE waits for FINISH, i.e. for the worker), **GSStage is 83 % idle** (busy
+  3.7 ms/f: its loop 1.1, processGIFPacket 0.47, SubmitMesh 0.28; core 3), GSThread 14.5-16.2 ms/f (core 0). So the frame is
+  the worker's ~20 ms; core 3 has ~17.9 ms/f and core 1 ~8.6 ms/f free.
+- Worker by stage (sh10 m1 1y, `port/gpu12/stages.py`, ms/f of 20.6 busy): GPU-mesh worker side 6.8 (meshu::tag 0.89, packAll
+  0.58, mesh::finish 0.53, mesh::tag Skin / Lit 0.47 / 0.41, meshu::finish 0.33, stripPos 0.47, tagDefer 0.25, KeyTab 0.15,
+  ...), CPU kernels 4.1 (clipTagsT 1.21, tpart::run 0.94, tclip::strip 0.71), set-up 2.45 (pathA 0.91, tagT 0.60, pro 0.59),
+  unpack 1.97, runUnlit bodies 1.75, VIF walk 1.31, output 1.19, glue 1.06. The mesh misses' pool / index writes into GPU
+  memory are small (~330 misses, ~18.5 K new vertices = ~0.6 MB per fight frame): deferring them to the stage saves < 0.2 ms.
+- **What is left (task b)**: no single worker item is above ~1.2 ms/f; the only lever of several ms is a **second executor**
+  on core 3 (GSStage's idle 83 %): profile.md s. 12's schedule simulation assumed ~35 % of core 3 free (-3 .. -8 % with the
+  footprint hazards); with a nearly free core the bound is its "whole free core" case (-20 .. -24 % before cross-core costs,
+  ~2 runs in flight: consecutive runs share the header buffer's bookkeeping words 0.x / 69 / 79-85, input slots repeat every
+  3 runs). Needs: per-run footprint (input region + header buffer + the words each kind writes), a second VU1 state / scratch
+  on the helper, results committed in run order (the stage stream, the mesh ring / pool / KeyTab, the VU1 state carried by
+  the next run), and the exactness checks (VSTATE / KEYCHK / chain-stream) on the split. Not started (gpu-sh11 measured only).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
