@@ -1257,6 +1257,16 @@ the UNPACKs' source bytes (static model data in EE RAM, ~1/3 of the expanded siz
 - `[vu1-lazy]` every 10 s: records, deferred / dropped / materialized / touched qwords, lazy tags / hits / misses, the
   not-lazy reasons and who materialized everything (fa: FlushWhy index).
 
+**Class B / A experiments (agent gow2-cmp4, 2026-11-24; every present 6000-12000 with `GOW_GPU_MESH_TEE_GPUHASH=1`,
+`port/cmp3/hashdep.py <run.log>` = origins by family / test and which hashes differ)**. Origins per run (A = family 11,
+B = two-pass 5360b): t8 base 28 / ~40; t9 `GOW_GPU_MESH_OPAQUEUV=1` 138 / ~110 (not the folded constants); e1
+`GOW_GPU_MESH_FREUSE=0` 9 / ~37 (not the fail-pass reuse); e2 `GOW_GPU_MESH_TWOPASSCPU=1` (ext e01c879: every
+two-pass / counting mesh batch as CPU vertices in the mesh renderer) 42 / ~205, now all `mesh=0` (not the GPU vertex stages);
+e3 `GOW_GS_HW_RAWCPU=1` 45 / ~60 (not the raw / pulled stages); e4 `GOW_GPU_MESH=0` (both renderers on the same path) 0 / 2:
+the same kind of draw (two-pass, PSMT8, depth differs) differs even between two identical renderers, rarely. Most B origins
+(and all four e4 / e2 CPU-vs-CPU ones looked at) read PSMT8 / PSMT4 textures; next: the draw's decoded texture and palette are
+hashed too (`tx=` / `pl=`, ext bin11).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
