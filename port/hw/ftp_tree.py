@@ -69,8 +69,15 @@ def main(argv):
                     continue
                 dest = os.path.join(local, *p[len(root):].strip('/').split('/'))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
-                with open(dest, 'wb') as f:
-                    fresh().retrbinary('RETR ' + sf.sd(p), f.write)
+                # gpu-sh15: through Switch.get (reconnect + retry on a network error, .part then rename): a RETR on a
+                # fresh connection still timed out once per pull in port/sh14/m1.log (sys-ftpd sometimes never answers
+                # the first RETR after the listings); the retry's new connection gets it
+                SW.close()
+                try:
+                    SW.get(p, dest)
+                except sf.Missing as e:
+                    print(f'skipped: {e}')
+                    continue
                 n += 1
             print(f'{n} files -> {local}')
         elif cmd == 'rmtree':
