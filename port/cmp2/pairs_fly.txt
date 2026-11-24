@@ -1,0 +1,12 @@
+fly0 | V9/fly_0.png | W4/gow_pad_test_1.png
+fly1 | V9/fly_1.png | W4/gow_pad_test_1.png
+fly2 | V9/fly_2.png | W4/gow_pad_test_1.png
+fly3 | V9/fly_3.png | W4/gow_pad_test_1.png
+fly4 | V9/fly_4.png | W4/gow_pad_test_1.png
+fly5 | V9/fly_5.png | W4/gow_pad_test_1.png
+fly6 | V9/fly_6.png | W4/gow_pad_test_1.png
+fly7 | V9/fly_7.png | W4/gow_pad_test_1.png
+fly8 | V9/fly_8.png | W4/gow_pad_test_1.png
+fly9 | V9/fly_9.png | W4/gow_pad_test_1.png
+fly10 | V9/fly_10.png | W4/gow_pad_test_1.png
+fly11 | V9/fly_11.png | W4/gow_pad_test_1.png

@@ -1,0 +1,4 @@
+18_saveslots_hw | V2/slots_b.png | W2/gow_pad_test_*.png
+19_saveslots_sw | V2/slots_sw.png | W2/gow_pad_test_*.png
+20_dead_hw | V8/dead_b.png | W4/gow_pad_test_*.png
+21_dead_sw | V8/dead_sw.png | W4/gow_pad_test_*.png

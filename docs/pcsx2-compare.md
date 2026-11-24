@@ -49,6 +49,9 @@ Scores (`shots/scores.md`, 512x448, after the shift search): mad = mean |diff| (
 | save menu ("Gaia has given you...", fading in; HW / SW ref) | 0.6 / 1.2 | 37.7 / 31.6 | same |
 | pause menu (Select in gameplay; runs P3 / c5) | 4.3 | 30.7 | same (the blurred backdrop is a different gameplay moment) |
 | pause -> Options page | 4.9 | 30.0 | same (values, layout; backdrop as above) |
+| save prompt ("Gaia has given you...", settled; gow2-cmp2 V2 / W2) | 0.6 | 37.7 | same |
+| save slot page (HW / SW ref) | 2.9 / 4.1 | 27.0 / 23.5 | same (selection frame 255,255,204 in both; date text as on the load list) |
+| "You are dead" (HW / SW ref; card lv_Rhod15, V8 / W4) | 0.9 / 1.6 | 34.3 / 29.2 | same; the fly-in rays before it match by eye (phase-bound) |
 
 ### Real differences, ranked
 1. **Rhodes start (first fight room): the port shows an open terrace at night (sea, cliffs, star sky, broken parapet)
@@ -169,15 +172,30 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
   with 1 ZTST ALWAYS, 2 no alpha test, 4 no blend, 8 DECAL; `GOW_GS_HW_PLAINTBP` covers mesh batches too.
   `port/cmp/firediff.py <run>`: changed pixels per batch of an RT dump window.
 
+## Other levels by editing the card (gow2-cmp2, port/cmp2/)
+- The save record (`BASCUS-97481GOWII/data00.bin` .. `data10.bin`, 40960 bytes, unencrypted): u32 magic 0xCAFEBAD4,
+  the level name at 0x1d ("Rhod10", NUL padded), a camera name at 0xf6 ("RCM_shellCCIntro"), the Kratos model WAD
+  ("WAD_R_ShellA"), Kratos' position as three unaligned floats at 0x11e (1073.6, 131.7, -1.3 for the Rhodes start);
+  the last u32 is the sum of all other u32 words. `port/cmp2/cardlevel.py <in> <out> <level> [camera|-] [x,y,z]` writes a
+  card copy with every save changed, the checksum and the page ECC recomputed (`ecc.py`, checked against all 1137
+  written pages of rhodes.ps2; `mc.py` reads the card's file system, `toc.py` reads a disc file through
+  GODOFWAR.TOC: the table words are 2048-byte sectors over PART1 + PART2).
+- Level names are the WAD names (RHOD10..55, ISLE, PEGA, BOG, PAL, ATLAS, SPIR, ZEUS). Loading works, but the saved
+  position is a world position: in Isle10 Kratos stands in the dark (only his blade glow is drawn, with or without the
+  camera name, with position 0,0,0 too), in Rhod15 he falls and dies ("You are dead", restart puts him at the same
+  place). No start position of another level was found yet (the Rhodes start triple is not stored as plain floats in
+  RHOD10.WAD), so later areas stay uncompared; the death screen is compared instead (card `lv_Rhod15.ps2`).
+
 ## Not compared (yet) and why
-- Save menu: compared only while fading in (PCSX2 reached it by the PINE write 0x2D84C4 = 1 in state 0xB, the
-  port's debug-save hook does the same write); the slot page of the save menu was not compared.
+- Save menu: the prompt and the slot page are compared (gow2-cmp2: PCSX2 run V2 = load flow, PINE write 0x2D84C4 = 1
+  in state 0xB, X; port run W2 = `GOW_DEBUG_SAVE=70`, X at 80 s; pairs 18-22 in pairs.txt, montages port/cmp2/shots/).
+  The card dialogs after a slot choice (state 0x13 / 0x14, writing) were not.
 - HUD alone: gameplay frames are timing-bound (wall-clock pad script vs posted keys), so the HUD was only checked by eye
   (health / magic bar, orb counter: same). The pause menu and its Options page are compared (table above; flow: Load,
   X, Start = Power Up, X = Athena's Blades page, Triangle twice back to gameplay, Select = pause, Down + X = Options;
   PCSX2 run P3 with GS dumps, port run `port/cmp/runs/c5`, montages `port/cmp/shots/c1/`). The "pause" / "save menu"
   shots of run P1 were not those screens (Start while the Power Up info box is open does not close it).
-- Later levels / fights with particles or fog: need saves further in; the card holds only the start.
+- Later levels / fights with particles or fog: need saves further in; the card holds only the start, and a card edited to another level needs a valid position there (section above).
 - Frame-exact gameplay: timing differs (wall-clock pad script vs posted keys); menus and cutscene best-frame matches were
   used instead.
 - Console: not used (another agent owns it).
