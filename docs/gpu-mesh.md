@@ -988,7 +988,10 @@ clears a compressed image as a whole render target right after placing it (`clea
 anything else reads or writes it; a clear is a ROP write of every tile, and every compressed image starts and ends on a big
 page (dkImageLayoutGetAlignment), so no comptag line is shared with a neighbour. Readbacks are GPU copies (through L2, which
 decompresses); the swapchain image already was compressed (decompressed by dkQueuePresentImage). `[gs-dk-img] ... compressed=N`
-counts them (13 per console run). PC unchanged.
+counts them (13 per console run). PC unchanged. Console A/B (c2, m1; `GOW_DK_COMPRESS=0` vs on in the same package):
+gameplay 53.8 / 53.8 / 53.8 off vs 54.2 / 54.5 / 54.6 / 54.6 on; fights within the route noise; the full-screen passes and
+shuffles kept their per-frame GPU time, so the gain is small. No visual fault (montages c2_1b / m1_1b). In the default since
+update_sh19.
 
 **Barrier runs: layering does not remove any (PC diagnostics `GOW_GS_HW_TEXSELFLOG` / `TEXSELFSUM` / `RUNSIM`).** The
 texSelf runs are three kinds: the glow blur (target 152, 256 x 256, eight 32-px strips per pass at u = x - 0.25 / x + 0.75,
