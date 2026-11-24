@@ -1201,6 +1201,62 @@ forced flushes (t2: ~330 / 10 s). Checks on bin8 (f9e3256): chain-stream 15.1 M 
   re-run with TRACE on the origin's present p, which is now known from GPUHASH).
 
 
+## 26. The worker budget by what the work is; deferred vertex-stream UNPACKs (agent gpu-sh16, 2026-11-24)
+**Budget of a fight frame on the worker** (update_sh19 / sh20, console; sources: sh10 m1 1y samples by stage = section 22,
+sh14 m1 `[gsw-split]` / `[gpu-mesh*]` counters, the gpu13 KINDTIME table = section 11; ~2000 runs per frame, ~8.7 us per
+run, GSWorker ~18-20 ms/f, idle 1.1-1.7 ms/f):
+
+| what the work is | ms/f | scales with |
+|---|---|---|
+| VIF side (`[gsw-split]` vif_ms: walk 0.6, processVIF1Data 0.5, UNPACK expansion ~1.9-2.0, dispatch 0.25) | ~4.0 | the bytes unpacked: ~8 MB of qwords per frame, ~3/4 of them static REF data (the same every frame) |
+| GPU-mesh worker side: tags (key hashing over the unpacked vertices, constants), finish, KeyTab, packing on a miss | ~6.8 | hits ~96 %: the hash reads every vertex of identical content |
+| CPU kernels still on the worker (clip path clipTagsT 1.1-1.2, particles tpart 0.85-0.94, strip clip 0.64-0.71) | ~4.1 | content in view, the camera |
+| set-up (pathA 0.8, tagT 0.55, pro 0.53, tagDefer 0.22, OnA 0.13, setupRows 0.13) | ~2.4 | per run / tag (matrices change every frame) |
+| runUnlit bodies, glue (classify, runKind, VtxView), output (stage push / memmove) | ~4.0 | per run |
+| idle (EE kick round trip, section 17) | 1.1-1.7 | the frame structure |
+
+The categories that repeat identical content frame to frame are the vertex streams: their UNPACK expansion (~2 ms/f of
+qwords nobody reads on a key hit) and the key hash over the expanded qwords. Everything else depends on per-frame
+inputs (matrices, the view) or is per-run overhead.
+
+**Options weighed.** (a) Whole per-draw command caching across frames: the command's constants come from the per-frame
+header (camera / bones), identical only for a still camera: ~0 in fights. (b) VIF unpack / key prefetch on core 3 as a
+pipeline stage: the worker would read core 3's output (the pre-decoder lesson, vu1.md "Fight levers": 2.0 -> 5.6 us per
+run); only a key-sized hand-off could pay, and the key needs the source bytes anyway (cheaper on the worker than the
+cross-core traffic). (c) Deeper EE / worker pipelining: the idle is 1.1-1.7 ms/f after gpu-sh6, and the FINISH sync
+orders the flip (section 17): <= ~1.5 ms, a game-visible change. (d) **Do not expand what is never read**: a converted
+run whose tags all hit never reads its unpacked vertex qwords (the GPU has them in the pool); the key can be taken from
+the UNPACKs' source bytes (static model data in EE RAM, ~1/3 of the expanded size) instead. Chosen: (d).
+
+**Design (ext gow2-sh, `ps2_vu1_pkt_lazy.inl`, `GOW_VU1_LAZY`: 0 off, 1 on, 2 on + poison; the Switch build's default 1).**
+- *Records*: the walker (`vu1pktGameWalk`) records an UNPACK instead of expanding it when it writes whole lanes (not V3,
+  not masked), CL >= WL, MODE 0 / 1, no wrap, inside one input slot, from EE RAM (an in-place chain's RAM segment on the
+  worker's direct run: stable while the chain runs; join buffers and inline CNT bytes are expanded). A record keeps the
+  UNPACK, its ROW and the bit mask of the qwords it would have written that are still its own ("live").
+- *Writes*: any later whole-lane write takes its qwords out of every record (they would have been overwritten unread:
+  "dropped"); a partial-lane write (V3, masked) materializes the records it overlaps first.
+- *Readers*: everything that may read VU data materializes first. Whole-block readers (the general VIF loop's UNPACK, a
+  non-direct VIF call, MSCNT, kinds 3 / 31 / 254 / 255, unknown kinds, declined runs, VSTATE / FAMCHK, the chain's end)
+  materialize everything; the other typed kinds the records in their own input slot (section 23's footprint rule: input
+  slot + header buffer + scratch; the latter two never hold records). The unlit families' runs (kinds 2 / 10 / 15 / 16 /
+  17 / 12 = families 8 / 9 / 10 / 12) keep other slots' records and read their own as follows: the tag scan, the sphere
+  and the tag qwords one qword at a time (touch: that vector of that UNPACK alone), the clip path / strip clip test /
+  clipper copy / non-mesh loops everything.
+- *Lazy key* (`meshu::lazyTag`): if every qword of the tag's range [a0, a0 + S n) is live in a record of this run, the
+  key lanes absorb, per such record in order, its source bytes (two AES lanes, hashed once per record), its parameters
+  (format, sign, mode, CL / WL, NUM, start relative to a0, bytes, ROW in mode 1), then the tag's shape as the raw key.
+  The qwords are a function of exactly these (no other write reached them: they are live), so equal keys mean equal
+  vertices; a hit reads none of them. The particle quad's vertices (a later particle run reads their outputs) are
+  materialized alone after the key and run through the exact loop as before.
+- *Hit*: setLast's vertex (the run's last) is materialized alone. *Miss* (and KEYCHK): everything materialized, then
+  tag()'s data test the raw key did per vertex (kind 12's RGBA lanes > 0xFF; family 10's wide quad vertices) and the
+  packing as before.
+- *Proof modes*: KEYCHK on lazy hits (materialized vertices against the pool), `GOW_VU1_LAZY=2` fills pending qwords
+  with a NaN pattern (a reader that skipped the materialization reads it: the tees / checks show it) and counts writes
+  that reached a pending qword without taking it out of its record ("clobbered", must be 0).
+- `[vu1-lazy]` every 10 s: records, deferred / dropped / materialized / touched qwords, lazy tags / hits / misses, the
+  not-lazy reasons and who materialized everything (fa: FlushWhy index).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
