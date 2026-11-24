@@ -1186,7 +1186,7 @@ N (slot lap N, pool generation N)`.
 differing presents**; with the fix (t4, t7) **1 / 1** (8 px max 8; 3 px max 1). The split conversions came almost all from
 pool generation changes (t7: ~490 / 10 s, slot laps 0 with EARLYLAP); a generation change now flushes only when the
 pending draw reads that segment (ext f9e3256, `GOW_GPU_MESH_GENFLUSH=1` = old), which also removes most of the plain
-forced flushes (t2: ~330 / 10 s). CHECKS_PLACEHOLDER
+forced flushes (t2: ~330 / 10 s). Checks on bin8 (f9e3256): chain-stream 15.1 M segments 0 bad, KEYCHK 0 (5.2 M + 4.9 M hits), VSTATE only the known 931 / 933 / 934 qwords, VCHK=3 6.22 M vertices 0 bad (real compile 0), SETCHK 46 k 0 bad, tee RAWCPU=1 121 / 121 0 px; t8 (GPUHASH, every present): 3 differing presents (6 px max 1, one class-B present 8489 px max 51, 122 px max 1), split conversions 0, forced flushes 0. Still running when handed off: VCHK=4, tee without RAWCPU x2 (port/cmp3/checks8.out), menucheck (port/cmp3/menu8.out), then t9 = class-B experiment GOW_GPU_MESH_OPAQUEUV=1 (port/cmp3/t9.out, ext bcea959).
 
 **Still open (per-draw hashes, invisible in almost every shot)**, both classes unchanged by the fix:
 - A: the shadow-volume counting pass (family 11, FRAME mask ffff00ff = G only, COLCLAMP 0, `Cs * FIX + Cd`): the G counts
