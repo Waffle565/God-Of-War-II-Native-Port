@@ -63,7 +63,7 @@ def main(argv):
                     print(f'{size:9d} {p}')
         elif cmd == 'gettree':
             root, local = argv[2].rstrip('/'), argv[3]
-            n = 0
+            n = fails = 0
             for p, is_dir, size in list(walk(ftp, root)):
                 if is_dir:
                     continue
@@ -78,8 +78,12 @@ def main(argv):
                 except sf.Missing as e:
                     print(f'skipped: {e}')
                     continue
+                except SystemExit:  # 3 tries failed (sys-ftpd "451" on some store files, port/sh14/m1.log): go on
+                    print(f'failed: {p}')
+                    fails += 1
+                    continue
                 n += 1
-            print(f'{n} files -> {local}')
+            print(f'{n} files -> {local}' + (f' ({fails} failed)' if fails else ''))
         elif cmd == 'rmtree':
             root = argv[2].rstrip('/')
             if root.count('/') < 2 or not root.startswith('switch/gow2/'):
