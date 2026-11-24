@@ -57,6 +57,7 @@ VU1 steps 1-4) were measured slower and retired: [history/gpu-vertex.md](history
 - Languages / texts / saves / button icons: done ([lang-audio.md](lang-audio.md), [texts.md](texts.md),
   [saves.md](saves.md), [switch.md](switch.md)); the overlay is the LANG_OVERLAY line above.
 - Workspace layout, what was cleaned and where the archive is: [storage.md](storage.md).
+- Tee residual (agent gow2-cmp3, ext `gow2-cmp` 35b699b .. f9e3256, PC only, to merge): forced flushes split two-pass mesh batches; fix + checks in [gpu-mesh.md](gpu-mesh.md) section 25, handoff in history/status-2026-11.md.
 - PCSX2 comparison fixes (agent pcsx2-fix, ext `gow2-cmp` = `ext/PS2Recomp-cmp` off gow2-switch 43706d1, PC only, not merged): Rhodes hall (Z-format FRAME depth clear, 89e0318) and the glow haze (GS bilinear sample point / truncation, 1c89334) fixed; menu brazier fires fixed (fa427c8: VU1 MAX / MINI of a register with itself = raw copy by default, the particle sprite's corner UV; no shader change); Power Up button glyph explained (PCRTC anti-flicker merge); pause / Options compared; deko3d table needs a rebuild after merging 1c89334 ([pcsx2-compare.md](pcsx2-compare.md)).
 
 ### Rules for the next agents

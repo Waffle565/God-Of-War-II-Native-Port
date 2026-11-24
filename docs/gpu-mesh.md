@@ -1158,8 +1158,8 @@ one pass draw followed by one fail draw (alpha test with AFAIL != KEEP; RGB_ONLY
 or as counting groups (adds first). Split, it became pass 1, fail 1, pass 2, fail 2: wherever triangles of the two parts
 overlap, a part-2 pixel that passes lands over a part-1 fail pixel (or the reverse) in the other order. That is the edge
 pattern on overlapping layers (straps on Kratos' arm guard), and it is timing dependent only through where the slot ring /
-pool segments happen to lap. The trace never caught it because a traced draw is not drawn with fail-pass reuse and the
-slow presents changed where the laps fell.
+pool segments happen to lap. The per-draw trace slowed presents ~500x and
+caught none in its windows.
 
 **Fix (ext gow2-cmp, `GOW_GPU_MESH_SPLITCPU`, default on; `=0` old)**: at such a forced flush, when the command belongs to
 the same batch and the batch is split-sensitive (`splitSensitive`: ATST other than NEVER / ALWAYS with AFAIL != KEEP, or
@@ -1169,7 +1169,24 @@ it whole, as on the CPU path. To keep these conversions rare, a split-sensitive 
 quarter starts a new lap right away (`GOW_GPU_MESH_EARLYLAP`, default on). Counters: `[gs-hw-mesh] ... split batches to cpu
 N (slot lap N, pool generation N)`.
 
-**Result**: RESULTS_PLACEHOLDER
+**Result**: Every present 6000-12000 compared (PRESCMP), PC fight route, `GOW_GPU_MESH=0x3FFF35`: base (t2 / t3) **94 / 47
+differing presents**; with the fix (t4, t7) **1 / 1** (8 px max 8; 3 px max 1). The split conversions came almost all from
+pool generation changes (t7: ~490 / 10 s, slot laps 0 with EARLYLAP); a generation change now flushes only when the
+pending draw reads that segment (ext f9e3256, `GOW_GPU_MESH_GENFLUSH=1` = old), which also removes most of the plain
+forced flushes (t2: ~330 / 10 s). CHECKS_PLACEHOLDER
+
+**Still open (per-draw hashes, invisible in almost every shot)**, both classes unchanged by the fix:
+- A: the shadow-volume counting pass (family 11, FRAME mask ffff00ff = G only, COLCLAMP 0, `Cs * FIX + Cd`): the G counts
+  differ after the draw in ~80 presents per run, both when the mesh path draws it (`meshWrapPlan` groups) and when it went
+  to the CPU (`meshToCpu`); with family 11 off (`GOW_GPU_MESH=0x3FF735`, t6) the class is gone. Inputs equal (VCMP), so
+  the batch's grouping / composition differs from the CPU path's somewhere (next: per-draw triangle list + group order dump
+  at a GPUHASH origin of this class).
+- B: two-pass batches (test 5360b) drawn whole in both renderers, colour and depth differ after the draw (~60 origins per
+  run; families 0, 2, 8, 12, 13, 14, 16, 17): not splits, not the command data (VCMP), not the fragment text alone
+  (`GOW_GS_HW_FSKEEPALL=1`, the mesh keep text on every variant, t5: same classes). Next: at an origin, dump the target box
+  before / after in both renderers (a readback only for that draw: keep the last N draws' targets on the GPU by copy, or
+  re-run with TRACE on the origin's present p, which is now known from GPUHASH).
+
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
