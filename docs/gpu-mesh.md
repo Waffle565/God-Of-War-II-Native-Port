@@ -1128,6 +1128,49 @@ Expected: misses -70 % (the packing / finish / pool-write share of the worker, ~
 copy). **Not yet checked or measured**: the checks (`port/sh14/checks.sh`, stages 1 2 3 5 6 m; KEYCHK also covers the
 rehomed hits) and a console run are the next step.
 
+## 25. The tee residual: forced flushes split two-pass batches (agent gow2-cmp3, 2026-11-24, PC)
+Ext branch `gow2-cmp` (worktree `ext/PS2Recomp-cmp`, on gow2-sh f93ac7d), scripts `port/cmp3/` (`pcbuild.sh`, `tee.sh`,
+`checks.sh`, `hashcls.py`, `align.py`, `crop.py`).
+
+**The fault**: the fight tee without RAWCPU (and with it) showed 0-2 of 121 shots differing, 4-155 pixels on character
+edges, max up to 17, at varying presents. A shot every 50 presents sees ~1 / 50 of the faults: with every present compared
+the base differs in ~50-90 presents per run (t2 / t3), and per draw in ~250-350 presents (most never reach the screen).
+
+**Tools (debug only, all with `GOW_GPU_MESH_TEE=1`)**:
+- `GOW_GPU_MESH_TEE_SHOTS` takes ranges (`6000-12000`); `GOW_GPU_MESH_TEE_PRESCMP=1`: every shot is compared in the process
+  (`[tee-pres] p= px= max= box=` in GL rows), only differing shots are written (`gs_shot_<p>_mesh1.ppm` / `_tee.ppm`).
+- `GOW_GPU_MESH_TEE_GPUHASH=1`: after every batch draw a compute pass hashes the draw's colour target (RGBA and RGB) and
+  depth buffer on the GPU into a per-draw slot (no CPU wait; one read per shot); at present the two renderers' draw streams
+  are aligned (a batch drawn as more draws in one renderer is skipped over) and the first draw after which the target
+  states differ is printed with its state (`[tee-hash]`; `port/cmp3/hashcls.py` classifies the origins = mismatches whose
+  previous present matched). It costs ~half the PC frame rate and does not hide the fault (the old per-draw readback trace,
+  `GOW_GPU_MESH_TEE_TRACE`, ran at ~0.1 fps and caught none).
+- `GOW_GPU_MESH_TEE_VCMP=1`: the tee keeps each mesh command's CPU expansion from submit (by `Cmd::seq`); the mesh renderer
+  expands it again when its GS thread consumes it (where pool / slot data go to the GPU) and compares (`[tee-vcmp]`).
+  **14.4 M commands, 0 bad, 0 missing**: no race between the worker and the GS thread on the command data.
+- `GOW_GPU_MESH_TEE_AUTOTRACE=<n>` (+ `_D` / `_L`): a TRACE window a few presents after a PRESCMP hit (the faults are
+  single-present events, so it mostly traces clean presents; kept for other uses).
+
+**Root cause**: `submitMesh` flushes the pending mesh draw when a command would overrun one of its resources (the tag-slot
+ring laps, a pool segment changes generation, more slots than a draw can name, the fail-pass region quarter) even in the
+middle of one GS state's batch. The CPU path (the tee's reference, and the console's exact path) draws that whole batch as
+one pass draw followed by one fail draw (alpha test with AFAIL != KEEP; RGB_ONLY in the fight: Kratos', enemies' bodies)
+or as counting groups (adds first). Split, it became pass 1, fail 1, pass 2, fail 2: wherever triangles of the two parts
+overlap, a part-2 pixel that passes lands over a part-1 fail pixel (or the reverse) in the other order. That is the edge
+pattern on overlapping layers (straps on Kratos' arm guard), and it is timing dependent only through where the slot ring /
+pool segments happen to lap. The trace never caught it because a traced draw is not drawn with fail-pass reuse and the
+slow presents changed where the laps fell.
+
+**Fix (ext gow2-cmp, `GOW_GPU_MESH_SPLITCPU`, default on; `=0` old)**: at such a forced flush, when the command belongs to
+the same batch and the batch is split-sensitive (`splitSensitive`: ATST other than NEVER / ALWAYS with AFAIL != KEEP, or
+`meshWrapState`), the pending mesh commands are converted to CPU vertices (`meshToCpu`, while their pool / slots are still
+valid), this command too, and the state's later commands join that CPU batch by gpu9's join rule: the batch's passes cover
+it whole, as on the CPU path. To keep these conversions rare, a split-sensitive batch that starts in the slot ring's last
+quarter starts a new lap right away (`GOW_GPU_MESH_EARLYLAP`, default on). Counters: `[gs-hw-mesh] ... split batches to cpu
+N (slot lap N, pool generation N)`.
+
+**Result**: RESULTS_PLACEHOLDER
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
