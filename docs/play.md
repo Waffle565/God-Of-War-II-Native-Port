@@ -16,6 +16,14 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
 - Pad script times and capture times are wall-clock seconds from the first pad read. With Skip Cutscenes and X at
   15 / 22 (New Game, Spartan) and every 10 s to 60 s, the combat tutorial starts at ~45-60 s.
 
+### One game instance machine-wide: the PC run lock (gpu-sh17, 2026-11-24)
+Every script that starts `ps2EntryRunner.exe` takes `port/hw/pc_lock.sh` first (several agents' PC runs collided):
+`source port/hw/pc_lock.sh; pc_lock_wait "<agent> (<what>)" [timeout s] || exit 1; trap pc_lock_release EXIT`.
+The take is an atomic create of `port/hw/pc_run.lock` (noclobber, as the console lock) and succeeds only while no
+ps2EntryRunner.exe runs (scripts without the lock still block it); a lock whose bash pid is gone or older than
+`PC_LOCK_MAX_S` (4 h) is stale and removed. Take it once in the outermost script of a run sequence (checks / tee
+stages), not per stage, so another agent cannot slip in between two stages of a paired measurement.
+
 ## Verified (combat tutorial, 2026-11-08/09)
 - **Player control**: stick up walks Kratos (camera follows him from the balcony into the arched hall), square gives
   light attacks (slash trail, "2 Hits" counter), X jumps, start opens the pause / Power Up menu ("Power Up Info").
