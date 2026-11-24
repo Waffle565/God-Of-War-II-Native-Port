@@ -1125,8 +1125,21 @@ if needed, as a miss), sets pgen = now and returns it as a hit. The indices are 
 so they copy as they are. `KeyTab::full` (GOW_GPU_MESH_KEEPLIVE, default on): a full table re-puts its live entries
 (age <= kHitAge) in a fresh generation instead of dropping them all. The `[gpu-mesh]` line shows `rehomed N (records M)`.
 Expected: misses -70 % (the packing / finish / pool-write share of the worker, ~1.5 ms/f on the console, then mostly a
-copy). **Not yet checked or measured**: the checks (`port/sh14/checks.sh`, stages 1 2 3 5 6 m; KEYCHK also covers the
-rehomed hits) and a console run are the next step.
+copy).
+**Checked and measured (agent gpu-sh15, 2026-11-24; in the default since update_sh20)**. PC (`ONLY=12356m port/sh14/checks.sh`,
+port/sh14/checks1.out / checks2.out): KEYCHK 0 differing (5.2 M hits, rehomed hits included), chain-stream 0 bad, VSTATE
+only the known k4 / k5 / k18 qwords 931 / 933 / 934, VCHK=3 4.4 M vertices / SETCHK / VCHK=4 7.1 M vertices 0 bad, tee
+RAWCPU=1 0 / 121 twice, tee without RAWCPU 0, 1 (max 1, 0.0004 % px), 0 of 121 (the known intermittent residual, not worse),
+menu 0 bad, menu tee 0 / 17 (the brazier crop numbers ~10 / ~7 against L3 are the fires being drawn, as menuref L4).
+PC fight `[gpu-mesh]` per report: ~100 K misses of ~540 K runs (census run) -> ~8-10 K of ~260 K, rehomed ~90-106 K
+(~6 M records copied). Console m1 (update_sh20, port/sh14/m1, `M 1b Pb Pb 1b 1x 1y`, `port/sh/sum.py`): misses per 5 s
+~3-10 K with rehome vs ~63 K with `GOW_GPU_MESH_REHOME=0` (1x); fight 51.9 / 52.4 / 49.9 fps vs update_sh19 49.8 / 50.5,
+GSWorker 17.8 / 17.8 / 18.6 vs 18.7 / 18.5 ms/f; 1x (keep-live only) 52.0 fps / 18.0 ms/f; gameplay unchanged (~54.3).
+So the gain is real but small (~0.5-0.9 ms/f of worker, +1-2 fps in fights, inside the route noise of single runs): a
+miss's packing was cheaper on the A57 than the PC census suggested, and a rehome's record copy is not free.
+Micro items left (assessed, not done): `nrm()` on values already clamped (pathA / pro / tagT): each nrm is 3 NEON ops
+and a blended register keeps raw lanes outside its mask, so only per-lane-proven cases may drop it; total nrm time
+0.44 ms/f over every caller, the redundant part well under 0.1 ms/f.
 
 ## 25. The tee residual: forced flushes split two-pass batches (agent gow2-cmp3, 2026-11-24, PC)
 Ext branch `gow2-cmp` (worktree `ext/PS2Recomp-cmp`, on gow2-sh f93ac7d), scripts `port/cmp3/` (`pcbuild.sh`, `tee.sh`,
