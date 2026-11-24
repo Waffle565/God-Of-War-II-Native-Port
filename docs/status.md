@@ -50,7 +50,8 @@ VU1 steps 1-4) were measured slower and retired: [history/gpu-vertex.md](history
 - IOP: no IRX code left in the shipped build; ext `gow2-iop` holds the IOP files, merged into gow2-switch by file
   (last: 1645c95 with gow2-iop 6342f6d). Open items: [iop-native.md](iop-native.md).
 - VU1 on the CPU: native blocks, the default; the multi-core split (`gow2-par1`) was measured, not kept
-  ([vu1.md](vu1.md), [threads.md](threads.md)).
+  ([vu1.md](vu1.md), [threads.md](threads.md)); a second run executor on core 3 bounded on the live stream (gpu-sh12,
+  [gpu-mesh.md](gpu-mesh.md) s. 23: -0 % with footprint hazards, -5 .. -9 % only with header speculation): not built.
 - EE: hand-written hot functions and register locals in the default ([ee-native.md](ee-native.md)); console profile
   [profile.md](profile.md).
 - Languages / texts / saves / button icons: done ([lang-audio.md](lang-audio.md), [texts.md](texts.md),

@@ -528,6 +528,8 @@ spread 35-47 per window): **within the noise, not a default candidate**.
   8.6 ms/f** (condvar: the FINISH of the worker's frame); GSWorker 19.8 ms/f (94 % of the frame), GSThread 16.2 ms/f.
   The GPU mesh path moved the GS frontend's work off core 3 (s. 12 had GSStage at ~12.5 ms/f); the fight frame is the
   worker's. Details and the second-executor bound: gpu-mesh.md s. 22.
+  The bound on the live run stream with the mesh store's run order (gpu-sh12, `GOW_VU1_PAR2SIM=1`): gpu-mesh.md s. 23
+  (footprint rule ~0 % at M 1.3, header speculation -8 .. -9 % at M 1.3 before hand-off costs; not built).
 
 ## Not measured
 - SD free space: sys-ftpd answered no recursive listing (timeout / 451) and no free-space command was reached

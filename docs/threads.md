@@ -76,6 +76,10 @@ more than core 1 or core 3 has free at 50 fps. Not built.
 tag (<= 128 vertices, ~2400 tag set-ups per fight frame, a few us each) with a carry through the software-pipelined loop
 and the tag's exit registers; a cross-core hand-off per tag costs about what half a tag's loop takes. Not built.
 
+Re-check on the GPU mesh path (gpu-sh12, 2026-11-24, gpu-mesh.md s. 23): with core 3 ~83 % idle the live-stream bound
+of the footprint rule is ~0 % at M 1.3 (every mesh run's ring / key-table / pool work is serial in run order); only header
+speculation reaches -5 .. -9 % (M 1.5 / 1.3) before hand-off costs. Not built.
+
 **Verdict**: the reason "second executor" was ruled out still holds with today's free time; the object-level form fails
 on in-place slot data at object boundaries. GSWorker time has to come from less work per run (the GPU mesh path,
 gpu-mesh.md; kernel bodies) or fewer idle gaps (the EE / worker job bubble, `PS2X_GS_WORKER_DIAG`).

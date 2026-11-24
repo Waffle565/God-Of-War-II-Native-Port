@@ -1039,6 +1039,74 @@ discarded: the upper bound of any exact fail-draw fragment skip). Fight 46.3 / 5
   on the helper, results committed in run order (the stage stream, the mesh ring / pool / KeyTab, the VU1 state carried by
   the next run), and the exactness checks (VSTATE / KEYCHK / chain-stream) on the split. Not started (gpu-sh11 measured only).
 
+## 23. A second run executor on core 3: the dependency / commit rule, and its bound on today's run stream (agent gpu-sh12, 2026-11-24)
+**What the executor must keep identical.** A run reads and writes the VU data block (its input region: [0, 246),
+[341, 587) or [682, 928) by TOP + entry pc 0x00 / 0x18 / 0x30, rotating every run; its ITOP header buffer [itop,
+itop + 95) at 246 or 587; the scratch 928..1023, written before read in every run; CarryK, never written), the GS stage
+stream (its GIF / mesh-command packets, after the earlier runs' and the VIF walk's DIRECT / PATH output), and on the
+mesh path the worker's mesh store: the ring (a run's command is reserved at `S.ringPos` in mesh::begin with the
+largest size, its per-tag constants written straight into it, and `ringPos` advanced by the real size in finish), the
+key table (find / put by content hash), the pool segments (vUsed / iUsed, nextSeg's back-pressure), `S.seq`, the
+quarter / generation bookkeeping. Every one of those store operations depends on the previous run's: the next run's
+ring position is known only after the previous run's finish, the key table's hit or miss decides whether pool space is
+taken. So the GPU command stream is bit-identical only if every mesh run's store operations happen in run order.
+
+**The rule (two runs in flight at most; run k on the helper, the worker continues with the gap and run k + 1):**
+1. *Footprint*: run k + 1 may run while k runs only if F(k + 1) and F(k) are disjoint (input regions never collide:
+   they rotate; header buffers collide when both runs draw the same object), and the gap's UNPACKs wrote nothing into
+   F(k). Kinds 254 / 255 (layouts over all of qw 0..927), 3 / 31 (the clipper writes outside F), and MSCNT runs
+   conflict with everything. The scratch must be per executor (a private VU image for the helper, or its own scratch
+   window): two runs in flight both use 928..1023.
+2. *Commit in run order*: each run is split into a body (VU-data work, private outputs) and a commit (the mesh store
+   operations above, the stage packet append, the copy of the private VU writes back); commit(k + 1) starts after
+   commit(k). For the mesh families this needs the ring reservation and the constants moved out of mesh::begin / tag
+   (constants into a per-executor buffer, reserved and copied at the commit) and find / put / pool / seq / ringPos in
+   the commit (on a miss it packs from the run's VU image, which the footprint rule keeps intact until then).
+3. *Speculation on the header (the only form with a gain, below)*: run k + 1 of the same object starts against the
+   header as it was before run k (a snapshot in its private image); when k ends, if k left every header value as it
+   was, k + 1's inputs were exact and its header writes are applied; else k + 1 is discarded and re-run after k. A
+   discarded run must have done nothing irreversible: no store operation before its commit (rule 2), no write to the
+   shared VU data, no stage bytes.
+4. Everything else a run touches must be per executor or immutable: `vu1pkt::g_game` (MainState, PartState, counters),
+   the families' TLS run state (already thread_local), `sv::resolveStreams`' scratch, the classify / loop caches, the
+   stats counters (port/par1/globals.sh lists the mutable globals of the run path).
+
+**The bound, measured on the live stream** (`GOW_VU1_PAR2SIM=1`, ext gow2-sh, `ps2_vu1_pkt_par2.inl`: per run its time,
+the worker time since the previous run, F, whether it moved `S.seq` (a mesh run), the gap's UNPACK addresses, and
+whether the header's values changed; rule 1 + 2 scheduled online for helper cost M x T and commit share C of a mesh
+run's T; gaps > 30 us are the worker waiting for the EE and close the schedule). PC fight (port/sh12, s2, 10 s windows,
+~1.45 M runs, 1.28 M of them mesh runs; serial busy ~3.3 s of the 10 s on the PC):
+
+| pairs k-1 / k | share |
+|---|---|
+| same header buffer | 76 % |
+| a whole-memory kind (k3 52.6 K, k255 13 K, k31 3 K runs per 10 s) | 6 % |
+| same input region / gap write into F(k-1) | 0 / 0 |
+| free | 18 % |
+
+| rule | M 1.0 | M 1.3 | M 1.5 |
+|---|---|---|---|
+| 1 + 2 (footprint, commit in order), C 0.10 / 0.25 | -2.7 % | 0.0 % | +1.6 % (slower) |
+| 1 + 2 + 3 (header speculation, a changed header = conflict: 39 % of the runs change their header's values) | -13 % | -8 .. -9 % | -5 .. -6 % |
+
+M is the helper's slowdown from reading data the worker unpacked on another core: 1.5 (GoW1's PS2X_VU1_ASYNC) and
+2.8 for the VIF part (the VIF pre-decoder) on this console (threads.md). The table is before the hand-off cost (~450 K
+of 1.45 M runs go to the helper: ~600 cross-core hand-offs per fight frame, a run is ~5-10 us on the console) and
+before the re-runs of rule 3's misses (the simulation knows which runs change their header; a real executor finds out
+after the run). The old -20 .. -24 % (vu1.md Optimization 7) is the footprint rule at M 1.0 on recordings without the
+mesh store; with the mesh path every mesh run's store operations are serial, and the footprint rule alone gives
+nothing at a realistic M.
+
+**Decision: not built.** The only form with a gain (rule 3, -5 .. -9 % of the worker's busy time at M 1.3-1.5, before
+hand-off and re-run costs: about 1-2 fps in fights) needs all four parts: a private VU image per run in flight with
+copy-in / copy-out, header value validation and re-runs, the mesh store operations of every family moved into an
+ordered commit (mesh.inl, mesh_unlit, mesh_wind, mesh_part, mesh_strip / stripa, mesh_tex, mesh_lx, mesh_gen: each
+reserves and writes the ring in its own begin / tag), and every mutable global of the run path made per executor. The
+gain is within the console's fight-route noise (+-4 fps) and smaller than the risk to exactness. If it is ever taken
+up: measure M first on the console (the helper re-running a copied run on its private image and discarding the
+result, which needs part 4 done), then the commit split (part 2) on its own in serial mode, where VSTATE / KEYCHK /
+chain-stream must stay identical.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
