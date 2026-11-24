@@ -1366,6 +1366,15 @@ but chunks of 8 consecutive strip vertices mostly are: most clip-path vertices b
   (the fast cull pass ~16 ns per vertex); the chunk tests (16 slots, float SIMD, cached per constants) and the extra
   segment calls take most of what the skipped passes cost. A first form in double per chunk saved nothing (1.34 vs
   1.35 us per run).
+- Console m1 (update_sh22 md5 c9ee3af6 = ext gow2-sh b0e2ef9, port/sh17/m1, `M 1b Pb Pb 1b 1x`, 1x = the same build with
+  `GOW_VU1_CULLSKIP=0 GOW_VU1_STRIPSKIP=0`, `port/sh/sum.py`): fight 50.5 / 52.9 fps, GSWorker 18.6 / 17.6 ms/f (1b); 1x
+  51.7 fps / 18.1 ms/f; default update_sh20 (Pb) 49.4 / 50.6 fps, 18.8 / 18.2 ms/f; gameplay 53.5-53.8 vs 54.2-54.3.
+  ACCEPT ok every test phase, pictures correct. **No measurable gain on the A57** (skips on = skips off within the route
+  noise; the ~0.2 ms/f the PC ratios predict is below it), so update_sh22 did not become the default. The code stays on
+  gow2-sh with both switches 1 (exact, neutral); a later build may set them 0 if they ever cost.
+- What would pay more: the per-call cost of these kernels is mostly not the passes (set-up, the Fast path's checks and
+  write-backs, the segment calls); a whole strip proved in one class could skip the call itself, and the particle
+  program (tpart, 0.85 ms/f) is untouched.
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
