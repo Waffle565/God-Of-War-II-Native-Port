@@ -1311,6 +1311,62 @@ on the console too). The GS draws primitive by primitive; both paths approximate
   flushSpan / unpackSlow (each typed run's flushSpan and every eager UNPACK into a slot with records pay the mask work);
   (3) then one console run with `1x = GOW_VU1_LAZY=0` paired against it.
 
+## 27. The worker's clip tests: what the CPU still runs, and the passes whose result is proved (agent gpu-sh17, 2026-11-24)
+**What is still CPU work on the worker** (gpu-sh16's ~4.1 ms/f; console line profile sh10 m1 1y, port/sh14/w1y_func.txt):
+`tv::clipTagsT` 1.09 ms/f (the clip path's cull loop 0x0cd8: per vertex its clip codes and the rejected triangles' ADC
+words), `tpart::run` 0.85 (the particle program up to the cull test), `tclip::strip` 0.64 (the strip clip test of the
+strip-clip runs, families 13 / 14) + `mesh::stripPos` 0.42 (Skin28 positions for it), the rest < 0.3 each. None of these
+can move to the GPU as such: their result decides on the CPU whether the run needs the polygon clipper (929.z bit 1 /
+0x1808: the run declines and takes the CPU path), which must be known before the mesh command is built, and their ADC
+stores go into the inputs the key and the index list are built from. A GPU-side rejection would also need per-triangle
+culling (a geometry stage or 3 corners per triangle: the mesh draws share vertices).
+
+**Census** (PC fight, `GOW_VU1_CLIPCEN=1`, per 10 s: ~145 K clip-path runs, ~200 K tags, ~12.6-15 M vertices; the
+clipper ran in 0-1300 runs): per vertex (double model) code 0 ~5 %, outside A only ~45 %, outside B ~20 %, front
+(depth >= 0, behind the camera) ~28 %. Whole tags are rarely one class (10-15 % of the vertices in tags proved code 0),
+but chunks of 8 consecutive strip vertices mostly are: most clip-path vertices belong to triangles rejected as a whole
+(outside one plane, or behind the camera).
+
+**Design (ext gow2-sh, `tv::cullc` / `cull::runSkip` in ps2_vu1_pkt_vtx.inl, `tclip::stripSkip` in ps2_vu1_pkt_clip.inl).**
+- *Codes*: on the behind path (depth < 0) a vertex's code is (outcode A << 6 | outcode B) against |depth|; on the front
+  path 3055 - (outcode -A << 6 | outcode -B) with the negated positions' z lanes 0, so at most 15 per group and bits 5
+  and 11 always set. A triangle closing at a vertex is rejected (ADC 0x8001 / the strip test's ftoi15 word) when the AND
+  of its three codes is not 0, drawn as is when the OR & 63 is 0, else it needs the clipper.
+- *Proof per chunk*: the box of the chunk's input XYZ (clip path: ITOF4 integers through the tag's view rows; strip clip:
+  the positions, already in clip units) against 16 affine tests (depth, P + depth, P - depth for each A / B lane) as
+  center +- radius in float SIMD, with a margin E = 2^-17 x the tests' no-cancellation magnitudes + 1e-30 (the kernel's
+  FMACs <= 2 ulp each, ITOF of large integers, this evaluation's own float rounding, denormal flushes are all far below
+  it). A chunk is *zero* (every code 0) or has *common code bits* (front: 5 and 11 while the negated z lanes are 0;
+  behind: every plane the whole box is outside of), else nothing.
+- *Skip*: in a run of zero chunks [s, e) every triangle closing at a pass in [s + 2, e) has three code-0 corners: no
+  store; in a run with a common bit k every such triangle is rejected: its ADC word is stored directly (through the run's
+  undo hook) at every closing vertex (flags >= 0). The strip runs its passes up to s + 2, skips, and resumes with the state
+  the skipped passes leave, at q = min(e, n - 3) - 2: code = codeP = 0 (zero range) or bit k (common-bit range) and the
+  clip register 0 (passes q, q + 1 close triangles of range vertices only: no store / rejected with these values as with
+  the real ones, and they make vf15-17 real again before a vertex outside the range closes a triangle: the strip clip test
+  can break to the clipper there and the clipper reads them; a first form resumed zero ranges at min(e, n - 3) and the
+  check caught 2409 such breaks with stale vf16 / vf17 per 10 s; from q + 2 on the window is real); vi2 / vi5 of that pass and (clip path) the
+  vertex's exact view position (the kernel's FMAC chain). Every other pipe value is written by a pass before it is read;
+  vf16 / vf17 (posB1 / posB2) hold stale values two passes, gone before the strip's last three passes, which always run.
+  The strip clip test also sets vi6 = 0 where the skipped zero range had a closing (the inside closings' write).
+- *Switches*: `GOW_VU1_CULLSKIP` / `GOW_VU1_STRIPSKIP` 0 off, 1 on (default), 2 on + check (every skipping strip also
+  run in full on copies: memory, registers, MAC state and next pc compared; `[cullskip-chk]` / `[stripskip-chk]` lines
+  on a difference), 3 on + the per-10 s `[cullskip]` / `[stripskip]` lines; `GOW_VU1_SKIPTIME=1` times the strip clip
+  test (any mode), `GOW_VU1_CLIPCEN=2` times clipTagsT (1 = also the census above, slow).
+
+**Results (PC, ext gow2-sh 77d0157 .. b5c4a0a, port/sh17: seq.sh / checks.sh, fight route, per 10 s).**
+- Skipped: clip path 64-66 % of the cull passes (~2.2 M zero, ~6.0 M rejected of ~12.5 M vertices, ~155 K of ~200 K
+  strips skip something), strip clip test 77-81 % (~2-3 M zero, ~4-7 M rejected of ~10-11 M).
+- Check (mode 2, every skipping strip against the full one on copies): clip path 0 differing in every run (sh17k2 /
+  k3 / k4: ~155 K strips per 10 s); strip clip test: two faults found and fixed by it (zero ranges resumed too late:
+  stale vf16 / vf17 at a clipper break; a clipper break inside a later run segment returned that segment's vi5 count),
+  then 0 differing (sh17k6: ~189 K skipping calls per 10 s; clip path 153 K strips, 0). Full checks: CHECKS_TBD.
+- Time (`GOW_VU1_CLIPCEN=2`, `GOW_VU1_SKIPTIME=1`, same build, skips 0 vs 3): clipTagsT 1.37 -> 1.23-1.26 us per run
+  (-8 .. -10 %), strip clip test 0.80 -> 0.69-0.72 us per call (-10 .. -14 %). The skipped passes were cheap on the PC
+  (the fast cull pass ~16 ns per vertex); the chunk tests (16 slots, float SIMD, cached per constants) and the extra
+  segment calls take most of what the skipped passes cost. A first form in double per chunk saved nothing (1.34 vs
+  1.35 us per run).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
