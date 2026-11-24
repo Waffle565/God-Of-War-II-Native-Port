@@ -1360,7 +1360,7 @@ but chunks of 8 consecutive strip vertices mostly are: most clip-path vertices b
 - Check (mode 2, every skipping strip against the full one on copies): clip path 0 differing in every run (sh17k2 /
   k3 / k4: ~155 K strips per 10 s); strip clip test: two faults found and fixed by it (zero ranges resumed too late:
   stale vf16 / vf17 at a clipper break; a clipper break inside a later run segment returned that segment's vi5 count),
-  then 0 differing (sh17k6: ~189 K skipping calls per 10 s; clip path 153 K strips, 0). Full checks: CHECKS_TBD.
+  then 0 differing (sh17k6: ~189 K skipping calls per 10 s; clip path 153 K strips, 0). Full checks on that build with the skips on (port/sh17/checks.sh ONLY=12356m, checks1.out): chain-stream 0 bad, KEYCHK 0 (5.6 M hits), VSTATE only the known k4 / k5 / k18 qwords 931 / 933 / 934, VCHK=3 1.07 M vertices / SETCHK / VCHK=4 20.6 M vertices 0 bad, tee RAWCPU=1 2 / 121 (max 19 on 0.62 % px, max 2), tee without RAWCPU 1 / 121, menu 0 bad + menu tee 0 / 17. The tees compare two renderers fed the same VU output, so they cannot see this change (the mode-2 check is its proof); their residual is the known tee race gow2-cmp-r fixes.
 - Time (`GOW_VU1_CLIPCEN=2`, `GOW_VU1_SKIPTIME=1`, same build, skips 0 vs 3): clipTagsT 1.37 -> 1.23-1.26 us per run
   (-8 .. -10 %), strip clip test 0.80 -> 0.69-0.72 us per call (-10 .. -14 %). The skipped passes were cheap on the PC
   (the fast cull pass ~16 ns per vertex); the chunk tests (16 slots, float SIMD, cached per constants) and the extra
