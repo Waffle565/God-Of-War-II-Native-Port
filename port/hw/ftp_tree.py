@@ -40,6 +40,14 @@ def walk(ftp, d):
             yield p, False, size
 
 
+def fresh():
+    # gpu-sh12: every RETR / DELE on a fresh connection too. The first connection (sw below) sat idle while the
+    # listings opened their own, and sys-ftpd had dropped it: the RETR after the walk timed out (the traceback after
+    # "ACCEPT ok" in console_hw.sh's store pull, port/sh11/c1.log)
+    SW.connect()
+    return SW.ftp
+
+
 def main(argv):
     cmd = argv[1]
     host, port, user, password = sf.settings(argv)
@@ -56,13 +64,13 @@ def main(argv):
         elif cmd == 'gettree':
             root, local = argv[2].rstrip('/'), argv[3]
             n = 0
-            for p, is_dir, size in walk(ftp, root):
+            for p, is_dir, size in list(walk(ftp, root)):
                 if is_dir:
                     continue
                 dest = os.path.join(local, *p[len(root):].strip('/').split('/'))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 with open(dest, 'wb') as f:
-                    ftp.retrbinary('RETR ' + sf.sd(p), f.write)
+                    fresh().retrbinary('RETR ' + sf.sd(p), f.write)
                 n += 1
             print(f'{n} files -> {local}')
         elif cmd == 'rmtree':
@@ -70,15 +78,17 @@ def main(argv):
             if root.count('/') < 2 or not root.startswith('switch/gow2/'):
                 sys.exit('refused: only below switch/gow2/')
             n = 0
-            for p, is_dir, size in walk(ftp, root):
-                (ftp.rmd if is_dir else ftp.delete)(sf.sd(p))
+            for p, is_dir, size in list(walk(ftp, root)):
+                f = fresh()
+                (f.rmd if is_dir else f.delete)(sf.sd(p))
                 n += 1
-            ftp.rmd(sf.sd(root))
+            fresh().rmd(sf.sd(root))
             print(f'deleted {root} ({n} entries)')
         else:
             sys.exit(__doc__)
     finally:
         sw.close()
+        SW.close()
 
 
 main(sys.argv)
