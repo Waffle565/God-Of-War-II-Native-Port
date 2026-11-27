@@ -138,7 +138,8 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
    while PCSX2's default "PCRTC Anti-Blur" drops the offset circuit. The same halving softens every thin horizontal
    detail (text edges) in all port captures. Whether a progressive screen should keep the TV filter is a product choice
    (it does not matter for the Switch's button letters, which replace this glyph: [switch.md](switch.md) "Button
-   icons"); not changed.
+   icons"); not changed. **Since gow2-af (2026-11-27): removed by default** (`GOW_DISPLAY_ANTIBLUR`, PCSX2's Anti-Blur
+   rule; glyph peak now (122, 122, 204) as in PCSX2): [native-render.md](native-render.md) section 26.
 
 ### Differences that are explained (not bugs)
 - Save date on the slot list: PCSX2 21:31:30, port 18:01:30 for the same card: the game converts the card's Japan

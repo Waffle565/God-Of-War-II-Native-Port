@@ -1,0 +1,11 @@
+# gow2-af: PCSX2 (Anti-Blur on, its default) vs port anti-blur on (afa1) / off (afa0)
+title_ab1 | P1/title.png | afa1/gow_pad_test_[01].png
+title_ab0 | P1/title.png | afa0/gow_pad_test_[01].png
+loadlist_ab1 | P1/loadlist.png | afa1/gow_pad_test_2.png
+loadlist_ab0 | P1/loadlist.png | afa0/gow_pad_test_2.png
+loadcomplete_ab1 | P1/loadcomplete.png | afa1/gow_pad_test_[345].png
+loadcomplete_ab0 | P1/loadcomplete.png | afa0/gow_pad_test_[345].png
+powerup_ab1 | P1/powerup.png | afa1/gow_pad_test_1[456].png
+powerup_ab0 | P1/powerup.png | afa0/gow_pad_test_1[456].png
+powerup_sw_ab1 | P1/powerup_sw.png | afa1/gow_pad_test_1[456].png
+powerup_sw_ab0 | P1/powerup_sw.png | afa0/gow_pad_test_1[456].png

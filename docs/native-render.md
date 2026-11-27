@@ -1672,3 +1672,40 @@ max 5, new7 with both switches off t10 2 / 121 max 6, new6 t8 6 / 121 max 18; ba
 
 Follow-up (gpu-sh4, 2026-11-23): item 2's packing now runs only on a key-table miss; the key comes from the raw input
 qwords by AES rounds ([gpu-mesh.md](gpu-mesh.md) section 15, `GOW_GPU_MESH_URAW=0` = this section's form).
+
+## 26. Display output: the PCRTC merge and the anti-blur switch (agent gow2-af, 2026-11-27, PC)
+Ext branch **gow2-af** (worktree `ext/PS2Recomp-af`, off gow2-sh c013dc2), scripts `port/af/` (seed, PC build, shots).
+
+**What the game outputs.** GoW II sets PMODE 0x8023 (EN1 + EN2, MMOD = 1, ALP 0x80) with both read circuits on the same
+frame buffer (same FBP / FBW / PSM) and DISPFB1 DBY 1, DISPFB2 DBY 0: every output line is the 50 / 50 mean of frame
+line n and n + 1, the PS2's anti-flicker filter for interlaced CRTs. The present (`GSHwBackend::Present`,
+`gs_hw_backend.cpp`: "compose the read circuits on the GPU") reproduced it exactly: circuit 2 drawn, circuit 1 blended
+over it by ALP. On a progressive screen it halves every thin horizontal detail (text edges, the X glyph of the Power Up
+text: [pcsx2-compare.md](pcsx2-compare.md) item 5).
+
+**`GOW_DISPLAY_ANTIBLUR` (default 1 = filter removed; 0 = the PS2's merged output, the old present).** The rule is
+PCSX2's "PCRTC Anti-Blur" (default on there; `GSState.cpp` `CalculateFramebufferOffset`): when both circuits are
+enabled and read the same buffer (FBP, FBW, compatible PSM: equal or CT32 / CT24), a DBX difference of exactly 1 (same
+DISPLAY DX) is set to the smaller DBX, and a DBY difference of at most 1 is removed: the circuit whose DBY changed
+since the previous present (PCSX2's "alternating") moves onto the other one, otherwise (neither or both) the larger
+offset moves onto the smaller. PCSX2's display-offset part (DISPLAY DY differences < 4) has no counterpart: the port's
+present does not place circuits by DISPLAY DX / DY. With equal offsets both circuits are the same image and the merge
+of an image with itself is that image (for MMOD and for the alpha factor alike), so the present draws circuit 1 once
+(one draw less per present). SLBG = 1 (circuit 1 over BGCOLOR) is not touched. The first triggers are logged
+(`[gs-hw] display anti-blur: pmode=.. dispfb1=.. dispfb2=.. -> one circuit at dbx .. dby ..`, at most 8 lines).
+
+Only the final output merge changes: render targets, `GOW_GS_HW_SHOTS` / tee shots (they read the displayed render
+target, not the merged image) and every exactness check are untouched. No shader source changed: **the deko3d shader
+table does not need regenerating**; the Switch runs the same C++ (the GL calls go through the deko3d shim).
+
+**PC result (ext gow2-af 24ceed4, runs `port/pcsx2cmp/runs/afa1` = on / `afa0` = off, `port/af/shots.sh a`; montages
+and crops in `port/pcsx2cmp/shots/af/`, pairs `port/af/pairs.txt`).** The log shows the rule firing on both buffers the
+game flips (`pmode=8023 dispfb1=800000090e8 dispfb2=90e8 -> one circuit at dbx 0 dby 0`, DBY 1 / 0 -> 0). Against
+PCSX2 (its default Anti-Blur on), mad after the shift search, on / off: title 4.39 / 4.46 (best shift now (0, 0), was
+(0, -1)), load list 3.96 / 4.26, Load Complete 2.31 / 2.00 (fire animation phase), Power Up 1.91 / 2.18, Power Up vs
+PCSX2's software renderer 2.77 / 3.02. The Power Up X glyph: peak (122, 122, 204) = the render target's colour and
+PCSX2's (was (113, 113, 185)), 79 px with B > 150 (PCSX2 68, old 16). Menu text, the slot frame's 1-px line, the HUD bar
+borders and gameplay detail (railings, Kratos' armour) are as sharp as PCSX2's; the old output is visibly softer
+(`crop_glyph.png`, `crop_menu.png`, `crop_hud.png`, `crop_game.png`). A second opinion (stagista, by eye on the crops):
+the new output is better on every crop; thin diagonal background geometry (the railing) shows the native pixel
+stepping the blend used to soften, which may shimmer slightly in camera motion (not checked on the console).
