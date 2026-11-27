@@ -1709,3 +1709,9 @@ borders and gameplay detail (railings, Kratos' armour) are as sharp as PCSX2's; 
 (`crop_glyph.png`, `crop_menu.png`, `crop_hud.png`, `crop_game.png`). A second opinion (stagista, by eye on the crops):
 the new output is better on every crop; thin diagonal background geometry (the railing) shows the native pixel
 stepping the blend used to soften, which may shimmer slightly in camera motion (not checked on the console).
+
+**Checks (gow2-af 24ceed4, `PCBIN=../af/bin TAG=af ONLY=1m6 port/sh18/checks.sh`, `port/af/checks1.out`)**: chain-stream
+12.5 M segments 0 bad, KEYCHK / unlit KEYCHK 0 differing, VSTATE only the known 931 / 933 / 934 qwords, part-vstate 0,
+fight tee 0 / 121; menu: CHECK 0 bad, VCHK=3 0 bad (real compile 0), VCHK=4 0 bad, menu tee 0 / 17. The menu brazier
+crop vs L3 (9.6 / 6.6) is the same with `GOW_DISPLAY_ANTIBLUR=0` (run `mc_af_ab0`: 9.7 / 7.4) and on gow2-sh before
+(sh18a: 10.4 / 7.3): L3 predates the haze fix, not an anti-blur effect.
