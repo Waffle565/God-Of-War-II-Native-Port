@@ -1370,6 +1370,17 @@ dk_work files): 93f5050 the path, abab3cd / bc8c2da the checks, 22da1a6 the deko
 gpu-sh8's empty-batch diagnostics and the PLAINTBP debug path, slot words 96-99 after gpu-sh8's word 93), deko3d table
 regenerated (e44d76c: 126 shaders, 2115 KB, 0 failed; the family 16 stage 59 KB / 35 GPRs before the axes, 210 KB / 54 GPRs
 now). Census of what is still CPU-drawn after it: [gs-gpu.md](gs-gpu.md) last section.
+Checks of the merge (PC, port/spr/checks.sh + tees.sh, runs port/gen/runs/spr*): chain-stream 13.6 M segments 0 bad, KEYCHK 0,
+CHECK 0 bad, VSTATE only 931 / 933 / 934, particle VSTATE 0, VCHK=3 / SETCHK / VCHK=4 0 bad, family 16 corners (VCHK=3 after the
+fix 5862bb0: on gow2-sh the transform-feedback ids are relative to uMeshSlot0, gpu-sh3) 28.5 k primitives / 114 k corners 0 bad,
+PRIMTEST 102.4 k corners 0 bad, menu CHECK / VCHK=3 / VCHK=4 0 bad + tee 0 / 13. **Fight tees not exact: 1-2 of 121 shots
+differ by 1 in one pixel** (RAWCPU and not, 6 of 6 runs; also with `GOW_GPU_MESH_PARTP=0`), the default's binary 0 / 121 in
+the same session, the merged binary with family 16 off the mesh (`GOW_GPU_MESH=0x3EFF35`) 0 / 121: the bigger family 16
+vertex stage (the sf code linked in) changes something in forms 0-3 on NVIDIA GL, not the sprite / line path itself (VCHK of
+the stage alone is 0 bad: link-time codegen again, as section 27). Console (update_spr1 = e44d76c, md5 862f090d, port/spr/m1):
+ACCEPT ok, pictures correct, but fight 48.2 / 48.4 / 47.0 fps vs the default 51.2 / 50.9 / 48.8, GSThread 16.9 / 17.6 / 19.6 vs
+15.6 / 15.2 / 15.2 ms/f: **not the default**. Next: give forms 4 / 5 a vertex stage of their own (family 16's stage text as
+before the merge, the sprite / line commands drawn with a separate stage family), then tee + console again.
 
 The last particle forms drew GS primitives the mesh path could not: point (0x1128) a **sprite** (PRIM 0x156), streak (0x0f88)
 a **line** (PRIM 0x089), dot (0x0ea0) a **point**. The hardware backend expands sprites and lines on the CPU in submit();
