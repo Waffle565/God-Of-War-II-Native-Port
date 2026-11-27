@@ -280,6 +280,9 @@ combat tutorial + fight, S debug save menu; shots and logs in port/gstex/, not i
   49.8 / 44.8 (two runs), new 45.9: inside the run-to-run spread.
 - Console (handheld, max clocks): see [switch.md](switch.md) "Native texture store".
 
+## Mipmapping (gow2-cmp5)
+`GSHwBackend::draw` picks one mip level per draw from TEX1 / MIPTBP1-2 and the draw's vertex Q (`mipLevel()`, `[gs-hw-mip]` counters, `GOW_GS_HW_MIP=0` = level 0 only); per-pixel level changes and MTBA = 1 are not handled. Details and the case that needed it: [pcsx2-compare.md](pcsx2-compare.md) "Pega50".
+
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
   rejected shuffles / skipped draws as `[gs-hw-skip] ... why=<n>` (tryShuffle's reject reason).
