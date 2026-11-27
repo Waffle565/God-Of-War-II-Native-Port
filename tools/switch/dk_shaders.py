@@ -226,6 +226,13 @@ def mesh_replay_text(head, main):
     return head[:cut] + '#define MESH_REPLAY 1\n' + head[cut:] + main
 
 
+def sf_text(k):
+    """gpu-spr3: kVsMeshKindsSource from '// sf-begin' up to '// sf-end' (gs_hw_backend.cpp sprSfText())"""
+    t = k.get('kVsMeshKindsSource', '')
+    a, b = t.find('// sf-begin'), t.find('// sf-end')
+    return t[a:b] if a >= 0 and b > a else ''
+
+
 def programs(ext, keys):
     """[(family name, [(stage, original source)])] of every program the backend builds"""
     k = raw_strings(os.path.join(ext, 'ps2xRuntime', 'src', 'lib', 'gs', 'gpu', 'gs_hw_backend.cpp'))
@@ -256,6 +263,10 @@ def programs(ext, keys):
          # gow2-gpu20: the pulled-run stage (kVsPullHead + kRawWordsGlsl + kRawConvGlsl + the raw main renamed + kVsPullMain)
          ([('vert', k['kVsPullHead'] + k['kRawWordsGlsl'] + k['kRawConvGlsl'] + k['kPullRenameMain'] + k['kVsRawMain'] +
                     k['kVsPullMain'])] if 'kVsPullHead' in k else []) +
+         # gpu-spr3: the pulled-sprite stage (kVsSprHead + raw words / conversion + the sf text of gs_mesh_kinds.cpp +
+         # kSprGlsl + the raw main renamed + kVsSprMain; gs_hw_backend.cpp sprSfText() cuts the same text)
+         ([('vert', k['kVsSprHead'] + k['kRawWordsGlsl'] + k['kRawConvGlsl'] + sf_text(k) + k['kSprGlsl'] +
+                    k['kPullRenameMain'] + k['kVsRawMain'] + k['kVsSprMain'])] if 'kVsSprHead' in k else []) +
          # gow2-gpu25: GOW_GS_HW_RAWCHECK's fetch check of the pulled stage (kVsPullHead + kVsPullCheckMain, SSBO 2)
          ([('vert', k['kVsPullHead'] + k['kVsPullCheckMain'])] if 'kVsPullCheckMain' in k else []) +
          # gow2-gpu25 step 3: the packed-part stage (kVsPackHead + the pulled stage's raw words / conversion / main +
