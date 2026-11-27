@@ -1365,6 +1365,11 @@ itself (census: up to the cull test + records vs the whole routine + packet) **0
 Ext branch **gow2-part2** (`ext/PS2Recomp-part2`), commits on top of d8b1a12 (the amended f93ae12: the same tree plus the
 dk_work files): 93f5050 the path, abab3cd / bc8c2da the checks, 22da1a6 the deko3d table. Scripts `port/part2/spchecks.sh`,
 `sftest.sh` / `sftest.cpp`. `GOW_GPU_MESH_PARTP=0`: off (the packets are refused by type and kicked as before).
+**Merged into gow2-sh (agent gpu-spr, 2026-11-27)**: 93f5050 / abab3cd / bc8c2da cherry-picked onto gow2-sh 24ceed4 (ext
+0a71adc / 3668082 / d19d554; conflicts: pool segment size kSegVerts + the corner records, MeshDiag counters, cpuMesh next to
+gpu-sh8's empty-batch diagnostics and the PLAINTBP debug path, slot words 96-99 after gpu-sh8's word 93), deko3d table
+regenerated (e44d76c: 126 shaders, 2115 KB, 0 failed; the family 16 stage 59 KB / 35 GPRs before the axes, 210 KB / 54 GPRs
+now). Census of what is still CPU-drawn after it: [gs-gpu.md](gs-gpu.md) last section.
 
 The last particle forms drew GS primitives the mesh path could not: point (0x1128) a **sprite** (PRIM 0x156), streak (0x0f88)
 a **line** (PRIM 0x089), dot (0x0ea0) a **point**. The hardware backend expands sprites and lines on the CPU in submit();

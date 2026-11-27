@@ -346,3 +346,42 @@ Plan, in exact steps (each with the check mode, `GOW_GS_HW_RAWCHECK`-style, befo
 - Builds: update_gpu11z (= the default rebuilt, md5 fc12db4c, symbols), a, b, c, d (port/switch/out/, symbols
   port/gpu11/syms_*.txt.gz; ELFs WSL /root/elf_update_gpu11{b,c,d}.elf; private build copies /root/src-gpu11,
   /root/gpu11-switch-build).
+
+## What still reaches the GS thread as CPU vertices (census, agent gpu-spr, 2026-11-27, PC)
+`GOW_GS_HW_PRIMCEN=1` (ext gow2-sh e44d76c and later; off by default, the tee's shadow renderer not counted): every 10 s a
+`[gs-hw-cen]` line per backend entry and primitive kind (calls, items = vertices or primitives, wall time of the calls
+on the GS thread, flushes they trigger included), and the frontend's sprite runs by state (`run sprite state <bits>`:
+1 TME, 2 FST, 4 linear filter, 8 the texture is a render target, 16 ABE, 32 alpha test). Entries: `run` = the GS
+frontend's assembled primitives (SubmitRun: sprites / lines / triangle lists, every corner converted on the CPU by
+spriteVerts / lineVerts / addVertex), `pulled` / `kicktri` = a strip / fan run drawn pulled (GPU) or through the
+triangle path, `mesh` / `meshcpu` = a GPU mesh command drawn on the GPU or expanded on the CPU.
+
+PC fight (run port/gen/runs/spr_f1, Switch default mesh mask 0x3FFF35, gow2-sh with the part2 sprites / lines merged,
+60 fps, per 10 s, t = 175-330 s):
+
+| entry | calls | items | GS thread ms | note |
+|---|---|---|---|---|
+| mesh strip / fan | 1.09 M / 5.6 k | 94.8 M / 2.8 M vertices | 952 / 14 | GPU (VU1 kinds on the mesh path) |
+| mesh sprite / line | 52 / 103 | 15 k / 4.7 k | 0.2 | GPU (part2 forms 4 / 5) |
+| **run sprite** | **33.6 k runs** | **278 k sprites** | **253** | **CPU: the frontend's sprites (HUD, text, full-screen passes)** |
+| **meshcpu strip** | **30.3 k** | **1.76 M vertices** | **90** | **CPU: mesh batches joined to pending CPU kicks (`joined cpu`, gpu-mesh.md section 11 "batch split")** |
+| pulled strip / fan | 5.8 k / 4.0 k | 331 k / 14 k vertices | 56 | GPU |
+| kicktri strip | 0-600 | 38 k vertices | 1 | CPU triangle path (runs pulled cannot take) |
+
+Frontend sprites by state (sprites per 10 s): 0b (TME FST target, point-sampled: **centreToHost**) 96 k, 3f (TME FST
+linear target ABE ATST) 77 k, 14 (untextured, ABE, linear flag) 58 k, 10 (untextured ABE) 38 k, 1b (as 0b + ABE) 9.6 k.
+Menu (port/sh9/menu.sh route, run port/pcsx2cmp/runs/spr_m1, ~150 s): mesh 991 M vertices on the GPU, meshcpu 35 M
+(joined cpu ~160 batches per frame), run sprite 3.84 M sprites, pulled 4.7 M vertices.
+
+**Next (biggest first), design notes for the next agent:**
+1. *Frontend sprites on the GPU ("pulled sprites")*: a raw sprite batch keeps the two GS vertices per sprite (80 B
+   instead of six converted vertices) and a vertex stage expands them as spriteVerts does: one instance per sprite,
+   six corners, the sampled-texel clamp / coverNative / STQ = texel / size / UV in the batch's rounding with the sf
+   integer arithmetic of gs_mesh_kinds.cpp (`// sf-begin` .. `// sf-end`, meshPartSprC is the model; sftest.sh checks it).
+   The CPU keeps what decides batch state: openSharedSide's result per sprite (it is the reference itself; store the
+   bits in the sprite's spare GSVertex word, the stage opens the clamp sides from them) and centreToHost /
+   pendingHostSub (state 0b / 1b = 38 % of the sprites: either compute centreToHost on the CPU per sprite and pass
+   the shift, or leave that class on the CPU first). Check mode = VCHK's pattern (transform feedback of the corners
+   against spriteVerts), tee, sftest; deko3d: add the stage to tools/switch/dk_shaders.py's draw family.
+2. *joined-cpu mesh batches*: draw the mesh batch as its own draw after the pending CPU kicks where the grouping
+   cannot change the pixels (no barrier / self-read / two-pass / alpha-plan state), else keep the CPU join.
