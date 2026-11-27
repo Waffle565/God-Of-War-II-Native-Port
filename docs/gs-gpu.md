@@ -385,3 +385,11 @@ Menu (port/sh9/menu.sh route, run port/pcsx2cmp/runs/spr_m1, ~150 s): mesh 991 M
    against spriteVerts), tee, sftest; deko3d: add the stage to tools/switch/dk_shaders.py's draw family.
 2. *joined-cpu mesh batches*: draw the mesh batch as its own draw after the pending CPU kicks where the grouping
    cannot change the pixels (no barrier / self-read / two-pass / alpha-plan state), else keep the CPU join.
+
+**gpu-spr2 (2026-11-27): `GOW_GS_HW_SPRRUN=1` (ext gow2-spr2, off by default).** In a frontend sprite / line run, the
+primitives after the first accepted one skip submit()'s per-primitive state decisions, as triangle runs already did
+(CT32 / CT24 only, same serial; `addSprite` = submitPlain's sprite branch). Exact: fight tees 0 / 121 with and without
+RAWCPU. **It saves nothing**: PC census (runs port/gen/runs/s2cen0 / s2cen1, last 140 s) run sprite + line 3554 vs
+3635 ms. The cost is the conversion itself (spriteVerts / convertVertex, six vertices per sprite), not the state checks.
+So item 1 above (expanding raw sprite pairs in a vertex stage) is the way to get a gain; SPRRUN's run-level
+acceptance is the place where a GPU path would hand over the raw pairs.
