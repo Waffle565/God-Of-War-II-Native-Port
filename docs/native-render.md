@@ -1434,6 +1434,17 @@ Checks (PC, ext 93f5050 / bc8c2da; logs port/part2/runs, not in git):
   commands drawn on the GPU.
 - deko3d table regenerated (uam compiles the sf code): 92 shaders, 780 KB (was 630 KB: the mesh vertex stage grew), 0 failed.
 
+**Own stage for the corners (gpu-spr2, 2026-11-27, ext gow2-spr2 4eea8e7).** With forms 4 / 5 inside family 16's stage, that
+stage grew from 59 KB / 35 GPRs to 210 KB / 54 GPRs (uam). NVIDIA GL then compiled the existing particle forms a little
+differently: fight tees showed 1-2 / 121 shots off by 1 in one pixel. Now the corner code (the sf block, spEdges ..
+meshPartLineC, the form 4 / 5 branches in meshPart, the kPos / kStq / kClamp tail of meshKind) is compiled only under
+`MESH_ALL || MESH_FAM == 22`. Stage 22 = `kMeshFamPrim` in gs_hw_backend.cpp: `meshStageFam(cmd)` gives it to family 16
+commands whose PRIM is a sprite or line (`MeshIsPrim`). The VCHK corner transform feedback (primTf) uses that stage too.
+`tools/switch/dk_shaders.py` builds stage 22 (plain + store) when the kinds source contains `MESH_FAM == 22`.
+Proof: `port/spr2/famtext.py` + `cpp -P` show that family 16's preprocessed stage text (plain and store) is byte-identical
+to 24ceed4's. deko3d: family 16 is back to 59 KB / 35 GPRs, stage 22 is 210 KB / 54; 128 shaders, 2234 KB, 0 failed.
+Fight tees with and without RAWCPU: 0 / 121 (port/spr2/tees_a.out, checks_a.out stages 3 / 6 / 7).
+
 ## 27. Particle step-B fault: NVIDIA GL link-time miscompile of the mesh vertex stage (agent gpu-glow, 2026-11-22, PC)
 
 Ext branch **gow2-glow** (`ext/PS2Recomp-glow`, off gow2-mile b01d789), commit **66a0312** (one file,
