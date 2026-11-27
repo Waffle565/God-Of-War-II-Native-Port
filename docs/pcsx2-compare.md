@@ -173,19 +173,28 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
   with 1 ZTST ALWAYS, 2 no alpha test, 4 no blend, 8 DECAL; `GOW_GS_HW_PLAINTBP` covers mesh batches too.
   `port/cmp/firediff.py <run>`: changed pixels per batch of an RT dump window.
 
-## Other levels by editing the card (gow2-cmp2, port/cmp2/)
-- The save record (`BASCUS-97481GOWII/data00.bin` .. `data10.bin`, 40960 bytes, unencrypted): u32 magic 0xCAFEBAD4,
-  the level name at 0x1d ("Rhod10", NUL padded), a camera name at 0xf6 ("RCM_shellCCIntro"), the Kratos model WAD
-  ("WAD_R_ShellA"), Kratos' position as three unaligned floats at 0x11e (1073.6, 131.7, -1.3 for the Rhodes start);
-  the last u32 is the sum of all other u32 words. `port/cmp2/cardlevel.py <in> <out> <level> [camera|-] [x,y,z]` writes a
-  card copy with every save changed, the checksum and the page ECC recomputed (`ecc.py`, checked against all 1137
-  written pages of rhodes.ps2; `mc.py` reads the card's file system, `toc.py` reads a disc file through
-  GODOFWAR.TOC: the table words are 2048-byte sectors over PART1 + PART2).
-- Level names are the WAD names (RHOD10..55, ISLE, PEGA, BOG, PAL, ATLAS, SPIR, ZEUS). Loading works, but the saved
-  position is a world position: in Isle10 Kratos stands in the dark (only his blade glow is drawn, with or without the
-  camera name, with position 0,0,0 too), in Rhod15 he falls and dies ("You are dead", restart puts him at the same
-  place). No start position of another level was found yet (the Rhodes start triple is not stored as plain floats in
-  RHOD10.WAD), so later areas stay uncompared; the death screen is compared instead (card `lv_Rhod15.ps2`).
+## Other levels by editing the card (gow2-cmp2, gow2-cmp5; port/cmp2/)
+- The save record (`BASCUS-97481GOWII/data00.bin` .. `data10.bin`, 40960 bytes, unencrypted; written by EE 0x26BD98,
+  read by 0x26BE68, both through a byte stream 0x26C460 / 0x26C578): u32 magic 0xCAFEBAD4, u32 version, two level slots
+  (name[0x14] + flag byte at 0x08 / 0x1d: "" / "Rhod10" flag 1), a third name at 0x32, then fixed blocks copied from EE
+  globals (0x26C1D0 / 0x26C320): **A 0xA0 bytes at 0x46 = the hero record EE 0x3357E0 (+0 Kratos' 4x4 world matrix,
+  translation at save 0x76)**, B 0x410 at 0xE6 = the camera stack EE 0x337A48 (+4 count, 0x80-byte records from +0x10:
+  camera name "RCM_shellCCIntro" at 0xf6, its WAD "WAD_R_ShellA" at 0x10e, camera data from 0x11e), C 0xE4, D 0x1CC,
+  E 0x98, F 0x10, G 0x3C, H 0x80, then entity states (hash, value pairs); the last u32 is the sum of all other u32
+  words. gow2-cmp2 had taken 0x11e for Kratos' position: it is the camera record, which is why its edits failed.
+- **Level start positions**: each level WAD that can be started on its own holds an `ESC_gostart` script entity
+  (SCR_Entities, "8:Hero" "Start") whose 4x4 matrix sits 0x3c bytes after the name; for RHOD10 it is the save's hero
+  matrix (rotation 25 deg about Y, translation -1744, 3714, -5248; the save has y 3712 after Kratos landed). Levels
+  with one: RHOD10..55 except RHOD20, ISLE06..47 except ISLE13, BOG05..90 except BOG225, PEGA42..52; none in PAL*,
+  SPIR*, ATLAS*, ZEUS10, PEGA10..40 (entered only through loaders from other levels).
+- `port/cmp2/cardlevel.py <in> <out> <level> --start [--cams N]` writes a card copy with every save changed: the level
+  name, the hero matrix from that level's `ESC_gostart` (read from the disc through `toc.py`), the checksum and the page
+  ECC recomputed (`ecc.py`, checked against all 1137 written pages of rhodes.ps2; `mc.py` reads the card's file system,
+  `toc.py` reads a disc file through GODOFWAR.TOC: the table words are 2048-byte sectors over PART1 + PART2). The
+  saved camera (the Rhodes intro camera) can stay: the level's own cameras take over (`--cams 0` gives the same
+  picture). Kratos keeps the Rhodes-start stats (health, magic, weapons), the entity states are Rhodes' (ignored).
+- Cards (gitignored, port/pcsx2cmp/cards/): `st_<Level>.ps2`. Loading works the same in PCSX2 and the port (load flow
+  of the Setup section); e.g. Isle10 = the Island of Creation courtyard, Rhod15 = the underwater swim tutorial.
 
 ## Not compared (yet) and why
 - Save menu: the prompt and the slot page are compared (gow2-cmp2: PCSX2 run V2 = load flow, PINE write 0x2D84C4 = 1
@@ -196,7 +205,7 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
   X, Start = Power Up, X = Athena's Blades page, Triangle twice back to gameplay, Select = pause, Down + X = Options;
   PCSX2 run P3 with GS dumps, port run `port/cmp/runs/c5`, montages `port/cmp/shots/c1/`). The "pause" / "save menu"
   shots of run P1 were not those screens (Start while the Power Up info box is open does not close it).
-- Later levels / fights with particles or fog: need saves further in; the card holds only the start, and a card edited to another level needs a valid position there (section above).
+- Later levels: compared from their start positions (cards from cardlevel.py --start, results above); fights there were not reached.
 - Frame-exact gameplay: timing differs (wall-clock pad script vs posted keys); menus and cutscene best-frame matches were
   used instead.
 - Console: not used (another agent owns it).
