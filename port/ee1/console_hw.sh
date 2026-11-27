@@ -195,7 +195,12 @@ Pb|1b|1x|1y) # (gow2-nat30: 1x = 1b with EXTRA_ENV2, dir run1x; gow2-ee1: 1y wit
    if [ $ph = 1x ]; then XE=${EXTRA_ENV2:-}; elif [ $ph = 1y ]; then XE=${EXTRA_ENV3:-}; else XE=${EXTRA_ENV:-}; fi
    envf "$S/env.txt" $CARD 60 1 GOW_PAD_TEST=1 "GOW_PAD_GUION=$g" $XE # (gow2-nat19: EXTRA_ENV, e.g. GOW_VU1PKT_TV=...)
    start "$S" "$S/env.txt"
-   for i in $(seq 1 12); do sleep 10; B shot "$S/s_$i.jpg" >/dev/null; done
+   for i in $(seq 1 12); do sleep 10; B shot "$S/s_$i.jpg" >/dev/null
+     # gpu-sh24: BURST_AT=<i> BURST_RUNS="run1b_3 runPb_3": right after s_<i>, BURST_N (10) shots back to back (b_1 ..) in
+     # the named run dirs only (a shimmer look during camera moves; the other runs keep the plain timing)
+     if [ "$i" = "${BURST_AT:-0}" ] && [[ " ${BURST_RUNS:-} " == *" ${S##*/} "* ]]; then
+       for j in $(seq 1 ${BURST_N:-10}); do B shot "$S/b_$j.jpg" >/dev/null; done; fi
+   done
    sleep 200; B shot "$S/fight_end.jpg" >/dev/null
    finish "$S"
    TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null
