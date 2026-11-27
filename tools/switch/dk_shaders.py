@@ -201,6 +201,8 @@ def draw_variant_head(fs, key):
 
 # gpu-fam: gs_hw_backend.cpp kMeshFams (the stage families: 0 Skin / Lit, the kinds' families)
 MESH_FAMS = (0, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21)
+# gpu-spr2: kMeshFamPrim (family 16's sprite / line corner stage), built when the kinds source has it ('MESH_FAM == 22')
+MESH_FAM_PRIM = 22
 
 
 def mesh_family_text(text, fam):
@@ -231,6 +233,7 @@ def programs(ext, keys):
     kinds = os.path.join(ext, 'ps2xRuntime', 'src', 'lib', 'gs', 'gs_mesh_kinds.cpp')
     if os.path.exists(kinds):
         k.update(raw_strings(kinds))
+    mesh_fams = MESH_FAMS + ((MESH_FAM_PRIM,) if 'MESH_FAM == 22' in k.get('kVsMeshKindsSource', '') else ())
     draw_fs = [k['kFsSource'] + k['kReinterpretSource'] + k['kFsTail']]
     draw_fs += [draw_variant_head(k['kFsSource'], key) + k['kReinterpretSource'] + k['kFsTail'] for key in sorted(keys)]
     return [
@@ -241,10 +244,10 @@ def programs(ext, keys):
          # gow2-gpu16: kVsMeshHead + kVsMeshKindsSource + kVsMeshMain (gs_hw_backend.cpp meshVsSource())
          ([('vert', k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'])] if 'kVsMeshHead' in k else []) +
          # gpu-fam: one stage per family (meshVsSource(fam): '#define MESH_FAM <fam>' after the #version line)
-         ([('vert', mesh_family_text(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], f)) for f in MESH_FAMS]
+         ([('vert', mesh_family_text(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], f)) for f in mesh_fams]
           if 'kVsMeshHead' in k and 'MESH_FAM' in k['kVsMeshKindsSource'] else []) +
          # gpu-sh8: the fail-pass reuse: each family's store stage, the all-kinds one, the replay stage
-         ([('vert', mesh_store_text(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], f)) for f in MESH_FAMS] +
+         ([('vert', mesh_store_text(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], f)) for f in mesh_fams] +
           [('vert', mesh_store_text(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'])),
            ('vert', mesh_replay_text(k['kVsMeshHead'], k['kVsMeshReplayMain']))]
           if 'kVsMeshReplayMain' in k else []) +
