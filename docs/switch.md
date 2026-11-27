@@ -567,7 +567,7 @@ git):
 Console left: home menu, nothing running, test env.txt / gow2.pnach deleted, "Claude" has only `user.txt`, GoW1
 untouched.
 
-## Display anti-blur (2026-11-27, agent gow2-af; ext gow2-af, not in a package yet)
+## Display anti-blur (2026-11-27, agent gow2-af; in the console default since update_sh24)
 The game's output is the PS2 anti-flicker filter (PMODE 0x8023: each TV line = mean of two frame lines), right for an
 interlaced CRT, a blur of text and thin detail on the Switch's progressive screen. Since gow2-af the present removes it
 by default, as PCSX2's "PCRTC Anti-Blur" does ([native-render.md](native-render.md) section 26). The option is an
@@ -576,6 +576,9 @@ is no in-game or overlay menu for runtime settings): `GOW_DISPLAY_ANTIBLUR=0` br
 no line or `=1` = blend removed. It changes only the final output merge (render targets and all checks are the same);
 the console log shows `[gs-hw] display anti-blur: ... -> one circuit at dbx 0 dby 0` when it is active. No shader
 change: the deko3d table stays as it is.
+Console (agent gpu-sh24, update_sh24, handheld): menu / HUD text visibly sharper than the blended output, fps the same
+(the present draws one circuit), a 10-shot burst during camera moves over the window railings showed the same edge
+stepping as the blended output and no extra shimmer (shots ~1 s apart: frame-rate shimmer is not visible in them).
 
 ## Emulator test (2026-11-09): the shipped build cannot be checked in an emulator
 Emulators on this PC: **Citron** (GoW1 repo `ref/citron/citron-cmd.exe`, nightly 0237a9b88; data `%APPDATA%\citron`)

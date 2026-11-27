@@ -1697,6 +1697,7 @@ of an image with itself is that image (for MMOD and for the alpha factor alike),
 Only the final output merge changes: render targets, `GOW_GS_HW_SHOTS` / tee shots (they read the displayed render
 target, not the merged image) and every exactness check are untouched. No shader source changed: **the deko3d shader
 table does not need regenerating**; the Switch runs the same C++ (the GL calls go through the deko3d shim).
+In the console default since update_sh24 (agent gpu-sh24, 2026-11-27): sharper text, equal fps, no extra railing shimmer.
 
 **PC result (ext gow2-af 24ceed4, runs `port/pcsx2cmp/runs/afa1` = on / `afa0` = off, `port/af/shots.sh a`; montages
 and crops in `port/pcsx2cmp/shots/af/`, pairs `port/af/pairs.txt`).** The log shows the rule firing on both buffers the
