@@ -196,6 +196,22 @@ abs diff against the exact run L3 (L3 predates the haze fix 1c89334: before it ~
 - Cards (gitignored, port/pcsx2cmp/cards/): `st_<Level>.ps2`. Loading works the same in PCSX2 and the port (load flow
   of the Setup section); e.g. Isle10 = the Island of Creation courtyard, Rhod15 = the underwater swim tutorial.
 
+## Later levels (gow2-cmp5, 2026-11-27): start positions of 8 levels
+Cards `st_<Level>.ps2` (cardlevel.py --start), the load flow, Kratos idle at the level start. PCSX2: runs X1 / X2 /
+`Y_<Level>` (HW renderer, frames g_0..5 2 s apart); port: runs `Z_<Level>` (runner `bin_af` = gow2-af 24ceed4, the PC code of
+update_sh24, Switch default mesh mask), captures 62..76 s, best of 8 frames. Pairs `port/cmp5/pairs5.txt`, scores
+`port/cmp5/scores5.md`, montages `port/cmp5/shots/` (rebuilt by `python -I port/pcsx2cmp/compare.py port/cmp5/pairs5.txt port/cmp5/shots`).
+| level (area) | mad | PSNR | verdict |
+|---|---|---|---|
+| Isle10 (Island of Creation courtyard) | 3.2 | 33.9 | same (edges, Kratos idle phase) |
+| Rhod15 (underwater swim tutorial) | 9.0 | 26.2 | same (bubbles, water distortion phase; tutorial text identical) |
+| Rhod40 (Colossus interior, braziers / fire) | 4.9 | 29.3 | same (fire particles animate) |
+| Rhod55 (climb with the soul hands) | 7.3 | 26.1 | same (hands animate; crops by eye match in shading) |
+| Bog30 (temple corridor) | 3.3 | 32.8 | same |
+| Bog250 (swamp, trees, sky) | 4.1 | 29.6 | same (cloud animation) |
+| Pega50 (ice cave) | 6.2 | 29.8 | **difference**: see below |
+| Isle45 (statue bridge) | 6.2 | 27.9 | same (clouds) |
+
 ## Not compared (yet) and why
 - Save menu: the prompt and the slot page are compared (gow2-cmp2: PCSX2 run V2 = load flow, PINE write 0x2D84C4 = 1
   in state 0xB, X; port run W2 = `GOW_DEBUG_SAVE=70`, X at 80 s; pairs 18-22 in pairs.txt, montages port/cmp2/shots/).

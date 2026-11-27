@@ -1,0 +1,9 @@
+# gow2-cmp5: later levels from their start locators (cards st_<Level>.ps2); PCSX2 X1/X2 / Y_*, port Z_* (bin_af)
+40_Isle10 | X1/g_3.png | Z_Isle10/gow_pad_test_*.png
+41_Rhod15 | X2/g_3.png | Z_Rhod15/gow_pad_test_*.png
+42_Rhod40 | Y_Rhod40/g_3.png | Z_Rhod40/gow_pad_test_*.png
+43_Rhod55 | Y_Rhod55/g_3.png | Z_Rhod55/gow_pad_test_*.png
+44_Bog30 | Y_Bog30/g_3.png | Z_Bog30/gow_pad_test_*.png
+45_Bog250 | Y_Bog250/g_3.png | Z_Bog250/gow_pad_test_*.png
+46_Pega50 | Y_Pega50/g_3.png | Z_Pega50/gow_pad_test_*.png
+47_Isle45 | Y_Isle45/g_3.png | Z_Isle45/gow_pad_test_*.png
