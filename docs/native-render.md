@@ -1365,7 +1365,7 @@ itself (census: up to the cull test + records vs the whole routine + packet) **0
 Ext branch **gow2-part2** (`ext/PS2Recomp-part2`), commits on top of d8b1a12 (the amended f93ae12: the same tree plus the
 dk_work files): 93f5050 the path, abab3cd / bc8c2da the checks, 22da1a6 the deko3d table. Scripts `port/part2/spchecks.sh`,
 `sftest.sh` / `sftest.cpp`. `GOW_GPU_MESH_PARTP=0`: off (the packets are refused by type and kicked as before).
-**Merged into gow2-sh (agent gpu-spr, 2026-11-27)**: 93f5050 / abab3cd / bc8c2da cherry-picked onto gow2-sh 24ceed4 (ext
+**Merged onto gow2-sh 24ceed4 as branch gow2-spr (agent gpu-spr, 2026-11-27; gow2-sh stays at 24ceed4)**: 93f5050 / abab3cd / bc8c2da cherry-picked (ext
 0a71adc / 3668082 / d19d554; conflicts: pool segment size kSegVerts + the corner records, MeshDiag counters, cpuMesh next to
 gpu-sh8's empty-batch diagnostics and the PLAINTBP debug path, slot words 96-99 after gpu-sh8's word 93), deko3d table
 regenerated (e44d76c: 126 shaders, 2115 KB, 0 failed; the family 16 stage 59 KB / 35 GPRs before the axes, 210 KB / 54 GPRs
