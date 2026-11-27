@@ -209,8 +209,41 @@ update_sh24, Switch default mesh mask), captures 62..76 s, best of 8 frames. Pai
 | Rhod55 (climb with the soul hands) | 7.3 | 26.1 | same (hands animate; crops by eye match in shading) |
 | Bog30 (temple corridor) | 3.3 | 32.8 | same |
 | Bog250 (swamp, trees, sky) | 4.1 | 29.6 | same (cloud animation) |
-| Pega50 (ice cave) | 6.2 | 29.8 | **difference**: see below |
+| Pega50 (ice cave) | 6.2 | 29.8 | **difference** (light-shaft dust missing: GS mipmapping), see below |
 | Isle45 (statue bridge) | 6.2 | 27.9 | same (clouds) |
+
+### Pega50: the light-shaft dust was missing (GS mipmapping, gow2-cmp5)
+- PCSX2 (HW and SW) draws grainy bright dust inside the light shafts of the ice cave (above / left of the big
+  stalactite, `port/cmp5/p50d.png`: PCSX2 HW | SW | port exact path | port default); the port drew the shafts' area
+  dark, on the exact path (`GOW_GPU_MESH=0`) too. Draw lists (PCSX2 GS dump `runs/D_Pega50/p50.gs`, `gsdump.py`,
+  port `[gs-hw-dump]`, `seqcmp.py`) are the same; per-draw render targets (PCSX2 `gsreplay.py`, port RT dumps
+  `runs/ZR_Pega50`) put the whole difference on one draw: the shafts (PATH3 from the EE, TEX0 0x3520 T4 128x128,
+  CLUT 0x3b8a, ALPHA Cs * As + Cd, ATST GEQUAL 0x60 AFAIL RGB_ONLY, ZTST GEQUAL; vertices, Z and colours equal to
+  PCSX2's) adds ~30 per pixel in PCSX2 and changes 0 pixels in the port. `GOW_GS_HW_TRACETBP=3520`: every texel the
+  port reads is index 0 - and so is the PCSX2 VRAM at 0x3520 (the level uploads 8 KB of zeros there). The draw is
+  **mipmapped**: TEX1 = 0xffffffa000000164 (MXL 1, MMAG linear, MMIN 5 = LINEAR_MIPMAP_LINEAR, LCM 0, L 0, K -6),
+  MIPTBP1 TBP1 0x38a4 / TBW1 1 (a 64x64 T4 speckle texture). With the vertices' Q 0.0005..0.0013 the GS LOD
+  log2(1 / Q) + K is 3.6..5.1, i.e. clamped to MXL: the GS samples level 1 only. The port's GS backend had no
+  mipmapping at all (TEX1 only gave the filter), so it sampled the black level 0.
+- Fix (ext gow2-cmp5, `GSHwBackend` `mipLevel()` called at the top of `draw()`): a draw with MXL > 0 and MMIN 2..5
+  gets its LOD range from its vertices' Q (PCSX2's GSVertexTrace rule; LCM 1 / FST: K); a range inside one level
+  (all >= MXL, or one nearest level for MMIN 2 / 4) is drawn from that level (TEX0 TBP / TBW / TW / TH of the level
+  from MIPTBP1 / 2, CLAMP region bounds halved per level, MMIN's in-level filter); LOD <= 0 stays level 0. Not
+  handled (stay on level 0, counted in `[gs-hw-mip]`): per-pixel level changes inside one draw (trilinear across a
+  level boundary), MTBA = 1 (automatic level addresses). A mipmapped GPU mesh batch (the default path drew the shafts
+  as one) is drawn as CPU vertices (`meshToCpu`) so its Q is known; a direct batch's Q is read from the mapped vertex
+  buffer. `GOW_GS_HW_MIP=0` = old. No shader change (the deko3d table stays). Mipmapped draws are rare: 1 of 101 in
+  the Pega50 frame (~1 a frame there), 0 in the Rhodes start and menu dumps (`port/cmp5/mipscan.py <dump.gs>`).
+- Result (runner bin_c5 = ext gow2-cmp5 527fbea, default mesh mask): `[gs-hw-mip] tbp=3520 -> level 1 tbp=38a4 64x64
+  (lod 3.60..5.13)` (PCSX2's trace of the same draw: 3.61..5.12; its replay samples `itex0` 0x3520 and `itex1` 0x38a4),
+  every mipmapped draw from level 1; the dust area (x 256-352, y 32-128) mean RGB 42.0 / 46.4 / 55.8 vs PCSX2 SW 42.1 /
+  47.2 / 57.4 (before: 31.2 / 35.9 / 44.0); `port/cmp5/p50fix.png` (PCSX2 | fixed exact path | old default).
+- Still open in Pega50 (not a mipmap matter): the lower half (ice floor) ends ~4-10 darker than PCSX2 (rows 300-448
+  mean 79 vs 86). The scene's render target matches PCSX2 up to the glow (both ~51 / 75 / 80 on those rows after the
+  fog passes P#75 / 76); the difference appears in the glow chain P#84..98 (downsample of the frame into 0x1300 / 0xf00
+  CT24 64..256 px ping-pong, composite P#98 1300 -> frame), i.e. the same glow as the title haze fix 1c89334, here
+  giving less light than PCSX2. Next: RT dumps of fbp 152 / 120 per glow step (`GOW_GS_HW_RTDUMPFBP=152`) against the
+  replay's `rt1` of P#84..98 (`runs/D_Pega50/rep`, `rep66`).
 
 ## Not compared (yet) and why
 - Save menu: the prompt and the slot page are compared (gow2-cmp2: PCSX2 run V2 = load flow, PINE write 0x2D84C4 = 1
