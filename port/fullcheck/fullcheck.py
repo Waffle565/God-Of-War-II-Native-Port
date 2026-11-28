@@ -218,7 +218,7 @@ def frozen(shots):
     """True when every capture after the first is the same picture (no animation at all: a hang that still presents)."""
     if len(shots) < 3:
         return False
-    imgs = [read_img(p) for p in shots[1:]]
+    imgs = [ic.norm(read_img(p)) for p in shots[1:]]
     return all(float(np.abs(imgs[0] - x).mean()) < 0.3 for x in imgs[1:])
 
 
@@ -233,7 +233,7 @@ def pcsx2_run(name, card, steps):
     return d, out
 
 
-def judge(it, m, cmp_, shots):
+def judge(it, m, cmp_, shots, p2dir=None):
     """status + notes from the metrics."""
     notes = []
     if m['early_exit'] or m['crash_lines']:
@@ -245,12 +245,19 @@ def judge(it, m, cmp_, shots):
     if it.get('reach') == 'warp' and not any('arrived' in w for w in m['warp']):
         return 'UNREACHED', ['warp did not arrive: %s' % m['warp']]
     if m['fps_last_t'] is None or m['fps_last_t'] < m['secs'] - 25:
-        return 'HANG', ['fps log stopped at %s s of %d' % (m['fps_last_t'], m['secs'])]
+        # the fps log pauses while a movie / scene owns the frame loop: a hang only when the pictures stopped too
+        if len(shots) < 3 or frozen(shots[-4:]):
+            return 'HANG', ['fps log stopped at %s s of %d, last captures identical' % (m['fps_last_t'], m['secs'])]
+        notes.append('fps log paused from %s s (captures still change: movie / scene)' % m['fps_last_t'])
     if m['fps_min'] is not None and m['fps_min'] < 1.0:
         notes.append('fps dropped to %.1f' % m['fps_min'])
         return 'HANG', notes
     if frozen(shots):
-        return 'HANG', ['all captures identical (picture frozen)']
+        p2 = sorted(glob.glob(os.path.join(p2dir, 'g_*.png'))) if p2dir else []
+        if len(p2) >= 3 and frozen([p2[0]] + p2):
+            notes.append('static picture through the scripted input; PCSX2's idle frames are static too (its input not compared)')
+        else:
+            return 'HANG', ['all captures identical (picture frozen)']
     b = black(shots)
     if b and len(b) >= len(shots) - 1:
         notes.append('black captures: %d / %d' % (len(b), len(shots)))
@@ -344,7 +351,7 @@ def run_item(it, st, use_p2):
                     break
             if cmp_ is None:
                 rec['pcsx2_note'] = 'no PCSX2 frames: ' + p2out.strip()[-160:]
-    status, notes = judge(it, m, cmp_, shots)
+    status, notes = judge(it, m, cmp_, shots, os.path.join(ROOT, rec['pcsx2']) if rec.get('pcsx2') else None)
     rec.update(status=status, notes=notes, metrics=m, cmp=cmp_,
                shots=[os.path.relpath(p, H).replace('\\', '/') for p in shots])
     return rec
@@ -439,7 +446,7 @@ def main():
             cmp_ = None
             if r.get('pcsx2') and it.get('reach') != 'warp':
                 cmp_ = compare(iid, os.path.join(ROOT, r['pcsx2']), shots[:len(IDLE_CAPS)])
-            r['status'], r['notes'] = judge(it, r['metrics'], cmp_, shots)
+            r['status'], r['notes'] = judge(it, r['metrics'], cmp_, shots, os.path.join(ROOT, r['pcsx2']) if r.get('pcsx2') else None)
             r['cmp'] = cmp_
         save_state(st)
         report(st, items())
