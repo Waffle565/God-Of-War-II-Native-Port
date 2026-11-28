@@ -335,6 +335,8 @@ def run_item(it, st, use_p2):
     rc, out, d = port_run(run, secs, guion, caps, env, card)
     if rc in (3, 4):
         raise SystemExit('stop: ' + out.strip()[-200:])
+    if not os.path.exists(os.path.join(d, 'run.log')):  # the shell / launcher died: no run at all (2026-11-28: 134 bogus HANGs)
+        raise SystemExit('stop: port run left no run.log (rc %s): %s' % (rc, out.strip()[-200:]))
     m = parse_log(d, secs)
     m['secs'] = secs
     shots = sorted(glob.glob(os.path.join(d, 'gow_pad_test_*.jpg')), key=lambda s: int(re.findall(r'_(\d+)\.jpg', s)[0]))
@@ -482,6 +484,9 @@ def main():
         try:
             rec = run_item(it, st, '--no-pcsx2' not in a)
         except (RuntimeError, OSError, ValueError, KeyError, IndexError) as e:
+            if not str(e).split(':')[-1].strip():  # empty tool output: the shell died (launcher crash), not a result
+                print('[fullcheck] %s: harness %s without output, not recorded' % (it['id'], type(e).__name__), flush=True)
+                continue
             rec = {'id': it['id'], 'kind': it['kind'], 'status': 'UNREACHED', 'notes': ['harness: %s: %s' % (type(e).__name__, str(e)[:200])]}
         rec['secs'] = round(time.time() - t0)
         st = load_state()
