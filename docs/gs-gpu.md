@@ -393,3 +393,28 @@ RAWCPU. **It saves nothing**: PC census (runs port/gen/runs/s2cen0 / s2cen1, las
 3635 ms. The cost is the conversion itself (spriteVerts / convertVertex, six vertices per sprite), not the state checks.
 So item 1 above (expanding raw sprite pairs in a vertex stage) is the way to get a gain; SPRRUN's run-level
 acceptance is the place where a GPU path would hand over the raw pairs.
+
+## Pulled sprites (`GOW_GS_HW_SPRPULL=1`, gpu-spr3, ext gow2-spr3; off by default)
+Item 1 above. A frontend sprite batch whose state allows it becomes a raw batch of **sprite pairs**: `addSprite` keeps
+the two GS vertices as they came (80 B per sprite instead of six converted 52-byte vertices, no spriteVerts /
+convertVertex on the GS thread) and the vertex stage `kVsSprHead` + `kRawWordsGlsl` + `kRawConvGlsl` + the sf text of
+gs_mesh_kinds.cpp (`// sf-begin` .. `// sf-end`, cut by `sprSfText()` and by tools/switch/dk_shaders.py `sf_text`) +
+`kSprGlsl` + the raw main renamed + `kVsSprMain` expands them: one instance per sprite (`DrawArraysInstancedBaseInstance(6,
+n, first)`, the batch streamed with stride 80, two per-instance attribute sets of raw words), six corners in the CPU's
+order, every rounded operation of spriteVerts (sampled clamp, centreToHost, coverNative, FST u / 16 or s / q * size,
+STQ = texel / size) in sf integer arithmetic in the GS thread's rounding; the corner (c's colour / Z, the corner's x / y)
+then goes through the unchanged raw stage. Variant key bit 24 (non-mesh keys), uber `kUberSprVariant`.
+- **CPU side** (`addSpriteRaw`): what decides batch state or links sprites stays on the CPU: the seam with the previous
+  sprite (`sharedSide`, the opened clamp sides of both sprites as bits 0-3 of byte 39 = the first vertex's padding),
+  centreToHost's per-axis result (`pendingHostSub`; bit 4 = the stage applies it), coverNative (bit 5), the rounding
+  (bit 6), the extent (`rawMaxX` / `rawMaxY` = the largest corner after coverNative).
+- **Which batches** (`sprWhy`, `[gs-hw-spr]` every 10 s with the reasons): CT32 / CT24 frames, COLCLAMP 1, not the
+  Z-inversion state, alpha test only with texture alpha (no vertex-alpha plan / fail split / NEVER), not mipmapped, not
+  the tee's shadow renderer, no debug dumps; at draw() also no GL timer and no read of its own target. A batch that
+  fails at draw() is converted then (`sprMaterialize` = spriteVerts in order, each linked to the one before: the CPU
+  path's corners) and drawn as before; CPU corners pushed into a pair batch (`pushVerts` / `addVertexC`) convert it
+  first (`sprToCpu`, never seen). `GOW_GS_HW_RAWCPU=1` does not switch it off (the tees with RAWCPU check it too).
+- PC fight (port/gen/runs/s3cen1, 45 fps, per 10 s): 2.97 k batches / 76 k sprites on the GPU, 1.78 k batches / 28 k
+  sprites at draw() to the CPU (all: the batch reads its own target), not taken at begin: 11.3 k batches alpha test with
+  vertex alpha (bit 8), 1.2 k the Z-inversion state (bit 4). Next for more coverage: the vertex-alpha Split plan per
+  sprite (every corner has c's alpha, so each sprite passes or fails whole), own-target reads (barrier runs per sprite).
