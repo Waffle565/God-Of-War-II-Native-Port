@@ -62,3 +62,35 @@ those WADs were never read; 59 more levels have one.
 Build the runner: `port/fullcheck/pcbuild.sh` (worktree ext/PS2Recomp-cmp, branch gow2-full). The hook is in
 port/overrides/gow2_overrides.cpp; `tools/insert_hook.py` re-inserts tools/warp_hook.cpp into a fresh copy.
 Tools: `tools/elfref.py` (code references / callers of an EE address or string), `tools/dis.py` (capstone).
+
+## First full run (gow2-fullcheck, 2026-11-28; in progress when handed off)
+Runner = gow2-sh 24ceed4 (the console default's PC code, no GS mipmapping) + the hook. State / report:
+port/fullcheck/state.json, report.md, index.html; my per-item review notes are the `review` fields
+(port/fullcheck/triage_notes.txt has the raw notes). At hand-off ~32 of 207 items were done (all quick-subset items,
+ATLAS*, BOG*, CMBT11..21); the run continues item by item (resumable).
+
+What was found so far:
+1. **BOG80: the temple light shaft is missing** (PCSX2 mad 10.3). It is a mipmapped draw (TEX0 0x34a0, MIPTBP1
+   level 1 at 0x3844, LOD 2.9..3.5), the same case as Pega50's dust: the gow2-cmp5 mip fix (ext a238fbd + 527fbea,
+   runner port/fullcheck/bin_c5) draws it, mad 10.3 -> 5.1 (shots/mipfix_BOG80.jpg). The fix is merged on gow2-spr2
+   (1387164) but not in gow2-sh / the console default: **merge it into gow2-sh**.
+2. **CMBT12 (arena): sky and sea much darker, the lava glow under the two arena grates missing** (mad 11.0). Not
+   mipmapping (bin_c5 unchanged, no `[gs-hw-mip]` draw). Lead: the glow / bloom chain (the same family as Pega50's
+   darker floor after P#84..98, pcsx2-compare.md "Still open"); next: PCSX2 GS dump + replay of one CMBT12 frame
+   against the port's RT dumps (pcsx2-compare.md "Draw-level comparison").
+3. **Port hangs at level start (PCSX2 fine)**: ATLAS240 (after state 0xB at 59 s: no more pad reads / frames),
+   BOG10 (during the load, state 9), BOG20 (after the load). BOG20 is intermittent: two reruns with
+   GOW_THREAD_WATCH ran normally; in the hung run the EE main thread was "running" (not waiting) with scattered live
+   pcs (sub_00186D38, sub_00277200, sub_00186C48, sub_0018ADD0 ...): a busy loop or a race, not a deadlock on a
+   semaphore. run_port.sh now always sets GOW_THREAD_WATCH=15 so the next hang logs its EE pcs.
+4. PAL17 (= the Kraken boss level) starts static: Kratos stands without HUD and nothing moves with input; PCSX2's
+   idle frames are identical (also the black sky), so most likely the start locator is a scripted waiting point;
+   PCSX2 with input was not tried.
+5. Explained / not bugs: BOG225 and RHOD10 (animation and enemy phase), PEGA50 (the known mip dust + glow floor).
+
+Reach notes: GOW_WARP works (PEGA10 warped in 0.9 s: Pegasus flight). A card with only the level name (PEGA10 +
+the Rhodes matrix) is not a valid start (both PCSX2 and the port show a "Menu 1065353216 Yes / No" prompt), so the
+13 levels without a start locator are port-only. 0x3357E0 is the save's copy of the hero record, not the live
+object (it keeps the pre-warp matrix). Boss levels start at the level start (BOSS_SPOT in fullcheck.py moves Kratos
+to an ESC_go<entity>'s position for Barbarian King, Perseus, Cerberus Breeder; RHOD10 `colsustest` made Kratos fall
+and die). Movies: GOW_MOVIE plays them (COLOSSUSEYE, DEATHKRAKEN seen in the captures).
