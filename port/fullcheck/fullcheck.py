@@ -103,7 +103,7 @@ def level_name(L):
 
 
 # boss arenas: the level ESC_go<entity> whose translation is put into the start matrix (names from the level WADs)
-BOSS_SPOT = {'R_COLSUS00': 'colsustest', 'R_BARBARIAN': 'warpstartdrag', 'R_PERSEUS': 'perseuscdfight', 'R_CERBUS20': 'arenastart'}
+BOSS_SPOT = {'R_BARBARIAN': 'warpstartdrag', 'R_PERSEUS': 'perseuscdfight', 'R_CERBUS20': 'arenastart'}
 
 
 def card_for(L, matrix=None, entity=None):
@@ -268,6 +268,8 @@ def judge(it, m, cmp_, shots, p2dir=None):
             notes.append('static picture through the scripted input; the PCSX2 idle frames are static too (its input not compared)')
         else:
             return 'HANG', ['all captures identical (picture frozen)']
+    if 14 in m.get('states', []):
+        notes.append('Kratos died (game state 0xE, the death screen)')
     b = black(shots)
     if b and len(b) >= len(shots) - 1:
         notes.append('black captures: %d / %d' % (len(b), len(shots)))
