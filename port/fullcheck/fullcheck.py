@@ -198,9 +198,9 @@ def compare(item, p2dir, portshots):
             if best is None or s['mad'] < best[0]['mad']:
                 best = (s, p, b, a)
         res.append(best)
+    # the best pair decides (gameplay is timing-bound: enemies / animation phase differ between the two runs)
     res.sort(key=lambda x: x[0]['mad'])
-    med = res[len(res) // 2]
-    s, p, b, a = med
+    s, p, b, a = res[0]
     os.makedirs(SHOTS, exist_ok=True)
     png = os.path.join(SHOTS, slug(item) + '.png')
     ic.montage(a, b, ic.d_full(a, b, s['shift']), png)
@@ -250,7 +250,7 @@ def judge(it, m, cmp_, shots):
     if b and len(b) >= len(shots) - 1:
         notes.append('black captures: %d / %d' % (len(b), len(shots)))
     if cmp_ is not None and cmp_['mad'] > MADMAX:
-        return 'DIFF', notes + ['PCSX2 best-frame mad %.1f (median of %d refs), PSNR %.1f' % (cmp_['mad'], len(cmp_['mad_all']), cmp_['psnr'])]
+        return 'DIFF', notes + ['PCSX2 best-pair mad %.1f (of %d refs), PSNR %.1f' % (cmp_['mad'], len(cmp_['mad_all']), cmp_['psnr'])]
     if it['kind'] == 'tee' and m.get('tee_nonzero'):
         return 'DIFF', notes + ['tee: %s' % m['tee']]
     return 'PASS', notes
@@ -316,7 +316,9 @@ def run_item(it, st, use_p2):
         pcard = card
         if it.get('reach') == 'warp':
             pcard = None
-            if m['hero'] and any('arrived' in w for w in m['warp']):
+            # [gow2-hero] reads the save's copy of the hero record (0x3357E0), not the live object: it still holds the
+            # pre-warp matrix after a warp, so no card can be derived yet (FC_WARPCARD=1 tries anyway)
+            if os.environ.get('FC_WARPCARD') and m['hero'] and any('arrived' in w for w in m['warp']):
                 pcard = card_for(it['level'], m['hero'])
                 # second port run from the derived card, so both sides start the same way
                 rc, out, d = port_run(run + '_card', 108, LOAD + ',' + PLAY, IDLE_CAPS + PLAY_CAPS, [], pcard)
@@ -416,6 +418,22 @@ def main():
             print(i['id'], st.get(i['id'], {}).get('status', '-'))
         return
     if cmd == 'report':
+        report(st, items())
+        return
+    if cmd == 'rejudge':  # compare + judge again from the kept shots (no game runs)
+        byid = {i['id']: i for i in items()}
+        for iid, r in st.items():
+            it = byid.get(iid)
+            if not it or 'metrics' not in r or it['kind'] == 'tee':
+                continue
+            it['reach'] = r.get('reach')
+            shots = [os.path.join(H, x) for x in r.get('shots', [])]
+            cmp_ = None
+            if r.get('pcsx2') and it.get('reach') != 'warp':
+                cmp_ = compare(iid, os.path.join(ROOT, r['pcsx2']), shots[:len(IDLE_CAPS)])
+            r['status'], r['notes'] = judge(it, r['metrics'], cmp_, shots)
+            r['cmp'] = cmp_
+        save_state(st)
         report(st, items())
         return
     mx = int(a[a.index('--max') + 1]) if '--max' in a else 1 << 30
