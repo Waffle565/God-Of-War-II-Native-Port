@@ -1,0 +1,10 @@
+ATLAS240: port hang after level load (no pad reads / fps after state 11 at 59.1 s); PCSX2 fine
+BOG10: port hang during the level load (state 9, log stops at 60 s); PCSX2 fine
+REVIEW level:BOG225 = animation phase (Icarus fall, same scene / text), not a bug
+BOG20: intermittent (2 diag runs with GOW_THREAD_WATCH did not hang); run_port.sh now always sets GOW_THREAD_WATCH=15 to catch the EE pcs of the next hang
+BOG20: intermittent (2 diag runs with GOW_THREAD_WATCH did not hang); run_port.sh now always sets GOW_THREAD_WATCH=15 to catch the EE pcs of the next hang
+BOG20: intermittent (2 diag runs with GOW_THREAD_WATCH did not hang); run_port.sh now always sets GOW_THREAD_WATCH=15
+DIFF level:BOG80 = light shaft (god ray) missing in the port, as Pega50's mipmapped dust -> check with the mip fix runner
+CONFIRMED BOG80: runner bin_c5 (gow2-cmp5 527fbea, GS mipmapping) draws the shaft: mad 10.3 -> 5.06 ([gs-hw-mip] tbp=34a0 -> level 1 tbp=3844); montage shots/mipfix_BOG80.jpg. Fix = merge a238fbd + 527fbea into gow2-sh
+DIFF level:CMBT12 = arena sky / sea much darker, the lava glow under the two grates missing (glow chain? check mip runner)
+CMBT12: mip runner unchanged (mad 10.96, no [gs-hw-mip] draws): not mipmapping; lead = glow / bloom chain or sky fog (same family as Pega50's darker floor after the glow chain, pcsx2-compare.md 'Still open')
