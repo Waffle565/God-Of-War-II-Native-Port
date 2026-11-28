@@ -39,6 +39,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [fullcheck.md](fullcheck.md) | Full check of the game (port/fullcheck/): inventory of every level / boss fight / movie / cut-scene camera from the game data, how each is reached (start-locator cards, the GOW_WARP / GOW_MOVIE test hook = the game's own LoadForWarp / Warp builtins and movie queue), the per-item checks (crash / hang / unreached / PCSX2 diff / tees / counters), the report (port/fullcheck/report.md + index.html), regression use (--quick). |
 | [credits.md](credits.md) | Outside work used (ps2-web-recomp, PCSX2 patches) and what was taken from it. |
 | [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
+| [wsl.md](wsl.md) | The WSL disk (ext4.vhdx on C:): why it only grows, `port/hw/wsl_compact.ps1` (busy check, cleanup, shutdown, resize, compact, sparse), measured sizes and the proposed max size. |
 
 ## Project layout
     God Of War II/

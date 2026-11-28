@@ -48,11 +48,11 @@ ext/PS2Recomp-<x> <branch>` recreates one; the branches stay).
 WSL (`/root`, shared with GoW1; only GoW II's entries listed): `g2sw/` (Switch build inputs incl. `inputs-ee2`),
 `src-gow2/` + `gow2-switch-build/` (base pair that `tools/switch/build_private.sh` bind-mounts over), `src-gpu20/` +
 `gpu20-switch-build/` (gow2-gpu25's private copies: `BRANCH=gow2-gpu25 port/gpu20/build_sw.sh <name>`),
-`src-gpu13/` + `gpu13-switch-build/` (build tree of the gpu16 / gpu17 lineage, kept until those branches are done),
+`src-mile/` + `mile-switch-build/` (the default's builder, `port/mile/build_sw.sh`; also used by gow2-meshcpu), `src-gpu13/` (gpu16 / gpu17 lineage; its build tree `gpu13-switch-build` was deleted 2026-11-28, both branches merged),
 `src-gow2-iop/` + `gow2-iop-build/` (gow2-iop), `elf_update_gpu20m.elf` (the default's ELF, for symbolizing logs),
 `nsp-tools/`, `gow2-nsp/`, small harness / recording dirs (`g2nat`, `g2fps`, `g2vu`, `g2vu_gen`, `g2pkd`, `g2rec`).
 Deleting inside WSL frees space in its ext4 disk; `C:` only gets it back when the VHDX is compacted (needs
-`wsl --shutdown`, i.e. with no agent running: ask the user).
+`wsl --shutdown`, i.e. with no agent running: ask the user): `port/hw/wsl_compact.ps1`, [wsl.md](wsl.md).
 
 ## gow2-tidy pass (2026-11-21): plan and what was done
 Inventory before: repo 102 GB (iso 16, disc 8, disc_eu 8, ext 39, port 32 of which port/switch 20), WSL /root ~175 GB
