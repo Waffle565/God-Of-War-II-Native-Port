@@ -1,0 +1,3179 @@
+{
+ "levels": [
+  {
+   "id": "ATLAS210",
+   "area": "ATLAS",
+   "size": 5192928,
+   "start": true,
+   "res": [
+    "R_HARPY20"
+   ]
+  },
+  {
+   "id": "ATLAS220",
+   "area": "ATLAS",
+   "size": 4428256,
+   "start": true,
+   "res": [
+    "R_ROCK01",
+    "R_SATYR10"
+   ]
+  },
+  {
+   "id": "ATLAS230",
+   "area": "ATLAS",
+   "size": 6873584,
+   "start": true,
+   "res": [
+    "R_CAPTAN10",
+    "R_HARPY20",
+    "R_ORDERS02"
+   ]
+  },
+  {
+   "id": "ATLAS235",
+   "area": "ATLAS",
+   "size": 5849616,
+   "start": true,
+   "res": [
+    "R_ORDERS02"
+   ]
+  },
+  {
+   "id": "ATLAS240",
+   "area": "ATLAS",
+   "size": 2994512,
+   "start": true,
+   "res": [
+    "R_BUG20"
+   ]
+  },
+  {
+   "id": "ATLAS247",
+   "area": "ATLAS",
+   "size": 2011328,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "ATLAS250",
+   "area": "ATLAS",
+   "size": 2392864,
+   "start": false,
+   "res": [
+    "R_ORDERS10"
+   ]
+  },
+  {
+   "id": "BOG05",
+   "area": "BOG",
+   "size": 2271104,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "BOG10",
+   "area": "BOG",
+   "size": 7423952,
+   "start": true,
+   "res": [
+    "R_BOAR00",
+    "R_BONES00"
+   ]
+  },
+  {
+   "id": "BOG20",
+   "area": "BOG",
+   "size": 6377376,
+   "start": true,
+   "res": [
+    "R_CYCLOP30",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "BOG210",
+   "area": "BOG",
+   "size": 5339216,
+   "start": true,
+   "res": [
+    "R_ARCHER10",
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "BOG215",
+   "area": "BOG",
+   "size": 3637856,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "BOG220",
+   "area": "BOG",
+   "size": 3987520,
+   "start": true,
+   "res": [
+    "R_ICARUS",
+    "R_MINTAR30",
+    "R_ORDERL10",
+    "R_SATYR00",
+    "R_SIREN00"
+   ]
+  },
+  {
+   "id": "BOG225",
+   "area": "BOG",
+   "size": 1537248,
+   "start": true,
+   "res": [
+    "R_ICARUS"
+   ]
+  },
+  {
+   "id": "BOG245",
+   "area": "BOG",
+   "size": 5457312,
+   "start": true,
+   "res": [
+    "R_BARBARIAN",
+    "R_SKELLY00"
+   ]
+  },
+  {
+   "id": "BOG250",
+   "area": "BOG",
+   "size": 3621728,
+   "start": true,
+   "res": [
+    "R_BKARMY00",
+    "R_BOATLOW"
+   ]
+  },
+  {
+   "id": "BOG30",
+   "area": "BOG",
+   "size": 5962016,
+   "start": true,
+   "res": [
+    "R_BUG20",
+    "R_ORDERS01",
+    "R_WRAITH00"
+   ]
+  },
+  {
+   "id": "BOG35",
+   "area": "BOG",
+   "size": 5828016,
+   "start": true,
+   "res": [
+    "R_DEADB00",
+    "R_ORDERP00"
+   ]
+  },
+  {
+   "id": "BOG40",
+   "area": "BOG",
+   "size": 7115072,
+   "start": true,
+   "res": [
+    "R_ORDERS01",
+    "R_ROCK00"
+   ]
+  },
+  {
+   "id": "BOG45",
+   "area": "BOG",
+   "size": 6390256,
+   "start": true,
+   "res": [
+    "R_CERBUS20",
+    "R_MEDUSA10",
+    "R_SPSOLD10"
+   ]
+  },
+  {
+   "id": "BOG70",
+   "area": "BOG",
+   "size": 4146464,
+   "start": true,
+   "res": [
+    "R_MINTAR30",
+    "R_SKELLY10"
+   ]
+  },
+  {
+   "id": "BOG75",
+   "area": "BOG",
+   "size": 6217344,
+   "start": true,
+   "res": [
+    "R_BUG20",
+    "R_CAPTAN00"
+   ]
+  },
+  {
+   "id": "BOG80",
+   "area": "BOG",
+   "size": 5203984,
+   "start": true,
+   "res": [
+    "R_FATMED",
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "BOG85",
+   "area": "BOG",
+   "size": 7757584,
+   "start": true,
+   "res": [
+    "R_ORDERL10",
+    "R_ORDERP00"
+   ]
+  },
+  {
+   "id": "BOG87",
+   "area": "BOG",
+   "size": 2655360,
+   "start": true,
+   "res": [
+    "R_HARPY10",
+    "R_RABDOG00"
+   ]
+  },
+  {
+   "id": "BOG90",
+   "area": "BOG",
+   "size": 4169440,
+   "start": true,
+   "res": [
+    "R_BONES00",
+    "R_ROCK10"
+   ]
+  },
+  {
+   "id": "CMBT11",
+   "area": "CMBT",
+   "size": 1954752,
+   "start": true,
+   "res": [
+    "R_CYCLOP30",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "CMBT12",
+   "area": "CMBT",
+   "size": 2065792,
+   "start": true,
+   "res": [
+    "R_CYCLOP30",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "CMBT13",
+   "area": "CMBT",
+   "size": 3011248,
+   "start": true,
+   "res": [
+    "R_CYCLOP30",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "CMBT21",
+   "area": "CMBT",
+   "size": 2044416,
+   "start": true,
+   "res": [
+    "R_CAPTAN00",
+    "R_MEDUSA20",
+    "R_ORDERL10",
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "CMBT22",
+   "area": "CMBT",
+   "size": 2155376,
+   "start": true,
+   "res": [
+    "R_CAPTAN00",
+    "R_MEDUSA20",
+    "R_ORDERL10",
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "CMBT23",
+   "area": "CMBT",
+   "size": 3100656,
+   "start": true,
+   "res": [
+    "R_CAPTAN00",
+    "R_MEDUSA20",
+    "R_ORDERL10",
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "CMBT31",
+   "area": "CMBT",
+   "size": 2041024,
+   "start": true,
+   "res": [
+    "R_BUG10",
+    "R_CYCLOP01",
+    "R_MEDUSA10",
+    "R_MINTAR00",
+    "R_ORDERP00"
+   ]
+  },
+  {
+   "id": "CMBT32",
+   "area": "CMBT",
+   "size": 2151984,
+   "start": true,
+   "res": [
+    "R_BUG10",
+    "R_CYCLOP01",
+    "R_MEDUSA10",
+    "R_MINTAR00",
+    "R_ORDERP00"
+   ]
+  },
+  {
+   "id": "CMBT33",
+   "area": "CMBT",
+   "size": 3097264,
+   "start": true,
+   "res": [
+    "R_BUG10",
+    "R_CYCLOP01",
+    "R_MEDUSA10",
+    "R_MINTAR00",
+    "R_ORDERP00"
+   ]
+  },
+  {
+   "id": "CMBT41",
+   "area": "CMBT",
+   "size": 2360864,
+   "start": true,
+   "res": [
+    "R_CYCLOP00",
+    "R_RABDOG00",
+    "R_SATYR00",
+    "R_SIREN00",
+    "R_TRYNG00"
+   ]
+  },
+  {
+   "id": "CMBT42",
+   "area": "CMBT",
+   "size": 2471904,
+   "start": true,
+   "res": [
+    "R_CYCLOP00",
+    "R_RABDOG00",
+    "R_SATYR00",
+    "R_SIREN00",
+    "R_TRYNG00"
+   ]
+  },
+  {
+   "id": "CMBT43",
+   "area": "CMBT",
+   "size": 3417360,
+   "start": true,
+   "res": [
+    "R_CYCLOP00",
+    "R_RABDOG00",
+    "R_SATYR00",
+    "R_SIREN00",
+    "R_TRYNG00"
+   ]
+  },
+  {
+   "id": "CMBT51",
+   "area": "CMBT",
+   "size": 2052976,
+   "start": true,
+   "res": [
+    "R_HARPY20",
+    "R_ORDERL00",
+    "R_SIREN00",
+    "R_WRAITH00"
+   ]
+  },
+  {
+   "id": "CMBT52",
+   "area": "CMBT",
+   "size": 2163936,
+   "start": true,
+   "res": [
+    "R_HARPY20",
+    "R_ORDERL00",
+    "R_SIREN00",
+    "R_WRAITH00"
+   ]
+  },
+  {
+   "id": "CMBT53",
+   "area": "CMBT",
+   "size": 3109216,
+   "start": true,
+   "res": [
+    "R_HARPY20",
+    "R_ORDERL00",
+    "R_SIREN00",
+    "R_WRAITH00"
+   ]
+  },
+  {
+   "id": "CMBT61",
+   "area": "CMBT",
+   "size": 1973584,
+   "start": true,
+   "res": [
+    "R_CERBUS10",
+    "R_MINTAR30",
+    "R_ORDERP00",
+    "R_PRIEST10",
+    "R_WRAITH10"
+   ]
+  },
+  {
+   "id": "CMBT62",
+   "area": "CMBT",
+   "size": 2084624,
+   "start": true,
+   "res": [
+    "R_CERBUS10",
+    "R_MINTAR30",
+    "R_ORDERP00",
+    "R_PRIEST10",
+    "R_WRAITH10"
+   ]
+  },
+  {
+   "id": "CMBT63",
+   "area": "CMBT",
+   "size": 3030080,
+   "start": true,
+   "res": [
+    "R_CERBUS10",
+    "R_MINTAR30",
+    "R_ORDERP00",
+    "R_PRIEST10",
+    "R_WRAITH10"
+   ]
+  },
+  {
+   "id": "CMBT71",
+   "area": "CMBT",
+   "size": 1966112,
+   "start": true,
+   "res": [
+    "R_BONES00",
+    "R_CYCLOP30",
+    "R_PRIEST10",
+    "R_ROCK10",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "CMBT72",
+   "area": "CMBT",
+   "size": 2077152,
+   "start": true,
+   "res": [
+    "R_BONES00",
+    "R_CYCLOP30",
+    "R_PRIEST10",
+    "R_ROCK10",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "CMBT73",
+   "area": "CMBT",
+   "size": 3022608,
+   "start": true,
+   "res": [
+    "R_BONES00",
+    "R_CYCLOP30",
+    "R_PRIEST10",
+    "R_ROCK10",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "FREE11",
+   "area": "FREE",
+   "size": 2996352,
+   "start": true,
+   "res": [
+    "R_CERPUP00",
+    "R_ORDERS10"
+   ]
+  },
+  {
+   "id": "FREE12",
+   "area": "FREE",
+   "size": 3107152,
+   "start": true,
+   "res": [
+    "R_CERPUP00",
+    "R_ORDERS10"
+   ]
+  },
+  {
+   "id": "FREE13",
+   "area": "FREE",
+   "size": 4052544,
+   "start": true,
+   "res": [
+    "R_CERPUP00",
+    "R_ORDERS10"
+   ]
+  },
+  {
+   "id": "ISLE06",
+   "area": "ISLE",
+   "size": 6738064,
+   "start": true,
+   "res": [
+    "R_DEADB00",
+    "R_ORDERS10",
+    "R_RABDOG00"
+   ]
+  },
+  {
+   "id": "ISLE08",
+   "area": "ISLE",
+   "size": 3533008,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "ISLE10",
+   "area": "ISLE",
+   "size": 5853328,
+   "start": true,
+   "res": [
+    "R_ARCHER10",
+    "R_CERBUS10",
+    "R_ORDERS02",
+    "R_RABDOG00"
+   ]
+  },
+  {
+   "id": "ISLE12",
+   "area": "ISLE",
+   "size": 3912000,
+   "start": true,
+   "res": [
+    "R_SIREN10"
+   ]
+  },
+  {
+   "id": "ISLE13",
+   "area": "ISLE",
+   "size": 1967040,
+   "start": false,
+   "res": []
+  },
+  {
+   "id": "ISLE14",
+   "area": "ISLE",
+   "size": 5843120,
+   "start": true,
+   "res": [
+    "R_BUG20"
+   ]
+  },
+  {
+   "id": "ISLE15",
+   "area": "ISLE",
+   "size": 1983296,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "ISLE16",
+   "area": "ISLE",
+   "size": 5798496,
+   "start": true,
+   "res": [
+    "R_BUG10",
+    "R_WRAITH00"
+   ]
+  },
+  {
+   "id": "ISLE20",
+   "area": "ISLE",
+   "size": 10596560,
+   "start": true,
+   "res": [
+    "R_HARPY30",
+    "R_MINTAR41",
+    "R_ORDERS10",
+    "R_THESEUS"
+   ]
+  },
+  {
+   "id": "ISLE30",
+   "area": "ISLE",
+   "size": 7465104,
+   "start": true,
+   "res": [
+    "R_BOAR00",
+    "R_CYCLOP01"
+   ]
+  },
+  {
+   "id": "ISLE40",
+   "area": "ISLE",
+   "size": 4215488,
+   "start": true,
+   "res": [
+    "R_ARCHER10",
+    "R_CAPTAN00"
+   ]
+  },
+  {
+   "id": "ISLE42",
+   "area": "ISLE",
+   "size": 5723984,
+   "start": true,
+   "res": [
+    "R_BUG10",
+    "R_WRAITH10"
+   ]
+  },
+  {
+   "id": "ISLE44",
+   "area": "ISLE",
+   "size": 3812896,
+   "start": true,
+   "res": [
+    "R_MINTAR00",
+    "R_PRIEST10"
+   ]
+  },
+  {
+   "id": "ISLE45",
+   "area": "ISLE",
+   "size": 4553216,
+   "start": true,
+   "res": [
+    "R_HARPY30",
+    "R_ORDERS10",
+    "R_SATYR10"
+   ]
+  },
+  {
+   "id": "ISLE46",
+   "area": "ISLE",
+   "size": 5372000,
+   "start": true,
+   "res": [
+    "R_HARPY10",
+    "R_ORDERL10",
+    "R_ORDERS10"
+   ]
+  },
+  {
+   "id": "ISLE47",
+   "area": "ISLE",
+   "size": 3413136,
+   "start": true,
+   "res": [
+    "R_PERSEUS"
+   ]
+  },
+  {
+   "id": "PAL05",
+   "area": "PAL",
+   "size": 5236992,
+   "start": true,
+   "res": [
+    "R_CYCLOP30",
+    "R_ORDERP00",
+    "R_TRAIN00"
+   ]
+  },
+  {
+   "id": "PAL10",
+   "area": "PAL",
+   "size": 2680160,
+   "start": true,
+   "res": [
+    "R_BUG10"
+   ]
+  },
+  {
+   "id": "PAL15",
+   "area": "PAL",
+   "size": 10100272,
+   "start": true,
+   "res": [
+    "R_CYCLOP00",
+    "R_PHOENIX10"
+   ]
+  },
+  {
+   "id": "PAL17",
+   "area": "PAL",
+   "size": 6168016,
+   "start": true,
+   "res": [
+    "R_DEADBSP",
+    "R_KRAKEN",
+    "R_KRAKEN10",
+    "R_PHOENIX10",
+    "R_SPARTAN"
+   ]
+  },
+  {
+   "id": "PAL20",
+   "area": "PAL",
+   "size": 3326768,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "PAL25",
+   "area": "PAL",
+   "size": 7412064,
+   "start": true,
+   "res": [
+    "R_ORDERS10",
+    "R_PRIEST10",
+    "R_RABDOG00",
+    "R_SATYR00",
+    "R_TRYNG00"
+   ]
+  },
+  {
+   "id": "PAL30",
+   "area": "PAL",
+   "size": 3158720,
+   "start": true,
+   "res": [
+    "R_ORDERS00",
+    "R_SKELLY00"
+   ]
+  },
+  {
+   "id": "PAL35",
+   "area": "PAL",
+   "size": 5019152,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "PAL40",
+   "area": "PAL",
+   "size": 6387696,
+   "start": true,
+   "res": [
+    "R_SIREN10",
+    "R_TROLD00"
+   ]
+  },
+  {
+   "id": "PAL43",
+   "area": "PAL",
+   "size": 1040400,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "PAL45",
+   "area": "PAL",
+   "size": 7843136,
+   "start": true,
+   "res": [
+    "R_BUG20",
+    "R_MINTAR00"
+   ]
+  },
+  {
+   "id": "PAL50",
+   "area": "PAL",
+   "size": 2631984,
+   "start": true,
+   "res": [
+    "R_CERBUS00",
+    "R_CERPUP00",
+    "R_ORDERL00"
+   ]
+  },
+  {
+   "id": "PAL55",
+   "area": "PAL",
+   "size": 3446976,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "PAL60",
+   "area": "PAL",
+   "size": 2751360,
+   "start": true,
+   "res": [
+    "R_BONES00"
+   ]
+  },
+  {
+   "id": "PAL70",
+   "area": "PAL",
+   "size": 4863888,
+   "start": true,
+   "res": [
+    "R_ARCHER10",
+    "R_MEDUSA10",
+    "R_ORDERS05"
+   ]
+  },
+  {
+   "id": "PAL80",
+   "area": "PAL",
+   "size": 4522656,
+   "start": true,
+   "res": [
+    "R_BONES00",
+    "R_MINTAR30"
+   ]
+  },
+  {
+   "id": "PAL85",
+   "area": "PAL",
+   "size": 5460496,
+   "start": true,
+   "res": [
+    "R_CAPTAN10",
+    "R_HARPY20"
+   ]
+  },
+  {
+   "id": "PAL90",
+   "area": "PAL",
+   "size": 1822688,
+   "start": true,
+   "res": [
+    "R_SKELLY00"
+   ]
+  },
+  {
+   "id": "PAL95",
+   "area": "PAL",
+   "size": 4238720,
+   "start": true,
+   "res": [
+    "R_ORDERP00"
+   ]
+  },
+  {
+   "id": "PAL97",
+   "area": "PAL",
+   "size": 1674800,
+   "start": true,
+   "res": [
+    "R_PHOENIX"
+   ]
+  },
+  {
+   "id": "PEGA10",
+   "area": "PEGA",
+   "size": 1763552,
+   "start": false,
+   "res": [
+    "R_GRIFIN00",
+    "R_GRIFIN01",
+    "R_GRIFIN02",
+    "R_PEGASUS"
+   ]
+  },
+  {
+   "id": "PEGA30",
+   "area": "PEGA",
+   "size": 4321568,
+   "start": false,
+   "res": [
+    "R_GRIFIN10",
+    "R_HARPY40",
+    "R_PEGASUS",
+    "R_RAVEN00",
+    "R_RIDER10"
+   ]
+  },
+  {
+   "id": "PEGA35",
+   "area": "PEGA",
+   "size": 6267840,
+   "start": false,
+   "res": [
+    "R_HARPY40",
+    "R_PEGASUS"
+   ]
+  },
+  {
+   "id": "PEGA40",
+   "area": "PEGA",
+   "size": 4751488,
+   "start": false,
+   "res": [
+    "R_HARPY00",
+    "R_MINTAR40",
+    "R_ORDERS02",
+    "R_PEGASUS"
+   ]
+  },
+  {
+   "id": "PEGA42",
+   "area": "PEGA",
+   "size": 4608064,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "PEGA45",
+   "area": "PEGA",
+   "size": 8880704,
+   "start": true,
+   "res": [
+    "R_ARCHER10",
+    "R_MINTAR40",
+    "R_ORDERS05",
+    "R_PROME00"
+   ]
+  },
+  {
+   "id": "PEGA47",
+   "area": "PEGA",
+   "size": 4199104,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "PEGA50",
+   "area": "PEGA",
+   "size": 8558080,
+   "start": true,
+   "res": [
+    "R_ARCHER10",
+    "R_HARPY00",
+    "R_MEDUSA00",
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "PEGA52",
+   "area": "PEGA",
+   "size": 3772480,
+   "start": true,
+   "res": [
+    "R_ORDERS00"
+   ]
+  },
+  {
+   "id": "PEGA60",
+   "area": "PEGA",
+   "size": 2820976,
+   "start": false,
+   "res": [
+    "R_PEGASUS"
+   ]
+  },
+  {
+   "id": "PEGA70",
+   "area": "PEGA",
+   "size": 2019248,
+   "start": false,
+   "res": [
+    "R_GRIFIN00",
+    "R_GRIFIN01",
+    "R_GRIFIN02",
+    "R_HARPY40",
+    "R_PEGASUS",
+    "R_RAVEN00",
+    "R_RIDER00"
+   ]
+  },
+  {
+   "id": "PEGA79",
+   "area": "PEGA",
+   "size": 4914832,
+   "start": false,
+   "res": [
+    "R_GRIFIN10",
+    "R_PEGASUS",
+    "R_RIDER10"
+   ]
+  },
+  {
+   "id": "RHOD10",
+   "area": "RHOD",
+   "size": 6174688,
+   "start": true,
+   "res": [
+    "R_COLSUS00",
+    "R_RHSOLD00"
+   ]
+  },
+  {
+   "id": "RHOD15",
+   "area": "RHOD",
+   "size": 3029536,
+   "start": true,
+   "res": [
+    "R_TWIN00",
+    "R_TWIN01"
+   ]
+  },
+  {
+   "id": "RHOD16",
+   "area": "RHOD",
+   "size": 3212448,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "RHOD20",
+   "area": "RHOD",
+   "size": 4503696,
+   "start": false,
+   "res": [
+    "R_RHSOLD00"
+   ]
+  },
+  {
+   "id": "RHOD23",
+   "area": "RHOD",
+   "size": 4782736,
+   "start": true,
+   "res": [
+    "R_COLSUS01"
+   ]
+  },
+  {
+   "id": "RHOD24",
+   "area": "RHOD",
+   "size": 2090672,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "RHOD25",
+   "area": "RHOD",
+   "size": 6265824,
+   "start": true,
+   "res": [
+    "R_RHARCH00",
+    "R_RHSOLD00"
+   ]
+  },
+  {
+   "id": "RHOD27",
+   "area": "RHOD",
+   "size": 6229488,
+   "start": true,
+   "res": [
+    "R_COLSUS02",
+    "R_RHARCH00",
+    "R_RHSOLD00"
+   ]
+  },
+  {
+   "id": "RHOD30",
+   "area": "RHOD",
+   "size": 4578304,
+   "start": true,
+   "res": [
+    "R_COLSUS03"
+   ]
+  },
+  {
+   "id": "RHOD40",
+   "area": "RHOD",
+   "size": 7166016,
+   "start": true,
+   "res": [
+    "R_RHSOLD00"
+   ]
+  },
+  {
+   "id": "RHOD45",
+   "area": "RHOD",
+   "size": 3977872,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "RHOD50",
+   "area": "RHOD",
+   "size": 5958160,
+   "start": true,
+   "res": [
+    "R_PEGASUS",
+    "R_ZEUSSWD"
+   ]
+  },
+  {
+   "id": "RHOD55",
+   "area": "RHOD",
+   "size": 2242832,
+   "start": true,
+   "res": [
+    "R_MRHAND00",
+    "R_PEGASUS"
+   ]
+  },
+  {
+   "id": "SPIR10",
+   "area": "SPIR",
+   "size": 5537872,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "SPIR15",
+   "area": "SPIR",
+   "size": 1551920,
+   "start": false,
+   "res": []
+  },
+  {
+   "id": "SPIR20",
+   "area": "SPIR",
+   "size": 8092160,
+   "start": true,
+   "res": [
+    "R_ORDERS03",
+    "R_SISTER01",
+    "R_SISTER02"
+   ]
+  },
+  {
+   "id": "SPIR22",
+   "area": "SPIR",
+   "size": 3291440,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "SPIR30",
+   "area": "SPIR",
+   "size": 3901536,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "SPIR35",
+   "area": "SPIR",
+   "size": 4450992,
+   "start": true,
+   "res": [
+    "R_SKELLY10"
+   ]
+  },
+  {
+   "id": "SPIR37",
+   "area": "SPIR",
+   "size": 116512,
+   "start": false,
+   "res": [
+    "R_MEDUSA20",
+    "R_ORDERL00",
+    "R_ORDERS00",
+    "R_SIREN00"
+   ]
+  },
+  {
+   "id": "SPIR38",
+   "area": "SPIR",
+   "size": 51312,
+   "start": false,
+   "res": [
+    "R_CYCLOP00",
+    "R_MINTAR30",
+    "R_ORDERS00",
+    "R_SATYR00"
+   ]
+  },
+  {
+   "id": "SPIR40",
+   "area": "SPIR",
+   "size": 8012464,
+   "start": true,
+   "res": [
+    "R_S3HAND00",
+    "R_S3HAND01",
+    "R_S3HAND02",
+    "R_S3HAND03",
+    "R_S3HAND04",
+    "R_S3HAND05",
+    "R_S3HAND06",
+    "R_SISTER3A",
+    "R_SISTER3B",
+    "R_SISTER3C"
+   ]
+  },
+  {
+   "id": "SPIR50",
+   "area": "SPIR",
+   "size": 3642016,
+   "start": true,
+   "res": []
+  },
+  {
+   "id": "ZEUS10",
+   "area": "ZEUS",
+   "size": 2852512,
+   "start": true,
+   "res": [
+    "R_SIREN10",
+    "R_ZEUS",
+    "R_ZEUSBIG"
+   ]
+  }
+ ],
+ "movies": [
+  {
+   "id": "ATLASHAND",
+   "size": 17350660,
+   "levels": [
+    "ATLAS235"
+   ]
+  },
+  {
+   "id": "ATLASTITANWAR",
+   "size": 192921604,
+   "levels": [
+    "ATLAS247"
+   ]
+  },
+  {
+   "id": "BKARENAFIGHT",
+   "size": 57950212,
+   "levels": [
+    "BOG250"
+   ]
+  },
+  {
+   "id": "BKDRAGINTRO",
+   "size": 23085060,
+   "levels": [
+    "BOG245"
+   ]
+  },
+  {
+   "id": "BLADEOFFER",
+   "size": 30162948,
+   "levels": [
+    "RHOD27"
+   ]
+  },
+  {
+   "id": "BOG20TEMPLESLIDE",
+   "size": 9125892,
+   "levels": [
+    "BOG20"
+   ]
+  },
+  {
+   "id": "BONUSCREDITS",
+   "size": 122617860,
+   "levels": [
+    "SPIR50"
+   ]
+  },
+  {
+   "id": "COLOSSUSEYE",
+   "size": 5177348,
+   "levels": [
+    "RHOD10"
+   ]
+  },
+  {
+   "id": "COLOSSUSHAND",
+   "size": 17907716,
+   "levels": [
+    "RHOD23"
+   ]
+  },
+  {
+   "id": "DEATHATHENA",
+   "size": 131940356,
+   "levels": [
+    "ZEUS10"
+   ]
+  },
+  {
+   "id": "DEATHCOLOSSUS",
+   "size": 59949060,
+   "levels": [
+    "RHOD45"
+   ]
+  },
+  {
+   "id": "DEATHICARUS",
+   "size": 39813124,
+   "levels": [
+    "BOG225"
+   ]
+  },
+  {
+   "id": "DEATHKRAKEN",
+   "size": 11370500,
+   "levels": [
+    "PAL17"
+   ]
+  },
+  {
+   "id": "DEATHKRATOS",
+   "size": 191152132,
+   "levels": [
+    "RHOD50"
+   ]
+  },
+  {
+   "id": "DEATHLASTSPARTAN",
+   "size": 136069124,
+   "levels": [
+    "PAL17",
+    "PAL97"
+   ]
+  },
+  {
+   "id": "DOCK1EYEEXPLODE",
+   "size": 22659076,
+   "levels": [
+    "ISLE30"
+   ]
+  },
+  {
+   "id": "DOCK2EYEEXPLODE",
+   "size": 6209540,
+   "levels": [
+    "ISLE42"
+   ]
+  },
+  {
+   "id": "ENDMOVIE",
+   "size": 154533892,
+   "levels": [
+    "SPIR50"
+   ]
+  },
+  {
+   "id": "GAIAPEPTALK",
+   "size": 92733444,
+   "levels": [
+    "PAL17"
+   ]
+  },
+  {
+   "id": "INTROATROPOS",
+   "size": 64847876,
+   "levels": [
+    "SPIR20"
+   ]
+  },
+  {
+   "id": "INTROHUD",
+   "size": 102301700,
+   "levels": []
+  },
+  {
+   "id": "INTROICARUS",
+   "size": 47284228,
+   "levels": [
+    "BOG220"
+   ]
+  },
+  {
+   "id": "INTROLAHKESIS",
+   "size": 63029252,
+   "levels": [
+    "SPIR20"
+   ]
+  },
+  {
+   "id": "INTROPEGASUS",
+   "size": 30720004,
+   "levels": [
+    "RHOD50"
+   ]
+  },
+  {
+   "id": "INTROPERSEUS",
+   "size": 63242244,
+   "levels": [
+    "ISLE47"
+   ]
+  },
+  {
+   "id": "INTROPROMETHEUS",
+   "size": 87326724,
+   "levels": [
+    "PEGA45"
+   ]
+  },
+  {
+   "id": "INTROTHESEUS",
+   "size": 72794116,
+   "levels": [
+    "ISLE20"
+   ]
+  },
+  {
+   "id": "ISLEHORSEPULL",
+   "size": 88735748,
+   "levels": [
+    "ISLE20"
+   ]
+  },
+  {
+   "id": "ISLEKICKDOOR",
+   "size": 118390788,
+   "levels": [
+    "ISLE08"
+   ]
+  },
+  {
+   "id": "ISLELAHKESISSTATUE",
+   "size": 33882116,
+   "levels": [
+    "ISLE16"
+   ]
+  },
+  {
+   "id": "ITEMEARTHQUAKE",
+   "size": 42516484,
+   "levels": [
+    "ATLAS250"
+   ]
+  },
+  {
+   "id": "ITEMLIGHTNING",
+   "size": 51757060,
+   "levels": [
+    "ISLE20"
+   ]
+  },
+  {
+   "id": "ITEMTITANRAGE",
+   "size": 28606468,
+   "levels": [
+    "PEGA45"
+   ]
+  },
+  {
+   "id": "MIRRORDESTROY",
+   "size": 27590660,
+   "levels": [
+    "SPIR20"
+   ]
+  },
+  {
+   "id": "MIRRORPROTECT",
+   "size": 35061764,
+   "levels": [
+    "SPIR20"
+   ]
+  },
+  {
+   "id": "PEGAREVEALISLE",
+   "size": 33439748,
+   "levels": [
+    "PEGA60",
+    "PEGA70"
+   ]
+  },
+  {
+   "id": "PHOENIXFLIGHT",
+   "size": 29507588,
+   "levels": [
+    "PAL97"
+   ]
+  },
+  {
+   "id": "RHODESRETURN",
+   "size": 88670212,
+   "levels": [
+    "SPIR50"
+   ]
+  },
+  {
+   "id": "SEPARATEPHOENIX",
+   "size": 25575428,
+   "levels": [
+    "PAL15"
+   ]
+  },
+  {
+   "id": "SUMMONLAVAGEYSER",
+   "size": 41172996,
+   "levels": [
+    "PAL80"
+   ]
+  },
+  {
+   "id": "TRANSLATOR1DEATH",
+   "size": 77791236,
+   "levels": [
+    "PAL25"
+   ]
+  },
+  {
+   "id": "TRANSLATOR2DEATH",
+   "size": 51085316,
+   "levels": [
+    "PAL40"
+   ]
+  },
+  {
+   "id": "ZEUSINTOEAGLE",
+   "size": 56410116,
+   "levels": [
+    "RHOD50"
+   ]
+  }
+ ],
+ "bosses": [
+  {
+   "id": "R_COLSUS00",
+   "name": "Colossus of Rhodes",
+   "levels": [
+    "RHOD10"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_RIDER00",
+   "name": "Dark Rider",
+   "levels": [
+    "PEGA70"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_RIDER10",
+   "name": "Dark Rider (Griffin)",
+   "levels": [
+    "PEGA30",
+    "PEGA79"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_THESEUS",
+   "name": "Theseus",
+   "levels": [
+    "ISLE20"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_BARBARIAN",
+   "name": "Barbarian King",
+   "levels": [
+    "BOG245"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_MEDUSA20",
+   "name": "Euryale",
+   "levels": [
+    "SPIR37"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_PERSEUS",
+   "name": "Perseus",
+   "levels": [
+    "ISLE47"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_ICARUS",
+   "name": "Icarus",
+   "levels": [
+    "BOG220",
+    "BOG225"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_KRAKEN",
+   "name": "Kraken",
+   "levels": [
+    "PAL17"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_KRAKEN10",
+   "name": "Kraken (2)",
+   "levels": [
+    "PAL17"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_SISTER01",
+   "name": "Lakhesis",
+   "levels": [
+    "SPIR20"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_SISTER02",
+   "name": "Atropos",
+   "levels": [
+    "SPIR20"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_SISTER3A",
+   "name": "Sisters of Fate",
+   "levels": [
+    "SPIR40"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_ZEUS",
+   "name": "Zeus",
+   "levels": [
+    "ZEUS10"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_ZEUSBIG",
+   "name": "Zeus (giant)",
+   "levels": [
+    "ZEUS10"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_ZEUSSWD",
+   "name": "Zeus (Blade of Olympus)",
+   "levels": [
+    "RHOD50"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_CERBUS20",
+   "name": "Cerberus Breeder",
+   "levels": [
+    "BOG45"
+   ],
+   "exists": true
+  },
+  {
+   "id": "R_PROME00",
+   "name": "Prometheus (scene)",
+   "levels": [
+    "PEGA45"
+   ],
+   "exists": true
+  }
+ ],
+ "scenes": [
+  {
+   "id": "ATLAS210:CAM_CCStart01",
+   "level": "ATLAS210",
+   "camera": "CAM_CCStart01"
+  },
+  {
+   "id": "ATLAS210:CAM_CCStart02",
+   "level": "ATLAS210",
+   "camera": "CAM_CCStart02"
+  },
+  {
+   "id": "ATLAS210:CAM_CCStart03",
+   "level": "ATLAS210",
+   "camera": "CAM_CCStart03"
+  },
+  {
+   "id": "ATLAS230:CAM_CCHandReveal",
+   "level": "ATLAS230",
+   "camera": "CAM_CCHandReveal"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC10",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC10"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC11",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC11"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC12",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC12"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC20",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC20"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC21",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC21"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC22",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC22"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC30",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC30"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC31",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC31"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC40",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC40"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC40Suicide",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC40Suicide"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC41",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC41"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC42",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC42"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC43",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC43"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC50",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC50"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC51",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC51"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC52",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC52"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC60",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC60"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC61A",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC61A"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC61B",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC61B"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCC71",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCC71"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCCLavaRoomIntro",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCCLavaRoomIntro"
+  },
+  {
+   "id": "ATLAS230:CAM_CamCCVentOpening",
+   "level": "ATLAS230",
+   "camera": "CAM_CamCCVentOpening"
+  },
+  {
+   "id": "ATLAS235:CAM_CCHandHole",
+   "level": "ATLAS235",
+   "camera": "CAM_CCHandHole"
+  },
+  {
+   "id": "ATLAS235:CAM_CCSpikeAttack",
+   "level": "ATLAS235",
+   "camera": "CAM_CCSpikeAttack"
+  },
+  {
+   "id": "ATLAS240:CAM_CCBugRoom",
+   "level": "ATLAS240",
+   "camera": "CAM_CCBugRoom"
+  },
+  {
+   "id": "ATLAS247:CAM_CCFingerIntro",
+   "level": "ATLAS247",
+   "camera": "CAM_CCFingerIntro"
+  },
+  {
+   "id": "BOG10:CAM_CCTempleGate",
+   "level": "BOG10",
+   "camera": "CAM_CCTempleGate"
+  },
+  {
+   "id": "BOG20:CAM_CCBlocked",
+   "level": "BOG20",
+   "camera": "CAM_CCBlocked"
+  },
+  {
+   "id": "BOG20:CAM_CCDmcDoor",
+   "level": "BOG20",
+   "camera": "CAM_CCDmcDoor"
+  },
+  {
+   "id": "BOG20:CAM_CCTandF",
+   "level": "BOG20",
+   "camera": "CAM_CCTandF"
+  },
+  {
+   "id": "BOG20:CAM_CCTempleSpawn",
+   "level": "BOG20",
+   "camera": "CAM_CCTempleSpawn"
+  },
+  {
+   "id": "BOG20:CAM_CCTempleVistaShot",
+   "level": "BOG20",
+   "camera": "CAM_CCTempleVistaShot"
+  },
+  {
+   "id": "BOG20:CAM_CCTrainerDMC",
+   "level": "BOG20",
+   "camera": "CAM_CCTrainerDMC"
+  },
+  {
+   "id": "BOG20:CAM_CCTrainerDMCoff",
+   "level": "BOG20",
+   "camera": "CAM_CCTrainerDMCoff"
+  },
+  {
+   "id": "BOG210:CAM_CCGBVista",
+   "level": "BOG210",
+   "camera": "CAM_CCGBVista"
+  },
+  {
+   "id": "BOG215:CAM_CCTwistGrapple",
+   "level": "BOG215",
+   "camera": "CAM_CCTwistGrapple"
+  },
+  {
+   "id": "BOG215:CAM_CCTwistGrapple2",
+   "level": "BOG215",
+   "camera": "CAM_CCTwistGrapple2"
+  },
+  {
+   "id": "BOG220:CAM_CCArena1DMC",
+   "level": "BOG220",
+   "camera": "CAM_CCArena1DMC"
+  },
+  {
+   "id": "BOG220:CAM_CCArena2DMC",
+   "level": "BOG220",
+   "camera": "CAM_CCArena2DMC"
+  },
+  {
+   "id": "BOG220:CAM_CCArenaOne",
+   "level": "BOG220",
+   "camera": "CAM_CCArenaOne"
+  },
+  {
+   "id": "BOG220:CAM_CCArenaTwo",
+   "level": "BOG220",
+   "camera": "CAM_CCArenaTwo"
+  },
+  {
+   "id": "BOG225:CAM_CCIntroFall",
+   "level": "BOG225",
+   "camera": "CAM_CCIntroFall"
+  },
+  {
+   "id": "BOG250:CAM_CCFirstSpawn",
+   "level": "BOG250",
+   "camera": "CAM_CCFirstSpawn"
+  },
+  {
+   "id": "BOG250:CAM_CCLastSpawn",
+   "level": "BOG250",
+   "camera": "CAM_CCLastSpawn"
+  },
+  {
+   "id": "BOG250:CAM_CCPart2Intro",
+   "level": "BOG250",
+   "camera": "CAM_CCPart2Intro"
+  },
+  {
+   "id": "BOG250:CAM_CCRain",
+   "level": "BOG250",
+   "camera": "CAM_CCRain"
+  },
+  {
+   "id": "BOG250:CAM_CCTreeGrap",
+   "level": "BOG250",
+   "camera": "CAM_CCTreeGrap"
+  },
+  {
+   "id": "BOG250:CAM_CCTreeGrap2",
+   "level": "BOG250",
+   "camera": "CAM_CCTreeGrap2"
+  },
+  {
+   "id": "BOG35:CAM_CC1stPlate",
+   "level": "BOG35",
+   "camera": "CAM_CC1stPlate"
+  },
+  {
+   "id": "BOG35:CAM_CC2ndPlate",
+   "level": "BOG35",
+   "camera": "CAM_CC2ndPlate"
+  },
+  {
+   "id": "BOG35:CAM_CCDoorLever",
+   "level": "BOG35",
+   "camera": "CAM_CCDoorLever"
+  },
+  {
+   "id": "BOG40:CAM_CCDeadRock",
+   "level": "BOG40",
+   "camera": "CAM_CCDeadRock"
+  },
+  {
+   "id": "BOG40:CAM_CCINtrotoarea",
+   "level": "BOG40",
+   "camera": "CAM_CCINtrotoarea"
+  },
+  {
+   "id": "BOG40:CAM_CCMimeGuy",
+   "level": "BOG40",
+   "camera": "CAM_CCMimeGuy"
+  },
+  {
+   "id": "BOG40:CAM_CCRockGrow",
+   "level": "BOG40",
+   "camera": "CAM_CCRockGrow"
+  },
+  {
+   "id": "BOG40:CAM_CCTree01",
+   "level": "BOG40",
+   "camera": "CAM_CCTree01"
+  },
+  {
+   "id": "BOG40:CAM_CCTreePullDown",
+   "level": "BOG40",
+   "camera": "CAM_CCTreePullDown"
+  },
+  {
+   "id": "BOG45:CAM_CCFleece",
+   "level": "BOG45",
+   "camera": "CAM_CCFleece"
+  },
+  {
+   "id": "BOG45:CAM_CCMimeLS",
+   "level": "BOG45",
+   "camera": "CAM_CCMimeLS"
+  },
+  {
+   "id": "BOG45:CAM_CamCCGearsBreaking",
+   "level": "BOG45",
+   "camera": "CAM_CamCCGearsBreaking"
+  },
+  {
+   "id": "BOG45:CAM_CamCCIntroCerebus",
+   "level": "BOG45",
+   "camera": "CAM_CamCCIntroCerebus"
+  },
+  {
+   "id": "BOG70:CAM_CCFrozenStatue",
+   "level": "BOG70",
+   "camera": "CAM_CCFrozenStatue"
+  },
+  {
+   "id": "BOG70:CAM_CCfsDMC",
+   "level": "BOG70",
+   "camera": "CAM_CCfsDMC"
+  },
+  {
+   "id": "BOG75:CAM_CCBladeIntro",
+   "level": "BOG75",
+   "camera": "CAM_CCBladeIntro"
+  },
+  {
+   "id": "BOG75:CAM_CCMedusaGate",
+   "level": "BOG75",
+   "camera": "CAM_CCMedusaGate"
+  },
+  {
+   "id": "BOG80:CAM_CCMedIntro",
+   "level": "BOG80",
+   "camera": "CAM_CCMedIntro"
+  },
+  {
+   "id": "BOG80:CAM_CCdmcMedusa",
+   "level": "BOG80",
+   "camera": "CAM_CCdmcMedusa"
+  },
+  {
+   "id": "BOG85:CAM_CCFirstCrank",
+   "level": "BOG85",
+   "camera": "CAM_CCFirstCrank"
+  },
+  {
+   "id": "BOG85:CAM_CCFlyGrappleArena",
+   "level": "BOG85",
+   "camera": "CAM_CCFlyGrappleArena"
+  },
+  {
+   "id": "BOG85:CAM_CCLever",
+   "level": "BOG85",
+   "camera": "CAM_CCLever"
+  },
+  {
+   "id": "BOG85:CAM_CCMiddleDMC",
+   "level": "BOG85",
+   "camera": "CAM_CCMiddleDMC"
+  },
+  {
+   "id": "BOG85:CAM_CCResetLever",
+   "level": "BOG85",
+   "camera": "CAM_CCResetLever"
+  },
+  {
+   "id": "BOG85:CAM_CamCCLadderReveal",
+   "level": "BOG85",
+   "camera": "CAM_CamCCLadderReveal"
+  },
+  {
+   "id": "BOG87:CAM_CCElevatorFail",
+   "level": "BOG87",
+   "camera": "CAM_CCElevatorFail"
+  },
+  {
+   "id": "BOG87:CAM_CCElevatorStruggle",
+   "level": "BOG87",
+   "camera": "CAM_CCElevatorStruggle"
+  },
+  {
+   "id": "ISLE06:CAM_CCBeginIsle",
+   "level": "ISLE06",
+   "camera": "CAM_CCBeginIsle"
+  },
+  {
+   "id": "ISLE06:CAM_CCElevatorDown",
+   "level": "ISLE06",
+   "camera": "CAM_CCElevatorDown"
+  },
+  {
+   "id": "ISLE08:CAM_CCLongViewA",
+   "level": "ISLE08",
+   "camera": "CAM_CCLongViewA"
+  },
+  {
+   "id": "ISLE08:CAM_CCLongViewB",
+   "level": "ISLE08",
+   "camera": "CAM_CCLongViewB"
+  },
+  {
+   "id": "ISLE10:CAM_CamCCIntroCerebus",
+   "level": "ISLE10",
+   "camera": "CAM_CamCCIntroCerebus"
+  },
+  {
+   "id": "ISLE16:CAM_CCAmuChest",
+   "level": "ISLE16",
+   "camera": "CAM_CCAmuChest"
+  },
+  {
+   "id": "ISLE16:CAM_CCAmuletRide",
+   "level": "ISLE16",
+   "camera": "CAM_CCAmuletRide"
+  },
+  {
+   "id": "ISLE16:CAM_CCBrokenDoor",
+   "level": "ISLE16",
+   "camera": "CAM_CCBrokenDoor"
+  },
+  {
+   "id": "ISLE16:CAM_CCFountain",
+   "level": "ISLE16",
+   "camera": "CAM_CCFountain"
+  },
+  {
+   "id": "ISLE16:CAM_CCRollHead",
+   "level": "ISLE16",
+   "camera": "CAM_CCRollHead"
+  },
+  {
+   "id": "ISLE16:CAM_CamCCEnemySpawn",
+   "level": "ISLE16",
+   "camera": "CAM_CamCCEnemySpawn"
+  },
+  {
+   "id": "ISLE20:CAM_CCChariotSwing",
+   "level": "ISLE20",
+   "camera": "CAM_CCChariotSwing"
+  },
+  {
+   "id": "ISLE20:CAM_CCDMCDown",
+   "level": "ISLE20",
+   "camera": "CAM_CCDMCDown"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorse1X",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorse1X"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorse2X",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorse2X"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorse2X2",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorse2X2"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorse3X",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorse3X"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorse3X2",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorse3X2"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorse4X",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorse4X"
+  },
+  {
+   "id": "ISLE20:CAM_CCHorsePull",
+   "level": "ISLE20",
+   "camera": "CAM_CCHorsePull"
+  },
+  {
+   "id": "ISLE20:CAM_CCPin1",
+   "level": "ISLE20",
+   "camera": "CAM_CCPin1"
+  },
+  {
+   "id": "ISLE20:CAM_CCPin2",
+   "level": "ISLE20",
+   "camera": "CAM_CCPin2"
+  },
+  {
+   "id": "ISLE20:CAM_CCPin3",
+   "level": "ISLE20",
+   "camera": "CAM_CCPin3"
+  },
+  {
+   "id": "ISLE20:CAM_CCPin4",
+   "level": "ISLE20",
+   "camera": "CAM_CCPin4"
+  },
+  {
+   "id": "ISLE20:CAM_CCTheseusStun",
+   "level": "ISLE20",
+   "camera": "CAM_CCTheseusStun"
+  },
+  {
+   "id": "ISLE20:CAM_CCTransition",
+   "level": "ISLE20",
+   "camera": "CAM_CCTransition"
+  },
+  {
+   "id": "ISLE20:CAM_CCWin360",
+   "level": "ISLE20",
+   "camera": "CAM_CCWin360"
+  },
+  {
+   "id": "ISLE20:CAM_CCZipDown",
+   "level": "ISLE20",
+   "camera": "CAM_CCZipDown"
+  },
+  {
+   "id": "ISLE20:CAM_CCZipUp",
+   "level": "ISLE20",
+   "camera": "CAM_CCZipUp"
+  },
+  {
+   "id": "ISLE30:CAM_CCLeftEye",
+   "level": "ISLE30",
+   "camera": "CAM_CCLeftEye"
+  },
+  {
+   "id": "ISLE30:CAM_CCRightEye",
+   "level": "ISLE30",
+   "camera": "CAM_CCRightEye"
+  },
+  {
+   "id": "ISLE30:CAM_CCStairLever",
+   "level": "ISLE30",
+   "camera": "CAM_CCStairLever"
+  },
+  {
+   "id": "ISLE42:CAM_CCBeamBlocked",
+   "level": "ISLE42",
+   "camera": "CAM_CCBeamBlocked"
+  },
+  {
+   "id": "ISLE42:CAM_CCBeamBlocked1",
+   "level": "ISLE42",
+   "camera": "CAM_CCBeamBlocked1"
+  },
+  {
+   "id": "ISLE42:CAM_CCBeamWrong",
+   "level": "ISLE42",
+   "camera": "CAM_CCBeamWrong"
+  },
+  {
+   "id": "ISLE42:CAM_CCKB",
+   "level": "ISLE42",
+   "camera": "CAM_CCKB"
+  },
+  {
+   "id": "ISLE42:CAM_CCStatueShield",
+   "level": "ISLE42",
+   "camera": "CAM_CCStatueShield"
+  },
+  {
+   "id": "ISLE42:CAM_CamCCPerseusCorpse",
+   "level": "ISLE42",
+   "camera": "CAM_CamCCPerseusCorpse"
+  },
+  {
+   "id": "ISLE45:CAM_CCdmcOFF",
+   "level": "ISLE45",
+   "camera": "CAM_CCdmcOFF"
+  },
+  {
+   "id": "ISLE45:CAM_CCdmcON",
+   "level": "ISLE45",
+   "camera": "CAM_CCdmcON"
+  },
+  {
+   "id": "ISLE47:CAM_CCPerseusIntro",
+   "level": "ISLE47",
+   "camera": "CAM_CCPerseusIntro"
+  },
+  {
+   "id": "PAL05:CAM_CCSillyDMC",
+   "level": "PAL05",
+   "camera": "CAM_CCSillyDMC"
+  },
+  {
+   "id": "PAL05:CAM_CCSpunCrank",
+   "level": "PAL05",
+   "camera": "CAM_CCSpunCrank"
+  },
+  {
+   "id": "PAL05:CAM_CCStairsRetract",
+   "level": "PAL05",
+   "camera": "CAM_CCStairsRetract"
+  },
+  {
+   "id": "PAL10:CAM_CCDoorClose",
+   "level": "PAL10",
+   "camera": "CAM_CCDoorClose"
+  },
+  {
+   "id": "PAL10:CAM_CCJammed",
+   "level": "PAL10",
+   "camera": "CAM_CCJammed"
+  },
+  {
+   "id": "PAL10:CAM_CCSpikeRoomIntro",
+   "level": "PAL10",
+   "camera": "CAM_CCSpikeRoomIntro"
+  },
+  {
+   "id": "PAL15:CAM_CCBlowHorn",
+   "level": "PAL15",
+   "camera": "CAM_CCBlowHorn"
+  },
+  {
+   "id": "PAL15:CAM_CCBridgeLever",
+   "level": "PAL15",
+   "camera": "CAM_CCBridgeLever"
+  },
+  {
+   "id": "PAL15:CAM_CCHornUp",
+   "level": "PAL15",
+   "camera": "CAM_CCHornUp"
+  },
+  {
+   "id": "PAL15:CAM_CCMissingEye",
+   "level": "PAL15",
+   "camera": "CAM_CCMissingEye"
+  },
+  {
+   "id": "PAL15:CAM_CCPhoenix",
+   "level": "PAL15",
+   "camera": "CAM_CCPhoenix"
+  },
+  {
+   "id": "PAL15:CAM_CCRamKey",
+   "level": "PAL15",
+   "camera": "CAM_CCRamKey"
+  },
+  {
+   "id": "PAL15:CAM_CCSpire01",
+   "level": "PAL15",
+   "camera": "CAM_CCSpire01"
+  },
+  {
+   "id": "PAL15:CAM_CCSpire02",
+   "level": "PAL15",
+   "camera": "CAM_CCSpire02"
+  },
+  {
+   "id": "PAL15:CAM_CCUseEye",
+   "level": "PAL15",
+   "camera": "CAM_CCUseEye"
+  },
+  {
+   "id": "PAL17:CAM_CCBodyHint",
+   "level": "PAL17",
+   "camera": "CAM_CCBodyHint"
+  },
+  {
+   "id": "PAL17:CAM_CCBridgeLever01",
+   "level": "PAL17",
+   "camera": "CAM_CCBridgeLever01"
+  },
+  {
+   "id": "PAL17:CAM_CCBridgeLever02",
+   "level": "PAL17",
+   "camera": "CAM_CCBridgeLever02"
+  },
+  {
+   "id": "PAL17:CAM_CCGetBody",
+   "level": "PAL17",
+   "camera": "CAM_CCGetBody"
+  },
+  {
+   "id": "PAL17:CAM_CCIntroKraken",
+   "level": "PAL17",
+   "camera": "CAM_CCIntroKraken"
+  },
+  {
+   "id": "PAL17:CAM_CCKrakenSore",
+   "level": "PAL17",
+   "camera": "CAM_CCKrakenSore"
+  },
+  {
+   "id": "PAL17:CAM_CCLeftArm",
+   "level": "PAL17",
+   "camera": "CAM_CCLeftArm"
+  },
+  {
+   "id": "PAL17:CAM_CCLeftSore",
+   "level": "PAL17",
+   "camera": "CAM_CCLeftSore"
+  },
+  {
+   "id": "PAL17:CAM_CCLeverExposed",
+   "level": "PAL17",
+   "camera": "CAM_CCLeverExposed"
+  },
+  {
+   "id": "PAL17:CAM_CCPlateGas",
+   "level": "PAL17",
+   "camera": "CAM_CCPlateGas"
+  },
+  {
+   "id": "PAL17:CAM_CCRightArm",
+   "level": "PAL17",
+   "camera": "CAM_CCRightArm"
+  },
+  {
+   "id": "PAL17:CAM_CCSoreAgain",
+   "level": "PAL17",
+   "camera": "CAM_CCSoreAgain"
+  },
+  {
+   "id": "PAL17:CAM_CCSpartanSpawn",
+   "level": "PAL17",
+   "camera": "CAM_CCSpartanSpawn"
+  },
+  {
+   "id": "PAL20:CAM_CCIcarusDoor",
+   "level": "PAL20",
+   "camera": "CAM_CCIcarusDoor"
+  },
+  {
+   "id": "PAL20:CAM_CCIcarusDoorOLD",
+   "level": "PAL20",
+   "camera": "CAM_CCIcarusDoorOLD"
+  },
+  {
+   "id": "PAL25:CAM_CCBookLead",
+   "level": "PAL25",
+   "camera": "CAM_CCBookLead"
+  },
+  {
+   "id": "PAL25:CAM_CCDoorLift",
+   "level": "PAL25",
+   "camera": "CAM_CCDoorLift"
+  },
+  {
+   "id": "PAL25:CAM_CCFightDMCin",
+   "level": "PAL25",
+   "camera": "CAM_CCFightDMCin"
+  },
+  {
+   "id": "PAL25:CAM_CCFightDMCout",
+   "level": "PAL25",
+   "camera": "CAM_CCFightDMCout"
+  },
+  {
+   "id": "PAL25:CAM_CCNeedReader",
+   "level": "PAL25",
+   "camera": "CAM_CCNeedReader"
+  },
+  {
+   "id": "PAL25:CAM_CCRamDoor",
+   "level": "PAL25",
+   "camera": "CAM_CCRamDoor"
+  },
+  {
+   "id": "PAL25:CAM_CCReaderPuz",
+   "level": "PAL25",
+   "camera": "CAM_CCReaderPuz"
+  },
+  {
+   "id": "PAL25:CAM_CCRedDoor",
+   "level": "PAL25",
+   "camera": "CAM_CCRedDoor"
+  },
+  {
+   "id": "PAL30:CAM_CCHall1",
+   "level": "PAL30",
+   "camera": "CAM_CCHall1"
+  },
+  {
+   "id": "PAL30:CAM_CCHall2",
+   "level": "PAL30",
+   "camera": "CAM_CCHall2"
+  },
+  {
+   "id": "PAL30:CAM_CCHallWin",
+   "level": "PAL30",
+   "camera": "CAM_CCHallWin"
+  },
+  {
+   "id": "PAL35:CAM_CCAthena",
+   "level": "PAL35",
+   "camera": "CAM_CCAthena"
+  },
+  {
+   "id": "PAL35:CAM_CCWallPath",
+   "level": "PAL35",
+   "camera": "CAM_CCWallPath"
+  },
+  {
+   "id": "PAL40:CAM_CCFate2Intro",
+   "level": "PAL40",
+   "camera": "CAM_CCFate2Intro"
+  },
+  {
+   "id": "PAL40:CAM_CCFirstKill",
+   "level": "PAL40",
+   "camera": "CAM_CCFirstKill"
+  },
+  {
+   "id": "PAL40:CAM_CCLeftLever",
+   "level": "PAL40",
+   "camera": "CAM_CCLeftLever"
+  },
+  {
+   "id": "PAL40:CAM_CCRightLever",
+   "level": "PAL40",
+   "camera": "CAM_CCRightLever"
+  },
+  {
+   "id": "PAL45:CAM_CCBeamDoor2",
+   "level": "PAL45",
+   "camera": "CAM_CCBeamDoor2"
+  },
+  {
+   "id": "PAL45:CAM_CCBeamDoor3",
+   "level": "PAL45",
+   "camera": "CAM_CCBeamDoor3"
+  },
+  {
+   "id": "PAL45:CAM_CCBeamTube",
+   "level": "PAL45",
+   "camera": "CAM_CCBeamTube"
+  },
+  {
+   "id": "PAL45:CAM_CCBugSpawn",
+   "level": "PAL45",
+   "camera": "CAM_CCBugSpawn"
+  },
+  {
+   "id": "PAL45:CAM_CCIceIntro",
+   "level": "PAL45",
+   "camera": "CAM_CCIceIntro"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt1",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt1"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt2",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt2"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt3",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt3"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt4",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt4"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt5",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt5"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt6",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt6"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMelt7",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMelt7"
+  },
+  {
+   "id": "PAL45:CAM_CCIceMeltFinal",
+   "level": "PAL45",
+   "camera": "CAM_CCIceMeltFinal"
+  },
+  {
+   "id": "PAL45:CAM_CCMeltCenter",
+   "level": "PAL45",
+   "camera": "CAM_CCMeltCenter"
+  },
+  {
+   "id": "PAL45:CAM_CCOnCrank",
+   "level": "PAL45",
+   "camera": "CAM_CCOnCrank"
+  },
+  {
+   "id": "PAL45:CAM_CCOnGrapple",
+   "level": "PAL45",
+   "camera": "CAM_CCOnGrapple"
+  },
+  {
+   "id": "PAL45:CAM_CCPhoenixCrank",
+   "level": "PAL45",
+   "camera": "CAM_CCPhoenixCrank"
+  },
+  {
+   "id": "PAL50:CAM_CCEndCB",
+   "level": "PAL50",
+   "camera": "CAM_CCEndCB"
+  },
+  {
+   "id": "PAL50:CAM_CCSpawnCB",
+   "level": "PAL50",
+   "camera": "CAM_CCSpawnCB"
+  },
+  {
+   "id": "PAL55:CAM_CCLeverPull",
+   "level": "PAL55",
+   "camera": "CAM_CCLeverPull"
+  },
+  {
+   "id": "PAL55:CAM_CCLeverPullRCHIVE",
+   "level": "PAL55",
+   "camera": "CAM_CCLeverPullRCHIVE"
+  },
+  {
+   "id": "PAL55:CAM_CCTiles",
+   "level": "PAL55",
+   "camera": "CAM_CCTiles"
+  },
+  {
+   "id": "PAL60:CAM_CCDropRoof",
+   "level": "PAL60",
+   "camera": "CAM_CCDropRoof"
+  },
+  {
+   "id": "PAL60:CAM_CCExitPress",
+   "level": "PAL60",
+   "camera": "CAM_CCExitPress"
+  },
+  {
+   "id": "PAL60:CAM_CCHoldUp",
+   "level": "PAL60",
+   "camera": "CAM_CCHoldUp"
+  },
+  {
+   "id": "PAL60:CAM_CCPressKill",
+   "level": "PAL60",
+   "camera": "CAM_CCPressKill"
+  },
+  {
+   "id": "PAL70:CAM_CCFingers",
+   "level": "PAL70",
+   "camera": "CAM_CCFingers"
+  },
+  {
+   "id": "PAL80:CAM_CCBook",
+   "level": "PAL80",
+   "camera": "CAM_CCBook"
+  },
+  {
+   "id": "PAL80:CAM_CCCrane",
+   "level": "PAL80",
+   "camera": "CAM_CCCrane"
+  },
+  {
+   "id": "PAL80:CAM_CCCraneOLD",
+   "level": "PAL80",
+   "camera": "CAM_CCCraneOLD"
+  },
+  {
+   "id": "PAL80:CAM_CCUrn",
+   "level": "PAL80",
+   "camera": "CAM_CCUrn"
+  },
+  {
+   "id": "PAL80:CAM_CCVent",
+   "level": "PAL80",
+   "camera": "CAM_CCVent"
+  },
+  {
+   "id": "PAL80:CAM_CCVistaBattle",
+   "level": "PAL80",
+   "camera": "CAM_CCVistaBattle"
+  },
+  {
+   "id": "PAL85:CAM_CCFireIntro",
+   "level": "PAL85",
+   "camera": "CAM_CCFireIntro"
+  },
+  {
+   "id": "PAL95:CAM_CCChainIntro",
+   "level": "PAL95",
+   "camera": "CAM_CCChainIntro"
+  },
+  {
+   "id": "PAL95:CAM_CCControl",
+   "level": "PAL95",
+   "camera": "CAM_CCControl"
+  },
+  {
+   "id": "PAL95:CAM_CCControl2",
+   "level": "PAL95",
+   "camera": "CAM_CCControl2"
+  },
+  {
+   "id": "PAL95:CAM_CCElevator",
+   "level": "PAL95",
+   "camera": "CAM_CCElevator"
+  },
+  {
+   "id": "PAL95:CAM_CCLeftChain",
+   "level": "PAL95",
+   "camera": "CAM_CCLeftChain"
+  },
+  {
+   "id": "PAL95:CAM_CCRightChain",
+   "level": "PAL95",
+   "camera": "CAM_CCRightChain"
+  },
+  {
+   "id": "PAL97:CAM_CCKrakenXit",
+   "level": "PAL97",
+   "camera": "CAM_CCKrakenXit"
+  },
+  {
+   "id": "PAL97:CAM_CCKrakenXitOLD",
+   "level": "PAL97",
+   "camera": "CAM_CCKrakenXitOLD"
+  },
+  {
+   "id": "PEGA40:CAM_CCHandUp",
+   "level": "PEGA40",
+   "camera": "CAM_CCHandUp"
+  },
+  {
+   "id": "PEGA45:CAM_CCProDangle",
+   "level": "PEGA45",
+   "camera": "CAM_CCProDangle"
+  },
+  {
+   "id": "PEGA45:CAM_CCProDangleRCHIVE",
+   "level": "PEGA45",
+   "camera": "CAM_CCProDangleRCHIVE"
+  },
+  {
+   "id": "PEGA45:CAM_CCProDangleRCHIVE1",
+   "level": "PEGA45",
+   "camera": "CAM_CCProDangleRCHIVE1"
+  },
+  {
+   "id": "PEGA45:CAM_CCTitanDoorP1",
+   "level": "PEGA45",
+   "camera": "CAM_CCTitanDoorP1"
+  },
+  {
+   "id": "PEGA45:CAM_CCTitanDoorP2",
+   "level": "PEGA45",
+   "camera": "CAM_CCTitanDoorP2"
+  },
+  {
+   "id": "PEGA45:CAM_CCTitanPath",
+   "level": "PEGA45",
+   "camera": "CAM_CCTitanPath"
+  },
+  {
+   "id": "PEGA45:CAM_CamCCPathTo50",
+   "level": "PEGA45",
+   "camera": "CAM_CamCCPathTo50"
+  },
+  {
+   "id": "PEGA45:CAM_CamCCProCloseUp",
+   "level": "PEGA45",
+   "camera": "CAM_CamCCProCloseUp"
+  },
+  {
+   "id": "PEGA50:CAM_CCEyeZoom",
+   "level": "PEGA50",
+   "camera": "CAM_CCEyeZoom"
+  },
+  {
+   "id": "PEGA50:CAM_CCMedusaDMC",
+   "level": "PEGA50",
+   "camera": "CAM_CCMedusaDMC"
+  },
+  {
+   "id": "PEGA50:CAM_CCMedusaSpawn",
+   "level": "PEGA50",
+   "camera": "CAM_CCMedusaSpawn"
+  },
+  {
+   "id": "PEGA50:CAM_CCTNF",
+   "level": "PEGA50",
+   "camera": "CAM_CCTNF"
+  },
+  {
+   "id": "PEGA50:CAM_CCTNFpart2",
+   "level": "PEGA50",
+   "camera": "CAM_CCTNFpart2"
+  },
+  {
+   "id": "PEGA50:CAM_CCTNFpart3",
+   "level": "PEGA50",
+   "camera": "CAM_CCTNFpart3"
+  },
+  {
+   "id": "PEGA50:CAM_CamCCGrapplePath",
+   "level": "PEGA50",
+   "camera": "CAM_CamCCGrapplePath"
+  },
+  {
+   "id": "RHOD10:CAM_CCBegin",
+   "level": "RHOD10",
+   "camera": "CAM_CCBegin"
+  },
+  {
+   "id": "RHOD10:CAM_CCCannonExit",
+   "level": "RHOD10",
+   "camera": "CAM_CCCannonExit"
+  },
+  {
+   "id": "RHOD10:CAM_CCDazed",
+   "level": "RHOD10",
+   "camera": "CAM_CCDazed"
+  },
+  {
+   "id": "RHOD10:CAM_CCDazedExit",
+   "level": "RHOD10",
+   "camera": "CAM_CCDazedExit"
+  },
+  {
+   "id": "RHOD10:CAM_CCExitDoor",
+   "level": "RHOD10",
+   "camera": "CAM_CCExitDoor"
+  },
+  {
+   "id": "RHOD10:CAM_CCKratosClimb",
+   "level": "RHOD10",
+   "camera": "CAM_CCKratosClimb"
+  },
+  {
+   "id": "RHOD10:CAM_CCKratosLaunch",
+   "level": "RHOD10",
+   "camera": "CAM_CCKratosLaunch"
+  },
+  {
+   "id": "RHOD10:CAM_CCKratosStruggle",
+   "level": "RHOD10",
+   "camera": "CAM_CCKratosStruggle"
+  },
+  {
+   "id": "RHOD10:CAM_CCLedgeBash",
+   "level": "RHOD10",
+   "camera": "CAM_CCLedgeBash"
+  },
+  {
+   "id": "RHOD10:CAM_CCRockSmash",
+   "level": "RHOD10",
+   "camera": "CAM_CCRockSmash"
+  },
+  {
+   "id": "RHOD10:CAM_CCShowCatapult",
+   "level": "RHOD10",
+   "camera": "CAM_CCShowCatapult"
+  },
+  {
+   "id": "RHOD15:CAM_CCBeginSwim",
+   "level": "RHOD15",
+   "camera": "CAM_CCBeginSwim"
+  },
+  {
+   "id": "RHOD15:CAM_CCHotBath",
+   "level": "RHOD15",
+   "camera": "CAM_CCHotBath"
+  },
+  {
+   "id": "RHOD16:CAM_CCGrapple",
+   "level": "RHOD16",
+   "camera": "CAM_CCGrapple"
+  },
+  {
+   "id": "RHOD20:CAM_CCFootStomp",
+   "level": "RHOD20",
+   "camera": "CAM_CCFootStomp"
+  },
+  {
+   "id": "RHOD20:CAM_CCFootStompFail",
+   "level": "RHOD20",
+   "camera": "CAM_CCFootStompFail"
+  },
+  {
+   "id": "RHOD20:CAM_CCFootStruggle",
+   "level": "RHOD20",
+   "camera": "CAM_CCFootStruggle"
+  },
+  {
+   "id": "RHOD23:CAM_CCBigCircle01",
+   "level": "RHOD23",
+   "camera": "CAM_CCBigCircle01"
+  },
+  {
+   "id": "RHOD23:CAM_CCBigCircle02",
+   "level": "RHOD23",
+   "camera": "CAM_CCBigCircle02"
+  },
+  {
+   "id": "RHOD23:CAM_CCGetUp",
+   "level": "RHOD23",
+   "camera": "CAM_CCGetUp"
+  },
+  {
+   "id": "RHOD24:CAM_CCFallIntro",
+   "level": "RHOD24",
+   "camera": "CAM_CCFallIntro"
+  },
+  {
+   "id": "RHOD25:CAM_CCExitDoor",
+   "level": "RHOD25",
+   "camera": "CAM_CCExitDoor"
+  },
+  {
+   "id": "RHOD27:CAM_CCLedgeHang",
+   "level": "RHOD27",
+   "camera": "CAM_CCLedgeHang"
+  },
+  {
+   "id": "RHOD30:CAM_CCStage2Begin",
+   "level": "RHOD30",
+   "camera": "CAM_CCStage2Begin"
+  },
+  {
+   "id": "RHOD30:CAM_CCSwordDrain",
+   "level": "RHOD30",
+   "camera": "CAM_CCSwordDrain"
+  },
+  {
+   "id": "RHOD30:CAM_CCSwordEnter",
+   "level": "RHOD30",
+   "camera": "CAM_CCSwordEnter"
+  },
+  {
+   "id": "RHOD30:CAM_CCSwordWin",
+   "level": "RHOD30",
+   "camera": "CAM_CCSwordWin"
+  },
+  {
+   "id": "RHOD40:CAM_CCFirstThingP1",
+   "level": "RHOD40",
+   "camera": "CAM_CCFirstThingP1"
+  },
+  {
+   "id": "RHOD40:CAM_CCFirstThingP2",
+   "level": "RHOD40",
+   "camera": "CAM_CCFirstThingP2"
+  },
+  {
+   "id": "RHOD40:CAM_CCHeckPoint",
+   "level": "RHOD40",
+   "camera": "CAM_CCHeckPoint"
+  },
+  {
+   "id": "RHOD40:CAM_CCSecondThingP1",
+   "level": "RHOD40",
+   "camera": "CAM_CCSecondThingP1"
+  },
+  {
+   "id": "RHOD40:CAM_CCSecondThingP2",
+   "level": "RHOD40",
+   "camera": "CAM_CCSecondThingP2"
+  },
+  {
+   "id": "RHOD40:CAM_CCThirdThingP1",
+   "level": "RHOD40",
+   "camera": "CAM_CCThirdThingP1"
+  },
+  {
+   "id": "RHOD40:CAM_CCThirdThingP2",
+   "level": "RHOD40",
+   "camera": "CAM_CCThirdThingP2"
+  },
+  {
+   "id": "RHOD45:CAM_CCEscapeP1",
+   "level": "RHOD45",
+   "camera": "CAM_CCEscapeP1"
+  },
+  {
+   "id": "RHOD45:CAM_CCEscapeP2",
+   "level": "RHOD45",
+   "camera": "CAM_CCEscapeP2"
+  },
+  {
+   "id": "RHOD50:CAM_CCBirdyIntro",
+   "level": "RHOD50",
+   "camera": "CAM_CCBirdyIntro"
+  },
+  {
+   "id": "RHOD50:CAM_CCBirdyIntroRCHIVE",
+   "level": "RHOD50",
+   "camera": "CAM_CCBirdyIntroRCHIVE"
+  },
+  {
+   "id": "RHOD50:CAM_CCSpartan",
+   "level": "RHOD50",
+   "camera": "CAM_CCSpartan"
+  },
+  {
+   "id": "RHOD50:CAM_CCSpartanRCHIVE",
+   "level": "RHOD50",
+   "camera": "CAM_CCSpartanRCHIVE"
+  },
+  {
+   "id": "RHOD55:CAM_CCHadesIntro",
+   "level": "RHOD55",
+   "camera": "CAM_CCHadesIntro"
+  },
+  {
+   "id": "SPIR10:CAM_CCBells",
+   "level": "SPIR10",
+   "camera": "CAM_CCBells"
+  },
+  {
+   "id": "SPIR10:CAM_CCCrystal",
+   "level": "SPIR10",
+   "camera": "CAM_CCCrystal"
+  },
+  {
+   "id": "SPIR10:CAM_CCFaceBreak",
+   "level": "SPIR10",
+   "camera": "CAM_CCFaceBreak"
+  },
+  {
+   "id": "SPIR10:CAM_CCGears",
+   "level": "SPIR10",
+   "camera": "CAM_CCGears"
+  },
+  {
+   "id": "SPIR20:CAM_CCFrontBreak",
+   "level": "SPIR20",
+   "camera": "CAM_CCFrontBreak"
+  },
+  {
+   "id": "SPIR20:CAM_CCHiltBreak",
+   "level": "SPIR20",
+   "camera": "CAM_CCHiltBreak"
+  },
+  {
+   "id": "SPIR20:CAM_CCMiddleBreak",
+   "level": "SPIR20",
+   "camera": "CAM_CCMiddleBreak"
+  },
+  {
+   "id": "SPIR20:CAM_CCMirrorAct",
+   "level": "SPIR20",
+   "camera": "CAM_CCMirrorAct"
+  },
+  {
+   "id": "SPIR20:CAM_CCMirrorLeft",
+   "level": "SPIR20",
+   "camera": "CAM_CCMirrorLeft"
+  },
+  {
+   "id": "SPIR20:CAM_CCMirrorLeft1",
+   "level": "SPIR20",
+   "camera": "CAM_CCMirrorLeft1"
+  },
+  {
+   "id": "SPIR20:CAM_CCMirrorRight",
+   "level": "SPIR20",
+   "camera": "CAM_CCMirrorRight"
+  },
+  {
+   "id": "SPIR20:CAM_CCMirrorRight1",
+   "level": "SPIR20",
+   "camera": "CAM_CCMirrorRight1"
+  },
+  {
+   "id": "SPIR40:CAM_CCDMCDown",
+   "level": "SPIR40",
+   "camera": "CAM_CCDMCDown"
+  },
+  {
+   "id": "SPIR40:CAM_CCL1LeftCrank",
+   "level": "SPIR40",
+   "camera": "CAM_CCL1LeftCrank"
+  },
+  {
+   "id": "SPIR40:CAM_CCL1RightCrank",
+   "level": "SPIR40",
+   "camera": "CAM_CCL1RightCrank"
+  },
+  {
+   "id": "SPIR40:CAM_CCL1RightCrankNO",
+   "level": "SPIR40",
+   "camera": "CAM_CCL1RightCrankNO"
+  },
+  {
+   "id": "SPIR40:CAM_CCLeverBlade",
+   "level": "SPIR40",
+   "camera": "CAM_CCLeverBlade"
+  },
+  {
+   "id": "SPIR40:CAM_CCLeverLeft",
+   "level": "SPIR40",
+   "camera": "CAM_CCLeverLeft"
+  },
+  {
+   "id": "SPIR40:CAM_CCLeverRight",
+   "level": "SPIR40",
+   "camera": "CAM_CCLeverRight"
+  },
+  {
+   "id": "SPIR40:CAM_CCPulleyLoose",
+   "level": "SPIR40",
+   "camera": "CAM_CCPulleyLoose"
+  },
+  {
+   "id": "SPIR40:CAM_CCReveal",
+   "level": "SPIR40",
+   "camera": "CAM_CCReveal"
+  },
+  {
+   "id": "SPIR40:CAM_CCShine",
+   "level": "SPIR40",
+   "camera": "CAM_CCShine"
+  },
+  {
+   "id": "SPIR40:CAM_CCShowSpindles",
+   "level": "SPIR40",
+   "camera": "CAM_CCShowSpindles"
+  },
+  {
+   "id": "SPIR40:CAM_CCSpikeEND",
+   "level": "SPIR40",
+   "camera": "CAM_CCSpikeEND"
+  },
+  {
+   "id": "SPIR40:CAM_CCSpikeMID",
+   "level": "SPIR40",
+   "camera": "CAM_CCSpikeMID"
+  },
+  {
+   "id": "SPIR40:CAM_CCStuckPulley",
+   "level": "SPIR40",
+   "camera": "CAM_CCStuckPulley"
+  },
+  {
+   "id": "SPIR40:CAM_CCTopLevel",
+   "level": "SPIR40",
+   "camera": "CAM_CCTopLevel"
+  },
+  {
+   "id": "SPIR40:CAM_CCVaseAligned",
+   "level": "SPIR40",
+   "camera": "CAM_CCVaseAligned"
+  },
+  {
+   "id": "ZEUS10:CAM_CCLeftColumn",
+   "level": "ZEUS10",
+   "camera": "CAM_CCLeftColumn"
+  },
+  {
+   "id": "ZEUS10:CAM_CCRightColumn",
+   "level": "ZEUS10",
+   "camera": "CAM_CCRightColumn"
+  }
+ ]
+}
