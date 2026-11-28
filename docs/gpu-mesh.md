@@ -1418,6 +1418,27 @@ states (`grpRefuse`). Deferred mesh parts read their tag slots, pool segment and
 later mesh command whose slots would lap, whose pool segment changes generation, or whose output region would lap onto a
 deferred part's goes on as CPU vertices (a CPU part, `grpMeshGuard`). Counters `[gs-hw-grp]` every 10 s.
 
+**Exactness hunt (gow2-meshcpu restart 3, 2026-11-28; per-draw hash tee `port/meshcpu/htee.sh`, route-flake retry
+`port/meshcpu/hretry.sh`, sequences `port/meshcpu/hseq.sh`; ext 04d1f93 + the GRPEND / RNFORCE commit).** A fight tee run
+only reaches the arena when the game boots fast: every run whose first `[gow2-fps]` line came after t = 32 s (5 of 5) never
+formed a group (no fight); hretry.sh ends such a run at once and starts it again. Results (PRESCMP over presents 6000-12000,
+all runs with groups formed): MESHGRP=1 418-535 differing presents (single GS pixels at Kratos' neck / pauldron, the mesh
+renderer 2-6 levels brighter, e.g. mch7); the same with `GOW_GPU_MESH_FREUSE=0` (444), `GOW_GS_HW_RAWCPU=1` (463),
+`GOW_GS_HW_PULL=0` (535), `GOW_GS_HW_CLUT_KEEP=0` (420), `GOW_GS_HW_FAILGT=1` (420). Debug knob
+`GOW_GS_HW_MESHGRP_CPUDBG`: =1 (every group mesh part expanded on the CPU at its flush: the same split points and pass / fail
+order, CPU vertices only) **0 differing presents, 0 hash mismatches** (mch3); =2 (GPU pass draw, fail draw from the CPU
+expansion at the group's end) 506; =3 (pass draw from the CPU expansion, GPU fail draw) 460. So the split points and the
+deferred fail order are right; what differs is the GPU mesh part's draws themselves, in this context only (standalone GPU
+mesh batches of the same state, e.g. the 123-triangle Skin batch right before the group, match the CPU path). The
+rounding mode at submit is always toward zero (`[gs-hw-grp] rounding at submit`: nearest 0 of 312 k commands, 0 of 17 k in
+open groups; `GOW_GPU_MESH_RNFORCE` debug). `GOW_GPU_MESH_TEE_GRPEND=1` (only a group's end hashed, one record per CPU-path
+batch): at the group's end the depth hash matches the CPU path's batch and the colour does not (236 of 236 group-end
+mismatches: `dep` equal, `rgb` differs; the group is the same 1968-vertex Kratos batch, tex0 ...31c0, test 5360b = GEQUAL
+alpha test, AFAIL RGB_ONLY, Z GEQUAL + write). Open: why a GPU mesh part's colour differs at those pixels while its depth and
+its vertices (VCHK=3 with groups: 0 bad) match; candidates not yet tested: **a blend factor As above 1.0** (alpha = Cs-Cd)*As+Cd; texture alpha x vertex alpha above 0x80: fullcheck found the port clamping As at 1 in raw batches, ext gow2-full 5ebd617; the mesh renderer is the brighter one here, as a factor not clamped would be), the colour / STQ varyings of the mesh stage vs
+the raw stage at pixels where a CPU part and a mesh part overlap at equal depth (GEQUAL lets the later one blend again),
+the vertex order inside triangles (interpolation), the shadow's ExpandMesh kicks merged into the CPU kicks' run.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`

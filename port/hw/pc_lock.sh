@@ -34,7 +34,7 @@ pc_lock_wait() {
       fi
     fi
     [ $(( $(date +%s) - t0 )) -ge "$tmo" ] && { echo "pc lock: timeout after ${tmo} s, held by: $(cat "$PC_LOCK_FILE" 2>/dev/null)"; return 1; }
-    sleep 20
+    sleep "${PC_LOCK_POLL:-20}" # (PC_LOCK_POLL: poll interval, s)
   done
 }
 pc_lock_release() {

@@ -18,7 +18,8 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
 
 ### One game instance machine-wide: the PC run lock (gpu-sh17, 2026-11-24)
 Every script that starts `ps2EntryRunner.exe` takes `port/hw/pc_lock.sh` first (several agents' PC runs collided):
-`source port/hw/pc_lock.sh; pc_lock_wait "<agent> (<what>)" [timeout s] || exit 1; trap pc_lock_release EXIT`.
+`source port/hw/pc_lock.sh; pc_lock_wait "<agent> (<what>)" [timeout s] || exit 1; trap pc_lock_release EXIT`. `PC_LOCK_POLL=<s>` sets the wait's poll interval (default 20 s; a waiter polling every 20 s can starve behind a
+sequence of short runs that takes the lock again at once: port/meshcpu/htee.sh polls every 3 s).
 The take is an atomic create of `port/hw/pc_run.lock` (noclobber, as the console lock) and succeeds only while no
 ps2EntryRunner.exe runs (scripts without the lock still block it); a lock whose bash pid is gone or older than
 `PC_LOCK_MAX_S` (4 h) is stale and removed. Take it once in the outermost script of a run sequence (checks / tee
