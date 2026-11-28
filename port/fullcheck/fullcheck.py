@@ -102,13 +102,18 @@ def level_name(L):
     return L[0] + L[1:].lower()
 
 
-def card_for(L, matrix=None):
+# boss arenas: the level ESC_go<entity> whose translation is put into the start matrix (names from the level WADs)
+BOSS_SPOT = {'R_COLSUS00': 'colsustest', 'R_BARBARIAN': 'warpstartdrag', 'R_PERSEUS': 'perseuscdfight', 'R_CERBUS20': 'arenastart'}
+
+
+def card_for(L, matrix=None, entity=None):
     os.makedirs(CARDS, exist_ok=True)
-    out = os.path.join(CARDS, 'st_%s%s.ps2' % (L, 'w' if matrix else ''))
+    out = os.path.join(CARDS, 'st_%s%s%s.ps2' % (L, 'w' if matrix else '', ('_' + entity) if entity else ''))
     if os.path.exists(out):
         return out
     cmd = [sys.executable, '-I', os.path.join(ROOT, 'port', 'cmp2', 'cardlevel.py'), BASECARD, out, level_name(L)]
     cmd += ['--matrix', ','.join('%.4f' % v for v in matrix)] if matrix else ['--start']
+    cmd += ['--entity', entity] if entity else []
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode or not os.path.exists(out):
         raise RuntimeError('cardlevel failed: ' + (r.stdout + r.stderr)[-300:])
@@ -277,7 +282,7 @@ def run_item(it, st, use_p2):
         L = it['level']
         if it['start']:
             it['reach'] = 'card'
-            card = card_for(L)
+            card = card_for(L, entity=BOSS_SPOT.get(it.get('res')))
         else:
             it['reach'] = 'warp'
             card = BASECARD

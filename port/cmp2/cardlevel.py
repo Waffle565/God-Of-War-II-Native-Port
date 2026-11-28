@@ -7,6 +7,8 @@ Save record (written by 0x26BD98, read by 0x26BE68; docs/pcsx2-compare.md "Other
   the last u32 is the sum of all other u32 words. Page ECC is recomputed.
 usage: python cardlevel.py <in.ps2> <out.ps2> <level> [<camera name> or -] [x,y,z] [--start] [--matrix m0,..,m15] [--cams N]
   --start   put Kratos at the level's start locator: the matrix of the ESC_gostart entity in <LEVEL>.WAD (via toc.py)
+  --entity E  with --start: the translation of the level's ESC_go<E> entity instead (the start's rotation; gow2-fullcheck:
+            boss arenas, e.g. RHOD10 colsustest)
   --matrix  put Kratos at this 4x4 world matrix (16 floats, e.g. a `[gow2-hero]` line of a GOW_WARP run; gow2-fullcheck)
   --cams N  set the camera stack count (0 = no saved camera)
 (x,y,z: the old write of 3 floats at 0x11e, which is the camera record, not Kratos)"""
@@ -27,6 +29,12 @@ if '--start' in flags:
     o = w.find(b'ESC_gostart\0')
     assert o >= 0, 'no ESC_gostart in ' + lvl
     start = w[o + 0x3c:o + 0x7c]
+    if '--entity' in flags:
+        ent = flags[flags.index('--entity') + 1]
+        args.remove(ent)
+        e = w.find(b'ESC_go' + ent.encode() + b'\0')
+        assert e >= 0, 'no ESC_go%s in %s' % (ent, lvl)
+        start = start[:0x30] + w[e + 0x3c + 0x30:e + 0x3c + 0x3c] + start[0x3c:]
     print('start matrix', ['%.2f' % x for x in struct.unpack('<16f', start)])
 if '--matrix' in flags:
     mtx = flags[flags.index('--matrix') + 1]
