@@ -145,7 +145,12 @@ def port_run(run, secs, guion, caps, env=(), card=None, timeout=None):
     cmd = '%sbash port/fullcheck/run_port.sh "%s" %d "%s" "%s" %s' % (
         ('CARD_FROM="%s" ' % card.replace('\\', '/')) if card else '', d.replace('\\', '/'), secs, guion,
         ','.join(str(c) for c in caps), envs)
-    rc, out = locked(cmd, run, timeout or secs + 4 * 3600)
+    for attempt in range(8):  # run_port.sh exit 4 = free RAM < 6 GB (another agent's job): wait and retry
+        rc, out = locked(cmd, run, timeout or secs + 4 * 3600)
+        if rc != 4:
+            break
+        print('[fullcheck] %s: %s, waiting 5 min' % (run, out.strip()[-80:]), flush=True)
+        time.sleep(300)
     shots = sorted(glob.glob(os.path.join(d, 'gow_pad_test_*.ppm')), key=lambda s: int(re.findall(r'_(\d+)\.ppm', s)[0]))
     ppm_to_jpg(shots)
     return rc, out, d
@@ -260,7 +265,7 @@ def judge(it, m, cmp_, shots, p2dir=None):
     if frozen(shots):
         p2 = sorted(glob.glob(os.path.join(p2dir, 'g_*.png'))) if p2dir else []
         if len(p2) >= 3 and frozen([p2[0]] + p2):
-            notes.append('static picture through the scripted input; PCSX2's idle frames are static too (its input not compared)')
+            notes.append('static picture through the scripted input; the PCSX2 idle frames are static too (its input not compared)')
         else:
             return 'HANG', ['all captures identical (picture frozen)']
     b = black(shots)
@@ -304,7 +309,8 @@ def run_item(it, st, use_p2):
             d2 = os.path.join(RUNS, r2)
             rc, out = sh('python port/gpu13/teediff.py "%s" "%s" > "%s/teediff.txt" 2>&1; rm -f "%s"/*.ppm' % (
                 d2.replace('\\', '/'), os.path.join(SHOTS, 'tee_' + r2).replace('\\', '/'), d2.replace('\\', '/'), d2.replace('\\', '/')))
-            lines = open(os.path.join(d2, 'teediff.txt'), errors='replace').read().splitlines()
+            tf = os.path.join(d2, 'teediff.txt')
+            lines = open(tf, errors='replace').read().splitlines() if os.path.exists(tf) else []
             shots_ = [l for l in lines if 'max' in l]
             nz = [l for l in shots_ if len(l.split()) > 4 and l.split()[4] != '0.0000']
             tees['raw' + raw] = '%d shots, %d differ%s' % (len(shots_), len(nz), (': ' + nz[0][:80]) if nz else '')
@@ -470,8 +476,8 @@ def main():
         t0 = time.time()
         try:
             rec = run_item(it, st, '--no-pcsx2' not in a)
-        except RuntimeError as e:
-            rec = {'id': it['id'], 'kind': it['kind'], 'status': 'UNREACHED', 'notes': [str(e)[:200]]}
+        except (RuntimeError, OSError, ValueError, KeyError, IndexError) as e:
+            rec = {'id': it['id'], 'kind': it['kind'], 'status': 'UNREACHED', 'notes': ['harness: %s: %s' % (type(e).__name__, str(e)[:200])]}
         rec['secs'] = round(time.time() - t0)
         st = load_state()
         st[it['id']] = rec
