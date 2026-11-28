@@ -178,7 +178,8 @@ def parse_log(d, secs):
             k = NUM.sub('N', l)[:120]
             kinds[k] = kinds.get(k, 0) + 1
     m['suspect'] = kinds
-    m['mpeg'] = len(re.findall(r'(?i)\[mpeg|movie', text))
+    m['mpeg'] = len(re.findall(r'(?i)\[mpeg', text))
+    m['movie_iters'] = len(re.findall(r'\[gow2-movie\] iter/s=', text))
     return m
 
 
@@ -234,6 +235,8 @@ def judge(it, m, cmp_, shots):
         return 'CRASH', ['%s; %s' % (m['exit'], '; '.join(m['crash_lines'][:2]))]
     if not m['gameplay'] and it['kind'] != 'movie':
         return 'UNREACHED', ['gameplay state 0xB never reached (states %s)' % m['states']]
+    if it['kind'] == 'movie' and not m['movie_iters']:
+        return 'UNREACHED', ['movie never reached its play loop (%s)' % m['warp']]
     if it.get('reach') == 'warp' and not any('arrived' in w for w in m['warp']):
         return 'UNREACHED', ['warp did not arrive: %s' % m['warp']]
     if m['fps_last_t'] is None or m['fps_last_t'] < m['secs'] - 25:

@@ -52,3 +52,7 @@ port/*/shots/
 port/*/bin/
 port/*/bin_*/
 port/bin_*/
+port/fullcheck/cards/
+port/fullcheck/*.out
+port/fullcheck/pc_*.log
+port/fullcheck/state.json.tmp
