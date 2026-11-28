@@ -203,9 +203,14 @@ def compare(item, p2dir, portshots):
     s, p, b, a = res[0]
     os.makedirs(SHOTS, exist_ok=True)
     png = os.path.join(SHOTS, slug(item) + '.png')
-    ic.montage(a, b, ic.d_full(a, b, s['shift']), png)
+    dd = ic.d_full(a, b, s['shift'])
+    ic.montage(a, b, dd, png)
+    # largest local difference: mean |diff| of the worst 64x64 block (inside a 8 px margin) -> ranks items for review
+    dm = dd.mean(axis=2)[8:-8, 8:-8]
+    hh, ww = dm.shape[0] // 64 * 64, dm.shape[1] // 64 * 64
+    blk = dm[:hh, :ww].reshape(hh // 64, 64, ww // 64, 64).mean(axis=(1, 3))
     ppm_to_jpg([png])
-    return {'mad': s['mad'], 'psnr': s['psnr'], 'p95': s['p95'], 'lum_hi': s['lum_hi'], 'mad_all': [x[0]['mad'] for x in res],
+    return {'mad': s['mad'], 'blockmax': round(float(blk.max()), 1), 'psnr': s['psnr'], 'p95': s['p95'], 'lum_hi': s['lum_hi'], 'mad_all': [x[0]['mad'] for x in res],
             'port': os.path.relpath(p, H).replace('\\', '/'), 'montage': 'shots/' + slug(item) + '.jpg'}
 
 
@@ -330,10 +335,13 @@ def run_item(it, st, use_p2):
                 else:
                     pcard = None
         if pcard:
-            p2d, p2out = pcsx2_run('FC_' + run, pcard, P2STEPS)
-            rec['pcsx2'] = os.path.relpath(p2d, ROOT).replace('\\', '/')
             sc = shots_cmp if it.get('reach') == 'warp' else shots[:len(IDLE_CAPS)]
-            cmp_ = compare(iid, p2d, sc)
+            for attempt in range(2):  # PCSX2's F8 shots fail now and then (seq.log "shot FAILED"): one retry
+                p2d, p2out = pcsx2_run('FC_' + run, pcard, P2STEPS)
+                rec['pcsx2'] = os.path.relpath(p2d, ROOT).replace('\\', '/')
+                cmp_ = compare(iid, p2d, sc)
+                if cmp_ is not None:
+                    break
             if cmp_ is None:
                 rec['pcsx2_note'] = 'no PCSX2 frames: ' + p2out.strip()[-160:]
     status, notes = judge(it, m, cmp_, shots)
@@ -365,7 +373,7 @@ def report(st, its):
         c = r.get('cmp') or {}
         rows.append('| %s | %s | %s | %s | %s | %s | %s | %s |' % (
             iid, r['status'], r.get('reach') or '', m.get('fps_mean', ''), m.get('cpu_batches', ''),
-            c.get('mad', ''), ('[m](%s)' % c['montage']) if c.get('montage') else '', '; '.join(notes).replace('|', '/')[:400]))
+            ('%s / %s' % (c['mad'], c.get('blockmax'))) if c else '', ('[m](%s)' % c['montage']) if c.get('montage') else '', '; '.join(notes).replace('|', '/')[:400]))
     inv = inventory.load()
     total = {'level': len(inv['levels']), 'boss': len([i for i in its if i['kind'] == 'boss']), 'movie': len(inv['movies']),
              'tee': len(TEE_LEVELS)}
@@ -381,7 +389,7 @@ def report(st, its):
     out += ['', 'In-engine scenes: %d cut-scene cameras in %d levels (inventory.json `scenes`); not triggered one by one: '
             '%d of them are in levels the run reached (their level ran, the scene itself only if it plays at the level start).'
             % (len(sc), len({s['level'] for s in sc}), sum(1 for s in sc if s['level'] in reached)), '',
-            '## Items', '', '| item | status | reach | fps | cpu batches | mad | montage | notes |', '|---|---|---|---|---|---|---|---|']
+            '## Items', '', '| item | status | reach | fps | cpu batches | mad / worst 64px block | montage | notes |', '|---|---|---|---|---|---|---|---|']
     out += rows
     open(os.path.join(H, 'report.md'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
     html = ['<!doctype html><meta charset="utf-8"><title>GoW II full check</title><style>body{font:13px sans-serif;background:#111;color:#ddd}'
