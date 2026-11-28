@@ -244,6 +244,8 @@ update_sh24, Switch default mesh mask), captures 62..76 s, best of 8 frames. Pai
   CT24 64..256 px ping-pong, composite P#98 1300 -> frame), i.e. the same glow as the title haze fix 1c89334, here
   giving less light than PCSX2. Next: RT dumps of fbp 152 / 120 per glow step (`GOW_GS_HW_RTDUMPFBP=152`) against the
   replay's `rt1` of P#84..98 (`runs/D_Pega50/rep`, `rep66`).
+  **Found (gow2-fullcheck4, docs/fullcheck.md):** the glow downsample is Cs * FIX with FIX 254 (~2x); the port clamped
+  the blend constant at 1. Fixed on ext gow2-full b699a26 (shader blend for FIX > 128): Pega50 mad 5.45 -> 2.75.
 
 ## Not compared (yet) and why
 - Save menu: the prompt and the slot page are compared (gow2-cmp2: PCSX2 run V2 = load flow, PINE write 0x2D84C4 = 1
