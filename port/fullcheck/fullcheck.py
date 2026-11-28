@@ -248,6 +248,9 @@ def judge(it, m, cmp_, shots, p2dir=None):
     notes = []
     if m['early_exit'] or m['crash_lines']:
         return 'CRASH', ['%s; %s' % (m['exit'], '; '.join(m['crash_lines'][:2]))]
+    stopped = m['fps_last_t'] is None or m['fps_last_t'] < m['secs'] - 25
+    if stopped and not shots:
+        return 'HANG', ['game loop stopped at %s s (no pad reads / captures after it; last states %s)' % (m['fps_last_t'], m['states'][-3:])]
     if not m['gameplay'] and it['kind'] != 'movie':
         return 'UNREACHED', ['gameplay state 0xB never reached (states %s)' % m['states']]
     if it['kind'] == 'movie' and not m['movie_iters']:

@@ -5,6 +5,7 @@ H = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 d = os.path.join(H, 'runs', sys.argv[1]); cols = int(sys.argv[2]) if len(sys.argv) > 2 else 6
 fs = sorted(glob.glob(os.path.join(d, 'gow_pad_test_*.jpg')), key=lambda s: int(re.findall(r'_(\d+)\.jpg', s)[0]))
 w, h = 240, 168
+if not fs: sys.exit("no captures")
 rows = (len(fs) + cols - 1) // cols
 out = Image.new('RGB', (cols * w, rows * h))
 for i, f in enumerate(fs):
