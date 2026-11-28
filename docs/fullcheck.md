@@ -94,3 +94,18 @@ the Rhodes matrix) is not a valid start (both PCSX2 and the port show a "Menu 10
 object (it keeps the pre-warp matrix). Boss levels start at the level start (BOSS_SPOT in fullcheck.py moves Kratos
 to an ESC_go<entity>'s position for Barbarian King, Perseus, Cerberus Breeder; RHOD10 `colsustest` made Kratos fall
 and die). Movies: GOW_MOVIE plays them (COLOSSUSEYE, DEATHKRAKEN seen in the captures).
+
+## Fixes on the runner branch (ext ext/PS2Recomp-cmp, branch gow2-full; not in gow2-sh / the console default)
+| fix | ext commit | what | verified |
+|---|---|---|---|
+| bloom As > 128 | 5ebd617 | GS blend factor C = As is As / 128 up to ~2; the port clamped it at 1 (dual-source factor + GL blend). RT-textured C = As batches (CT24 / CT32) whose alpha can exceed 128 take the shader blend; raw batches of that state are CPU-converted (the bloom composite is raw). `GOW_GS_HW_ASHIGH=0` off | CMBT12 mad 11.04 -> 3.63, CMBT22 11.49 -> 3.68, PEGA50 unchanged; tees 121 / 121 equal with and without RAWCPU |
+| RT CLAMP-mode sprites | c28daa0 | a sprite textured from a colour render target in CLAMP mode (WMS / WMT = 1) keeps its sampled texel range inside [0.5, TW - 0.5] x [0.5, TH - 0.5]. The port's target texture is often larger than TW x TH (the target holds the buffer at another FBW), so GL's clamp-to-edge did not reach. The CMBT bloom upsamples its 128 x 128 blur (tex 0xF00, TW = TH = 128) with u, v 1..129 (PCSX2 replay draw #98): the port read the neighbouring buffer -> a red / green stripe at the frame's right and bottom edges. `GOW_GS_HW_RTCLAMP=0` off | CMBT12 3.63 -> 3.48, stripe gone (shots/rc_CMBT12.jpg); tee rc_tee_r1 121 / 121 equal |
+| GS mipmapping | a238fbd + 527fbea (gow2-cmp5) | draws mipmapped textures (BOG80 light shaft, PEGA50 dust) | BOG80 10.3 -> 5.1 |
+Runner with 5ebd617 + c28daa0: `OUTBIN=bin_rc bash port/fullcheck/pcbuild.sh`; checks: `port/fullcheck/rcverify.sh` (idle
+captures of LEVELS + the Rhodes tees), `rcvar.sh <bin> <LEVEL> <run> [ENV=..]` (one diagnostic run), `rccmp.py <LEVEL> <run>..`
+(mad against the item's PCSX2 frames, montage shots/<run>.jpg). **To merge into gow2-sh: 5ebd617, c28daa0, a238fbd + 527fbea.**
+
+Still open: **CMBT43 (forest arena) darker, the green light / fog weaker** (mad 13.5 with bin_rc). With `GOW_GPU_MESH=0`
+it is close to PCSX2 (mad 8.0, shots/rc_CMBT43_m0.jpg): the GPU mesh path draws some forest batch differently from the CPU
+path, a kind the Rhodes tees do not cover. Next: a tee on CMBT43 (`rcvar.sh bin_rc CMBT43 rc_tee43 GOW_GPU_MESH_TEE=1
+GOW_GPU_MESH_TEE_SHOTS=3400,3600,..`, then `port/gpu13/teediff.py`) to find the batch.
