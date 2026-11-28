@@ -1439,6 +1439,13 @@ its vertices (VCHK=3 with groups: 0 bad) match; candidates not yet tested: **a b
 the raw stage at pixels where a CPU part and a mesh part overlap at equal depth (GEQUAL lets the later one blend again),
 the vertex order inside triangles (interpolation), the shadow's ExpandMesh kicks merged into the CPU kicks' run.
 
+**Restart 4 (2026-11-28).** As > 1 / FIX > 128 is not the cause: both paths clamp the factor the same way on this branch
+(same fragment shader `min(a * uBlendScale, 1)`, no shader blend for the group states). `GOW_GS_HW_MESHGRP_FAILNOW=1`
+(ext b021fdf, debug: each mesh part's fail draw right after its pass draw) leaves 32 differing presents instead of
+420-535, so the fault is in the **deferred** fail draw of a mesh part (FREUSE=1 and =0 alike). `GOW_GS_HW_MESHGRP_DATACHK=1`
+(ext b3c5cca) hashes the part's slot / pool / output words at grpSave and at grpFinish (`[gs-hw-grpchk]`) to show whether
+later commands overwrote them (grpMeshGuard runs only when a mesh command starts a part). Handoff in history/status-2026-11.md.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
