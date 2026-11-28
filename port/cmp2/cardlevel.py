@@ -5,8 +5,9 @@ Save record (written by 0x26BD98, read by 0x26BE68; docs/pcsx2-compare.md "Other
   0xE6 block B (0x410, the camera stack at EE 0x337A48: +4 count, records of 0x80 from +0x10 = save 0xF6:
   camera name[0x18], its WAD name[0x10], camera data from +0x28 = save 0x11e), blocks C..H, then entity states;
   the last u32 is the sum of all other u32 words. Page ECC is recomputed.
-usage: python cardlevel.py <in.ps2> <out.ps2> <level> [<camera name> or -] [x,y,z] [--start] [--cams N]
+usage: python cardlevel.py <in.ps2> <out.ps2> <level> [<camera name> or -] [x,y,z] [--start] [--matrix m0,..,m15] [--cams N]
   --start   put Kratos at the level's start locator: the matrix of the ESC_gostart entity in <LEVEL>.WAD (via toc.py)
+  --matrix  put Kratos at this 4x4 world matrix (16 floats, e.g. a `[gow2-hero]` line of a GOW_WARP run; gow2-fullcheck)
   --cams N  set the camera stack count (0 = no saved camera)
 (x,y,z: the old write of 3 floats at 0x11e, which is the camera record, not Kratos)"""
 import os, struct, sys
@@ -27,6 +28,10 @@ if '--start' in flags:
     assert o >= 0, 'no ESC_gostart in ' + lvl
     start = w[o + 0x3c:o + 0x7c]
     print('start matrix', ['%.2f' % x for x in struct.unpack('<16f', start)])
+if '--matrix' in flags:
+    mtx = flags[flags.index('--matrix') + 1]
+    args.remove(mtx)
+    start = struct.pack('<16f', *[float(x) for x in mtx.split(',')])
 cams = int(flags[flags.index('--cams') + 1]) if '--cams' in flags else None
 if cams is not None:
     args.remove(str(cams))  # (positional list holds it too)

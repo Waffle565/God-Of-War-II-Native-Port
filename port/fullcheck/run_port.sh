@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# gow2-fullcheck: one PC run of the port (docs/fullcheck.md), called by fullcheck.py under the PC run lock.
+# usage: run_port.sh <run dir> <secs> <pad script> <capture times> [ENV=VALUE ...]
+#   CARD_FROM=<.ps2> copied to <run>/card.ps2 (slot 1, GOW_NATIVE_MC2=0: the card image is the save medium, as in PCSX2).
+#   FCBIN=<dir> runner dir (default port/fullcheck/bin). Silent, background window, no host pad (scripted pad only), the
+#   Switch default's GPU mesh configuration (as port/pcsx2cmp/portrun.sh). Watches the process every 2 s: an early exit
+#   is written to <run>/exit.txt ("exit <code> at <s>"), else "killed at <s>". Kills only its own exe (whole tree).
+set -u
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+D=$1; SECS=$2; GUION=$3; CAPS=$4; shift 4
+BIN="${FCBIN:-$ROOT/port/fullcheck/bin}"
+free=$(df -BG /c | tail -1 | awk '{print $4}' | tr -d G); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 3; }
+ram=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -dc '0-9')
+[ "$ram" -lt 6 ] && { echo "free RAM ${ram} GB < 6, stop"; exit 4; }
+PSSEL='Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "*\fullcheck\bin*\ps2EntryRunner.exe" }'
+killmine() { powershell -NoProfile -c "$PSSEL | ForEach-Object { taskkill /PID \$_.ProcessId /T /F }" >/dev/null 2>&1; }
+[ -n "${CARD_FROM:-}" ] && CARD_FROM="$(cd "$(dirname "$CARD_FROM")" && pwd)/$(basename "$CARD_FROM")"
+rm -rf "$D"; mkdir -p "$D"; cd "$D"
+W="$(cygpath -w "$D")"
+[ -n "${CARD_FROM:-}" ] && { cp "$CARD_FROM" "$D/card.ps2" || exit 1; }
+env GOW_PC_NOPAD=1 GOW_AUDIO_OUT=0 GOW_SILENT=1 GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=5 \
+    GOW_GPU_MESH=0x3FFF35 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 GOW_NATIVE_MC2=0 GOW_DEBUG_SAVE=99999 \
+    GOW_PAD_GUION="$GUION" GOW_PAD_CAPTURAS="$CAPS" GOW_MC0="$W\\card.ps2" "$@" \
+    "$BIN/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
+pid=$!
+trap 'killmine; kill -9 $pid 2>/dev/null' EXIT INT TERM
+t0=$(date +%s); res=""
+while :; do
+  sleep 2
+  now=$(( $(date +%s) - t0 ))
+  if ! kill -0 $pid 2>/dev/null; then wait $pid; res="exit $? at $now"; break; fi
+  [ $now -ge "$SECS" ] && { res="killed at $now"; break; }
+done
+killmine; kill -9 $pid 2>/dev/null; wait 2>/dev/null
+echo "$res" > "$D/exit.txt"
+echo "run $D: $res, shots $(ls gow_pad_test_*.ppm 2>/dev/null | wc -l)"
