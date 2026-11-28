@@ -1376,6 +1376,48 @@ but chunks of 8 consecutive strip vertices mostly are: most clip-path vertices b
   write-backs, the segment calls); a whole strip proved in one class could skip the call itself, and the particle
   program (tpart, 0.85 ms/f) is untouched.
 
+## 28. Mesh commands that still fall back to the CPU, by reason; two-pass batches drawn as parts (agent gow2-meshcpu, 2026-11-28)
+Ext branch `gow2-meshcpu` (worktree `ext/PS2Recomp-gen`, off gow2-spr3 94d1e52), scripts `port/meshcpu/`.
+
+**Census (`GOW_GS_HW_MESHCEN=1`, off by default)**: every mesh command that does not reach the GPU path is counted by
+reason with its model vertices (`nVerts + extra`), every 10 s as `[gs-hw-meshcen]` (the tee's shadow renderer not
+counted). Reasons: `gate` (submitMesh's state gate: primitive / FST / FGE / frame format / COLCLAMP / Z alias / fail split /
+mesh not ready; the gate bits as in `[gs-hw-mesh]`), `afail` / `tgt16` / `cpuif` (old or debug switches), `join` (a command
+joining pending CPU kicks of the same state, gow2-gpu9), `tocpu` (pending mesh commands turned into CPU vertices because
+CPU kicks of their state came next), `seam` / `split` / `wrap` / `twopass` / `mip` (meshToCpu from those places), `empty`
+(no indices: nothing is drawn either way, no CPU work). `join` / `tocpu` also by class bits (1 two-pass alpha test, 2
+counting state, 4 reads its own target, 8 sprite / line command, 16 ABE, 32 alpha test on, 64 the CPU side is a raw /
+pulled batch, 128 sprite primitive) and by family.
+
+PC, Switch default mesh mask 0x3FFF35, per 10 s (fight: run port/gen/runs/mcen_f, 60 fps; menu / load route: port/pcsx2cmp/runs/mcen_m):
+
+| reason | fight commands / vertices | menu commands / vertices |
+|---|---|---|
+| GPU | 1.17 M / 103 M | 0.70-0.93 M / 61-76 M |
+| join | 45 k / 2.6 M (class 71, families 0 / 2 / 13) | 45-59 k / 2.6-3.4 M (class 71) |
+| tocpu | 7.4 k / 0.38 M (class 31, families 0 / 13) | 8.0-8.4 k / 0.41-0.43 M (class 31) |
+| empty (not drawn) | 111-118 k / 7.9-8.4 M | 53-85 k / 4.6-6.4 M |
+| everything else (gate, mip, split, wrap, seam, afail) | 0 | 0 |
+
+So **all** of the CPU fallback is one kind: two-pass alpha-test batches (ATST not NEVER / ALWAYS, AFAIL != KEEP; Kratos' /
+the enemies' bodies, ABE on, not self-reading) whose primitives come partly from GPU mesh commands (Skin family 0, Lit
+family 2, family 13) and partly from CPU kicks of the same state (raw / pulled batches). The CPU path draws such a batch
+as one pass draw over all of it, then one fail draw over all of it; a separate mesh draw would reorder pass and fail
+fragments between the parts (gow2-gpu9), so the mesh commands joined the CPU kicks as CPU vertices. Mipmapped mesh batches
+(`GOW_GS_HW_MIP`, meshToCpu) do not occur on these routes (0).
+
+**Parts with deferred fail draws (`GOW_GS_HW_MESHGRP=1`, off by default)**: such a batch is drawn as a group of parts in
+the CPU path's order: when the next part starts (a mesh command after CPU kicks, CPU kicks after mesh commands), the
+pending part gets its pass draw only (`drawPhase` 1) and is kept (`grpSave`: the pending batch's members moved into a
+`GrpPart`; a direct batch's vertices copied, its ring runs held by `ringRetire`); when the batch ends (any flush of the
+pending batch that does not continue the group) every part gets its fail draw in order (`grpFinish`, `drawPhase` 2): pass 1,
+pass 2, .., fail 1, fail 2, .. = the CPU path's pass draw over all, then fail draw over all. Taken only where every part's
+alpha plan is a form of the two passes (Z written: alphaPlanFor's AllPass / Select / state PassOnly need no Z write; the
+vertex-alpha plans Split / PassOnly / FailOnly are the two passes per triangle), not self-reading / counting / sprite / mip
+states (`grpRefuse`). Deferred mesh parts read their tag slots, pool segment and fail-pass output region at the end: a
+later mesh command whose slots would lap, whose pool segment changes generation, or whose output region would lap onto a
+deferred part's goes on as CPU vertices (a CPU part, `grpMeshGuard`). Counters `[gs-hw-grp]` every 10 s.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
