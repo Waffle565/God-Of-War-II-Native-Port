@@ -418,3 +418,7 @@ then goes through the unchanged raw stage. Variant key bit 24 (non-mesh keys), u
   sprites at draw() to the CPU (all: the batch reads its own target), not taken at begin: 11.3 k batches alpha test with
   vertex alpha (bit 8), 1.2 k the Z-inversion state (bit 4). Next for more coverage: the vertex-alpha Split plan per
   sprite (every corner has c's alpha, so each sprite passes or fails whole), own-target reads (barrier runs per sprite).
+- Console (c2, handheld, scale 1.00): fight 46.2 fps with it vs 48.2 off vs 50.1 the default (means of three), GSThread
+  not lower (16.4 vs 17.2 / 16.4 ms/f), gameplay GSThread 12.2 vs 11.5: no gain, so off by default. The stage's sf
+  arithmetic is heavy (124 KB, 41 GPRs); at scale 1 a plain-float variant (no centreToHost / coverNative) would be
+  the next thing to try.
