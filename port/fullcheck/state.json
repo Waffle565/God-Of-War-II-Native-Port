@@ -2498,7 +2498,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT12",
   "reach": "card",
-  "review": "REAL: sky / sea much darker, the lava glow under the two arena grates missing; not mipmapping (bin_c5 unchanged, mad 11.0); lead: glow / bloom chain (as Pega50 floor, pcsx2-compare.md Still open)",
+  "review": "REAL: sky / sea much darker, the lava glow under the two arena grates missing; not mipmapping (bin_c5 unchanged, mad 11.0); lead: glow / bloom chain (as Pega50 floor, pcsx2-compare.md Still open) | FIXED on gow2-full 5ebd617 + c28daa0 (bin_rc mad 3.48, no edge stripe)",
   "secs": 169,
   "shots": [
    "runs/level_CMBT12/gow_pad_test_0.jpg",
@@ -2759,6 +2759,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT22",
   "reach": "card",
+  "review": "REAL (fixed on gow2-full): sea-arena bloom As>128 loss (5ebd617) + right-edge stripe (c28daa0), same as CMBT12; verified on CMBT12 / CMBT22 with bin_rc",
   "secs": 201,
   "shots": [
    "runs/level_CMBT22/gow_pad_test_0.jpg",
@@ -3019,6 +3020,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT32",
   "reach": "card",
+  "review": "REAL (fixed on gow2-full): sea-arena bloom As>128 loss (5ebd617) + right-edge stripe (c28daa0), same as CMBT12; verified on CMBT12 / CMBT22 with bin_rc",
   "secs": 1100,
   "shots": [
    "runs/level_CMBT32/gow_pad_test_0.jpg",
@@ -3279,6 +3281,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT42",
   "reach": "card",
+  "review": "REAL (fixed on gow2-full): sea-arena bloom As>128 loss (5ebd617) + right-edge stripe (c28daa0), same as CMBT12; verified on CMBT12 / CMBT22 with bin_rc (nets: wind phase)",
   "secs": 172,
   "shots": [
    "runs/level_CMBT42/gow_pad_test_0.jpg",
@@ -3367,6 +3370,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT43",
   "reach": "card",
+  "review": "REAL, open: forest arena darker, green light / fog weaker; bin_rc mad 13.5, with GOW_GPU_MESH=0 8.0 -> a GPU-mesh vs CPU difference in a batch kind the Rhodes tees do not cover (next: tee on CMBT43)",
   "secs": 1498,
   "shots": [
    "runs/level_CMBT43/gow_pad_test_0.jpg",
@@ -3784,6 +3788,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT62",
   "reach": "card",
+  "review": "REAL (fixed on gow2-full): sea-arena bloom As>128 loss (5ebd617) + right-edge stripe (c28daa0), same as CMBT12; verified on CMBT12 / CMBT22 with bin_rc (nets: wind phase)",
   "secs": 700,
   "shots": [
    "runs/level_CMBT62/gow_pad_test_0.jpg",
@@ -4044,6 +4049,7 @@
   ],
   "pcsx2": "port/pcsx2cmp/runs/FC_level_CMBT72",
   "reach": "card",
+  "review": "REAL (fixed on gow2-full): sea-arena bloom As>128 loss (5ebd617) + right-edge stripe (c28daa0), same as CMBT12; verified on CMBT12 / CMBT22 with bin_rc",
   "secs": 193,
   "shots": [
    "runs/level_CMBT72/gow_pad_test_0.jpg",
