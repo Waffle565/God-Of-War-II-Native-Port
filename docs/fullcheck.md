@@ -105,7 +105,7 @@ Runner with 5ebd617 + c28daa0: `OUTBIN=bin_rc bash port/fullcheck/pcbuild.sh`; c
 captures of LEVELS + the Rhodes tees), `rcvar.sh <bin> <LEVEL> <run> [ENV=..]` (one diagnostic run), `rccmp.py <LEVEL> <run>..`
 (mad against the item's PCSX2 frames, montage shots/<run>.jpg). **To merge into gow2-sh: 5ebd617, c28daa0, a238fbd + 527fbea.**
 
-Still open: **CMBT43 (forest arena) darker, the green light / fog weaker** (mad 13.5 with bin_rc). With `GOW_GPU_MESH=0`
-it is close to PCSX2 (mad 8.0, shots/rc_CMBT43_m0.jpg): the GPU mesh path draws some forest batch differently from the CPU
-path, a kind the Rhodes tees do not cover. Next: a tee on CMBT43 (`rcvar.sh bin_rc CMBT43 rc_tee43 GOW_GPU_MESH_TEE=1
-GOW_GPU_MESH_TEE_SHOTS=3400,3600,..`, then `port/gpu13/teediff.py`) to find the batch.
+CMBT43 (forest arena "darker, green light weaker"): not a port bug. Its brightness differs from run to run but stays
+constant within a run (idle-capture mean luma, port runs 67.7 / 72.6 / 73.9 / 75.1, PCSX2 69.6): some per-run state of the
+arena's fog / light. The GPU-mesh tee on CMBT43 (rc_tee43, 7 shots) is 0 differ; the GOW_GPU_MESH=0 run (mad 8.0) was only
+a bright run.
