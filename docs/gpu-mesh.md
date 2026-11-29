@@ -1505,15 +1505,24 @@ with the Q range of the CPU expansion (expandMeshRz over the batch's index list)
 
 **PC proof** (exe port/mipmesh/bin2 = 78dd18b with the switch on by env, bin3 = 049f764 default on; port/mipmesh/seq1.out,
 seq2.out, seq3.out):
-- Check runs: PEGA50 838 batches, BOG80 804 batches: Q range differs 0, pick differs 0.
+- Check runs: PEGA50 838, BOG80 804, ATLAS220 724, ATLAS240 481 batches: Q range differs 0, pick differs 0.
 - Level tees (`port/mipmesh/lrun.py <tag> <LEVEL> tee`, the GPU mesh renderer against the tee's CPU renderer, 200 s):
-  PEGA50 55 shots 0 differ (and 55 / 0 with RAWCPU), BOG80 60 / 0 (60 / 0 with RAWCPU); 6.4 k / 13.2 k mip batches
+  PEGA50 55 shots 0 differ (and 55 / 0 with RAWCPU), BOG80 60 / 0 (60 / 0 with RAWCPU), ATLAS220 67 / 0 (62 / 0
+  with RAWCPU); 6.4 k / 13.2 k mip batches
   drawn on the GPU in those runs.
 - Fight / menu (port/mipmesh/checks.sh stages 3 6 7 2 5 m on bin3): tees RAWCPU 0 / 121, without 0 / 121 x2, VCHK=3
   2.33 M vertices 0 bad (gl real compile 0 bad), VCHK=4 22.5 M vertices 0 bad, menu tee 0 / 4, menu VCHK 0 bad.
 - deko3d table regenerated (059898e): 128 shaders, 0 failed; every mesh stage's GPR count unchanged (+1 KB code each).
 
-**Console**: see the handoff in history/status-2026-11.md (gow2-mipmesh).
+**Console** (update_mip2 = 049f764, handheld, fight fps by gssum): 49.8 / 48.8 / 48.3 / 50.0 vs update_comb3 48.8 /
+46.5 / 51.7: a tie (fights draw no mipmapped batch; what differs there is the uniform-gated block in every mesh stage).
+The tie-break session was stopped at the user's wrap-up after one unpaired round: **not the default yet**; handoff in
+history/status-2026-11.md (gow2-mipmesh).
+
+**Census so far** (port/mipmesh/census/, 19 of 122 levels; the run was stopped): mipmapped mesh batches in BOG80,
+PEGA50, BOG10 (family 12, level 1), ATLAS220, ATLAS240, BOG210 (family 8, mostly across levels = level 0), BOG220
+(family 8, level 1); none in ATLAS210 / 230 / 235 / 247 / 250, BOG05 / 20 / 30 / 215 / 225 / 245 / 250. All two-pass,
+no sprite / line / K-only / MTBA batch. BOG10 / 210 / 220 were not tee'd (same families and paths as the tee'd ones).
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
