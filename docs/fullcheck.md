@@ -112,3 +112,26 @@ CMBT43 (forest arena "darker, green light weaker"): not a port bug. Its brightne
 constant within a run (idle-capture mean luma, port runs 67.7 / 72.6 / 73.9 / 75.1, PCSX2 69.6): some per-run state of the
 arena's fog / light. The GPU-mesh tee on CMBT43 (rc_tee43, 7 shots) is 0 differ; the GOW_GPU_MESH=0 run (mad 8.0) was only
 a bright run.
+
+## Findings of the second part (gow2-fullcheck4, 2026-11-28 / 29)
+Reviews of every non-PASS item are the `review` fields in state.json (raw notes: port/fullcheck/review4.txt).
+- **RHOD50 hang (real, reproducible, also on the console default's code `bin`)**: ~5 s into the level's opening
+  scene (also boss:Zeus_Blade_of_Olympus, same start) the VIF1 parse hits garbage codes (`[vif1] unhandled VIFcode
+  opcode=2c / 28 ...`), then the EE main thread spins at 0x186e94..0x186ec0 waiting for `*(0x2E8104) != 1` (a
+  completion flag the missing VU / GS work never clears). `GOW_VIF_BADDUMP=<file>` dumps the stream + the last DMA tags
+  (runs/h50a_bad.bin); `tools/vifwalk.py <dump> [from] [n]` walks its VIF codes and tags: the garbage starts inside a REF
+  packet the game built (tag 257: addr 0xE6FCA0, qwc 132: STCYCL 1/3, UNPACK V2-16 / V4-16 (STMOD 1, STROW) / V4-8 of
+  81 vertices, then 0x00100002, 0x62000004 = UNPACK S-8 num 0 (256), then data words parsed as codes). Next: compare
+  that packet with PCSX2's EE memory at the same scene (savestate `ss=` + p2s.py), or find its builder (the EE code that
+  writes the counts) - a miscompile or a port difference in the VIF size rules. The earlier BOG20 hang's EE pcs
+  (sub_00186D38 / sub_00186C48, the same wait loops) suggest the same family.
+- ATLAS240 / BOG10 / BOG20 level-start hangs: not reproduced in 18 reruns (runs hang_*, GOW_THREAD_WATCH=15).
+- Warp-only levels: PEGA60 broke (garbage VIF codes, 5520x2 frames, fps 0.5) only when warped from the Rhodes card
+  (Kratos on foot); warped from the PEGA50 card (Pegasus flight) it runs at 59 fps: a warp-context artifact. PEGA40
+  crashes on the forced warp from both cards (JALR through a garbage vtable): probably not a directly enterable level;
+  unverifiable without the natural route.
+- Timing noise (same scene, animation / random phase): BOG225, Icarus (QTE poses), ISLE15 (sea / clouds), RHOD15
+  (caustics, bubbles), RHOD45 (scrolling energy texture), RHOD50 / Zeus_Blade (opening scene camera), CMBT43 (per-run
+  fog / light state).
+- Fixed on gow2-full (see above): the CMBT / FREE sea-arena bloom (As > 128 + edge stripe) and the global bloom
+  darkening (FIX > 128, PAL95 and most levels).
