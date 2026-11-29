@@ -101,10 +101,11 @@ and die). Movies: GOW_MOVIE plays them (COLOSSUSEYE, DEATHKRAKEN seen in the cap
 | bloom As > 128 | 5ebd617 | GS blend factor C = As is As / 128 up to ~2; the port clamped it at 1 (dual-source factor + GL blend). RT-textured C = As batches (CT24 / CT32) whose alpha can exceed 128 take the shader blend; raw batches of that state are CPU-converted (the bloom composite is raw). `GOW_GS_HW_ASHIGH=0` off | CMBT12 mad 11.04 -> 3.63, CMBT22 11.49 -> 3.68, PEGA50 unchanged; tees 121 / 121 equal with and without RAWCPU |
 | RT CLAMP-mode sprites | c28daa0 | a sprite textured from a colour render target in CLAMP mode (WMS / WMT = 1) keeps its sampled texel range inside [0.5, TW - 0.5] x [0.5, TH - 0.5]. The port's target texture is often larger than TW x TH (the target holds the buffer at another FBW), so GL's clamp-to-edge did not reach. The CMBT bloom upsamples its 128 x 128 blur (tex 0xF00, TW = TH = 128) with u, v 1..129 (PCSX2 replay draw #98): the port read the neighbouring buffer -> a red / green stripe at the frame's right and bottom edges. `GOW_GS_HW_RTCLAMP=0` off | CMBT12 3.63 -> 3.48, stripe gone (shots/rc_CMBT12.jpg); tee rc_tee_r1 121 / 121 equal |
 | blend FIX > 128 | b699a26 | C = FIX with FIX > 128: the GL constant colour was clamped at 1 (`min(fix / 128, 1)`). The bloom downsample of most levels is Cs * FIX with FIX 254 (PCSX2 replay of PAL95, draw 00092: frame 0x100 -> 0x1300): the glow lost half its light and the whole frame came out ~11 luma darker than PCSX2 (PAL95: 87.5 vs 100). CPU batches of that state take the shader blend (exact GS arithmetic). `GOW_GS_HW_FIXHIGH=0` off | PAL95 mad 11.24 -> 3.67 (luma 101 vs PCSX2 100), PEGA50 5.45 -> 2.75 (the "darker floor after the glow chain" of pcsx2-compare.md), CMBT12 3.47, PAL90 3.94 -> 3.42; tees rc2_tee_r1 / r0 121 / 121 equal |
+| RPC pools out of game RAM | c9f467b | the runtime's RPC packet / dummy server descriptor / TLS / boot-mode pools moved from 0x01F00000 (GoW II level data) to the EE kernel area 0x30000; fixes the RHOD50 / Zeus Blade VIF1 hang (see Findings of the second part) | RHOD50 d5 / d6 no garbage VIFcodes, scene into gameplay; tees fx_tee_r1 / r0 (below) |
 | GS mipmapping | a238fbd + 527fbea (gow2-cmp5) | draws mipmapped textures (BOG80 light shaft, PEGA50 dust) | BOG80 10.3 -> 5.1 |
 Runner with all three (ext b699a26): `OUTBIN=bin_rc2 bash port/fullcheck/pcbuild.sh` (bin_rc = without the FIX fix); checks: `port/fullcheck/rcverify.sh` (idle
 captures of LEVELS + the Rhodes tees), `rcvar.sh <bin> <LEVEL> <run> [ENV=..]` (one diagnostic run), `rccmp.py <LEVEL> <run>..`
-(mad against the item's PCSX2 frames, montage shots/<run>.jpg). **To merge into gow2-sh: 5ebd617, c28daa0, b699a26 (gow2-full), a238fbd + 527fbea (mip).**
+(mad against the item's PCSX2 frames, montage shots/<run>.jpg). **To merge into gow2-sh: 5ebd617, c28daa0, b699a26, c9f467b (gow2-full), a238fbd + 527fbea (mip).** Runner with the RPC fix: `bin_fx` (c9f467b).
 The full run used `bin` (gow2-sh 24ceed4 + hook) for its first 96 items and `bin_rc2` for the other 94
 (port/fullcheck/runner_rc2_items.txt).
 
@@ -115,16 +116,27 @@ a bright run.
 
 ## Findings of the second part (gow2-fullcheck4, 2026-11-28 / 29)
 Reviews of every non-PASS item are the `review` fields in state.json (raw notes: port/fullcheck/review4.txt).
-- **RHOD50 hang (real, reproducible, also on the console default's code `bin`)**: ~5 s into the level's opening
-  scene (also boss:Zeus_Blade_of_Olympus, same start) the VIF1 parse hits garbage codes (`[vif1] unhandled VIFcode
-  opcode=2c / 28 ...`), then the EE main thread spins at 0x186e94..0x186ec0 waiting for `*(0x2E8104) != 1` (a
-  completion flag the missing VU / GS work never clears). `GOW_VIF_BADDUMP=<file>` dumps the stream + the last DMA tags
-  (runs/h50a_bad.bin); `tools/vifwalk.py <dump> [from] [n]` walks its VIF codes and tags: the garbage starts inside a REF
-  packet the game built (tag 257: addr 0xE6FCA0, qwc 132: STCYCL 1/3, UNPACK V2-16 / V4-16 (STMOD 1, STROW) / V4-8 of
-  81 vertices, then 0x00100002, 0x62000004 = UNPACK S-8 num 0 (256), then data words parsed as codes). Next: compare
-  that packet with PCSX2's EE memory at the same scene (savestate `ss=` + p2s.py), or find its builder (the EE code that
-  writes the counts) - a miscompile or a port difference in the VIF size rules. The earlier BOG20 hang's EE pcs
-  (sub_00186D38 / sub_00186C48, the same wait loops) suggest the same family.
+- **RHOD50 hang: fixed (gow2-fullcheck5, ext gow2-full c9f467b).** ~5 s into the level's opening scene (also
+  boss:Zeus_Blade_of_Olympus, same start; every run, also on `bin` = the console default's code) the VIF1 parse hit
+  garbage codes (`[vif1] unhandled VIFcode opcode=2c / 28 ...`) and the EE main thread then waited forever at 0x186e94
+  for `*(0x2E8104) != 1` (a completion flag the lost VU / GS work never clears). Not a miscompile and not a VIF size
+  rule: the REF packet at 0xE6FCA0 (tag 257; the stream offset of a tag's data = sum over the earlier tags of 8 + qwc *
+  16, the 8 = the tag's upper VIFcodes) was correct up to 0xE7015F, where 0x150 bytes of 989snd's EE command buffer
+  (0x339D40: count word, then records `cmd 0x4c, size 0x1c, 'DPMS'` = SMPD plugin calls) had been copied over the V4-8
+  colours, byte-shifted. The writer: the runtime's sceSifCallRpc (Kernel/Syscalls/RPC.cpp) copies the send buffer to
+  `server->buf` of the client's server descriptor; for IOP servers that is a dummy descriptor the runtime allocated in
+  guest RAM at **0x01F10000** (with its RPC packet / TLS / boot-mode pools at 0x01F00000-0x01F31000). GoW II keeps level
+  data there (RAM dumps: the descriptor at 0x1F10200 held vertex words; its `buf` read 0x800F0F0D in one dump and
+  0x00E7015F in the next), so every 989snd call copied the command buffer to wherever that data pointed and wrote the
+  descriptor fields (client, rpc_number, recvbuf, rsize, ...) into the level data. Fix: the four pools moved into the
+  EE kernel area 0x30000-0x61000 (zero in all GoW II RAM dumps; the game cannot use kernel RAM). Verified: RHOD50
+  runs d5 / d6 (bin_fx) 0 unhandled VIFcodes, all 13 captures, the scene plays into gameplay (runs/d5/sheet.jpg);
+  descriptors now at 0x40000 with `buf` 0. How it was found: `GOW_RAMDUMP` around the hang + the dump's bytes
+  matched against the command buffer; `GOW_EEW_WATCH=<lo>:<hi>` (IOP-side writes into an EE range) and the
+  `[rpc-fallback]` log ruled out the IOP write and RPC fallback paths. Debug runs: port/fullcheck/h50dbg.sh.
+  BOG20's earlier intermittent hang stopped in the same wait loops (sub_00186D38 / sub_00186C48): most likely the same
+  corruption (what lies at 0x1F10000+ differs per level and per moment, so it only hurts when live data is there);
+  not provable, it never reproduced.
 - ATLAS240 / BOG10 / BOG20 level-start hangs: not reproduced in 18 reruns (runs hang_*, GOW_THREAD_WATCH=15).
 - Warp-only levels: PEGA60 broke (garbage VIF codes, 5520x2 frames, fps 0.5) only when warped from the Rhodes card
   (Kratos on foot); warped from the PEGA50 card (Pegasus flight) it runs at 59 fps: a warp-context artifact. PEGA40
