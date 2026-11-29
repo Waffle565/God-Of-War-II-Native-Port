@@ -1446,6 +1446,16 @@ the vertex order inside triangles (interpolation), the shadow's ExpandMesh kicks
 (ext b3c5cca) hashes the part's slot / pool / output words at grpSave and at grpFinish (`[gs-hw-grpchk]`) to show whether
 later commands overwrote them (grpMeshGuard runs only when a mesh command starts a part). Handoff in history/status-2026-11.md.
 
+**Cause found and fixed (2026-11-29, ext gow2-meshcpu 99bc15b).** The DATACHK run (mdc1) never printed a `[gs-hw-grpchk]`
+line over 6.6 k mesh parts: grpFinish tested `p.mesh` *after* `grpSwap(p)` had moved the part's members into the pending
+batch, so `p.mesh` held the stash's value (false) for every part. Every grouped mesh part's deferred fail draw therefore ran
+with `meshDrawing = false` and without its `uMeshSlot0` (a non-mesh draw with no CPU vertices: nothing drawn), i.e. the
+fail-pass pixels of mesh parts (alpha-test failures at Kratos' neck / pauldron edges) were simply missing; FAILNOW drew them
+at the flush, hence its much smaller residual. Fix: the loop reads `pendingMesh` (swapped in) instead. Run mfx1 (PC exe
+port/meshcpu/bin13, `GOW_GS_HW_MESHGRP=1`, per-draw hash tee 6000-12000): **0 differing presents, 0 hash mismatches**
+(22.6 k grouped mesh parts). Full checks with MESHGRP=1 (port/meshcpu/gapseq.sh: stages one at a time with a gap for the
+fullcheck agent's PC runs) in port/meshcpu/gapseq_g.out.
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
