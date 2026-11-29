@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/../.."
 L=port/hw/pc_run.lock
 for s in $1; do
-  PC_LOCK_POLL=20 ONLY=$s bash port/meshcpu/checks.sh
+  PC_LOCK_POLL=${PC_LOCK_POLL:-3} ONLY=$s bash port/meshcpu/checks.sh
   end=$((SECONDS + ${GAP_MAX:-900})); seen=0
   while [ $SECONDS -lt $end ]; do
     if [ -f $L ] && ! grep -q "gow2-meshcpu" $L; then seen=1; elif [ $seen = 1 ]; then break; fi

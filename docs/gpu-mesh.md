@@ -1454,7 +1454,7 @@ fail-pass pixels of mesh parts (alpha-test failures at Kratos' neck / pauldron e
 at the flush, hence its much smaller residual. Fix: the loop reads `pendingMesh` (swapped in) instead. Run mfx1 (PC exe
 port/meshcpu/bin13, `GOW_GS_HW_MESHGRP=1`, per-draw hash tee 6000-12000): **0 differing presents, 0 hash mismatches**
 (22.6 k grouped mesh parts). Full checks with MESHGRP=1 (port/meshcpu/gapseq.sh: stages one at a time with a gap for the
-fullcheck agent's PC runs) in port/meshcpu/gapseq_g.out.
+fullcheck agent's PC runs) on ext **gow2-mgrp** 0c013e1 (= gow2-meshcpu 99bc15b + gow2-comb, the default's source; PC exe port/meshcpu/bin14), all with `GOW_GS_HW_MESHGRP=1` (port/meshcpu/gapseq_h.out): tee RAWCPU 0 / 121 (26.7 k grouped mesh parts), tees without RAWCPU 0 / 121 x2, VCHK=3 bad 0, SETCHK bad 0, VCHK=4 bad 0, menu check KEYCHK 0, tee 0 / 15. Console package update_mgrp1 (gow2-mgrp, main md5 a5376656720c24140082af78d12086fd, same file set as update_comb2; MESHGRP still env-gated, tested as phase 1x with EXTRA_ENV2 GOW_GS_HW_MESHGRP=1, port/meshcpu/runcon.sh).
 
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`

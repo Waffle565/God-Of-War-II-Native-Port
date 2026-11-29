@@ -1,5 +1,5 @@
 #!/bin/bash
-# gow2-meshcpu (copy of port/spr3/runcon.sh; earlier: copy of port/spr2/runcon.sh; earlier: copy of port/spr/runcon.sh; earlier: copy of port/sh24/runcon.sh, output port/spr; BURST_AT / BURST_RUNS passed through to console_hw.sh): one console_hw.sh invocation, output redacted (console address / FTP user never in the log).
+# gow2-meshcpu: copy of port/comb/runcon.sh (out port/meshcpu). gow2-comb (copy of port/spr3/runcon.sh; earlier: copy of port/spr2/runcon.sh; earlier: copy of port/spr/runcon.sh; earlier: copy of port/sh24/runcon.sh, output port/spr; BURST_AT / BURST_RUNS passed through to console_hw.sh): one console_hw.sh invocation, output redacted (console address / FTP user never in the log).
 # (card: the hw / nat19 runs' card copy; port/hw/card_console.mcd has slot 2 taken: the overwrite prompt defaults to No and the pad script never reaches the fight)
 # usage: runcon.sh <out name> "<phases>" [EXTRA_ENV]   (run anywhere; cds to the GoW1 repo root for tools/switch_lib.sh)
 G2="/c/Users/lovas/Claude/God Of War II"
