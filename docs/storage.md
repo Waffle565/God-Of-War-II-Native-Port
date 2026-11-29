@@ -88,3 +88,19 @@ See the GoW1 repo's docs/storage.md "disk-d pass" for the full list. GoW II-rele
 of 2026-11-09, named by no doc) is archived as `wsl\gow2\root-vrec-20261109.tar.gz` and deleted from WSL; `/root/vu1h`
 (harness outputs of `tools/vu1/harness/build.sh`) keeps every entry from 2026-11 on, older (GoW1) entries were deleted.
 Untouched: everything listed above as GoW II's, `/root/piper-train` and `/root/.cache/uv` (not GoW, the user's).
+
+## wsl-trim pass (2026-11-30): C: was full (0.03 GB free)
+The VHDX is sparse again (set by wsl_compact.ps1 after its compaction), so `fstrim -av` inside WSL returns freed
+blocks to C: at once, no `wsl --shutdown` needed. ext4 used 81 -> 72 GB; VHDX allocated on C: 82.4 GB (logical size
+100.6 GB); C: free 0.03 -> 8.9 GB (a download was filling C: at the same time). Deleted / moved:
+- `/root/g2sw/stage.*` (15 dirs, 2.3 GB): mktemp leftovers of killed `tools/switch/build_switch.sh` runs (its trap
+  removes them on a normal exit). Any left while no build runs can go.
+- The in-tree link outputs `ps2xRuntime/ps2EntryRunner.elf` of `mile-`, `gpu20-`, `gow2-switch-`, `gow2-iop-build`
+  (4.5 GB): every build script relinks and then copies it to `/root/elf_<name>.elf`; the kept ELFs are those.
+- `/root/g2sw/inputs-{gpu2,iopn5,snd,snd2,nat18,nat19,nat23,nat24,nat25,nat27,nat28,nat29}` (2.2 GB, read only by
+  finished agents' own build_sw.sh) -> `D:\Claude Archive\GoW-Archive\wsl\gow2\g2sw-inputs-old-20261130.tar.gz`
+  (209 MB). Kept: `inputs`, `inputs-ee2`, `-hw`, `-iop`, `-iopn6` (tools/switch scripts) and `-nat26/30/31/33/34/35`
+  (unmerged nat branches and their bases).
+- apt cache, /tmp older than 2 days (nothing but the `*.onnx` voices was there), rotated /var/log files.
+Kept unchanged: all six `/root/elf_update_*.elf` (comb3, sh24, sh20, gpu25b, mip2, ram2), the four build trees,
+`vu1h` (5.2 GB, 2026-11 harness outputs), `g2rec`, `piper-train`.

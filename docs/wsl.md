@@ -7,7 +7,7 @@ The Switch builds run in the WSL2 distro `Ubuntu` (sources, build trees and ELFs
 
 The VHDX only grows: deleting files inside WSL frees space in ext4 (`df /` inside WSL) but not on C:. C: gets it back
 only when the VHDX is compacted, which needs `wsl --shutdown` (stops every agent using WSL) and admin rights. The
-disk is not sparse (2026-11-12: diskpart refuses a sparse disk, so the sparse flag was removed for compaction).
+disk is sparse again since the last wsl_compact.ps1 run (2026-11-30 check): `fstrim -av` (root, inside WSL) then returns freed blocks to C: without a shutdown (storage.md "wsl-trim pass"); compaction still shrinks the logical size.
 
 ## port/hw/wsl_compact.ps1
 Does the whole job, in this order:
