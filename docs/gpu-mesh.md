@@ -1456,6 +1456,65 @@ port/meshcpu/bin13, `GOW_GS_HW_MESHGRP=1`, per-draw hash tee 6000-12000): **0 di
 (22.6 k grouped mesh parts). Full checks with MESHGRP=1 (port/meshcpu/gapseq.sh: stages one at a time with a gap for the
 fullcheck agent's PC runs) on ext **gow2-mgrp** 0c013e1 (= gow2-meshcpu 99bc15b + gow2-comb, the default's source; PC exe port/meshcpu/bin14), all with `GOW_GS_HW_MESHGRP=1` (port/meshcpu/gapseq_h.out): tee RAWCPU 0 / 121 (26.7 k grouped mesh parts), tees without RAWCPU 0 / 121 x2, VCHK=3 bad 0, SETCHK bad 0, VCHK=4 bad 0, menu check KEYCHK 0, tee 0 / 15. Console package update_mgrp1 (gow2-mgrp, main md5 a5376656720c24140082af78d12086fd, same file set as update_comb2; MESHGRP still env-gated, tested as phase 1x with EXTRA_ENV2 GOW_GS_HW_MESHGRP=1, port/meshcpu/runcon.sh). Console g1 (handheld, `1x Pb Pb 1x 1x Pb`, port/meshcpu/g1, gssum; ~1.9 k grouped mesh parts / 10 s): MESHGRP=1 51.0 / 50.8 / 49.9 fps (mean 50.6) vs update_comb2 52.2 / 50.3 / 52.7 (51.7): no gain (as in restart 2's c1), so MESHGRP stays off (env-gated, exact); update_mgrp1 deleted. The census's CPU-fallback vertices are no longer what limits the fight.
 
+## 29. Mipmapped mesh batches on the GPU (agent gow2-mipmesh, 2026-11-29)
+Ext branch `gow2-mipmesh` (worktree `ext/PS2Recomp-gen`, off gow2-switch / gow2-comb 99d7b3c), scripts `port/mipmesh/`.
+Before: the GS mip fix (gow2-cmp5, `mipLevel()` in gs_hw_backend.cpp, PCSX2's GSVertexTrace rule: the draw's LOD
+range from its vertices' Q, one level per draw) needs the vertices' Q on the CPU, so `flushPendingDraw` expanded every
+mipmapped GPU-mesh batch on the CPU (meshToCpu).
+
+**Census (`GOW_GS_HW_MIPCEN=1`, off; `[gs-hw-mipcen]` lines, port/mipmesh/census.py over every level, results
+port/mipmesh/census/<LEVEL>.txt).** Fights: none. Every mipmapped mesh batch seen is a two-pass alpha-test batch, never a
+sprite / line command, never LCM 1 / FST / MTBA:
+
+| level | family | per batch | TEX1 | CPU path's level |
+|---|---|---|---|---|
+| BOG80 (temple light shaft) | 12 | 4 cmds, 256 verts | 0xffffffa000000164 (MXL 1, MMIN 5, K -6) | 1 (LOD 2.9..3.5) |
+| BOG80 | 12 | 1 cmd, 28 verts | 0xffffff8000000168 (MXL 2, MMIN 5, K -8) | 0: across levels (LOD 1.18..1.21, trilinear) |
+| PEGA50 (ice cave dust) | 12 | 1 cmd, 60 verts | 0xffffffa000000164 | 1 (LOD 3.6..5.1) |
+| ATLAS220 / ATLAS240 | 8 | 2 cmds, 86 verts / 5 cmds, 343 verts | ...164 (K -4) / ...164 (K -8) | 1 / 0 (across levels) |
+
+About 2 batches a frame where they occur (BOG80 ~475 per 10 s). (The census run over all levels was still going at
+the handoff; the levels done are in port/mipmesh/census/.)
+
+**Design (`GOW_GS_HW_MIPMESH`, default on in gow2-mipmesh 049f764; `=0` = the old CPU expansion).** `mipMeshDraw()`:
+- K only (LCM 1 or FST) or MTBA: one ordinary mesh draw; mipLevel() decides from K alone (MTBA: level 0), as before.
+- Else three or more draws of the same batch: (1) the **Q-range draw**: the mesh vertex stage (uMipGate.x = 1) does
+  `atomicMax(~|Q| bits)` / `atomicMax(|Q| bits)` into words 94 / 95 of the batch's first slot (written 0 at submit;
+  NaN skipped, as std::min / max skip it) and puts every vertex outside the clip volume (nothing is drawn; the fail
+  pass's stored outputs are clipped too); a storage barrier; (2) one draw per level the range can pick (nearest-level
+  MMIN 2 / 4: 0..MXL, else 0 and MXL), each with that level's state (`mipLevelState()`: MIPTBP1 / 2, sizes, CLAMP
+  bounds halved, MXL 0, MMIN's in-level filter; level 0 = the state unchanged, as mipLevel()). Its vertex stage reads the
+  range and draws only if the range picks its level (uMipGate.x = 2, .y = the level); a storage barrier between level
+  draws (the previous one's fail pass reads the output region the next pass draw writes).
+- The pick on the GPU is mipLevel()'s rule as **thresholds on the |Q| bits** (`mipPlan()`): LOD = mipF(Q) =
+  -log2(Q) * 2^L + K is non-increasing in Q, so "LOD <= 0" is Q >= tPos, "LOD >= MXL" is Q <= tTop, and the rounded
+  level floor(min(LOD, MXL) + 0.5) >= n is Q <= u[n]. The thresholds are found by bisection on the float bits with the
+  same compiled mipF (noinline) that mipLevel() uses, on the GS thread at the batch's draw (same rounding mode), and
+  passed as uMipT0 / uMipT1. No log2 on the GPU, so no GPU / CPU rounding difference. Shader: kVsMeshHead / main (all
+  mesh stages; a writable alias `MeshMipBuf` of binding 3, as the store stages' `MeshOutBuf`).
+- The Q set: the vertices the triangles use. The CPU path's mipLevel() used every vertex of the batch, and a raw bulk
+  batch (submitKicksBulk) also holds a strip's unused (ADC) vertices; with MIPMESH on it scans the index list (PCSX2's
+  GSVertexTrace does the same), so both paths see the same Q set.
+- Known unhandled, both paths alike (level 0, counted in `[gs-hw-mip]`): a LOD range across levels with MMIN 3 / 5
+  (per-pixel trilinear; BOG80's MXL 2 batch, ATLAS), MTBA = 1. MXL 7 (invalid) stays on the CPU path.
+
+**Check mode `GOW_GS_HW_MIPMESH_CHK=1` (PC GL)**: after the range draw the GPU's two words are read back and compared
+with the Q range of the CPU expansion (expandMeshRz over the batch's index list), and the shader's pick
+(`mipPlanLevel`, the same comparisons) with mipLevel()'s rule on the CPU range: `[gs-hw-mipchk]`, totals in
+`[gs-hw-mipmesh]`.
+
+**PC proof** (exe port/mipmesh/bin2 = 78dd18b with the switch on by env, bin3 = 049f764 default on; port/mipmesh/seq1.out,
+seq2.out, seq3.out):
+- Check runs: PEGA50 838 batches, BOG80 804 batches: Q range differs 0, pick differs 0.
+- Level tees (`port/mipmesh/lrun.py <tag> <LEVEL> tee`, the GPU mesh renderer against the tee's CPU renderer, 200 s):
+  PEGA50 55 shots 0 differ (and 55 / 0 with RAWCPU), BOG80 60 / 0 (60 / 0 with RAWCPU); 6.4 k / 13.2 k mip batches
+  drawn on the GPU in those runs.
+- Fight / menu (port/mipmesh/checks.sh stages 3 6 7 2 5 m on bin3): tees RAWCPU 0 / 121, without 0 / 121 x2, VCHK=3
+  2.33 M vertices 0 bad (gl real compile 0 bad), VCHK=4 22.5 M vertices 0 bad, menu tee 0 / 4, menu VCHK 0 bad.
+- deko3d table regenerated (059898e): 128 shaders, 0 failed; every mesh stage's GPR count unchanged (+1 KB code each).
+
+**Console**: see the handoff in history/status-2026-11.md (gow2-mipmesh).
+
 ## Tools / references
 - Mesh format: github.com/mogaika/god_of_war_browser `pack/wad/mesh/mesh.go` (`Object`, `Packet`), `gow2.go`
   (`parseGow2`: `dmaCalls = InstancesCount * TextureLayersCount`, joint map after the tag lists), `dmaVif.go`
