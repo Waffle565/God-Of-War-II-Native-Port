@@ -95,6 +95,34 @@ object (it keeps the pre-warp matrix). Boss levels start at the level start (BOS
 to an ESC_go<entity>'s position for Barbarian King, Perseus, Cerberus Breeder; RHOD10 `colsustest` made Kratos fall
 and die). Movies: GOW_MOVIE plays them (COLOSSUSEYE, DEATHKRAKEN seen in the captures).
 
+## Final result of the full run (gow2-fullcheck5, 2026-11-29)
+All 190 items + 8 tees ran (report: port/fullcheck/report.md / index.html, `review` notes in state.json). Runners: items
+1-96 `bin` (gow2-sh 24ceed4), the rest `bin_rc2` (gow2-full b699a26); the hang / crash items were rerun on `bin_fx`
+(gow2-full c9f467b, the RPC-pool fix), then `rejudge` + `report`.
+
+| kind | items | PASS | DIFF | CRASH | HANG |
+|---|---|---|---|---|---|
+| level | 122 | 106 | 15 | 1 | 0 |
+| boss | 17 | 15 | 2 | 0 | 0 |
+| movie | 43 | 40 | 0 | 0 | 3 |
+| tee | 8 | 8 | 0 | 0 | 0 |
+
+- The RPC-pool fix (c9f467b) cleared every level hang: RHOD50 + boss Zeus_Blade (now DIFF only for the opening-scene
+  camera phase, mad 10.0 / 10.5), ATLAS240, BOG10, BOG20 PASS, and PEGA60 PASS warped from the Rhodes card (its
+  earlier garbage-VIF break was the same corruption, not a warp artifact).
+- DIFF, explained: CMBT12 / 22 / 32 / 42 / 62 / 72, FREE12 (bloom As / FIX > 128, fixed on gow2-full, items ran before
+  the fix), PAL95 (FIX > 128, b699a26), BOG80 (mip fix a238fbd + 527fbea, not on the runner), CMBT43 (per-run fog
+  state), BOG225, ISLE15, RHOD15, RHOD45, RHOD50, Zeus_Blade, Icarus (animation / camera phase).
+- Open: PEGA40 crash on the forced warp (JALR 0x1859c8 -> 0xf604fc07, also on bin_fx; no start locator, probably not
+  directly enterable). Movies DEATHICARUS, MIRRORPROTECT, SUMMONLAVAGEYSER (and ITEMEARTHQUAKE once) hang when
+  GOW_MOVIE forces them at 61.5 s in the Rhodes card's context: GIF-path chain tags with the SPR flag and garbage
+  addresses (7704bf04 / 1f4b24ed), fps < 1, on bin_rc2 and bin_fx alike. Hook context or a real movie-path bug: not
+  decided (movies are port-only, no PCSX2 compare).
+- Cleaned up: port/fullcheck/cards (941 MB; regenerate with cardlevel.py, `fullcheck.py run` re-makes missing ones),
+  the item run folders (kept: runs/h50a, runs/h50a_bad.bin, runs/d5/sheet.jpg), port/pcsx2cmp/runs/FC_* /
+  D_PAL95 / D_CMBT12, bin, bin_np*. Kept until the merge: bin_rc2, bin_fx. `rejudge` needs the run folders, so it
+  cannot be repeated for the deleted items.
+
 ## Fixes on the runner branch (ext ext/PS2Recomp-cmp, branch gow2-full; not in gow2-sh / the console default)
 | fix | ext commit | what | verified |
 |---|---|---|---|
