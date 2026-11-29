@@ -264,7 +264,11 @@ def judge(it, m, cmp_, shots, p2dir=None):
         notes.append('fps log paused from %s s (captures still change: movie / scene)' % m['fps_last_t'])
     if m['fps_min'] is not None and m['fps_min'] < 1.0:
         notes.append('fps dropped to %.1f' % m['fps_min'])
-        return 'HANG', notes
+        # gow2-ram: the first fps line after a movie averages over the movie's span (game frames stop while the movie
+        # loop owns the frame), so a movie that ends inside the run always logs fps < 1: only a hang when the pictures
+        # stopped too (DEATHICARUS / MIRRORPROTECT / SUMMONLAVAGEYSER / ITEMEARTHQUAKE were false HANGs, docs/fullcheck.md)
+        if it['kind'] != 'movie' or len(shots) < 3 or frozen(shots[-4:]):
+            return 'HANG', notes
     if frozen(shots):
         p2 = sorted(glob.glob(os.path.join(p2dir, 'g_*.png'))) if p2dir else []
         if len(p2) >= 3 and frozen([p2[0]] + p2):

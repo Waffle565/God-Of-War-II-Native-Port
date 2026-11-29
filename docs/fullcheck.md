@@ -117,7 +117,8 @@ All 190 items + 8 tees ran (report: port/fullcheck/report.md / index.html, `revi
   directly enterable). Movies DEATHICARUS, MIRRORPROTECT, SUMMONLAVAGEYSER (and ITEMEARTHQUAKE once) hang when
   GOW_MOVIE forces them at 61.5 s in the Rhodes card's context: GIF-path chain tags with the SPR flag and garbage
   addresses (7704bf04 / 1f4b24ed), fps < 1, on bin_rc2 and bin_fx alike. Hook context or a real movie-path bug: not
-  decided (movies are port-only, no PCSX2 compare).
+  decided (movies are port-only, no PCSX2 compare). **Both settled by gow2-ram, see "Movie HANGs and PEGA40" below:
+  the movie HANGs were a judge false positive (no hang), PEGA40 is entered only from its neighbours.**
 - Cleaned up: port/fullcheck/cards (941 MB; regenerate with cardlevel.py, `fullcheck.py run` re-makes missing ones),
   the item run folders (kept: runs/h50a, runs/h50a_bad.bin, runs/d5/sheet.jpg), port/pcsx2cmp/runs/FC_* /
   D_PAL95 / D_CMBT12, bin, bin_np*. Kept until the merge: bin_rc2, bin_fx. `rejudge` needs the run folders, so it
@@ -175,3 +176,22 @@ Reviews of every non-PASS item are the `review` fields in state.json (raw notes:
   fog / light state).
 - Fixed on gow2-full (see above): the CMBT / FREE sea-arena bloom (As > 128 + edge stripe) and the global bloom
   darkening (FIX > 128, PAL95 and most levels).
+
+## Movie HANGs and PEGA40 (agent gow2-ram, 2026-11-29)
+- **The four movie HANGs were not hangs.** Rerun on bin_ram2 (gow2-ram 318391f) and on bin_fx (c9f467b), forced the
+  same way (port/ram/seq1.sh / seq2.sh, runs in port/ram/runs): DEATHICARUS, MIRRORPROTECT, SUMMONLAVAGEYSER and
+  ITEMEARTHQUAKE play to the end in the Rhodes card context (rh_*, rh_*_fx) and in their own levels (BOG225 / SPIR20 /
+  PAL80 cards: m_icarus / m_mirror / m_lava), then return to gameplay (MIRRORPROTECT: 55 fps after it). The movie
+  loop runs at 30 iterations / s throughout. The two signatures the reviews took for a hang are normal: (1) the 20
+  `[dma] chain tag with SPR flag` lines (7704bf04 / 1f4b24ed; the log stops at 20) appear at every movie start, also
+  in the movies' own levels; (2) the first `[gow2-fps]` line after a movie averages over the movie's span (the game
+  loop stops while the movie loop owns the frame), so every movie that ends inside the 116 s run logs fps < 1 (0.2-0.9)
+  -> `judge` returned HANG; movies still playing at the end print no fps line ("paused", PASS). Fixed in
+  fullcheck.py: for movies, fps < 1 is a HANG only if the last captures are frozen. ITEMEARTHQUAKE "hung on bin_rc2,
+  passed on bin_fx" = whether the movie ended before the kill.
+- **PEGA40 is entered from its neighbours only.** Its name appears in no level script except PEGA35's and PEGA42's
+  (scan of all level WADs; PEGA40 itself loads PEGA42 / PEGA60): the Pegasus chain RHOD50 -> PEGA10 -> 30 -> 35 -> 40
+  -> 42 / 60, all without a start locator up to PEGA42. Warped from the PEGA42 card it arrives in 1.8 s and runs
+  (cave, Kratos on foot, 48-59 fps, no errors) on bin_ram2 and on bin_fx (runs p40, p40_fx42); warped from the Rhodes
+  card it crashes at the warp request on both (JALR 0x1859c8 -> 0xf604fc07, runs p40_rh, p40_fxrh), as from PEGA50
+  before. A warp-context artifact of the test hook (the level expects its neighbour's state), not a port bug.

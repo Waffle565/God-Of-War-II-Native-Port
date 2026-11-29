@@ -7,5 +7,5 @@ cd "/c/Users/lovas/Claude/God Of War" || exit 1
 IP=$(tr -d ' \r\n' < port/switch/bot_ip.txt | sed 's/:.*//; s/[.]/[.]/g')
 export TRANSFER=ftp AGENT=gow2-ram CARD_SRC="$G2/port/hw/con1/hw_test.mcd" MIG_SRC="${MIG_SRC:-$G2/port/hw/con1/hw_mig.mcd}" EXTRA_ENV="${3:-}" EXTRA_ENV2="${4:-}" EXTRA_ENV3="${5:-}"
 df -h /c | tail -1 | awk '{print "C: free " $4}'
-bash "$G2/port/ee1/console_hw.sh" ${UPD:?UPD} "$G2/port/ram/$1" "$2" 2>&1 | python -u "$G2/port/hw/redact_run.py" | sed -u -E "s/$IP/<console>/g; s/(user|USER|pass|PASS)[^ ]*/<redacted>/g" > "$G2/port/ram/$1.log"
+bash "${CONSOLE_HW:-$G2/port/ee1/console_hw.sh}" ${UPD:?UPD} "$G2/port/ram/$1" "$2" 2>&1 | python -u "$G2/port/hw/redact_run.py" | sed -u -E "s/$IP/<console>/g; s/(user|USER|pass|PASS)[^ ]*/<redacted>/g" > "$G2/port/ram/$1.log"
 echo "exit ${PIPESTATUS[0]}" >> "$G2/port/ram/$1.log"
