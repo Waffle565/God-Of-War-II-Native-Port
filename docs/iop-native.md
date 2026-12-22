@@ -2357,6 +2357,13 @@ with an env switch that brings the old decline back):
   error 0x31 (0x5540), which the HLE CD never reports (sceCdStatus is always 0xa).
 - Not converted: 989snd's loader RPC server 0x1964 (RPC 0x123457: never bound by GoW II's EE, no coverage anywhere;
   a bank loader of ~300 instructions plus its parser for a dead path).
+- **Console (2026-12-22, handheld, runtime default clocks, port/iopnat/con1.sh + sess.sh)**: update_iopnat1 c1 Load
+  RHOD50 + fight, c2 Load BOG80, c3 Load ZEUS10: LOADCHK ok, ACCEPT ok, irx_reached=0 / failsoft=0 in every window;
+  c4 (Load RHOD50 with GOW_NATIVE_SMPD_7958=0): one `[IOP] IRX FAILSOFT at 0x2787c (caller 0x4345c ...)` line
+  (failsoft=2: the site reached twice) and the Load reached gameplay (game state 9 -> 11) where update_comb3 hung.
+  update_iopnat2 d1 Load RHOD50 + fight, d2 Load ZEUS10, d3 New Game + intro movie: all ok, irx_reached=0 /
+  failsoft=0; none of the second batch's paths ran there (no fn 18 / 1b / missing-file `reached` names). Default
+  update_comb3 read back (md5 c009ed51...) after every run; montages port/iopnat/{c1..c4,d1..d3}_montage.jpg.
 
 **Fail-soft** (`iop_emulator.cpp`, PS2X_IOP_NO_IRX builds only, `GOW_IRX_FAILSOFT=0` = the old stop): when a frame
 has no native body (IRX code) or its body declines, `irxReachedAt` still counts and prints (`irx_reached=`, the
