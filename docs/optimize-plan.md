@@ -151,3 +151,44 @@ none of them moves the frame at the shipped rates (GPU-bound). Ready to build fi
 `gsmesh::setupRows` in `GSThreadedBackend::SubmitMesh`, in place in the ring's tag record under `gsfp::RzScope`, clears
 kSetDefer; `setupRows` itself returns the rows unchanged once the flag is clear, so the GS thread, the CPU model and the
 checks need no change; env flag off by default). Toolchain check for #3 only (`port/opt/pgotest/t.sh`).
+
+## 5. #4a / #4b built: deferred set-up on GSStage (core 3), agent gow2-c3
+Ext branch **`gow2-c3`** (worktree `ext/PS2Recomp-c3`, off gow2-switch 99d7b3c = the update_comb3 sources): cc7245d,
+127dd2d, 52e8611, aeedcd2. Both parts behind env flags, **off by default** (the build without them behaves as before).
+- **#4a `GOW_GS_SETUP_STAGE=1`**: `GS::meshDraw` (GSStage, before `SubmitMesh`) runs `gsmesh::setupRows` for every
+  deferred Skin / Lit tag (kSetDefer) of the batch under `gsfp::RzScope` and writes the rows **in place** into the ring's
+  tag record, clearing kSetDefer (the other flag bits and rows 20-23 stay). The GS thread's resolve in `submitMesh` then
+  finds no deferred tag; every later reader (slot copy, CPU model `ExpandMesh`, the checks) sees the final rows. The
+  worker is done with the record at the kick, nothing reads it before GSStage, and a batch drawn twice finds the flag
+  already clear. `=2` check mode: GSStage keeps each record's original (keyed by ring address + the command's seq), the GS
+  thread recomputes `setupRows` from it in its own RZ / FTZ scope and compares rows / record (`[gs-setstage-chk]`).
+- **#4b `GOW_GS_SETLAST_STAGE=1`** (the part of "more worker set-up on core 3" that needs no new deferred forms): the
+  Skin / Lit / kinds `mesh::finish` leaves `gsmesh::setLast` (the batch's last vertex through the model, `Cmd::last*`) to
+  GSStage (`Cmd::pad2` bit `kPendLast`; GS::meshDraw computes it from the pool's copy of that vertex, in RZ / FTZ, after the
+  rows are resolved), and `tagDefer` then also takes the run's **last** tag (setLast was the only worker-side reader of its
+  rows: the Skin / Lit mesh runs never reach the strip clip test, and the tail is skipped / poisoned). `=2`: the worker
+  computes setLast too, GSStage compares (`[gs-setlast-chk]`).
+
+**PC exactness** (port/c3/bin2 = aeedcd2; `port/c3/seq1.sh` / `seq2.sh`, runs port/gen/runs/c3a* / c3b*): check mode
+(`=2` both) on the fight: VCHK=3 + SETCHK: setstage 1.31 M tags 0 differing, setlast 1.44 M batches 0 differing, SETCHK
+61 k 0 bad (the last tags deferred too), VCHK 6.4 M vertices 0 bad; VCHK=4: setstage 2.69 M / setlast 2.95 M 0 differing,
+37.2 M vertices 0 bad. (bin = 52e8611 had false setstage differences from a stale map entry at a reused ring address: an
+earlier command never drawn through `submitMesh`; aeedcd2 keys the entry by the seq too.) Shipping form (`=1` both, bin):
+fight tees RAWCPU 0 / 121, without 0 / 121, menu tee 0 / 11 + VCHK=4 0 bad. CHECK / KEYCHK / VSTATE (stage 1) do not
+exercise the deferral (CHECK turns it off). fullcheck --quick: see the handoff.
+
+**Console** (update_c3c, main md5 7e7490d24d836b2e1d8ca396bace51d0, = 52e8611; handheld, max EMC / GPU, session c1
+`M 1b 1x Pb Pb 1x 1b 1b 1x Pb`, ACCEPT ok, default restored and read back c009ed51; montages port/c3/c1_montage_1b.jpg /
+c1_montage_1x.jpg looked at: correct), fight (gssum 105-330 s):
+
+| | fps (3 runs) | mean | GSThread ms/f | GSStage ms/f | worker ms/f |
+|---|---|---|---|---|---|
+| default update_comb3 (Pb) | 49.4 / 43.8 / 51.6 | 48.3 | 17.77 / 18.70 / 16.19 (17.55) | 3.12 / 3.54 / 2.72 (3.13) | 18.26 / 20.42 / 17.70 (18.79) |
+| #4a (1b) | 47.6 / 47.7 / 49.5 | 48.3 | 17.13 / 16.49 / 15.58 (16.40) | 4.75 / 4.37 / 4.29 (4.47) | 19.15 / 19.13 / 18.62 (18.97) |
+| #4a + #4b (1x) | 42.2 / 48.1 / 49.4 | 46.6 | 16.07 / 15.48 / 16.70 (16.08) | 4.66 / 4.90 / 5.35 (4.97) | 19.23 / 18.51 / 18.28 (18.67) |
+
+The GS thread loses ~1.2 ms/f (#4a, the 0.96 of the profile plus its cache misses) and ~1.5 with #4b; GSStage takes
++1.3 / +1.8 (core 3 has the room). fps: a tie. At the max rates the worker (core 2, ~92 %) is the limit, not the GS
+thread, and #4b's worker saving (tagT of the last tags + one model vertex per batch) is below the run-to-run noise
+(18.67 vs 18.79 ms/f). So #4a / #4b only pay once the worker is under the GS thread (or for 60 fps, where the GS thread
+must be <= ~14.5 ms/f); they stay env-gated.
