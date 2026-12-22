@@ -1,0 +1,57 @@
+disc/PART1.PAK: 109 new banks
+disc/PART2.PAK: 63 new banks
+disc_eu/PART1.PAK: 0 new banks
+disc_eu/PART2.PAK: 0 new banks
+banks (deduped): {'SBlk': 172}
+
+grain types reachable from a sound (count, banks), served natively?
+   1 tone                   handler 0x49ec  reachable   7324  (all   7324)  banks 104  native     {'start': 5077, 'tick': 2065, 'release': 182}
+   4 lfo                    handler 0x4ef4  reachable    135  (all    135)  banks  28  native     {'start': 128, 'tick': 7}
+   5 start child            handler 0x5d9c  reachable    168  (all    168)  banks  41  native     {'start': 131, 'tick': 35, 'release': 2}
+   6 stop child             handler 0x60ac  reachable     10  (all     10)  banks   5  native     {'start': 1, 'tick': 7, 'release': 2}
+   7 plugin                 handler 0x5b50  reachable   1891  (all   1891)  banks 113  native     {'start': 1872, 'tick': 19}
+   8 branch                 handler 0x5ba8  reachable     65  (all     65)  banks   7  native     {'start': 55, 'tick': 10}
+   9 tone2                  handler 0x49ec  reachable      4  (all      4)  banks   4  native     {'start': 4}
+  10 0x61d0 (#? 0x1cbac)    handler 0x61d0  reachable      2  (all      2)  banks   2  native     {'start': 2}
+  20 control null           handler 0x501c  reachable    262  (all    262)  banks  31  native     {'start': 228, 'tick': 34}
+  21 loop start             handler 0x5024  reachable    273  (all    273)  banks  79  native     {'start': 244, 'tick': 29}
+  22 loop end               handler 0x502c  reachable    273  (all    273)  banks  79  native     {'start': 39, 'tick': 234}
+  23 loop continue          handler 0x50dc  reachable      5  (all      5)  banks   3  native     {'tick': 5}
+  24 stop                   handler 0x5178  reachable     85  (all     85)  banks  19  native     {'tick': 16, 'start': 68, 'release': 1}
+  25 rand play              handler 0x51c4  reachable    897  (all    897)  banks  87  native     {'start': 807, 'tick': 88, 'release': 2}
+  26 rand delay             handler 0x52d4  reachable    285  (all    285)  banks  76  native     {'start': 198, 'tick': 87}
+  27 rand pb                handler 0x5320  reachable   1057  (all   1057)  banks  97  native     {'start': 1011, 'tick': 46}
+  28 pb                     handler 0x53e8  reachable     20  (all     20)  banks   3  native     {'start': 18, 'tick': 2}
+  29 add pb                 handler 0x5460  reachable    258  (all    258)  banks  29  native     {'tick': 232, 'start': 26}
+  30 set reg                handler 0x54e4  reachable     94  (all     94)  banks  37  native     {'start': 80, 'release': 3, 'tick': 11}
+  31 set reg rand           handler 0x5520  reachable    477  (all    477)  banks  51  native     {'start': 456, 'tick': 21}
+  32 inc reg                handler 0x55b4  reachable     29  (all     29)  banks  16  native     {'tick': 19, 'start': 10}
+  33 dec reg                handler 0x5624  reachable      3  (all      3)  banks   3  native     {'start': 3}
+  34 test reg               handler 0x5694  reachable    199  (all    199)  banks  39  native     {'start': 164, 'tick': 35}
+  35 marker                 handler 0x5758  reachable     57  (all     57)  banks  17  native     {'start': 26, 'tick': 31}
+  36 goto marker            handler 0x5760  reachable     59  (all     59)  banks  17  native     {'start': 41, 'tick': 18}
+  37 goto rand marker       handler 0x5808  reachable      2  (all      2)  banks   2  native     {'tick': 1, 'start': 1}
+  38 wait voices            handler 0x5904  reachable     16  (all     16)  banks   7  native     {'tick': 13, 'start': 3}
+  39 play cycle             handler 0x5940  reachable     42  (all     42)  banks  20  native     {'start': 40, 'tick': 1, 'release': 1}
+  40 add reg                handler 0x5a0c  reachable      5  (all      5)  banks   4  native     {'start': 4, 'tick': 1}
+  41 key off                handler 0x5a70  reachable    117  (all    117)  banks  34  native     {'tick': 79, 'start': 36, 'release': 2}
+  43 on stop marker         handler 0x5acc  reachable    117  (all    117)  banks  41  native     {'tick': 68, 'start': 49}
+  44 copy reg               handler 0x5aec  reachable      2  (all      2)  banks   1  native     {'start': 2}
+
+grain 7 plugin calls (plugin id, fn) -> SMPD offset
+  SMPD fn 00 -> 0x2b58  x1880  banks 113  native  runs at: {'start': 1861, 'tick': 19}
+  SMPD fn 16 -> 0x2d5c  x3  banks 1  native  runs at: {'start': 3}
+  SMPD fn 20 -> 0x2d6c  x8  banks 1  native  runs at: {'start': 8}
+
+grain 5 targets: 57 distinct, e.g. [72], [87], [94], [108], [109], [135], [185], [194]
+
+grain 6 targets: 9 distinct, e.g. [11], [12], [-1], [14], [21], [29], [20], [3]
+
+grain 8 targets: 41 distinct, e.g. [1], [2], [3], [4], [48], [49], [50], [6]
+
+grain 10 records: {'00000d003b5f000000000000cccc000033330100': 1, '00000d000a000000008000009999000000000100': 1}
+
+SMPD plugin table: 00:2b58 01:3050 02:3534 03:7878 04:7958 05:7034 06:7148 07:71dc 08:7214 09:7244 0a:2ea0 0b:33ec 0c:32b0 0d:48e4 0e:4ac8 0f:70d8 10:6f3c 11:0000 12:0008 13:27fc 14:05fc 15:0604 16:2d5c 17:4ac0 18:3480 19:4b5c 1a:3518 1b:6fa4 1c:72a8 1d:3520 1e:3db4 1f:3f9c 20:2d6c 21:3560 22:35b8
+SMPD offsets served natively for grain 7: 0008 2b58 2d5c 2d6c 32b0 3520 3534 3560 35b8 3db4 3f9c 4ac8 6f3c 7148 71dc 72a8 7878 7958
+
+REACHABLE NOT NATIVE: 0

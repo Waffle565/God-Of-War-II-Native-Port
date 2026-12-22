@@ -2274,3 +2274,67 @@ Both ran IRX code on the PC silently; on the Switch (no IRX code) the sound RPC 
    automatic read-only play.mcd -> store migration, [saves.md](saves.md).
 4. ~~The movie display / DMA layer, the scratchpad DMA polling and the FINISH CSR store~~ **done (gow2-hw1)**:
    "Direct hardware calls" below.
+
+## IOP hang closure: bank census, grains 6 / 10 / 12-19, SMPD fn 12 / 16, the IRX fail-soft (agent gow2-iopnat, ext gow2-iopnat)
+Work package A of [native-inventory.md](native-inventory.md) (#1, #2, #13's error paths). Branch `gow2-iopnat` (worktree
+ext/PS2Recomp-iopnat) off gow2-comb4 e0079f4 (update_comb7's sources), commit 66f3eef.
+
+**Census** (`tools/iop/banks_census.py`, report port/iopnat/census.txt / census.json): every 989snd bank in
+disc/PART1-2.PAK and disc_eu/PART1-2.PAK (found by 989snd's file header in front of 'SBlk' / 'SBv2': {version 1 / 3,
+< 3, 0x18, header size, data offset, data size}), deduped by header bytes: **172 SBlk banks, no SBv2** (the dubbed
+PAKs hold the same banks). For every grain of every sound: its type through 989snd's grain jump table 0x1e49c (45
+entries: 12-19 all point at 0x6348 = error report 0x5f), where it runs (the sound's start run, the release run after
+its type-43 grain, or the tick: the first grains up to the first non-zero delay), grain 7's (plugin id, function) ->
+SMPD offset through SMPD's descriptor (.data 0x8bcc: 'SMPD', 0x23 functions at +0x10), grains 5 / 6 / 8 targets, the
+records of 10 / 11; then crossed with the cases of `Engine::grain` / `Engine::smpdFn` (read from the source).
+`--ee port/output` adds the EE side: every `lui $a0, 0x534D` call site of the recompiled game, its function index ($a1)
+and wrapper (0x2a8a00 / 0x2a8a40 / 0x2a8a88 = 989snd cmd 0x4c with words, 0x2a8ad8 / 0x2a8b10 / 0x2a8b50 = cmd 0x68
+with an argument block), crossed with the 0x4c / 0x68 paths that serve natively.
+- Grain types in the data: 1 4 5 6 7 8 9 10 20-41 43 44. **Not native before: 6 (10 grains, 5 banks), 10 (2 grains, 2
+  banks)**, grain 7 SMPD **fn 16** (3 grains, 1 bank). Never in the data: 0, 2, 3, 11, 12-19, 42. Grain 7 calls SMPD
+  fn 00 (1880 grains, all in start runs except 19 in the tick), fn 20 (8, start), fn 16 (3, start): the start runs are
+  SMPD fn 0a's sounds (the Engine runs them with `inTick`) and their grain-5 children; 2 grain-5 grains sit in release
+  runs (a child started inside a stop: its fn 00 would decline when the stop comes from outside the tick).
+- EE side: 23 (cmd, fn) pairs; **not native before: 0x4c fn 12** (0x0008, 1 site), **0x4c fn 18** (0x3480, 2 sites
+  0x17d1d4 / 0x17d22c: pause / resume of a sound object), **0x68 fn 1b** (0x6fa4, 3 sites 0x1daaec / 0x268950 /
+  0x268a78: a preloaded stream opened by name).
+- Total: **6 reachable non-native paths, 4 made native** (grains 6 / 10, fn 16, fn 12); grains 12-19 (not in the data)
+  native too. Left: fn 18, fn 1b (below), covered by the fail-soft.
+
+**Transcribed** (exact, cycles per IRX instruction on the path, +1 per import stub, from the listing):
+- `errReport` = **0x2018**(code, a1, a2, a3, e): [0x1e054] = SMPD 0x3604 (set by SMPD's start through #100) ->
+  printf(SMPD 0x8524, ...) (10 + 28 cycles); no callback: printf(0x1d60c) unless [0x1e578]; another callback declines.
+  The printf goes through the HLE import at once (no guest-visible state).
+- **Grain 6** (0x60ac, `grainStopChild`): lock 0x1f; the record (grain data + word 0 & 0xffffff): +0xc >= 0 the template
+  index in the own bank, else the name +0x10 via 0xd8d8 in every bank then in the own bank (none: printf 0x1d650 unless
+  [0x1e578], unlock, 0); then **0xf46c** (`stopChildOf`) until 0: the first child of the sound (+0x2c, next +0x30) with
+  +4 == the template is unlinked, +0x28 = 0, `soundStop(child, 1, 0, 0)` (0xf1d0); unlock; 0.
+- **Grain 10** (0x61d0) + **0x1cbac** (`duckerSet`): ducker i = s16 record +0 (< 4 unsigned) of the table 0x26aa8
+  (0x18 bytes) = {s16 +2, +4, +8, +0xc, +0x10, 0x10000}, then +0xc / +0x10 = (0x10000 - +8) / max(1, (w * 30) >> 16),
+  at least 1. The census records: i 0, +2 0xd, (0x5f3b, 0, 0xcccc, 0x13333) and (0xa, 0x8000, 0x9999, 0x10000).
+- **Grains 12-19** (0x6348): error report 0x5f (type), -1.
+- **SMPD fn 16** (0x2d5c) and **fn 12** (0x0008): return 0 (4 / 2 cycles), cases of `smpdFn` (grain 7 and cmd 0x4c).
+
+**Not transcribed (reachable; the fail-soft turns them into a lost command):**
+- SMPD **fn 18** 0x3480(h, on): h == -1 -> 0; an SMPD object (0x4da8) -> its vtable slot 2 (+0x10 this delta, +0x14
+  function): stream class 0x119c (+0x78 bit 0x1000 = on; was set and now clear with a live +0x12c -> 989snd #28;
+  #27 is never reached there), 0x2694 / base class 0x26e4 / 0x4fc4 (nothing), 0x771c's 0x7804 (#27 / #28 of +8);
+  no object: #27 (on) / #28 of h. Needs 989snd **#27 0xd5c8** (lock 0x50b; stream 0x1238c, other types 0xec28 ->
+  0xedbc(sound, 1)) and #28's block-sound path (0xee28; `resume28` serves streams only).
+- SMPD **fn 1b** 0x6fa4(size, args): fn 0f with flags | 0x4000000 (a preloaded stream) and priority args +0x1c; on
+  success +0x78 |= 0x8000000 and 0x2a10(1), else -2 (no status). `smpdOpenByName` (0x67e4) declines every preloaded
+  stream (0x6530's name compare), so this needs 0x65f8 / 0x6530 transcribed first.
+- Grain 7 fn 00 / fn 20 outside the tick / fn 0a's #114 (`inTick` false: the 2 release-run children above).
+- CD error paths (#13): "STREAMER ERROR MISSING FILE" in 0x6a18 (`smpdStreamByName`'s two declines: 0x1710 under the
+  lock, then at 0x6c3c: [0x8e70] < 0x100 -> printf(0x89e0, name), strncpy(0xa888 + 9 n, name), [0xb188 + 4 n] = 0,
+  [0x8e70]++; 0), SMPD's CD recovery 0x230 (CD thread, drive error status only), 989snd's loader RPC 0x1964.
+
+**Fail-soft** (`iop_emulator.cpp`, PS2X_IOP_NO_IRX builds only, `GOW_IRX_FAILSOFT=0` = the old stop): when a frame
+has no native body (IRX code) or its body declines, `irxReachedAt` still counts and prints (`irx_reached=`, the
+IRXCODE judge is unchanged), then the frame **returns v0 = 0** to its caller's frame instead of stopping the thread /
+call: an RPC server function then replies from its buffer (iop_rpc.cpp: return pointer 0 -> the server buffer), a
+batch command's wrapper leaves no reply word and the batch goes on, an SMPD plugin function reports "nothing done".
+One `[IOP] IRX FAILSOFT at 0x.. (caller 0x.., thread n, depth d, IOP clock c): returned 0 ...` line per entry address
+(256 at most), `failsoft=<n>` in the `[IOP:native]` line. A thread's bottom frame returning still ends the thread
+(the tick thread declining as a whole would stop the sound, not the game). The IRX=ON oracle (PC) runs the IRX code
+as before.

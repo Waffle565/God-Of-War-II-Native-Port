@@ -54,6 +54,11 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
 | 13 | IOP-side CDVD: cdvdman HLE, LSN addressing, SMPD's CD thread polling | emulated model | ~0; part of #1's hang paths (missing file / read error) | M-H | low |
 
 ### 1. 989snd / SMPD decline paths that still reach IRX code (hang)
+- **Status (gow2-iopnat, ext gow2-iopnat 66f3eef, [iop-native.md](iop-native.md) "IOP hang closure")**: census done
+  (`tools/iop/banks_census.py`: 172 banks + the EE's SMPD calls); 6 reachable non-native paths, 4 made native (grains
+  6 / 10, SMPD fn 16 / 12; grains 12-19 too, not in the data). Left: SMPD fn 18 (needs 989snd #27 / #28 for block
+  sounds), fn 1b (preloaded streams), grain 7 fn 00 / 20 outside the tick, the CD error paths (#13). PC shadow /
+  fullcheck queued (port/iopnat/pcq.sh).
 - **What**: the native 989snd Engine and SMPD services hand a call or a whole batch to the IRX code whenever they meet a
   path they do not serve (`failAt`, `kDecline*`). On the PC the compiled IRX code runs it silently; on the Switch there
   is none, so the RPC never returns and the game hangs. Three were found in one day by the new IRXCODE judge (SMPD
@@ -82,6 +87,8 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
 - **Dependencies**: none. Shares files with #2 and #13 only.
 
 ### 2. No fail-soft on the Switch when IRX code is reached
+- **Status (gow2-iopnat)**: done in `iop_emulator.cpp` (NO_IRX only, `GOW_IRX_FAILSOFT=0` off): the frame returns 0,
+  `[IOP] IRX FAILSOFT` once per site, `failsoft=` in the `[IOP:native]` line; IRXCODE judge unchanged.
 - **What**: `iop_emulator.cpp irxReachedAt` (line ~628) counts, prints `[IOP] IRX code reached`, stops the frame;
   the RPC / batch that handed over waits for good. A Switch-only fail-soft would finish the call with the result the
   IRX path would give on its error exit (or a neutral one: the batch's remaining commands dropped, the RPC replied, the
