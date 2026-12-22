@@ -195,3 +195,10 @@ Reviews of every non-PASS item are the `review` fields in state.json (raw notes:
   (cave, Kratos on foot, 48-59 fps, no errors) on bin_ram2 and on bin_fx (runs p40, p40_fx42); warped from the Rhodes
   card it crashes at the warp request on both (JALR 0x1859c8 -> 0xf604fc07, runs p40_rh, p40_fxrh), as from PEGA50
   before. A warp-context artifact of the test hook (the level expects its neighbour's state), not a port bug.
+
+## IRX-code check, RHOD50 / Zeus in QUICK (gow2-comb4, 2026-12-22)
+Every item now runs with `PS2X_IOP_NATIVE_STATS=1`; `parse_log` sums the windows' `compiled <module>=<n>` and keeps the
+`[snd989-batch] stops:` lines, and `judge` returns **IRXCODE** when any IOP IRX code ran: the PC build silently runs
+compiled IRX code where the Switch build has none and hangs (update_comb3's Load from the menu: SMPD 0x7958,
+[runtime-ram.md](runtime-ram.md) last section). Every level / boss / tee item starts with a Load from the main menu, so
+the suite is also the Load check. QUICK gained level:RHOD50 and boss:Zeus_Blade_of_Olympus (the c9f467b hang site).
