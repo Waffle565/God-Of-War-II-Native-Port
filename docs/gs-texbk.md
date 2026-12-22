@@ -44,6 +44,11 @@ was meant for (decode-heavy scenes: menus, streaming zones with real decodes), s
   unchanged, the decoded textures over its block range stay valid and their block hashes current (`invalidateBlocks`
   / `dirtyBlocks` skipped); if it differs later, both are done right after the differing chunk, before any further
   draw. `flushPending` before the transfer and the upload log (render-target vs upload order) are unchanged.
+- **Transfers that do change memory** (ext 945110f): `invalidateBlocks` walks a list of the valid textures
+  (`validTextures`, node pointers into the texture map; `markValid` at the six places a texture becomes valid, entries
+  dropped as the walk meets them invalid, `evictOld` removes the ones it erases) instead of the whole map (thousands of
+  entries, most of them invalid); `=2` checks that every valid texture is listed (`[gs-texbk-chk] valid texture not
+  listed`).
 - **CLUT loads** (`storeClutWords` / `GSHwBackend::LoadClut`): the store logs each CLUT entry a load changes
   (index, before, after; at most 512); the backend's keep-batch path asks `ClutChanged()` instead of copying the
   1 KB CLUT before and after and comparing, and uses `UndoClut()` / `RedoClut()` around the flush that draws the
@@ -63,15 +68,15 @@ was meant for (decode-heavy scenes: menus, streaming zones with real decodes), s
   CLD), single-pixel writes, resets and ReadRect32 reads. Checked after every step: resolved GS memory (blocks 0-1023)
   of mode 1 and of mode 2 byte-equal to mode 0, CLUTs equal, mode 1's memory unchanged during every chunk it reports
   unchanged, Undo / Redo giving the CLUT before / after, ClutChanged right, the check mode's counters 0 bad.
-  Results: seed 1 3000 steps (2108 uploads, 250 unchanged, 93 diverged, 575 CLUT loads) 0 fails; seeds 7 / 11 6000
-  steps: see below. Negative control: materializeSame copying half the matched prefix -> 1054 fails in 1500 steps.
+  Results (ext a003e8b's store): seed 1 3000 steps (2108 uploads, 250 unchanged, 93 diverged, 575 CLUT loads), seed 7
+  6000 steps (4189 / 694 / 262 / 1202), seed 11 6000 steps (4229 / 477 / 236 / 1168): **0 fails**, check-mode counters
+  0 bad (671 + 458 unchanged uploads verified block by block). Negative control: materializeSame copying half the
+  matched prefix -> 1054 fails in 1500 steps (the test sees a wrong record).
 - Console check mode: session t1 below. PC oracle checks: queued (PC game runs paused by the user), see "Queued".
 
 ## Console (handheld, max clocks)
 (filled in by the session results below)
 
 ## Not done / next
-- `invalidateBlocks` still walks the whole texture map for uploads that do change memory (and for local->local
-  copies); an interval index would make it O(textures in range). Measure first how many changed uploads remain.
 - The GPU form of item 5 (raw upload records in a GPU buffer, decode / CLUT expansion in a compute or fragment stage)
   only pays where textures are really decoded (menus, streaming zones: `tex_decodes` > 0); fights have none.
