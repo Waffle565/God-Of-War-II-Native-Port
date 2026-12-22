@@ -1819,3 +1819,30 @@ replays and the register-state colour) cost more than the skipped tracks saved. 
 not measurable. **Not the default**: kDefaultPartC stays a branch-only setting; branch gow2-partgpu is kept for reference.
 A worthwhile version would need the whole key part (copy / random / age / all tracks) on the GPU once per element (a compute
 pre-pass writing the records) and a conservative worker cull; see the cull constraint above.
+
+## 32. Particle key lists decoded once per run, EEXP skipped without a 0x07d8 track (agent gow2-pgo, 2026-12-22, console)
+The two CPU-only ideas from the census of section 31, ext branch **gow2-ppart** (worktree `ext/PS2Recomp-ppart`, off gow2-pgo
+= gow2-comb4 e0079f4 + the PGO plumbing; 6d26a62, e7a1291), both in `ps2_vu1_pkt_part.inl`, **both off by default**:
+- `GOW_VU1PKT_PARTKEYS=1`: the per-element key lists (copy 23 / 24, random 25 / 26, after-track 27 / 28) and the track list
+  (29 pcs / 30 data offsets) are decoded once per run (`TRun::km`, `decodeList` / `decodeTracks`: the same itof / ftoi / rotate
+  steps on the 16-bit key fields as the live loops, nothing stored) into key sequences; the element loop then only loads,
+  stores and calls the snippets (`keyCopyM` / `keyRandomM` / `tracksM`). Exact by construction: the decoded sequence is a
+  pure function of the list qword, and every use compares the qword read at that moment with the one decoded (a key write
+  into a list re-decodes it; a list longer than 24 keys takes the live loop).
+- `GOW_VU1PKT_PARTEEXP=1`: the element's `EEXP` (the age's P) is skipped when the run's track list, read at that moment
+  (same compare), has no 0x07d8 snippet: P is read only by 0x07d8 (the facing routine's `ERLENG` writes its own P before
+  reading it), and nothing carries P out of the run.
+- Counters with either flag on: `[vu1pkt-part-memo] keys .. eexp .. elems .. decodes .. eexp-skipped ..` every 2^20 elements.
+
+**Console check** (package update_ppart2 = e7a1291, main md5 e95e7573f7beee08dd958adef25bbac8, non-PGO; session k1, handheld,
+max EMC / GPU, `port/pgo/con2.sh`, ACCEPT ok all three, default restored and read back c009ed51, SD = logs / users / lang):
+`GOW_VU1PKT_KCHECK=1` runs every particle run also on the register-file oracle and compares memory / packets / Carry.
+1b (KCHECK + both flags): **0 `part differs`** over 2.1 M elements (eexp skipped on 90 %: 1.89 M; decodes 0.17 per element,
+i.e. once per run and list); 1x (KCHECK alone): 0 as well. Both runs print the same 6 + 6 `skin (named)` / `lit (named)`
+differences (not particle runs: the base's typed skin / lit kernels against their oracle on the console) and KCHECK's
+pictures are wrong in both (the oracle's result is kept: camera inside geometry), so this checks the particle runs the
+check scenes reached, not the pictures. 1y (both flags, no KCHECK): fight 47.5 fps, worker 19.4 ms/f, 11.5 M elements,
+eexp skipped 10.5 M (91 %), pictures correct (montage `port/pgo/k1_montage.jpg`: 1y left, 1x right).
+Expected gain ~0.05-0.1 ms/f of worker time (section 31's phase split: list decode and the age part of the key part):
+below the console's run-to-run noise, so no paired fps rounds. **PC exactness pending** (PC runs paused): CHECK / particle
+VSTATE / KEYCHK, fight tees 0 / 121 with and without RAWCPU with both flags on.
