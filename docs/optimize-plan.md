@@ -248,20 +248,6 @@ outputs); every 4096 checks the backend reads the header back and prints `[gs-rz
 and the samples. `GOW_GPU_MESH_RZCHK_TAG=<f>` sets uRnOne to f (negative control: the RN operations become inexact,
 the check must count differences). The PC cannot run the patched code (GL rounds to nearest): no PC check.
 
-## 6. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
-User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
-clock sweep. `ps2_switch_runtime.cpp` `startClocks`: without env.txt the runtime sets **CPU 1785, EMC 1600 and GPU the
-mode's top rate** (460.8 MHz handheld, 768 docked; `modeMax`: the 2 s keeper thread follows a dock change and logs
-`[switch] gpu clock: mode changed, top rate ...`). Sweep overrides in env.txt: `GOW_CPU_MHZ` / `GOW_EMC_MHZ` /
-`GOW_GPU_MHZ` = MHz (decimals allowed), `max`, or `0` (leave the system's rate). Rates found at start are restored at
-exit. Console scripts: `port/comb4/console_hw_clk.sh` writes the usual `GOW_EMC_MHZ=max GOW_GPU_MHZ=max` lines unless
-`CLOCK_ENV=` (empty: none; any other value replaces them).
-- Console c17 (update_comb7, handheld, env.txt with no clock line): `[switch] mode handheld; clocks (Hz, start -> now):
-  cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)`;
-  fight fps 43.7 / 51.6 / 48.6 (mean 48.0; the same range as every max-rate run: comb5 vs comb3 paired 48.9 vs 48.6
-  over 6 rounds), against 36.7 at the old shipped rates (section 2). Load from the menu (RHOD50 / BOG80) reached
-  gameplay; montages port/comb4/c17_montage.jpg, c17_fight_montage.jpg, c18_bog80_montage.jpg.
-
 **Console session 1 (update_rz1, main aa7d3d49, handheld, max clocks; `port/rz/con1.sh`).** r1 (fight + negative control)
 did not run: another session's crash left the console on its error dialog ("game did not start", pgo's session failed
 the same way just before). r2 (Load RHOD50, LOAD_STAY 120) and r3 (Load BOG80): ACCEPT ok, LOADCHK ok, default restored
@@ -283,6 +269,34 @@ where this draw's emulated write was not seen. Negative control 1x (`GOW_GPU_MES
 vertices differ (x / y): the detector works. Fix (ext 8f2ee4c): a compared record is consumed (its id word inverted), and
 full barriers (deko3d DkBarrier_Full + L2 / image invalidation) around the two check draws. 1y (native stages only, no
 check), one fight at max clocks: 52.7 fps (first reading, not a pair).
+
+**Session m1 (update_rz3, main bf082f91 = ext 8f2ee4c; `1b 1b`).** Both fights crashed ~35 s in ("the software was
+closed because of an error"; ACCEPT MISSING, default restored), the only change against update_rz2 being the full
+barriers (deko3d `DkBarrier_Full` + L2 invalidation, the backend's compute-dispatch barrier) and the record consumption:
+the barrier taken back (ext 7072a62). Before the crash the check still counted family-9-only colour differences, now
+the other way round (native 3 4 6, emulated 51 77 102): so not a stale record either. Ext 7072a62 adds a fourth record
+row, a fingerprint of the stage's inputs (the pool vertex's 8 words and the slot's 28 rows): a vertex whose inputs
+differ between the emulated and the native check draw is counted as `inputs-changed` and not compared.
+
+**Session n (update_rz4, main 2cdc77c9 = ext 7072a62; `port/rz/con1.sh` PFX=n: 2 fights + 6 level Loads, check on).** Fights
+(ACCEPT ok both): 783.8 M / 797.9 M vertices compared, 58.9 M / 67.2 M skipped (record of another slot of the same draw),
+262.6 k / 261.4 k with changed inputs between the two check draws (counted apart), **28011 / 25390 differing, every
+sample family 9, colour r g b only** (mask 038: the native and the emulated colour of the same vertex 51 77 102 vs
+3 4 6 = c vs c >> 4, both ways round). Position and STQ (every float output) never differed in the samples. With the
+inputs fingerprinted equal and family 9's colour integer-only (`rgbaK` / slot RGBAQ, no float operation, nothing
+`dksh_rz.py` changes), these cannot be rounding; the A/A control (update_rz5, ext 9e6abd0: `GOW_GPU_MESH_RZCHK_AA=1`
+compares the emulated stage against itself) decides whether the check harness alone shows them, and header words 5 / 6
+now give the exact sets of families with position / STQ and with colour-only differences (not only the 64 samples).
+Level Loads: see the handoff (the session was still running).
+Session n level Loads so far: n2 RHOD50 (ACCEPT ok, LOADCHK ok, default read back c009ed51): 211.2 M vertices, 20141
+differing, again family 9 colour only (64 / 64 samples). Fight montage port/rz/n_montage.jpg. The remaining Loads
+(BOG80, PEGA50, ATLAS220, ZEUS10, PAL80 = n3..n7) were still queued on the console at the handoff.
+Session n, level Loads n3..n7 (BOG80, PEGA50, ATLAS220, ZEUS10, PAL80; each ACCEPT ok, LOADCHK ok, default read back
+c009ed51; montages port/rz/n_levels_montage.jpg (n3 BOG80 / n5 ATLAS220) and n_levels2_montage.jpg (n6 ZEUS10 / n7
+PAL80): correct): 661.8 / 659.5 / 404.2 / 360.6 / 517.9 M vertices compared, 45321 / 29416 / 32787 / 7131 / 36185
+differing, every sample (64 / 64 per run) family 9 colour r g b only, as in the fights. Session n total: about 4.6 G
+vertices compared over 2 fights and 6 levels; no sampled position / STQ difference. Open: the A/A control and the exact
+family masks (update_rz5) to show the family 9 colour differences are the harness's, not the native stages'.
 
 ## 7. #3 built: profile-guided optimization of the runtime (agent gow2-pgo)
 Ext branch **`gow2-pgo`** (worktree `ext/PS2Recomp-pgo`, off gow2-comb4 e0079f4 = update_comb7's sources): f12f423, fc2ec57.
@@ -335,30 +349,16 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   vu1nat / packet path. The aarch64 VU1 harness cannot read a GCC 16 console profile. **PC exactness checks still
   pending** (PC runs paused).
 
-**Session m1 (update_rz3, main bf082f91 = ext 8f2ee4c; `1b 1b`).** Both fights crashed ~35 s in ("the software was
-closed because of an error"; ACCEPT MISSING, default restored), the only change against update_rz2 being the full
-barriers (deko3d `DkBarrier_Full` + L2 invalidation, the backend's compute-dispatch barrier) and the record consumption:
-the barrier taken back (ext 7072a62). Before the crash the check still counted family-9-only colour differences, now
-the other way round (native 3 4 6, emulated 51 77 102): so not a stale record either. Ext 7072a62 adds a fourth record
-row, a fingerprint of the stage's inputs (the pool vertex's 8 words and the slot's 28 rows): a vertex whose inputs
-differ between the emulated and the native check draw is counted as `inputs-changed` and not compared.
-
-**Session n (update_rz4, main 2cdc77c9 = ext 7072a62; `port/rz/con1.sh` PFX=n: 2 fights + 6 level Loads, check on).** Fights
-(ACCEPT ok both): 783.8 M / 797.9 M vertices compared, 58.9 M / 67.2 M skipped (record of another slot of the same draw),
-262.6 k / 261.4 k with changed inputs between the two check draws (counted apart), **28011 / 25390 differing, every
-sample family 9, colour r g b only** (mask 038: the native and the emulated colour of the same vertex 51 77 102 vs
-3 4 6 = c vs c >> 4, both ways round). Position and STQ (every float output) never differed in the samples. With the
-inputs fingerprinted equal and family 9's colour integer-only (`rgbaK` / slot RGBAQ, no float operation, nothing
-`dksh_rz.py` changes), these cannot be rounding; the A/A control (update_rz5, ext 9e6abd0: `GOW_GPU_MESH_RZCHK_AA=1`
-compares the emulated stage against itself) decides whether the check harness alone shows them, and header words 5 / 6
-now give the exact sets of families with position / STQ and with colour-only differences (not only the 64 samples).
-Level Loads: see the handoff (the session was still running).
-Session n level Loads so far: n2 RHOD50 (ACCEPT ok, LOADCHK ok, default read back c009ed51): 211.2 M vertices, 20141
-differing, again family 9 colour only (64 / 64 samples). Fight montage port/rz/n_montage.jpg. The remaining Loads
-(BOG80, PEGA50, ATLAS220, ZEUS10, PAL80 = n3..n7) were still queued on the console at the handoff.
-Session n, level Loads n3..n7 (BOG80, PEGA50, ATLAS220, ZEUS10, PAL80; each ACCEPT ok, LOADCHK ok, default read back
-c009ed51; montages port/rz/n_levels_montage.jpg (n3 BOG80 / n5 ATLAS220) and n_levels2_montage.jpg (n6 ZEUS10 / n7
-PAL80): correct): 661.8 / 659.5 / 404.2 / 360.6 / 517.9 M vertices compared, 45321 / 29416 / 32787 / 7131 / 36185
-differing, every sample (64 / 64 per run) family 9 colour r g b only, as in the fights. Session n total: about 4.6 G
-vertices compared over 2 fights and 6 levels; no sampled position / STQ difference. Open: the A/A control and the exact
-family masks (update_rz5) to show the family 9 colour differences are the harness's, not the native stages'.
+## 8. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
+User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
+clock sweep. `ps2_switch_runtime.cpp` `startClocks`: without env.txt the runtime sets **CPU 1785, EMC 1600 and GPU the
+mode's top rate** (460.8 MHz handheld, 768 docked; `modeMax`: the 2 s keeper thread follows a dock change and logs
+`[switch] gpu clock: mode changed, top rate ...`). Sweep overrides in env.txt: `GOW_CPU_MHZ` / `GOW_EMC_MHZ` /
+`GOW_GPU_MHZ` = MHz (decimals allowed), `max`, or `0` (leave the system's rate). Rates found at start are restored at
+exit. Console scripts: `port/comb4/console_hw_clk.sh` writes the usual `GOW_EMC_MHZ=max GOW_GPU_MHZ=max` lines unless
+`CLOCK_ENV=` (empty: none; any other value replaces them).
+- Console c17 (update_comb7, handheld, env.txt with no clock line): `[switch] mode handheld; clocks (Hz, start -> now):
+  cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)`;
+  fight fps 43.7 / 51.6 / 48.6 (mean 48.0; the same range as every max-rate run: comb5 vs comb3 paired 48.9 vs 48.6
+  over 6 rounds), against 36.7 at the old shipped rates (section 2). Load from the menu (RHOD50 / BOG80) reached
+  gameplay; montages port/comb4/c17_montage.jpg, c17_fight_montage.jpg, c18_bog80_montage.jpg.
