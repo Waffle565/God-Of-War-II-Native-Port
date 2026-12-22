@@ -5,7 +5,7 @@
 # Starts after con2.sh; waits for a free console lock.
 cd "$(dirname "$0")/../.."
 [ "${WAIT_CON2:-1}" = 1 ] && until grep -q CON2_DONE port/pgo/con2.out 2>/dev/null; do sleep 30; done
-waitcon() { local t=0; while [ -f port/switch/console.lock ] && [ $t -lt 14400 ]; do sleep 60; t=$((t + 60)); done; sleep 20; }
+waitcon() { local t=0; while [ -f port/switch/console.lock ] && [ $t -lt 28800 ]; do sleep 5; t=$((t + 5)); done; sleep 2; }
 run() { for try in 1 2 3 4 5; do waitcon; UPD=${UPD:-update_pgouse} UPD2=${UPD2:-update_comb7} bash port/pgo/runcon.sh "$@"; grep -q "console locked" "port/pgo/$1.log" || return 0; done; }
 run m1 "${P3:-1b 1c Pb Pb 1c 1b 1b Pb 1c}"
 echo CON3_DONE
