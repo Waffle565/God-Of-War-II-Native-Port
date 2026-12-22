@@ -271,3 +271,15 @@ nvdisasm of the native check stage showed `RED.E.ADD [base + 0x8]` for `atomicAd
 constant index's byte offset (0x4700008) into ATOM / RED's 20-bit immediate unchecked (truncated: the counters went to
 pool words 0-3). Fixed (ext b301f00): the header index `hb = 18612224 ^ (id >> 31)` in a register, the SASS now
 `LOP32I.XOR R20, R16, 0x11c0000` + `ISCADD` per counter. con1 stopped after r3; the check runs again on update_rz2.
+
+**Session k1 (update_rz2, main ffcfb459 = ext b301f00; `1b 1x 1y`, ACCEPT ok x3, default restored c009ed51; montage
+`port/rz/k1_montage.jpg`: native stages (1y, left) and check run (1b) correct; Kratos died in 1y's fight).** The check
+counts now: 1b (fight) 70.6 M vertices compared, 4.0 M skipped (a record overwritten by another slot of the same draw),
+**1800 differing, all family 9, all colour r g b only** (mask 038, e.g. native 51 77 102 vs emulated 3 4 6, alpha /
+position / STQ equal). Family 9's colour is integer-only (rgbaK / the slot's draw-time RGBAQ: no float operation, nothing
+the post-pass touches; nvdisasm of the three family-9 stages: only FADD / FMUL / FFMA carry .RZ), so not a rounding
+difference: a record left by an earlier draw (same slot number and vertex id, a past frame of a fading effect) compared
+where this draw's emulated write was not seen. Negative control 1x (`GOW_GPU_MESH_RZCHK_TAG=1.0000001`): 793 M of 973 M
+vertices differ (x / y): the detector works. Fix (ext 8f2ee4c): a compared record is consumed (its id word inverted), and
+full barriers (deko3d DkBarrier_Full + L2 / image invalidation) around the two check draws. 1y (native stages only, no
+check), one fight at max clocks: 52.7 fps (first reading, not a pair).
