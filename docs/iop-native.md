@@ -2060,6 +2060,19 @@ missing_audible 0, movie ended x2, save / Load / migrated card -> gameplay. **IO
 Fight fps over every window from the 23rd (`[gs-hw-present]`, port/iopn36/fpsall.sh): r2 1b 39.3 / 48.4 vs Pb 43.7 /
 41.0, r1 1b 47.6 / 48.0 vs Pb 43.4 / 45.3 (VU1-worker-bound fights, run-to-run spread +-4 fps).
 
+## SMPD 0x7958 and 989snd grain 37: the last IRX paths found by fullcheck (agent gow2-comb4, ext gow2-comb4)
+Both ran IRX code on the PC silently; on the Switch (no IRX code) the sound RPC never returns and the game hangs.
+- **SMPD 0x7958** (ext 608fd31, `smpdFn` case 0x7958, `GOW_NATIVE_SMPD_7958=0` declines): a vag bank slot freed
+  (slot record SMPD 0x9bf4 + 12 a0: +4 address, +8 size into `smpdPoolFree(kind 0)` = the 0x10-aligned pool, no SPU
+  guard; state 2 -> 3, else 0; the status to the EE). Reached by a Load from the main menu on saves whose Load frees
+  a bank slot (the fullcheck start cards RHOD50 / BOG80): the console default update_comb3 hung at game state 9
+  ([runtime-ram.md](runtime-ram.md) "Load from the main menu hung").
+- **989snd grain 37** (ext 6d5635c, 0x5808): random goto, label = rand() % (byte 1 - byte 0 + 1) + byte 0, then the
+  label grain (type 35) as grain 36 (+0x4a = its index - 1); no label: decline (the IRX reports error 0xc). Found by
+  the fullcheck PEGA10 warp (decline `L100037`, batch w1410/2ea0).
+- Checks: the PC Loads / PEGA10 warp IRX 0; the 989snd shadow (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1`) 0 mismatches
+  (port/comb4/fixchk.sh, g37chk.sh). fullcheck now judges `IRXCODE` on any IRX code ([fullcheck.md](fullcheck.md)).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
