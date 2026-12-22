@@ -261,3 +261,13 @@ exit. Console scripts: `port/comb4/console_hw_clk.sh` writes the usual `GOW_EMC_
   fight fps 43.7 / 51.6 / 48.6 (mean 48.0; the same range as every max-rate run: comb5 vs comb3 paired 48.9 vs 48.6
   over 6 rounds), against 36.7 at the old shipped rates (section 2). Load from the menu (RHOD50 / BOG80) reached
   gameplay; montages port/comb4/c17_montage.jpg, c17_fight_montage.jpg, c18_bog80_montage.jpg.
+
+**Console session 1 (update_rz1, main aa7d3d49, handheld, max clocks; `port/rz/con1.sh`).** r1 (fight + negative control)
+did not run: another session's crash left the console on its error dialog ("game did not start", pgo's session failed
+the same way just before). r2 (Load RHOD50, LOAD_STAY 120) and r3 (Load BOG80): ACCEPT ok, LOADCHK ok, default restored
+and read back c009ed51; montage `port/rz/r2_montage.jpg` (Kratos, the arena, the Colossus wing, Zeus close up: correct,
+drawn by the native stages). **But the check counted nothing** (`[gs-rzchk] checks 77824 verts 0 bad 0 skip 0`): the
+nvdisasm of the native check stage showed `RED.E.ADD [base + 0x8]` for `atomicAdd(mipw[18612226u], 1u)`: uam folds a
+constant index's byte offset (0x4700008) into ATOM / RED's 20-bit immediate unchecked (truncated: the counters went to
+pool words 0-3). Fixed (ext b301f00): the header index `hb = 18612224 ^ (id >> 31)` in a register, the SASS now
+`LOP32I.XOR R20, R16, 0x11c0000` + `ISCADD` per counter. con1 stopped after r3; the check runs again on update_rz2.

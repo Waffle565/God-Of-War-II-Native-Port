@@ -642,6 +642,7 @@ batch that samples its own render target (`texSelf`) and the target-reading batc
 alias) as barrier runs (triangles with disjoint boxes per draw, a barrier between runs) so that overlapping triangles
 see each other's results as on the GS. `GOW_GS_HW_SELFRUN=0` turns both off: console 38 barriers / frame (414 with them),
 fps unchanged (the GPU is not the limit; port/sh/t1 run1y). Kept on (defined results; the PC tee checks rely on them).
+**Native round-toward-zero (gow2-rz, 2026-12-22).** The emulated rz / mz / az above are replaced, behind `GOW_GPU_MESH_NATRZ=1`, by plain operations that a post-pass on uam's DKSH sets to Maxwell `.RZ` (`tools/switch/dksh_rz.py`; uam already emits `.FTZ`): see [optimize-plan.md](optimize-plan.md) section 6. **uam pitfall found there:** an ATOM / RED on a storage buffer with a *constant* index folds the byte offset into the instruction's 20-bit immediate without a range check: `atomicAdd(mipw[18612224u], 1u)` (byte 0x4700000) ran as `RED [base + 0x0]`. Keep large constant parts of atomic indices in a register (e.g. `c ^ (id >> 31)`); loads / stores (LDG / STG) were not affected (the address is formed in a register).
 **Stages without divergent branches.** uam (nouveau's codegen) compiled the exact-rounding helpers' `if` / early
 `return` forms into divergent branches: the Skin stage had 308 SYNC / 154 SSY / 154 BRA in 4616 instructions (envydis
 of the DKSH code). Now (gs_hw_backend.cpp kVsMeshHead, gs_mesh_kinds.cpp rcpwk / ftoik):
