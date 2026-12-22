@@ -12,6 +12,9 @@
 #                                             PS2X_ORACLES=ON (PC default), fullcheck GOW_WARP / GOW_MOVIE hook)
 #   port/comb8/bin_noirx/ps2EntryRunner.exe  `IRX=OFF BDIR=out/build_noirx OUTBIN=bin_noirx bash port/comb8/pcbuild.sh`
 #                                             (only step 7; fresh configure = a full build)
+#   Both built 2026-12-22 / 23 from ext gow2-comb8 fb1ab6b: bin md5 3200207a.., bin_noirx md5 88579fcd.. (MSVC, -m:1;
+#   out/build seeded from ext/PS2Recomp-gen by port/comb8/seed.sh). Rebuild only if gow2-comb8 moves.
+# Run 5 and 6 in the same invocation (state.json is restored after them; full_state.json holds both).
 # If a step fails, run the same step on the branch it comes from to place the fault (comb4: port/fullcheck/bin_fix3
 # = e0079f4; iopnat / vu1vis have no PC exe yet: port/iopnat/pcbuild.sh, port/vu1vis/pcbuild.sh).
 #
