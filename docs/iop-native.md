@@ -2329,6 +2329,35 @@ with an argument block), crossed with the 0x4c / 0x68 paths that serve natively.
   lock, then at 0x6c3c: [0x8e70] < 0x100 -> printf(0x89e0, name), strncpy(0xa888 + 9 n, name), [0xb188 + 4 n] = 0,
   [0x8e70]++; 0), SMPD's CD recovery 0x230 (CD thread, drive error status only), 989snd's loader RPC 0x1964.
 
+**Second batch** (ext dd78ee5, Switch package update_iopnat2; cycles from the listing, +1 per import stub; each one
+with an env switch that brings the old decline back):
+- **989snd #27** 0xd5c8 (`pause27`): #28's mirror under lock 0x50b: a stream (type 4) 0x1238c; types 0..2 / 5 -> 0xec28,
+  live -> **0xedbc(sound, 1)** (`soundPause`: its children first, no paused check). **#28** 0xd668's block path: live ->
+  **0xee28(sound, 1)** (`soundResume`) instead of the decline.
+- **SMPD fn 18** 0x3480 (`GOW_NATIVE_SMPD_FN18=0`): -1 -> 0; an object (0x4da8) -> `smpdPauseMethod`, the vtable's slot
+  2 (+0x10 delta, +0x14 function; vtables at .data 0x833c / 0x8364 / 0x8640 / 0x8724 / 0x8afc): 0x4fc4 / 0x26e4
+  nothing, 0x119c the stream (+0x78 bit 0x1000; #28 of +0x12c when the bit goes from set to clear), 0x7804 (#27 / #28 of
+  +8), 0x4528 the group (slot 2 of its 8 children's objects, then #25 of its own sound and #27 / #28); no object ->
+  #27 (on) / #28 of the handle; returns 0.
+- **SMPD fn 1b** 0x6fa4 (`GOW_NATIVE_SMPD_FN1B=0`): fn 0f's flags | 0x4000000, priority args +0x1c, 0x67e4; opened ->
+  +0x78 |= 0x8000000, 0x2a10(1), the slot; else -2 (no status). In 0x67e4, **0x65f8**: the first stream with +0x78 &
+  0x4000000 whose +0x110 matches the name over strlen(name) characters through **0x6530** (`smpdNameCmp`: sysclib
+  look_ctype_table + toupper per byte, stops at a difference / NUL / n) -> +0x78 = flags, then the shared tail 0x68a8
+  (`smpdOpenTail`: lock "OpenResourceFile", +0x78 |= 0x8000000, +0x110 NAME.EXT); none -> the open as before.
+- **Grain 7 fn 00 / 20 outside the tick** (`GOW_NATIVE_GRAIN7_ANY=0` = tick / fn 0a's #114 only): the functions read
+  SMPD's [0x8bc0] / [0x8bb8] / [0x8bbc] as they are (fn 0a resets them, or leaves them set on its early return: the IRX
+  code sees the same values), so a grain-5 child in a release run is served.
+- **Stream missing file**: 0x632c's **0x64e0** tail (`smpdOpenFailed`; both the movie and the VAG / WAD / VPK path):
+  lock "open failed", **0x1710** (0x4f84: +0 = 0; 0x1908 on each of its +0x74 channels, +0x188 apart), unlock, -1;
+  0x67e4 with r < 0: unlock at 0x69ec, returns r; 0x6a18's **0x6c3c**: -1 and [0x8e70] < 0x100 -> printf "STREAMER
+  ERROR MISSING FILE %s" (`printText`), strcpy (sysclib 23) to 0xa888 + 9 n, [0xb188 + 4 n] = 0, [0x8e70]++; returns 0.
+- **CD recovery 0x230** in the native CD thread: without [0xa1bc] & 0x40000000 it returns 1 at once (26 instructions)
+  -> +0x5ac = 0. With the flag (the SANITY.TXT check: TOC 0x504, sceCdDiskReady, CD read 0x1bc, "GODOFWAR" / "SANITY
+  TEST" compares, DelayThread between tries) it stays a guest call. Reached only after a busy drive status (1) or CD
+  error 0x31 (0x5540), which the HLE CD never reports (sceCdStatus is always 0xa).
+- Not converted: 989snd's loader RPC server 0x1964 (RPC 0x123457: never bound by GoW II's EE, no coverage anywhere;
+  a bank loader of ~300 instructions plus its parser for a dead path).
+
 **Fail-soft** (`iop_emulator.cpp`, PS2X_IOP_NO_IRX builds only, `GOW_IRX_FAILSOFT=0` = the old stop): when a frame
 has no native body (IRX code) or its body declines, `irxReachedAt` still counts and prints (`irx_reached=`, the
 IRXCODE judge is unchanged), then the frame **returns v0 = 0** to its caller's frame instead of stopping the thread /

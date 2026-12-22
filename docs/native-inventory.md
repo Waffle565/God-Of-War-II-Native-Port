@@ -59,6 +59,11 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
   6 / 10, SMPD fn 16 / 12; grains 12-19 too, not in the data). Left: SMPD fn 18 (needs 989snd #27 / #28 for block
   sounds), fn 1b (preloaded streams), grain 7 fn 00 / 20 outside the tick, the CD error paths (#13). PC shadow /
   fullcheck queued (port/iopnat/pcq.sh).
+  Second batch (ext dd78ee5, update_iopnat2): SMPD fn 18 (989snd #27, #28's block path, the slot-2 methods), fn 1b
+  (0x65f8 / 0x6530: preloaded streams), grain 7 fn 00 / 20 outside the tick, the stream missing-file tails (0x64e0 /
+  0x1710, 0x6c3c "STREAMER ERROR MISSING FILE"), the CD recovery 0x230 without the sanity flag. Left as IRX code: 0x230
+  with [0xa1bc] & 0x40000000 (the SANITY.TXT disc check; needs a CD error 0x31 / busy status the HLE never returns)
+  and 989snd's loader RPC server 0x1964 (never called by GoW II). PC checks queued (pcq.sh step 5).
 - **What**: the native 989snd Engine and SMPD services hand a call or a whole batch to the IRX code whenever they meet a
   path they do not serve (`failAt`, `kDecline*`). On the PC the compiled IRX code runs it silently; on the Switch there
   is none, so the RPC never returns and the game hangs. Three were found in one day by the new IRXCODE judge (SMPD

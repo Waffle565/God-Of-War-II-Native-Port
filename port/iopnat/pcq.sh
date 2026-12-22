@@ -13,6 +13,14 @@
 #     PCBIN pointing at port/iopnat/bin): IOP-only change, so the frames must be unchanged.
 #  4. NO_IRX PC build (PS2X_IOP_IRX=OFF) forced decline: GOW_NATIVE_SMPD_7958=0 Load on the RHOD50 card -> one
 #     "[IOP] IRX FAILSOFT" line, Load 9 -> 11 (the console c4 run did this on the Switch).
+#  5. (ext dd78ee5, update_iopnat2) the second batch: SMPD fn 18 (pause / resume: 989snd #27, #28's block path, the
+#     slot-2 methods 0x119c / 0x7804 / 0x4528), fn 1b (a preloaded stream: 0x65f8 / 0x6530), grain 7 fn 00 / 20
+#     outside the tick (GOW_NATIVE_GRAIN7_ANY), the stream missing-file tails (0x64e0 / 0x1710, 0x6c3c), 0x230
+#     without the sanity flag. 989snd shadow + SMPD shadow (GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1) on the same items
+#     plus the pause menu (EE fn 18 sites 0x17d1d4 / 0x17d22c) and a cutscene level (fn 1b sites 0x1daaec /
+#     0x268950 / 0x268a78); grep the reached names smpdFn18*, smpdFn1b*, "smpdOpenByName preloaded", "smpd stream
+#     missing file", "smpdStreamByName missing file", "smpdFn18 group": 0 mismatches where they ran. Cycle counts of
+#     the new code are from the listing only (no PC cycle shadow yet).
 cd "$(dirname "$0")/../.."
 export PATH="$PWD/port/comb4/shim:$PATH" GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 FCBIN="$PWD/port/iopnat/bin"
 python -u port/comb4/shchk.py iopnat '^(level:PEGA50|level:RHOD50|level:RHOD10|level:ISLE10|boss:Colossus_of_Rhodes)$' GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1
@@ -21,4 +29,5 @@ python -u port/fullcheck/fullcheck.py run --redo
 cp port/fullcheck/state.json port/iopnat/full_state.json; cp port/iopnat/state_before.json port/fullcheck/state.json
 python -u port/fullcheck/fullcheck.py report > /dev/null
 PCBIN=../iopnat/bin ONLY=36m bash port/comb4/checks.sh
+python -u port/comb4/shchk.py iopnat2 '^(level:PEGA50|level:RHOD50|level:RHOD10|level:ISLE10|boss:Colossus_of_Rhodes)$' GOW_NATIVE_SMPD=0 GOW_SMPD_SHADOW=1
 echo PCQ_DONE
