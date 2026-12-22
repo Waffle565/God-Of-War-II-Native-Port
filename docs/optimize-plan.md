@@ -305,3 +305,11 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   USE alike, so the counters match) removes value profiling; update_pgogen2 has no `tpidr_el0` access left (objdump).
 - **USE**: `-fprofile-use=<dir> -fno-profile-values -fprofile-partial-training -fprofile-correction -Wno-missing-profile`
   (partial training: code the profile never ran keeps the normal -O2 / -O3 optimisation instead of being optimised for size).
+
+**Session m1 (update_rz3, main bf082f91 = ext 8f2ee4c; `1b 1b`).** Both fights crashed ~35 s in ("the software was
+closed because of an error"; ACCEPT MISSING, default restored), the only change against update_rz2 being the full
+barriers (deko3d `DkBarrier_Full` + L2 invalidation, the backend's compute-dispatch barrier) and the record consumption:
+the barrier taken back (ext 7072a62). Before the crash the check still counted family-9-only colour differences, now
+the other way round (native 3 4 6, emulated 51 77 102): so not a stale record either. Ext 7072a62 adds a fourth record
+row, a fingerprint of the stage's inputs (the pool vertex's 8 words and the slot's 28 rows): a vertex whose inputs
+differ between the emulated and the native check draw is counted as `inputs-changed` and not compared.
