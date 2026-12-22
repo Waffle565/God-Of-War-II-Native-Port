@@ -313,3 +313,14 @@ the barrier taken back (ext 7072a62). Before the crash the check still counted f
 the other way round (native 3 4 6, emulated 51 77 102): so not a stale record either. Ext 7072a62 adds a fourth record
 row, a fingerprint of the stage's inputs (the pool vertex's 8 words and the slot's 28 rows): a vertex whose inputs
 differ between the emulated and the native check draw is counted as `inputs-changed` and not compared.
+
+**Session n (update_rz4, main 2cdc77c9 = ext 7072a62; `port/rz/con1.sh` PFX=n: 2 fights + 6 level Loads, check on).** Fights
+(ACCEPT ok both): 783.8 M / 797.9 M vertices compared, 58.9 M / 67.2 M skipped (record of another slot of the same draw),
+262.6 k / 261.4 k with changed inputs between the two check draws (counted apart), **28011 / 25390 differing, every
+sample family 9, colour r g b only** (mask 038: the native and the emulated colour of the same vertex 51 77 102 vs
+3 4 6 = c vs c >> 4, both ways round). Position and STQ (every float output) never differed in the samples. With the
+inputs fingerprinted equal and family 9's colour integer-only (`rgbaK` / slot RGBAQ, no float operation, nothing
+`dksh_rz.py` changes), these cannot be rounding; the A/A control (update_rz5, ext 9e6abd0: `GOW_GPU_MESH_RZCHK_AA=1`
+compares the emulated stage against itself) decides whether the check harness alone shows them, and header words 5 / 6
+now give the exact sets of families with position / STQ and with colour-only differences (not only the 64 samples).
+Level Loads: see the handoff (the session was still running).
