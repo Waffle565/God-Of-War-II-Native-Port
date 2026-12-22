@@ -7,9 +7,9 @@
 cd "$(dirname "$0")/../.."
 export CONSOLE_HW="$PWD/port/comb4/console_hw_clk.sh"
 waitcon() { local t=0; while [ -f port/switch/console.lock ] && [ $t -lt 14400 ]; do sleep 10; t=$((t + 10)); done; sleep 3; }
-run() { for try in 1 2 3 4 5; do waitcon; UPD=${UPD:-update_rz1} bash port/rz/runcon.sh "$@"; grep -q "console locked" "port/rz/$1.log" || return 0; done; }
+run() { for try in 1 2 3 4 5; do waitcon; UPD=${UPD:-update_rz1} bash port/rz/runcon.sh "$@"; grep -q "console locked\|game did not start" "port/rz/$1.log" || return 0; done; }
 CHK="GOW_GPU_MESH_RZCHK=1"
-run r1 "${P1:-1b 1x 1y}" "$CHK" "$CHK GOW_GPU_MESH_RZCHK_TAG=1.0000001" "GOW_GPU_MESH_NATRZ=1"
+run ${PFX:-r}1 "${P1:-1b 1x 1y}" "$CHK" "$CHK GOW_GPU_MESH_RZCHK_TAG=1.0000001" "GOW_GPU_MESH_NATRZ=1"
 n=2; for lv in ${LEVELS:-RHOD50 BOG80 PEGA50 ATLAS220 ZEUS10 PAL80}; do
-  export LOAD_STAY=120 MIG_SRC="$PWD/port/fullcheck/cards/st_$lv.ps2"; run r$n "3" "$CHK"; n=$((n + 1)); done
+  export LOAD_STAY=120 MIG_SRC="$PWD/port/fullcheck/cards/st_$lv.ps2"; run ${PFX:-r}$n "3" "$CHK"; n=$((n + 1)); done
 echo CON1_DONE
