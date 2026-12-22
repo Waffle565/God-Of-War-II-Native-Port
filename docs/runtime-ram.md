@@ -74,7 +74,7 @@ of console_hw: boot, Load slot 1) stayed on "Loading..." for good: game state st
 the native batch handed the whole batch over; the Switch build has no IRX code (PS2X_IOP_IRX=OFF), so the sound RPC
 never returns. Console results (port/comb4/c*/run3): hang with update_comb3 (the default), update_mip2, update_comb4,
 update_ram2 (all on the fullcheck start cards st_RHOD50 / st_BOG80); loads with update_sh24 / update_sh20 (standard
-hw_mig card).
+hw_mig card) - see "Trigger" below: update_sh24 hangs on the RHOD50 card as well.
 - The PC hides it: the PC build has the IRX code (compiled) and runs it silently. With `PS2X_IOP_NATIVE_STATS=1` the
   same Load shows `[snd989-batch] ... IRX 2` and `stops: w13c0/7958:2; by decline line: 7958/L0` and one window
   `compiled 989nomid_irx=244 smpd_irx=1014` (port/comb4/runs/irx_comb4): the 0x4c plugin call to SMPD 0x7958, which
@@ -87,9 +87,12 @@ hw_mig card).
   smpdSpuFree's body (0x4330 = kind 1) generalised to kind 0 (no 0x40 guard, no #76; the branch at 0x4234 skips
   0x423c .. 0x4248); cycles counted per instruction as the IRX path. `GOW_NATIVE_SMPD_7958=0` declines (old
   behaviour). PC: BOG80 / RHOD50 Load `IRX 0`, `smpd7958 slot free:2`, 9 -> 11 (port/comb4/runs/fix_*).
-- Trigger: the pools-reverted build (c9f467b's pools back at 0x01F00000, ext gow2-comb4-pooltest, diagnosis only) still
-  makes the 0x7958 calls on the PC (port/comb4/runs/irx_pool), so c9f467b is not what makes the game call it; see the
-  console card / build cross-check below.
+- Trigger: **the save, not a code change**. Console cross-check (phase 3, port/comb4/c11, c12): update_sh24 (before
+  c9f467b) hangs the same way on the RHOD50 card; update_comb3 loads the standard hw_mig card (9 -> 11). The PC build
+  with c9f467b's pools put back at 0x01F00000 (ext gow2-comb4-pooltest, diagnosis only, port/comb4/runs/irx_pool) still
+  makes both 0x7958 calls. So every earlier build hung on these saves (the fullcheck level start cards st_RHOD50 /
+  st_BOG80, made on the PC); the console checks only loaded hw_mig, whose Load frees no vag bank slot. Nothing in
+  gow2-ram or c9f467b is involved; a player save in such a spot would have hung the console default too.
 - New checks so it cannot come back unseen: fullcheck runs every item with `PS2X_IOP_NATIVE_STATS=1` and judges
   `IRXCODE` when any IRX code ran (a path the Switch cannot run); QUICK now has level:RHOD50 and
   boss:Zeus_Blade_of_Olympus ([fullcheck.md](fullcheck.md)). The console scripts (port/ee1/console_hw.sh,
