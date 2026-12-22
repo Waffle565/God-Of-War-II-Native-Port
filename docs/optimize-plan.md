@@ -192,3 +192,12 @@ The GS thread loses ~1.2 ms/f (#4a, the 0.96 of the profile plus its cache misse
 thread, and #4b's worker saving (tagT of the last tags + one model vertex per batch) is below the run-to-run noise
 (18.67 vs 18.79 ms/f). So #4a / #4b only pay once the worker is under the GS thread (or for 60 fps, where the GS thread
 must be <= ~14.5 ms/f); they stay env-gated.
+
+Tie-break c3 (max rates, `Pb 1b 1x 1x 1b Pb`, ACCEPT ok, restored c009ed51, montages port/c3/c3_montage.jpg /
+c3_montage_1b.jpg correct): #4a 52.5 / 48.1, #4a+#4b 51.5 / 43.4 (Kratos died in that run: "SEI MORTO" in its last shot,
+a content outlier), default 49.4 / 51.8; GS thread 13.3 / 14.5, 14.6 / 14.7 vs 18.3 / 15.0 ms/f. **Over 5 rounds: #4a
+49.1, #4a+#4b 46.9, default 49.2 fps**: #4a a tie, #4b not better (its two low runs are a death and a 42.2). Shipped
+rates: c2 one pair #4a+#4b 38.4 vs 35.9; c4 (`Pb 1b 1b Pb`, #4a only) in the handoff. Recommendation: keep both off
+for now; #4a is the cheap, exact GS-thread saving to switch on when the GS thread becomes the limit (60 fps work, or the
+shipped rates if c4 confirms a gain there); #4b adds GSStage work on the stage → GS-thread path for no measurable
+worker gain.
