@@ -348,6 +348,17 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   phase R) does not run on this build: the replay hook sits only on the old native path, and VU1 runs now take the
   vu1nat / packet path. The aarch64 VU1 harness cannot read a GCC 16 console profile. **PC exactness checks still
   pending** (PC runs paused).
+- **Worker-only scope (gow2-pgo2, ext 466b2a7)**: CMake `PS2X_PGO_SOURCES` (a list; `port/pgo/build_sw.sh` takes it
+  comma-separated because wsl.exe splits a command line at ";") puts the USE flags on the listed sources only; every
+  other ps2_runtime object is compiled exactly as without PGO (not even `-fprofile-use`'s side flags: unrolling,
+  peeling, tracer, which it would get with a missing .gcda). Package **update_pgow1** (main md5
+  cc585cc5120b9b5cc8a596c91ef02023, /root/elf_update_pgow1.elf) = `src/lib/vu/ps2_vu1_core.cpp` (the VU1 packet path
+  with its .inl files: GPU-mesh worker glue, unpack, particles, clip, kick) + `src/lib/ps2_vif1_interpreter.cpp` (VIF
+  walk), same merged profile /root/pgo-data. nm check: vu1pktGameRun / GameWalk have update_pgouse's sizes (0x3c08 /
+  0xc0c), while the GS thread's code (GSHwBackend / texture store / threaded backend / dk / gsmesh symbols) has
+  update_comb7's sizes (2 extra worker-side clones of gsmesh helpers inlined into the vu1 core; update_pgouse differs
+  from comb7 in 495 of those lines). Console session m2: `port/pgo/con5.sh` (1b = update_pgow1, 1c = update_comb7,
+  `1b 1c 1c 1b 1b 1c 1y`, 1y = KCHECK), summary `bash port/pgo/m2sum.sh`.
 
 ## 8. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
 User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
