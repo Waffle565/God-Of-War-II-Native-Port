@@ -201,3 +201,59 @@ rates: c2 one pair #4a+#4b 38.4 vs 35.9; c4 (`Pb 1b 1b Pb`, #4a only) in the han
 for now; #4a is the cheap, exact GS-thread saving to switch on when the GS thread becomes the limit (60 fps work, or the
 shipped rates if c4 confirms a gain there); #4b adds GSStage work on the stage → GS-thread path for no measurable
 worker gain.
+
+## 6. #2 built: native round-toward-zero in the mesh vertex stages (agent gow2-rz)
+Ext branch **`gow2-rz`** (worktree `ext/PS2Recomp-rz`, off gow2-comb4 e0079f4 = update_comb7's sources): 1842c0b, 95ec98a,
+cc7479a. Tools in this repo: `tools/switch/dksh_rz.py` (the post-pass), `tools/switch/dk_shaders.py` (builds and patches the
+native stages); scripts `port/rz/` (build_sw.sh / build_bg.sh, con1.sh check session, con2.sh fps session). Env flags,
+**off by default**: `GOW_GPU_MESH_NATRZ=1` draws with the native stages; `GOW_GPU_MESH_RZCHK=1` = NATRZ + the check draws.
+
+**Feasibility (phase A).** Maxwell's FADD / FMUL / FFMA carry the rounding mode per instruction (RN / RM / RP / RZ: bits
+39-40, FFMA 51-52) and uam (nouveau codegen) already emits `.FTZ` on every fp32 operation of our stages (nvdisasm of the
+Skin stage: every FADD / FMUL / FFMA / FSETP is .FTZ), so flush-to-zero was never emulated, only the rounding. GLSL cannot
+ask for RZ and uam has no option for it, so the path is a **post-pass on uam's DKSH output** (no toolchain change):
+- The native text (`#define MESH_NATIVE_RZ 1` after the #version line; kVsMeshHead / gs_mesh_kinds.cpp under #ifdef) has
+  `mz` / `az` / `mzk` / `azk` as plain `precise` operations (no contraction: the Skin stage keeps 6 FFMA, all explicit fma
+  calls), `rcpZ` as MUFU.RCP + the largest neighbour c (r - 2 .. r + 2) with `fma(-|w|, c, 1) >= 0` (the sign of the exact
+  residual survives any rounding), and every operation that must stay round-to-nearest written with one operand through
+  the tag product `rnT(x) = x * uRnOne` (uRnOne = 1.0, a new draw uniform, last in the GSU block so no other uniform moved):
+  meshOut's nearest-mode x / y (slot word 87), the Z quotient (q0, both fma steps), `1 - z`, the clip transform.
+- `dksh_rz.py`: decodes the stage (64-bit words, every 4th a scheduling word), finds the tags (FMUL with c[2][uRnOne]),
+  their one reader each (the first float op reading the tag's register before it is written again; predicated selects
+  handled: the complementary side is not a reader), leaves tags + readers RN and sets every other FADD / FMUL / FFMA
+  (register / c[] / imm19 forms) to `.RZ`. Errors (stage rejected, build fails): a tag without reader, a reader under
+  another predicate, a 32-bit-immediate form (FADD32I / FMUL32I / FFMA32I have no rounding field) outside the RN set, no
+  tags at all. Checked with CUDA 12.8 `nvdisasm -b SM53` (raw Maxwell code; `--nvdisasm <exe>`): the patched code
+  disassembles to the original with `.RZ` added on exactly the patched instructions, nothing else changed.
+- Families: 0 (Skin / Lit), 8-15, 17, 18, 20, 21 (not the particle families 16 / 22: gow2-part's; not the all-kinds /
+  replay stages). Per family: the native stage, its MESH_STORE form, and the two check stages.
+
+| stage (uam, native vs emulated) | code | float ops set to RZ | RN (13 tags + readers) |
+|---|---|---|---|
+| Skin / Lit (0) | 6 KB vs 22 KB (~490 vs ~2000 instructions) | 160 | 26 |
+| kinds 8-21 | 5-1.3 K instructions (family 11 the largest) | 52-186 | 26 |
+The emulated stages' instructions are unchanged by the new text (nvdisasm of family 0 before / after: identical; only
+scheduling words differ, as between any two uam runs).
+
+**Exactness check (console).** `GOW_GPU_MESH_RZCHK=1`: before every mesh draw run (`drawRange`, per family run) two extra
+draws over the same indices, nothing rasterized: the emulated stage with `MESH_RZCHK 1` writes each vertex's outputs
+(gl_Position x y z, colour, STQ + slot + gl_VertexID) to check records after the fail-pass output region (storage buffer 3,
+uvec4 4653056 on), a storage barrier, then the native stage with `MESH_RZCHK 2` compares its outputs bit for bit (11
+words) and counts vertices / differing / skipped (record of another slot or vertex id), with up to 64 samples (both
+outputs); every 4096 checks the backend reads the header back and prints `[gs-rzchk] checks .. verts .. bad .. skip ..`
+and the samples. `GOW_GPU_MESH_RZCHK_TAG=<f>` sets uRnOne to f (negative control: the RN operations become inexact,
+the check must count differences). The PC cannot run the patched code (GL rounds to nearest): no PC check.
+
+## 6. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
+User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
+clock sweep. `ps2_switch_runtime.cpp` `startClocks`: without env.txt the runtime sets **CPU 1785, EMC 1600 and GPU the
+mode's top rate** (460.8 MHz handheld, 768 docked; `modeMax`: the 2 s keeper thread follows a dock change and logs
+`[switch] gpu clock: mode changed, top rate ...`). Sweep overrides in env.txt: `GOW_CPU_MHZ` / `GOW_EMC_MHZ` /
+`GOW_GPU_MHZ` = MHz (decimals allowed), `max`, or `0` (leave the system's rate). Rates found at start are restored at
+exit. Console scripts: `port/comb4/console_hw_clk.sh` writes the usual `GOW_EMC_MHZ=max GOW_GPU_MHZ=max` lines unless
+`CLOCK_ENV=` (empty: none; any other value replaces them).
+- Console c17 (update_comb7, handheld, env.txt with no clock line): `[switch] mode handheld; clocks (Hz, start -> now):
+  cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)`;
+  fight fps 43.7 / 51.6 / 48.6 (mean 48.0; the same range as every max-rate run: comb5 vs comb3 paired 48.9 vs 48.6
+  over 6 rounds), against 36.7 at the old shipped rates (section 2). Load from the menu (RHOD50 / BOG80) reached
+  gameplay; montages port/comb4/c17_montage.jpg, c17_fight_montage.jpg, c18_bog80_montage.jpg.
