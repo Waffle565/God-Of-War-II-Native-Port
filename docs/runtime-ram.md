@@ -96,4 +96,9 @@ hw_mig card) - see "Trigger" below: update_sh24 hangs on the RHOD50 card as well
 - New checks so it cannot come back unseen: fullcheck runs every item with `PS2X_IOP_NATIVE_STATS=1` and judges
   `IRXCODE` when any IRX code ran (a path the Switch cannot run); QUICK now has level:RHOD50 and
   boss:Zeus_Blade_of_Olympus ([fullcheck.md](fullcheck.md)). The console scripts (port/ee1/console_hw.sh,
-  port/hw/console_hw.sh) print `LOADCHK ok` / `LOADCHK FAIL` after every phase 2 / 3 Load (game state 9 -> 11).
+  port/hw/console_hw.sh, port/ram/console_hw_ram.sh) print `LOADCHK ok` / `LOADCHK FAIL` after every phase 2 / 3 Load (game state 9 -> 11).
+- The new IRXCODE judge found a second such path at once: the fullcheck PEGA10 warp ran 989snd batch w1410/2ea0 into
+  IRX code (decline `L100037` = 989snd grain type 37 not transcribed). Grain 37 (0x5808) is a random goto: label =
+  rand() (0xc750) % (byte 1 - byte 0 + 1) + byte 0, then the label grain (type 35) as grain 36; native since ext
+  gow2-comb4 6d5635c (PC: PEGA10 warp IRX 0; 989snd shadow 0 mismatches, port/comb4/g37chk.sh). Every build before it
+  would hang the Switch where such a sound plays.
