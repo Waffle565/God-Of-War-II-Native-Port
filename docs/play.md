@@ -31,7 +31,14 @@ as it frees and holds all of them: use it for anything that measures PC fps or d
 blind pad scripts. Gap scripts (port/*/gapseq.sh) watch only slot 0 (`pc_run.lock`); takers fill slot 0 first, so a
 second-slot holder only lengthens their gap to `GAP_MAX`. Unit-tested with dummy holders (2 concurrent, 3rd waits,
 exclusive waits for both and blocks later takers, stale slot reclaimed, old-format holder counted, lock-less runner
-blocks). Take it once in the outermost script of a run sequence (checks / tee
+blocks). **Pending (gow2-lock2 wrapped up 2026-12-22, PC runs paused by the user): the concurrent-exactness
+validation.** Run two fight tees at once with `port/hw/ctee.sh` (takes the lock with `PC_LOCK_SLOTS=2`, runs
+`port/gen/tee.sh <name> 0x3FFF35 GOW_EE_PACE_STEPS=64` on `port/fullcheck/bin_fix3`), e.g.
+`bash port/hw/ctee.sh tee_lk2a GOW_GS_HW_RAWCPU=1 & bash port/hw/ctee.sh tee_lk2b &`, ideally also one fullcheck
+`--quick` item at the same time (back up / restore port/fullcheck/state.json as port/ram/seq4.sh does). Pass = both tees
+`shots 121 nonzero 0 noshot 0` and the fight reached (fps lines in run.log); then set the default in `pc_lock_slots()`
+to 2 and list here which runs need `PC_LOCK_EXCLUSIVE=1` (PC fps measurements at least). Any false diff or route failure
+-> keep 1. Take it once in the outermost script of a run sequence (checks / tee
 stages), not per stage, so another agent cannot slip in between two stages of a paired measurement.
 
 ## Verified (combat tutorial, 2026-11-08/09)
