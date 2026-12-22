@@ -327,3 +327,9 @@ Level Loads: see the handoff (the session was still running).
 Session n level Loads so far: n2 RHOD50 (ACCEPT ok, LOADCHK ok, default read back c009ed51): 211.2 M vertices, 20141
 differing, again family 9 colour only (64 / 64 samples). Fight montage port/rz/n_montage.jpg. The remaining Loads
 (BOG80, PEGA50, ATLAS220, ZEUS10, PAL80 = n3..n7) were still queued on the console at the handoff.
+Session n, level Loads n3..n7 (BOG80, PEGA50, ATLAS220, ZEUS10, PAL80; each ACCEPT ok, LOADCHK ok, default read back
+c009ed51; montages port/rz/n_levels_montage.jpg (n3 BOG80 / n5 ATLAS220) and n_levels2_montage.jpg (n6 ZEUS10 / n7
+PAL80): correct): 661.8 / 659.5 / 404.2 / 360.6 / 517.9 M vertices compared, 45321 / 29416 / 32787 / 7131 / 36185
+differing, every sample (64 / 64 per run) family 9 colour r g b only, as in the fights. Session n total: about 4.6 G
+vertices compared over 2 fights and 6 levels; no sampled position / STQ difference. Open: the A/A control and the exact
+family masks (update_rz5) to show the family 9 colour differences are the harness's, not the native stages'.
