@@ -1,0 +1,219 @@
+# What is still not native in the Switch build (inventory, ranked)
+
+Agent gow2-inv, 2026-12-22. Read-only survey: no code, build, PC run or console run. Code read: ext branch
+**gow2-comb4 e0079f4** (worktree `ext/PS2Recomp-gen`, the sources of the candidate default update_comb7). Numbers:
+console profile p1 / p2 of update_comb3 ([optimize-plan.md](optimize-plan.md) s. 1-2, `port/opt/p1_*.txt`, fight,
+handheld, EMC 1600 / GPU 460.8 = the rates update_comb7 ships) and the console log `port/comb4/c17/run1b/log.txt`
+(update_comb7, no clock lines). "ms/f" = per fight frame on the named thread / the GPU. Who limits at 50 fps: the
+worker (core 2, ~18 ms/f busy); at 60 fps worker, GS thread and GPU are all over budget (optimize-plan.md s. 1).
+
+"Not native" here: an emulated hardware model, an interpreter or run-time translation, IRX code reachable at run time,
+a CPU fallback of a GPU path, a guest-memory image used as the working format, or anything that runs guest-style
+instead of as direct Switch code. The recompiled EE game code itself stays (user rule); hand-written EE functions are
+[ee-native.md](ee-native.md)'s work, not listed here.
+
+## 0. Already native (do not redo) and already ruled out
+| Area | State (where documented) |
+|---|---|
+| Pad, memory card | native: scePad2 / libmc2 overrides, the host save store `play.saves/`; DBCMAN / MC2_D answered by C++; SIO2 / pad / card IRX not loaded ([iop-native.md](iop-native.md), [saves.md](saves.md)) |
+| LIBSD | typed C++ library (989snd / SMPD imports call C++) |
+| IOP CPU | no R3000 interpreter, no compiled IRX module in the Switch build (`PS2X_IOP_IRX=OFF`, `iop_native_none.cpp`); IRX images loaded as data only |
+| EE hardware registers | DMA / VIF / GIF / INTC / SIF / IPU / SIO register paths: 0 accesses; the generic register path unreached; scratchpad / boot DMA / movie DMA as direct calls ([native-audit.md](native-audit.md)) |
+| GS memory image | gone since gow2-gstex (upload records, `gs_texture_store.cpp`); `GOW_GS_MEMIMAGE=1/2` is the PC oracle ([gs.md](gs.md)) |
+| Movies / IPU | libmpeg2 decoder behind the `sceMpeg*` stubs (`Kernel/Stubs/MPEG.cpp`); the IPU is never used |
+| VU0 | macro mode compiled inline by the recompiler (`ctx->vu0_vf`); micro mode (VCALLMS) never generated for GoW II (0 call sites in `src/runner`) |
+| VU1 programs | all GoW II programs typed native (packet path, `ps2_vu1_pkt*.inl`), most families drawn by the GPU mesh path; no VU1 interpreter in the shipped path ([vu1.md](vu1.md), [native-render.md](native-render.md), [gpu-mesh.md](gpu-mesh.md)) |
+| GS privileged registers / PCRTC | native display service (`gs_display.cpp`) |
+
+**Ruled out (measured, not to be re-proposed):** particle key evaluation on the GPU (step C, slower:
+native-render.md s. 31), GPU sprite expansion (SPRPULL / gpu-spr, not faster), MESHGRP (two-pass alpha join on the GPU:
+exact, no gain; gpu-mesh.md s. 28), set-up on core 3 (#4a / #4b: a tie; optimize-plan.md s. 5), plus
+optimize-plan.md's "not recommended" list: a second VU1 executor / core-3 prefetch / VIF pre-decode, GOW_VU1_LAZY and
+any static-stream key by address, clip cull on the GPU, whole-draw caching across frames, fragment / barrier
+reduction, SEGSUBMIT, set-up memos. **Running now, not duplicated here:** gow2-rz (native RZ in the GPU mesh vertex
+stages: `gs_dk_shaders_gen.cpp`, `gs_hw_backend.cpp`, `gs_mesh_kinds.cpp`), gow2-pgo (PGO + particle key-list CPU
+tweaks: `CMakeLists.txt`, `ps2_switch_runtime.cpp`, `switch/build.sh`, the particle files).
+
+## 1. Ranked inventory
+Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang risk first, then ms/f.
+
+| # | item | kind | frame / correctness | effort | exactness risk |
+|---|---|---|---|---|---|
+| 1 | 989snd / SMPD decline paths that still lead to IRX code | IRX code reachable | **hang** (the sound RPC never returns) | M-H | low-medium |
+| 2 | No fail-soft when IRX code is reached on the Switch | IRX code reachable | **hang** instead of a lost sound | S-M | medium (only on paths that hang today) |
+| 3 | VU1 runs declined by the packet path are dropped silently, and never counted on the console | CPU path gap | **missing geometry**, invisible | S (+ M per cause found) | none (visibility) |
+| 4 | Oracle emulators still linked into the Switch binary (VU1 interpreter, PCSX2 VU, EE interpreter, VU0 micro, generic I/O register map) | linked, env-reachable | zero-emulation guarantee; none per frame | S-M | none |
+| 5 | GS texture / CLUT store decoded and bookkept on the CPU | CPU fallback of a GPU path | GS thread **2.7 ms/f** | H | medium |
+| 6 | GS memory reinterpretation passes (shuffles, depth-as-colour) emulated per GS page on the GPU | guest-style on the GPU | GPU **2.1 ms/f** (3.2 at 307 MHz) | H | medium-high |
+| 7 | VU1 runs that need the polygon clipper (kinds 3 / 31, kind 18's clip path) on the CPU | CPU fallback of a GPU path | worker ~0.3-0.5 ms/f + CPU vertices on the GS side | H | high |
+| 8 | VIF1 walk + UNPACKs into the VU1 data-memory layout | guest-format input stage | worker **3.6 ms/f** (vif) | H | medium |
+| 9 | GS frontend as a GS register model (GIF A+D -> draw state) | guest-style | GSStage 3.9 ms/f (core 3, off the critical path) | H | medium |
+| 10 | EE kernel time model: guest-cycle checkpoint clock, timers from guest cycles, guest threads on one host thread | guest-style | GameThread dispatch / scheduler 1.2 ms/f (off the critical path today) | H | high (game timing) |
+| 11 | IOP side as guest-shaped state: IOP RAM image, IRX data images, store log, per-instruction cycle counts, IOP kernel HLE, SIF RPC through IOP RAM | guest-memory image | GameThread ~0.5-0.6 ms/f (iop_ms) | very H | medium |
+| 12 | SPU2 as a register-level model (`SoundEngine`) behind the native LIBSD | emulated model | ~0 (SoundMix thread; front lane 10-18 ms per 5 s) | H | medium (sound) |
+| 13 | IOP-side CDVD: cdvdman HLE, LSN addressing, SMPD's CD thread polling | emulated model | ~0; part of #1's hang paths (missing file / read error) | M-H | low |
+
+### 1. 989snd / SMPD decline paths that still reach IRX code (hang)
+- **What**: the native 989snd Engine and SMPD services hand a call or a whole batch to the IRX code whenever they meet a
+  path they do not serve (`failAt`, `kDecline*`). On the PC the compiled IRX code runs it silently; on the Switch there
+  is none, so the RPC never returns and the game hangs. Three were found in one day by the new IRXCODE judge (SMPD
+  0x7958 on a Load, grain 37 at PEGA10, grain 40 at the Colossus: [runtime-ram.md](runtime-ram.md),
+  [iop-native.md](iop-native.md) "SMPD 0x7958 and 989snd grain 37"). Every other build shipped with them.
+- **Where**: `ps2xIOP/src/native/iop_native_snd989_set.cpp` (~180 `failAt` sites: 73 without a comment, the rest error
+  reports, `break 7` divides, table bounds, "not transcribed" record types such as the volume ramps 0x32a0 / 0x35cc /
+  0x3e08); `Engine::grain` (line ~8436): **grain types 6 and 10-19 not transcribed** (`L1000tt`), grain 7 with a plugin
+  function other than the served SMPD ones (`L100007`); `Engine::smpdFn` (line 5669, 18 SMPD offsets served: every
+  other entry of SMPD's plugin table declines); `iop_native_smpd.cpp` (`kDeclineHandle` / `Method` / `Setters` /
+  `Snd25`, 71 decline mentions), `iop_native_smpd_boot.cpp` (6 `failAt`), `iop_native_snd989_boot.cpp` (18),
+  `_fillthread` / `_request` / `_stream` (IRX hand-overs kept for the oracle: 8 / 9 / 7 call sites). Unconverted on
+  purpose so far: 989snd's loader RPC server 0x1964, SMPD's CD recovery 0x230 (drive error), "STREAMER ERROR MISSING
+  FILE" (x2): on the Switch a missing overlay file or an SD read error takes these.
+- **Cost**: none per frame; c17 (update_comb7) shows `[snd989-declines]` with no `L` line and `IRX 0` in its windows.
+- **Method**: dynamic coverage cannot reach every sound, so close it statically: (a) a bank census script
+  (`tools/iop/` new): every sound bank in `disc/` (and `disc_eu/` for the dubbed overlay) parsed for its templates'
+  grain types, grain-7 plugin ids / functions and record types; every SMPD fn id the EE sends (the call sites in
+  `port/output`); 989snd's grain jump table and SMPD's plugin table read from the IRX images. (b) For every grain type /
+  SMPD fn / record type that occurs: transcribe (as grains 23-44 were). For those that do not occur: document "not in
+  the data". (c) Error-report paths whose IRX behaviour is "printf + return an error code": transcribe the return (S each),
+  so no error path declines. (d) Missing file / read error: return the IRX's own error result natively.
+- **Verify**: the IRX=ON PC oracle with the shadows (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1`, `GOW_SMPD_SHADOW=1`,
+  0 mismatches); fullcheck **full** suite (not just QUICK) with the IRXCODE judge (every item `IRX 0`, no `stops:`
+  line); the census script's report (every occurring type served); console `LOADCHK ok` + `irx_reached 0` on one run.
+- **Dependencies**: none. Shares files with #2 and #13 only.
+
+### 2. No fail-soft on the Switch when IRX code is reached
+- **What**: `iop_emulator.cpp irxReachedAt` (line ~628) counts, prints `[IOP] IRX code reached`, stops the frame;
+  the RPC / batch that handed over waits for good. A Switch-only fail-soft would finish the call with the result the
+  IRX path would give on its error exit (or a neutral one: the batch's remaining commands dropped, the RPC replied, the
+  status block untouched), log `[IOP] IRX FAILSOFT ...` once per site, and keep running: a lost sound instead of a hang.
+- **Where**: `ps2xIOP/src/emulator/iop_emulator.cpp` (`irxReachedAt`, `step`), the batch hand-over in
+  `iop_native_snd989.cpp` (`snd989Batch`, the synthetic resume 0x1d35c), the RPC reply path in
+  `emulator/services/iop_rpc.cpp`.
+- **Verify**: PC NO_IRX build with a forced decline (`GOW_NATIVE_SMPD_7958=0` on the RHOD50 card: today a hang,
+  then Load reaches 9 -> 11 with one FAILSOFT line); the IRX=ON oracle unchanged (fail-soft compiled only in NO_IRX).
+- **Dependencies**: do with #1 (same files). It is a safety net, not a replacement for #1.
+
+### 3. Declined VU1 runs: dropped silently, not visible on the console
+- **What**: `ps2_runtime.cpp runVu1Native` (line ~950): a run the packet path declines is **skipped** (only
+  `GOW_VU1PKT_FALLBACK=1` runs it on the VU1 interpreter). The decline counters exist (`vu1pkt::stats().declined`,
+  `typedDecl`) but `vu1pktPrintStats()` (`ps2_vu1_pkt.inl:3101`) has **no caller**, so neither console logs nor
+  fullcheck can see a dropped object. Also `[vu1pkt] FATAL: undo log overflow` / `forced decline` paths
+  (`ps2_vu1_pkt.inl:2684, 3514`, `ps2_vu1_nat.inl:1614`). Same blind spot class as the IRX code before the IRXCODE judge.
+- **Where**: `ps2xRuntime/src/lib/vu/ps2_vu1_pkt.inl` (stats), `ps2_runtime.cpp` (the periodic `[gsw-split]` line is the
+  natural place to add `decl=`), `port/fullcheck/fullcheck.py` (`parse_log` / `judge`: a `VU1DECL` verdict).
+- **Then**: run the full fullcheck; every reason that appears is a native gap to close (M each, typed decoder / family).
+- **Verify**: the counter is 0 in the c17-like console run and over the fullcheck suite, or each non-zero reason has an
+  item; PC CHECK / VSTATE unchanged (print only).
+- **Dependencies**: none; touches no file of gow2-rz / gow2-pgo (keep out of the particle files).
+
+### 4. Oracle emulators still linked into the Switch binary
+- **What**: the Switch build links, behind env switches or dead code: `VU1Interpreter` (`m_vu1.execute/resume`,
+  reached with `GOW_VU1PKT_FALLBACK=1`), PCSX2's VU1 interpreter (`vu_pcsx2/*`, `GOW_VU1_PCSX2=1`), `m_vu0.execute`
+  (`executeVU0Microprogram`, VCALLMS: never generated), PCSX2's EE interpreter (`ee_ref/*`, `PS2X_EE_DIFF`), the VU1
+  replay / check machinery, `PS2Memory::readIORegister` / `writeIORegister` (generic register map, VIF1 register file,
+  GIF_STAT, fixed SIF answers: 0 accesses, native-audit.md), the GS memory image (`GOW_GS_MEMIMAGE`). None runs in the
+  shipped path, but a typo in env.txt or a new decline can reach some of them.
+- **Do**: one CMake switch like `PS2X_IOP_IRX`: `PS2X_ORACLES=OFF` on the Switch: the sources not built, the call sites
+  `#if`-ed out (a decline then reports and skips; an unexpected register access aborts with its pc on PC builds only).
+- **Where**: `ps2xRuntime/CMakeLists.txt` (source list lines ~477-495), `ps2_runtime.cpp`, `ps2_memory.cpp`,
+  `gs_texture_store.cpp` (MEMIMAGE path).
+- **Verify**: the Switch build links without them; console ACCEPT ok + one fight montage; PC (oracles ON) unchanged.
+- **Dependencies**: `CMakeLists.txt` is also changed by gow2-pgo: start after gow2-pgo merges or put the list in a new
+  `cmake/oracles.cmake` with a one-line include. Benefit: the zero-emulation rule enforced by the build; smaller binary.
+
+### 5. GS texture / CLUT store on the CPU
+- **What**: the upload records replaced the GS memory image, but every texture / CLUT is still decoded, swizzle-
+  translated, hashed and bookkept on the GS thread: p1 GS thread "textures / CLUT" **2.69 ms/f** (BeginTransfer 0.47,
+  LoadClut 0.82, recordHash 0.25, newRecord 0.21, BlockHash 0.18, readRect 0.10, ...); c17 fight `[gs-hw-cpu]` clut_ms
+  ~200 / 5 s (49 k CLUT loads), tex_ms ~240 / 5 s. At 60 fps the GS thread must lose ~1.5 ms/f.
+- **Native form**: upload records copied raw into a GPU buffer; block resolve / swizzle / CLUT expansion in a compute or
+  fragment stage keyed by the record fingerprints (the CPU keeps only the record lists); CLUTs as a GPU table indexed
+  in the draw's fragment stage instead of an expanded RGBA texture per CLUT load. Optimize-plan #6 (the same work moved
+  to GSStage, core 3) is the cheaper fallback if the GPU form does not pay.
+- **Where**: `gs/gpu/gs_texture_store.cpp/.h`, the texture / CLUT parts of `gs/gpu/gs_hw_backend.cpp` (`BeginTransfer`,
+  `LoadClut`, `DecodeTextureRgba`), `gs/gpu/gs_dk.cpp` + shader table.
+- **Verify**: `GOW_GS_MEMIMAGE=2`-style check mode (GPU-decoded texels vs the CPU store, `[gs-store-check]` 0),
+  `tools/gs/storecheck.sh`, fight tees 0 / 121 (RAWCPU and not), menu tee, PEGA50 / BOG80 level tees; console paired
+  A/B at the shipped rates (GS thread ms/f).
+- **Dependencies**: `gs_hw_backend.cpp` and the deko3d shader table are also gow2-rz's: start in
+  `gs_texture_store.*` + a new file, merge onto gow2-rz before touching `gs_hw_backend.cpp`.
+
+### 6. GS memory reinterpretation passes on the GPU
+- **What**: GoW II's frame reads render targets in other formats (depth as colour, channel shuffles for fog / bloom /
+  shadow, [gs.md](gs.md) "gameplay frame"); the renderer reproduces them GS-page by GS-page (`shuffle` 2.12 ms/f of the
+  GPU's 17.97 at 460.8 MHz, 3.18 of 28.4 at 307.2). Native form: recognise each effect's pass sequence and run it as one
+  native post pass with the same arithmetic (8-bit channel moves are exact integer ops).
+- **Where**: the shuffle / reinterpreting-fetch code in `gs_hw_backend.cpp`, shaders in the deko3d table.
+- **Verify**: fight / menu / level tees 0 differing; GPU spans (`GOW_DK_GPU_TIME=1`) on the console.
+- **Dependencies**: same files as gow2-rz: after it merges. Value rises if the GPU stays the limit after #2 RZ.
+
+### 7. VU1 runs that need the polygon clipper, on the CPU
+- **What**: runs whose triangles cross the guard band run the VU1 clipper natively on the CPU and send CPU vertices to the
+  GS side: kind 3 (~43 k runs / 10 s in the fight, 2.9 us each), kind 31 (2.4 k, 6.7 us), kind 18's clip path (c17:
+  `k18 ... not: undo(clip) ~4.7 k` per window). Native form = the GPU's own clipping, but the VU clipper's new vertices
+  are what the GS rasterises: not bit-exact by construction. Rank low; listed for completeness.
+- **Where**: `ps2_vu1_pkt_clip.inl`, `ps2_vu1_nat_clip.inl`, the k18 eligibility in `ps2_vu1_pkt_mesh.inl`.
+
+### 8. VIF1 walk + UNPACKs into the VU1 memory layout
+- **What**: the worker still consumes the game's VIF1 packet stream: `vu1pktGameWalk` 0.66 + `processVIF1Data` 0.49 +
+  UNPACKs 2.04 + dispatch, `[gsw-split]` vif ~3.6 ms/f, ~8 MB of qwords per frame, ~3/4 static REF data. The typed
+  decoders read the slots in the VU1 data-memory layout. Every structural variant measured so far lost (LAZY, address
+  keys, pre-decoder, core-3 prefetch, second executor). No package proposed until a new idea beats LAZY's bookkeeping;
+  candidates are per-kind source-byte keys that skip the UNPACK only where the kind's footprint is proven static.
+- **Where**: `ps2_vif1_interpreter.cpp`, `vu/ps2_vu1_pkt_stream.inl`, `ps2_vu1_pkt_lazy.inl`.
+
+### 9. GS frontend as a GS register model
+- **What**: GSStage parses the worker's GIF packets (A+D register writes, PRIM / RGBAQ / XYZ kicks) into draw state
+  (`gs_frontend.cpp`, `gs_stage.cpp`: processGIFPacket 0.46, writeRegister 0.18 ...), 3.9 ms/f busy on core 3 with
+  18 ms/f idle. Off the critical path; replacing it means the worker emitting draw records instead of GIF, i.e. the
+  same boundary as #8. Low.
+
+### 10. EE kernel time model
+- **What**: the generated EE code calls `eeCheckpointDue(n)` on loop back edges (guest-cycle estimates); `EeScheduler`
+  turns them into a guest clock (`accountCycles`, `advanceEeTimers`), which drives the EE timers (T0 / T1 counts are a
+  function of guest cycles, `ps2_memory.cpp:231`), the IOP's EE grants at boot, time slices of the guest threads (all on
+  GameThread) and interrupt delivery (VBlank / DMA-end causes queued by the services). p1: dispatch / scheduler
+  1.20 ms/f of GameThread's 12.5 (EeScheduler 0.35). Off the critical path today (GameThread has 7-10 ms/f slack);
+  becomes relevant in the CPU clock sweep. Changing the clock base changes game timing: high risk, low value now.
+- **Where**: `Kernel/EeScheduler.cpp`, `Kernel/Syscalls/Thread.cpp` / `Sync.cpp` / `Interrupt.cpp`, `ps2_memory.cpp`
+  (EE timers).
+
+### 11. IOP side as guest-shaped state
+- **What**: no IOP CPU is left, but the native IOP keeps the IOP's shape: the 2 MB IOP RAM image with 989NOMID / SMPD
+  loaded as data (tables and state at base + offset), the Engine's store log (`IopNativeWrites`, applied word by word;
+  SMPD fn 0b ~29.5 us per call), cycle counts per transcribed instruction (`c += n`: the IOP clock / thread order),
+  the IOP kernel HLE (threads as native state machines, semaphores, sifcmd, timrman), SIF RPC through IOP RAM
+  (`Kernel/Stubs/SIF.cpp`, `iop_rpc.cpp`). Cost on GameThread: iop_ms 117 / 5 s in the c17 fight (~0.5 ms/f;
+  p1 0.57). The EE reads status blocks out of IOP RAM via SIF, so the guest-visible bytes must stay identical.
+  Very large, little frame value: last, after #1 / #2.
+
+### 12. SPU2 as a register-level model
+- **What**: `ps2xIOP/src/emulator/core/sound_engine.cpp` (`SoundEngine`): SPU2 voices, ADPCM, ADSR, SPU RAM and the
+  `sceSdSetParam / SetSwitch / SetAddr` register vocabulary, advanced on the IOP clock; the mixer runs on SoundMix
+  (core 0), the front lane's control steps on the EE thread (10-18 ms per 5 s). A native mixer would take voice
+  start / stop / pitch / envelope events from the native LIBSD and decode VAG once per bank. No frame value, no hang.
+  Keep unless the sound work is reopened.
+
+### 13. IOP-side CDVD
+- **What**: the EE's `sceCd*` already read the extracted files (`Kernel/Stubs/CD.cpp`), but SMPD's / 989snd's streams
+  read through the cdvdman HLE by LSN (`ps2xIOP/src/emulator/imports/iop_cdvd.cpp`, `disc_source.cpp`), with SMPD's CD
+  thread polling `sceCdStatus` / `DelayThread` (c17: 8000 calls, 4000 blocked per window) and the 0x230 recovery /
+  missing-file declines of #1. Native form: a stream reader on host files with the same completion order. Last in
+  GoW1's order; its error paths belong to #1.
+
+## 2. GoW1's planned order, checked for GoW II
+pad / MC **done**; VIF / GIF / DMA register models **done** (the data path is native; what remains is the VIF1 stream
+as the VU1 input format, #8, and GIF as the GS frontend's format, #9); SPU2 **C++ model left** (#12); SIF **done**
+as registers / DMA (RPC through IOP RAM left, #11); GS memory image **done** (CPU decode left, #5); CDVD **EE side done,
+IOP side left** (#13).
+
+## 3. Work packages for three parallel agents (disjoint files)
+| package | items | files (only these) | first steps | checks |
+|---|---|---|---|---|
+| **A: IOP hang closure** | #1, #2 (+ #13's error paths) | `ps2xIOP/src/native/*`, `ps2xIOP/src/emulator/iop_emulator.cpp`, `ps2xIOP/src/emulator/services/iop_rpc.cpp`, new `tools/iop/banks_census.py`, docs/iop-native.md | bank / plugin-table census -> missing grain types (6, 10-19), SMPD fns, record types; transcribe the occurring ones; error-return paths; Switch fail-soft | shadows 0 mismatches, fullcheck full suite IRXCODE 0, NO_IRX forced-decline test, console LOADCHK ok |
+| **B: silent drops + oracle compile-out** | #3, then #4 | `ps2xRuntime/src/lib/vu/ps2_vu1_pkt.inl` (stats only), `ps2_runtime.cpp`, `ps2_memory.cpp`, `port/fullcheck/fullcheck.py`, later `CMakeLists.txt` (after gow2-pgo merges, or a new `cmake/oracles.cmake`) | `decl=` in the periodic worker line, `VU1DECL` judge, full fullcheck; then `PS2X_ORACLES=OFF` | fullcheck full suite, console ACCEPT ok + montage, PC oracle build unchanged |
+| **C: GS texture / CLUT store on the GPU** | #5 | `gs/gpu/gs_texture_store.*`, a new `gs/gpu/gs_tex_gpu.cpp`, later the texture / CLUT functions of `gs_hw_backend.cpp` and `gs_dk.cpp` | design + check mode in the store first; rebase on gow2-rz before editing `gs_hw_backend.cpp` / the shader table | store check mode 0, storecheck.sh, tees 0 / 121, console paired A/B |
+
+A and B share no file with each other, with gow2-rz or with gow2-pgo (B's CMake step waits for gow2-pgo). C shares
+`gs_hw_backend.cpp` / the deko3d table with gow2-rz: its first phase stays in its own files. #6 needs the same files
+as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness risk), listed so that nothing is unknown.
