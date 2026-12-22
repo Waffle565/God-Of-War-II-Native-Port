@@ -287,3 +287,17 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
   (`port/vu1vis/syms_update_vis1.txt.gz` vs `port/mile/syms_update_comb7.txt.gz`).
 - Not in this switch (other files / owners): the GS memory image (`GOW_GS_MEMIMAGE`, `gs_texture_store.cpp`), the VIF1
   recorder (`GOW_VIF1_REC`, a recorder, no emulator).
+
+### PC checks queued (PC game runs paused by the user 2026-12-22; run only after the go)
+1. PC build of gow2-vu1vis (oracles ON, the PC default): `bash port/vu1vis/pcbuild.sh` (copy of comb4's; needs a seeded
+   `ext/PS2Recomp-vu1vis/out/build`, e.g. a copy of `ext/PS2Recomp-gen/out/build`), exe -> `port/vu1vis/bin`.
+2. `bash port/vu1vis/pcchecks.sh` (one stage at a time, comb4's gapseq / checks): fight tees RAWCPU=1 / 0 (s3 / s6),
+   VCHK=3 + SETCHK (s2), VCHK=4 (s5), menu tee (m), all with `GOW_GPU_MESH=0x3FFF35` and comb4's C flags
+   (`GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 GOW_EE_PACE_STEPS=64`); level tees PEGA50 / BOG80; then
+   `fullcheck.py run --quick --redo` and `--only '(level:ATLAS235|level:PEGA35|level:RHOD50|boss:Zeus_Blade_of_Olympus)$'
+   --redo` on `port/fullcheck/bin_vu1vis` (state.json backed up / restored, results `port/vu1vis/quick_*`). Expected:
+   as comb4 (tees 0 differing, bad 0); VU1DECL on no item (ATLAS235 now native; PEGA35: if it still declines, its
+   `[vu1pkt] run declined` line names the entry, then `GOW_VU1PKT_DECLDUMP=8` + `decl2rec.py` for the records).
+3. ATLAS235 exactness on its own data: a recording of the level (docs/vu1.md "Exactness check": `GOW_VU1N_RECORD=<file>
+   GOW_VU1N_RECORD_EXACT=1`, as rec_live was made) replayed by `/root/vu1h/vis_x` with `GOW_VU1N_REPLAY_FAMS=3f`.
+4. The full suite later (`fullcheck.py run`), for VU1DECL on every item.
