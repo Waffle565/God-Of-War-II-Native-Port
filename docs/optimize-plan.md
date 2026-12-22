@@ -306,6 +306,35 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
 - **USE**: `-fprofile-use=<dir> -fno-profile-values -fprofile-partial-training -fprofile-correction -Wno-missing-profile`
   (partial training: code the profile never ran keeps the normal -O2 / -O3 optimisation instead of being optimised for size).
 
+- **Profile** (console, handheld, max clocks, update_pgogen2 = ext fc2ec57, `port/pgo/con1.sh`): title -> movie (M), two
+  fights (1x), RHOD50 and BOG80 Load + 120 s stay (phase 3 on fullcheck level cards); two dumps per run; 5 runs merged with
+  `aarch64-none-elf-gcov-tool merge` (`port/pgo/merge.sh`) into 68 .gcda. The instrumented fight ran at 36.8 fps.
+  Every run ACCEPT ok, LOADCHK ok, pictures correct (port/pgo/p1_montage.jpg, p23_montage.jpg). The whole-folder FTP pull
+  lost 6-9 random files per run: the console script now pulls file by file and checks the listing's sizes.
+- **USE package update_pgouse** (main md5 8bd15d661a24dcb701560d865040142b): no coverage-mismatch warnings; the hot
+  functions are laid out differently (vu1pktGameRun 0x266c -> 0x3c08 bytes, 131 vs 73 `.part` clones).
+- **Measurement** (session m1, `port/pgo/con3.sh`, handheld, max clocks, same session, order
+  `1b 1c Pb Pb 1c 1b 1b Pb 1c`: 1b = PGO, 1c = update_comb7 = the same sources without PGO, Pb = default update_comb3;
+  fight window 44-45 s, gssum):
+
+  | run | fight fps (3 rounds) | mean | worker ms/f | GSThread ms/f | gameplay fps | gameplay worker / GSThread |
+  |---|---|---|---|---|---|---|
+  | PGO (1b) | 53.4 / 47.2 / 48.9 | **49.8** | 15.95 / 17.66 / 16.64 = **16.75** | 17.14 / 19.07 / 19.57 = 18.59 | 52.3 / 53.8 / 53.2 | 11.66 / 12.57 |
+  | comb7 (1c) | 48.9 / 45.3 / 49.3 | 47.8 | 18.26 / 20.10 / 18.43 = 18.93 | 18.27 / 17.88 / 16.68 = 17.61 | 53.5 / 53.6 / 53.8 | 13.14 / 11.88 |
+  | default (Pb) | 49.3 / 49.8 / 45.1 | 48.1 | 18.12 / 18.10 / 20.49 = 18.90 | 18.62 / 16.91 / 15.72 = 17.08 | 53.3 / 53.3 / 52.5 | 13.17 / 12.02 |
+
+  The worker gains **-2.2 ms/f in the fight and -1.5 ms/f in gameplay** (every PGO run below every other run: above the
+  plan's -0.9..-1.8 estimate). The fps gain (+2.0 vs comb7, +1.7 vs the default) is inside the ±3 noise. The GS thread
+  got **slower**: +1.0 ms/f in the fight, +0.7 ms/f in gameplay, although its draw share fell (3.2 vs 3.8 ms/f). With
+  the worker no longer the limit, the GS thread now bounds the fight. Open: profile the GS-thread code apart, or apply
+  PGO only to the worker's objects (vu/, VIF walk), and compare again.
+- **Exactness**: same sources, compiler only (`-ffp-contract=off` kept, no value profiling). Console: KCHECK on the PGO
+  build (run 1y) shows only the base's 6 skin + 6 lit "(named) differs" lines (the same as update_ppart2's k1 without
+  PGO), no `part differs`; montage port/pgo/m1_montage_pgo.jpg (PGO vs default) is correct. The VU1N replay (`GOW_VU1N_REPLAY`,
+  phase R) does not run on this build: the replay hook sits only on the old native path, and VU1 runs now take the
+  vu1nat / packet path. The aarch64 VU1 harness cannot read a GCC 16 console profile. **PC exactness checks still
+  pending** (PC runs paused).
+
 **Session m1 (update_rz3, main bf082f91 = ext 8f2ee4c; `1b 1b`).** Both fights crashed ~35 s in ("the software was
 closed because of an error"; ACCEPT MISSING, default restored), the only change against update_rz2 being the full
 barriers (deko3d `DkBarrier_Full` + L2 invalidation, the backend's compute-dispatch barrier) and the record consumption:
