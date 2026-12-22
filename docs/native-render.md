@@ -1801,4 +1801,6 @@ track (3 words: birth + two random w lanes) no longer fits: B is now only strip1
 
 PC checks of the final layout (ext 75f51ef, `GOW_GPU_MESH_PARTC=1`, port/partgpu/gapseq_e.out): s1 CHECK 5.72 M elements 0
 bad, particle VSTATE 0 diffs (8.5 k runs), KEYCHK 0, step C on 130 k of 132 k step-B runs; s2 VCHK=3 (the GL stage by
-transform feedback vs the model) 6.4 M vertices 0 bad, SETCHK 0; s6 fight tee 0 / 121; menu tee 0 / 5.
+transform feedback vs the model) 6.4 M vertices 0 bad, SETCHK 0; s5 VCHK=4 37.3 M vertices 0 bad; fight tees 0 / 121
+(s6) and RAWCPU 0 / 121 (s3); menu tee 0 / 5; level tees (port/partgpu/runs/lt_*, fullcheck start cards) BOG80 0 / 64,
+RHOD50 0 / 68, PEGA50 0 / 70.
