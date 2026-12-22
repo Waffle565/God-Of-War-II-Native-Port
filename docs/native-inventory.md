@@ -240,12 +240,35 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
   (the classifier's prefix hashes). `GOW_VU1PKT_DECLDUMP=1`: the whole 16 KB micro program as `[vu1pkt-code]` hex lines
   at the first decline of every (kind, reason, entry), at most 4 programs. Reasons: `Decline` enum + 30 family
   declined (`kFamilyDecl`), 31 undo log overflow (aborts), 32 MSCNT (kind -1). Kind 1 = an entry no known program
-  matches (`nrun::kindOf`: "none"; runNativeBody declines with dpc = the entry).
+  matches (`nrun::kindOf`: "none"; runNativeBody declines with dpc = the entry). `GOW_VU1PKT_DECLDUMP=<n>` (1 = 4, at
+  most 16) adds the 16 KB data memory as the run found it (`[vu1pkt-data]`; the family's undo log restored it) and pc /
+  top / itop on the begin line: `port/vu1vis/decl2rec.py` turns a log into replay records for tools/vu1/harness (the
+  family path starts from zeroed registers, so code + data + those fields are the whole input).
 - `vu1pktPrintStats()` stays tool-only: it prints `vu1pkt::stats()`, the counters of `vu1pktRun` (the replay tools),
   not the game path's (`vu1pkt::Game`).
 - **fullcheck** VU1DECL judge ([fullcheck.md](fullcheck.md) "VU1 decline check").
-- **Found so far**: the 190-item PC suite of 2026-11-28 declined in two items only: level:ATLAS235 (kind 1 reason 30,
-  32+ runs right after the load, entries at ITOP 246 / 566) and level:PEGA35 (log gone). Console: section below.
+- **Found**: the 190-item PC suite of 2026-11-28 declined in two items only: level:ATLAS235 (kind 1 reason 30, 32+ runs
+  right after the load) and level:PEGA35 (log gone). Console 2026-12-22 (update_vis1, handheld, runtime clocks,
+  `port/vu1vis/c1/`): ATLAS235 load (card `port/fullcheck/cards/st_ATLAS235.ps2`, 150 s) **~60 declined runs/s, all
+  k1.r30** (11 835 of 11.5 M runs by the end), from state 9 -> 11 on; the Rhodes load (card `port/pcsx2cmp/cards/rhodes.ps2`)
+  and the pad-script fight: **0**. `GOW_WARP` is a PC override (`port/overrides/gow2_overrides.cpp`, not in the Switch
+  build), so PEGA35 stays on the PC queue below.
+- **Cause**: one module the native code did not know, entry hash 679e9ed6 (216 bytes, prime count 2), loaded at 7
+  addresses (0x28c0 .. 0x3ca0, every 0x350) for top 0 / 341 / 683, ITOP 246. Its loop is two passes deep: pass A at
+  entry + 0x18 and pass B at entry + 0x80 are the same code with vf2 / vf3 and vf7 / vf8 swapped, each with its own exit
+  (`jalr vi15, vi14`: vi15 = the other pass, B's exit returning to a `b` back to A). Unlit, no divide: position =
+  vf20-23 * p + (vf15 + vf12-14 * p) * w (2565a5fa without the divide), w = itof4(2 * the input w word) through ilw /
+  mfir, colour itof0(rgba) stored one pass later.
+- **Fix** (ext c212cd6): `nwind::loop679e` (ps2_vu1_nat_wind.inl), entry `{0x679e9ed60480b91d, 216, 2}` in
+  `nmisc::kEntries` (nrun kind 36: no typed decoder, the family path runs it), loop kinds 34 (pass A, 224-byte hash),
+  35 (pass B, 120 bytes), 36 (the `b`, recognised by B's hash 0x68 bytes before it) in `nmisc::loopKind` / `loop`. Not a
+  lit-pattern store block (stores b + vi4 - 1 and b + vi4 but not listed in `litPatternKind`: the undo log snapshots).
+- **Exactness**: no recording holds 679e, so `port/vu1vis/synth679e.py` (ANY=1) copies its module (from the console
+  dump) over the module the first batch of every record of rec_live / rec_g2 names: 7906 records, x86 replay harness
+  (`port/vu1vis/hbuild.sh`, `GOW_VU1N_REPLAY_FAMS=3f`): family (misc) 7906 runs, 0 declined, 166 differ, and the same
+  166 records differ identically with the known 7137d413 module copied in instead (`ctl7137_any.rec`: synthetic headers
+  that end at the fixed code's 0x1340 E bit), so 0 differences that come from 679e. A check on ATLAS235's own data is
+  queued for the PC (`GOW_VU1N_RECORD` of the level, then the harness; below).
 
 ### Item 4: oracle emulators compiled out (`PS2X_ORACLES`)
 - `ps2xRuntime/cmake/Oracles.cmake` (one `include()` line in ps2xRuntime/CMakeLists.txt after `add_library(ps2_runtime)`),
