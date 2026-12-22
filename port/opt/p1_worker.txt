@@ -1,0 +1,169 @@
+samples 211067 windows 45 (225 s) frames 10058: 22.37 ms/f sampled, busy 20.25 ms/f
+| group | ms/f | % of thread | % of busy |
+|---|---|---|---|
+| gpu-mesh worker side (keys, lookups, constants, packing) | 5.54 | 24.7 | 27.3 |
+| CPU kernels (clip path, particles, strip clip, rest) | 4.04 | 18.1 | 20.0 |
+| set-up (per run / per tag) | 2.51 | 11.2 | 12.4 |
+| wait | 2.12 | 9.5 | - |
+| unpack | 2.04 | 9.1 | 10.1 |
+| runUnlit<K> bodies (inlined set-up / loops / kick) | 1.92 | 8.6 | 9.5 |
+| output (kick copy, GIF / GS stage push) | 1.48 | 6.6 | 7.3 |
+| vif walk / parse | 1.26 | 5.6 | 6.2 |
+| classify / per-run glue | 1.18 | 5.3 | 5.8 |
+| other | 0.29 | 1.3 | 1.4 |
+
+## gpu-mesh worker side (keys, lookups, constants, packing)
+   0.815 ms/f  3.64% vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std::array<unsigned int, 4ul>*, unsigned int, unsigned
+   0.492 ms/f  2.20% bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, 
+   0.369 ms/f  1.65% bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, b
+   0.305 ms/f  1.36% vu1pkt::tv::mesh::KeyTab::find(unsigned long)
+   0.290 ms/f  1.30% void vu1pkt::tv::mesh::stripPos<false>(float const*, unsigned int const*, int, __Float32x4_t*)
+   0.259 ms/f  1.16% vu1pkt::tv::tset::tagDefer(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, unsigned char const*, vu1pkt::tv::tset::TagIn
+   0.241 ms/f  1.08% bool vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+   0.227 ms/f  1.02% vu1pkt::tv::meshu::finish(std::array<unsigned int, 4ul> const&, std::vector<unsigned char, std::allocator<unsigned char>
+   0.174 ms/f  0.78% bool vu1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, in
+   0.166 ms/f  0.74% vu1pkt::tv::meshu::packAll(vu1pkt::tv::meshu::Run&)
+   0.164 ms/f  0.73% vu1pkt::tv::mesh::finish(std::array<unsigned int, 4ul> const&, std::vector<unsigned char, std::allocator<unsigned char> 
+   0.145 ms/f  0.65% gsmesh::setupRows(float const*, float*)
+   0.136 ms/f  0.61% bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+   0.121 ms/f  0.54% void vu1pkt::tv::mesh::stripPos<true>(float const*, unsigned int const*, int, __Float32x4_t*)
+
+## CPU kernels (clip path, particles, strip clip, rest)
+   0.984 ms/f  4.40% vu1pkt::tv::tpart::run(vu1pkt::tv::tpart::Carry&, unsigned char*, unsigned int, unsigned int, std::vector<unsigned char,
+   0.548 ms/f  2.45% vu1pkt::tv::cull::run(vu1pkt::tv::cull::Setup const&, vu1pkt::tv::cull::Pipe&, unsigned char*, int, void (*)(void*, unsi
+   0.417 ms/f  1.87% vu1pkt::tv::cull::classify(vu1pkt::tv::cull::Setup const&, unsigned char const*, int, int, int, unsigned short*)
+   0.266 ms/f  1.19% bool vu1pkt::tv::tagT<vu1pkt::tv::Skin28, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, vu1
+   0.246 ms/f  1.10% bool vu1pkt::tv::tclip::sClassify<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char const*, int, int, int, 
+   0.178 ms/f  0.80% unsigned int vu1pkt::tv::tclip::strip<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Und
+   0.156 ms/f  0.70% bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun::Undo&, unsigne
+   0.153 ms/f  0.68% bool vu1pkt::tv::tagT<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int
+   0.122 ms/f  0.55% vu1pkt::tv::cull::skipBody(vu1pkt::tv::cull::Setup const&, vu1pkt::tv::cull::Pipe&, unsigned char*, int, void (*)(void*,
+   0.120 ms/f  0.54% bool vu1pkt::tv::tagT<vu1pkt::tv::Ad23T<false>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, in
+   0.083 ms/f  0.37% vu1pkt::d3::verticesColDiv(vu1pkt::d3::VtxSetup const&, std::array<unsigned int, 4ul>*, unsigned int, unsigned int)
+   0.062 ms/f  0.28% unsigned int vu1pkt::tv::tclip::stripSkip0<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, vu1nat::nrun
+   0.057 ms/f  0.26% vu1pkt::tv::tpart::TRun::replay()
+   0.057 ms/f  0.26% void vu1pkt::tv::tset::loopA<vu1pkt::runUnlit<5>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::
+
+## set-up (per run / per tag)
+   0.893 ms/f  3.99% vu1pkt::tv::tset::pathA(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, unsigned int, unsigned char const*, bool, vu1pkt
+   0.578 ms/f  2.58% vu1pkt::tv::tset::tagT(vu1pkt::tv::tset::SetA&, vu1pkt::HdrBuf const&, unsigned char const*, vu1pkt::tv::tset::TagIn con
+   0.574 ms/f  2.57% vu1pkt::tv::tset::pro(vu1pkt::tv::tset::ProIn const&)
+   0.145 ms/f  0.65% vu1pkt::tv::OnA<vu1pkt::tv::Skin>::setup(vu1pkt::tv::tset::SetA const&)
+   0.081 ms/f  0.36% vu1pkt::tv::tset::proChecked(vu1pkt::tv::tset::ProIn const&, VU1State&, vu1pkt::tv::tset::Pro&, bool*)
+   0.070 ms/f  0.32% vu1pkt::tv::tset::pathAChecked(vu1nat::nlit::Op&, VU1State&, vu1pkt::HdrBuf const&, unsigned int, unsigned char*, bool, 
+   0.053 ms/f  0.24% vu1pkt::tv::tset::p1120CheckedA(vu1pkt::tv::tset::SetA&, VU1State const&, vu1pkt::HdrBuf const&, std::array<unsigned int
+   0.038 ms/f  0.17% vu1pkt::tv::OnA<vu1pkt::tv::Lit>::setup(vu1pkt::tv::tset::SetA const&)
+   0.032 ms/f  0.14% vu1pkt::tv::tset::tagCheckedA(vu1pkt::tv::tset::SetA&, VU1State const&, vu1pkt::HdrBuf const&, unsigned char*, vu1pkt::t
+   0.012 ms/f  0.05% bool vu1pkt::tv::tset::checkedA<vu1pkt::runUnlit<28>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, s
+   0.011 ms/f  0.05% bool vu1pkt::tv::tset::checkedA<vu1pkt::runUnlit<33>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, s
+   0.006 ms/f  0.03% bool vu1pkt::tv::tset::namedCheckedA<vu1pkt::tv::tset::clipTailCheckedA(vu1pkt::tv::tset::SetA&, VU1State const&, unsign
+   0.004 ms/f  0.02% bool vu1pkt::tv::tset::namedCheckedA<vu1pkt::tv::tset::clipTagsCheckedA(vu1pkt::tv::tset::SetA&, VU1State const&, unsign
+   0.002 ms/f  0.01% bool vu1pkt::tv::tset::namedCheckedA<vu1pkt::tv::tset::pairCallsA(vu1pkt::tv::tset::SetA&, VU1State const&, unsigned cha
+
+## wait
+   1.904 ms/f  8.51% svcWaitProcessWideKeyAtomic
+   0.130 ms/f  0.58% svcArbitrateLock
+   0.041 ms/f  0.18% svcArbitrateUnlock
+   0.022 ms/f  0.10% svcSignalProcessWideKey
+   0.015 ms/f  0.07% PS2Memory::vu1AsyncWait()
+   0.002 ms/f  0.01% mutexUnlock
+   0.001 ms/f  0.01% gsmesh::waitConsumed(unsigned long)
+   0.001 ms/f  0.01% mutexLock
+   0.000 ms/f  0.00% pthread_cond_signal
+   0.000 ms/f  0.00% condvarWaitTimeout
+   0.000 ms/f  0.00% std::condition_variable::notify_one()
+
+## unpack
+   0.438 ms/f  1.96% void vu1pkt::unpackFastT<1u, 1u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.342 ms/f  1.53% vu1pkt::unpackInto(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*, unsigned int const*)
+   0.331 ms/f  1.48% void vu1pkt::unpackFastT<3u, 2u, true, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.283 ms/f  1.27% void vu1pkt::unpackFastT<2u, 2u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.282 ms/f  1.26% void vu1pkt::unpackFastT<3u, 1u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.251 ms/f  1.12% void vu1pkt::unpackFastT<3u, 0u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.053 ms/f  0.24% void vu1pkt::unpackFastT<3u, 1u, false, 1u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.038 ms/f  0.17% void vu1pkt::unpackFastT<1u, 1u, false, 1u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.007 ms/f  0.03% void vu1pkt::unpackFastT<3u, 0u, true, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.005 ms/f  0.02% void vu1pkt::unpackFastT<1u, 0u, false, 1u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.004 ms/f  0.02% void vu1pkt::unpackFastT<0u, 0u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+   0.002 ms/f  0.01% void vu1pkt::unpackFastT<1u, 0u, false, 0u>(std::array<unsigned int, 4ul>*, vu1pkt::Unpack const&, unsigned int*)
+
+## runUnlit<K> bodies (inlined set-up / loops / kick)
+   0.259 ms/f  1.16% bool vu1pkt::runUnlit<2>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, st
+   0.240 ms/f  1.07% bool vu1pkt::runUnlit<5>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, st
+   0.208 ms/f  0.93% bool vu1pkt::runUnlit<4>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, st
+   0.169 ms/f  0.75% bool vu1pkt::runUnlit<11>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, s
+   0.138 ms/f  0.62% bool vu1pkt::runUnlit<6>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, st
+   0.094 ms/f  0.42% bool vu1pkt::runUnlit<3>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, st
+   0.080 ms/f  0.36% bool vu1pkt::runUnlit<12>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, s
+   0.079 ms/f  0.35% vu1pkt::runUnlit<5>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::al
+   0.074 ms/f  0.33% bool vu1pkt::runUnlit<28>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, s
+   0.067 ms/f  0.30% bool vu1pkt::runUnlit<33>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, s
+   0.037 ms/f  0.16% vu1pkt::runUnlit<28>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::a
+   0.036 ms/f  0.16% vu1pkt::runUnlit<33>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::a
+   0.035 ms/f  0.16% bool vu1pkt::runUnlit<18>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, s
+   0.034 ms/f  0.15% vu1pkt::runUnlit<4>(vu1pkt::MainState&, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::al
+
+## output (kick copy, GIF / GS stage push)
+   0.927 ms/f  4.14% memmove
+   0.084 ms/f  0.38% ps2_gs_stage::push(GifPathId, unsigned char const*, unsigned int)
+   0.080 ms/f  0.36% memset
+   0.077 ms/f  0.35% ps2_gs_stage::commitDirect(GifPathId, unsigned int)
+   0.074 ms/f  0.33% PS2Memory::gifDirectBuffer()
+   0.070 ms/f  0.32% void std::vector<unsigned char, std::allocator<unsigned char> >::_M_range_insert<unsigned char const*>(__gnu_cxx::__norm
+   0.070 ms/f  0.31% vu1pkt::kickHeader(vu1pkt::HdrBuf const&, std::vector<unsigned char, std::allocator<unsigned char> >&)
+   0.030 ms/f  0.13% ps2_gs_stage::onStageThread()
+   0.017 ms/f  0.08% PS2Memory::gifDirectCommit(unsigned int)
+   0.015 ms/f  0.07% ps2_gs_stage::flushStaged((anonymous namespace)::Stage&)
+   0.012 ms/f  0.05% ps2_gs_stage::directBuffer()
+   0.011 ms/f  0.05% ps2_gs_stage::running()
+   0.007 ms/f  0.03% vu1nat::nrun::kick(unsigned char const*, int, std::vector<unsigned char, std::allocator<unsigned char> >&)
+   0.005 ms/f  0.02% PS2Memory::submitGifPacket(GifPathId, unsigned char const*, unsigned int, bool, bool)
+
+## vif walk / parse
+   0.664 ms/f  2.97% vu1pktGameWalk(unsigned char*, unsigned char const*, unsigned int, unsigned int, VIFRegisters&)
+   0.491 ms/f  2.20% PS2Memory::processVIF1Data(unsigned char const*, unsigned int)
+   0.073 ms/f  0.33% PS2Memory::runVif1SegStream(PS2Memory::GsChainStream&)
+   0.031 ms/f  0.14% PS2Memory::vif1RecFlush(unsigned char const*, unsigned int)
+   0.001 ms/f  0.00% PS2Memory::runVif1Segments(unsigned char const*, std::vector<PS2Memory::ChainSeg, std::allocator<PS2Memory::ChainSeg> > 
+
+## classify / per-run glue
+   0.547 ms/f  2.44% vu1pktGameRun(PS2Memory*, unsigned char*, unsigned char const*, unsigned int, unsigned int, unsigned int, bool)
+   0.178 ms/f  0.79% vu1pkt::runKind(vu1pkt::MainState&, vu1pkt::RunCmds const&, int, unsigned char const*, std::vector<unsigned char, std::a
+   0.105 ms/f  0.47% vu1nat::npart::isProgram(unsigned char const*, unsigned long)
+   0.103 ms/f  0.46% vu1nat::canonicalGen(unsigned char const*, unsigned long, PS2Memory const*)
+   0.086 ms/f  0.38% vu1nat::nrun::codeInfoFor(unsigned char const*, unsigned long)
+   0.038 ms/f  0.17% vu1nat::nmisc::loopKind(unsigned char const*, unsigned int)
+   0.036 ms/f  0.16% vu1pkt::sv::VtxView::bind(unsigned char*, int, int, int, vu1pkt::sv::Layout const&)
+   0.032 ms/f  0.14% vu1nat::nrun::Undo::touch(unsigned char const*, unsigned int)
+   0.015 ms/f  0.07% bool vu1pkt::callbackLoop<11>(unsigned char const*, unsigned int)
+   0.009 ms/f  0.04% vu1nat::nmisc::loopKind(unsigned char const*, unsigned int)::{lambda()#1}::operator()() const [clone .isra.0]
+   0.009 ms/f  0.04% vu1nat::nrun::tls()
+   0.008 ms/f  0.04% bool vu1pkt::callbackLoop<3>(unsigned char const*, unsigned int)
+   0.006 ms/f  0.03% vu1pkt::runPartTyped(unsigned char*, vu1pkt::RunCmds const&, unsigned char const*, std::vector<unsigned char, std::alloc
+   0.003 ms/f  0.01% bool vu1pkt::callbackLoop<18>(unsigned char const*, unsigned int)
+
+## other
+   0.131 ms/f  0.59% __aarch64_read_tp
+   0.055 ms/f  0.24% memcmp
+   0.035 ms/f  0.16% vu1pktFpLeave()
+   0.021 ms/f  0.09% PS2Memory::syncGsWorkerIfOtherThread(char const*)
+   0.010 ms/f  0.04% std::vector<unsigned char, std::allocator<unsigned char> >::resize(unsigned long)
+   0.006 ms/f  0.03% GifArbiter::submitAndDrain(GifPathId, unsigned char const*, unsigned int, bool)
+   0.005 ms/f  0.02% std::_Function_handler<void (GifPathId, unsigned char const*, unsigned int), PS2Runtime::syncCoreSubsystems()::{lambda(G
+   0.005 ms/f  0.02% GifArbiter::drain() [clone .part.0]
+   0.004 ms/f  0.02% PS2Memory::syncGsWorker(char const*)
+   0.003 ms/f  0.02% vu1nat::nrun::codeInfoSlots()
+   0.003 ms/f  0.01% _free_r
+   0.002 ms/f  0.01% vu1pktGameUnpack(unsigned char*, unsigned int, unsigned char const*, unsigned int, unsigned int, unsigned int, unsigned 
+   0.002 ms/f  0.01% PS2Memory::gsWorkerLoop()
+   0.001 ms/f  0.01% PS2Memory::runGsWorkerJob(PS2Memory::GsWorkerJob&)
+
+## system calls by caller (svc, ra0, ra1): 19787 records
+   90.8% svc 1c __syscall_cond_wait  <-  PS2Memory::gsWorkerLoop()
+    6.2% svc 1a pthread_mutex_lock  <-  ps2_gs_stage::flushStaged((anonymous namespace)::Stage&)
+    1.8% svc 1b pthread_mutex_unlock  <-  ps2_gs_stage::flushStaged((anonymous namespace)::Stage&)
+    0.8% svc 1d std::condition_variable::notify_one()  <-  ps2_gs_stage::flushStaged((anonymous namespace)::Stage&)
+    0.1% svc 1d std::condition_variable::notify_all()  <-  PS2Memory::gsWorkerLoop()
+    0.1% svc 1b pthread_mutex_unlock  <-  ps2_gs_stage::publish()
+    0.1% svc 1d std::condition_variable::notify_one()  <-  ps2_gs_stage::publish()
+    0.0% svc 1a rmutexLock  <-  _free_r

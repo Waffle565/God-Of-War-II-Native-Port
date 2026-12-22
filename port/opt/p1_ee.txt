@@ -1,0 +1,111 @@
+samples 211067 windows 45 (225 s) frames 10058: 22.37 ms/f sampled, busy 12.68 ms/f
+| group | ms/f | % of thread | % of busy |
+|---|---|---|---|
+| wait | 9.69 | 43.3 | - |
+| recompiled EE code | 9.55 | 42.7 | 75.4 |
+| dispatch / scheduler | 1.20 | 5.4 | 9.5 |
+| other | 0.64 | 2.9 | 5.1 |
+| IOP | 0.57 | 2.6 | 4.5 |
+| VIF / DMA chain | 0.39 | 1.7 | 3.1 |
+| allocator | 0.16 | 0.7 | 1.3 |
+| copies | 0.15 | 0.7 | 1.2 |
+
+## wait
+   9.381 ms/f 41.94% svcWaitProcessWideKeyAtomic
+   0.094 ms/f  0.42% mutexUnlock
+   0.091 ms/f  0.40% mutexLock
+   0.064 ms/f  0.29% svcSignalProcessWideKey
+   0.045 ms/f  0.20% svcArbitrateLock
+   0.013 ms/f  0.06% rmutexLock
+   0.005 ms/f  0.02% rmutexUnlock
+   0.001 ms/f  0.00% pthread_cond_timedwait
+   0.001 ms/f  0.00% condvarWaitTimeout
+   0.000 ms/f  0.00% std::condition_variable::notify_one()
+   0.000 ms/f  0.00% pthread_cond_wait
+
+## recompiled EE code
+   0.758 ms/f  3.39% sub_00170DB8_0x170db8(unsigned char*, R5900Context*, PS2Runtime*)
+   0.301 ms/f  1.35% sub_001759C0_0x1759c0(unsigned char*, R5900Context*, PS2Runtime*)
+   0.237 ms/f  1.06% ee1::native27CB48(unsigned char*, R5900Context*, PS2Runtime*)
+   0.229 ms/f  1.02% sub_00112380_0x112380(unsigned char*, R5900Context*, PS2Runtime*)
+   0.188 ms/f  0.84% sub_00143F28_0x143f28(unsigned char*, R5900Context*, PS2Runtime*)
+   0.180 ms/f  0.80% sub_001034C8_0x1034c8(unsigned char*, R5900Context*, PS2Runtime*)
+   0.163 ms/f  0.73% sub_00166D50_0x166d50(unsigned char*, R5900Context*, PS2Runtime*)
+   0.136 ms/f  0.61% sub_00179C50_0x179c50(unsigned char*, R5900Context*, PS2Runtime*)
+   0.136 ms/f  0.61% sub_00173B28_0x173b28(unsigned char*, R5900Context*, PS2Runtime*)
+   0.131 ms/f  0.59% ee1::native27CC00(unsigned char*, R5900Context*, PS2Runtime*)
+   0.131 ms/f  0.58% sub_00179E08_0x179e08(unsigned char*, R5900Context*, PS2Runtime*)
+   0.114 ms/f  0.51% sub_00165960_0x165960(unsigned char*, R5900Context*, PS2Runtime*)
+
+## dispatch / scheduler
+   0.437 ms/f  1.95% PS2Runtime::dispatchResolvedCall(unsigned char*, R5900Context*, void (*)(unsigned char*, R5900Context*, PS2Runtime*), un
+   0.233 ms/f  1.04% PS2Runtime::dispatchDirectCall(unsigned char*, R5900Context*, void (*)(unsigned char*, R5900Context*, PS2Runtime*), unsi
+   0.115 ms/f  0.51% EeScheduler::processDueDeadlines()
+   0.090 ms/f  0.40% PS2Runtime::dispatchGuestBranch(unsigned char*, R5900Context*, unsigned int, unsigned int, unsigned int, PS2Runtime::Gue
+   0.077 ms/f  0.34% EeScheduler::updateNextDeadline()
+   0.048 ms/f  0.22% EeScheduler::run()
+   0.040 ms/f  0.18% EeScheduler::publishSnapshot()
+   0.032 ms/f  0.14% EeScheduler::checkpointDueFull(unsigned int)
+   0.031 ms/f  0.14% EeScheduler::processPendingEvents()
+   0.014 ms/f  0.06% EeScheduler::quietCycles() const
+   0.013 ms/f  0.06% EeScheduler::pollGsInterrupt()
+   0.012 ms/f  0.05% EeScheduler::accountCycles(unsigned int)
+
+## other
+   0.110 ms/f  0.49% (anonymous namespace)::cachedFunctionForCall(unsigned int)
+   0.077 ms/f  0.34% (anonymous namespace)::gow2SprEngine167048(unsigned char*, R5900Context*, PS2Runtime*)
+   0.038 ms/f  0.17% __Int64x2_t ps2RlRdSlow<__Int64x2_t>(unsigned char*, R5900Context*, PS2Runtime*, unsigned int, unsigned int)
+   0.037 ms/f  0.17% unsigned int ps2RlRdSlow<unsigned int>(unsigned char*, R5900Context*, PS2Runtime*, unsigned int, unsigned int)
+   0.035 ms/f  0.16% (anonymous namespace)::gow2SprEngine101808(unsigned char*, R5900Context*, PS2Runtime*)
+   0.032 ms/f  0.14% pthread_mutex_unlock
+   0.030 ms/f  0.13% PS2Runtime::hasFunction(unsigned int) const
+   0.023 ms/f  0.10% std::chrono::_V2::steady_clock::now()
+   0.021 ms/f  0.09% unsigned short ps2RlRdSlow<unsigned short>(unsigned char*, R5900Context*, PS2Runtime*, unsigned int, unsigned int)
+   0.020 ms/f  0.09% pthread_mutex_lock
+   0.014 ms/f  0.06% std::_Hashtable<int, std::pair<int const, GuestThread>, std::allocator<std::pair<int const, GuestThread> >, std::__detai
+   0.014 ms/f  0.06% ps2FpuDivide(unsigned int&, float, float)
+
+## IOP
+   0.068 ms/f  0.30% ps2x::iop::detail::(anonymous namespace)::Engine::r32(unsigned int)
+   0.060 ms/f  0.27% ps2x::iop::detail::IopByteOverlay::operator[](unsigned int)
+   0.052 ms/f  0.23% ps2x::iop::detail::(anonymous namespace)::Engine::r8(unsigned int)
+   0.021 ms/f  0.09% ps2x::iop::detail::iopNativeApplyWrites(ps2x::iop::detail::IopNativeCall&, ps2x::iop::detail::IopNativeWrites const&)
+   0.018 ms/f  0.08% PS2Runtime::advanceIopEeCycles(unsigned long)
+   0.017 ms/f  0.08% ps2x::iop::detail::SoundEngine::controlVoiceBulk(ps2x::iop::detail::SoundEngine::Lane&, ps2x::iop::detail::SoundEngine::
+   0.016 ms/f  0.07% void ps2x::iop::detail::SoundEngine::decodeBlock<false>(ps2x::iop::detail::SoundEngine::Lane&, ps2x::iop::detail::SoundE
+   0.016 ms/f  0.07% ps2x::iop::detail::SoundEngine::envelopeRun(ps2x::iop::detail::SoundEngine::Voice&, unsigned long)
+   0.015 ms/f  0.07% PS2IopThread::runInline()
+   0.013 ms/f  0.06% ps2x::iop::detail::(anonymous namespace)::Engine::w(unsigned int, unsigned int, unsigned char) [clone .constprop.2]
+   0.012 ms/f  0.06% ps2x::iop::detail::IopMemory::read32(unsigned int) const
+   0.011 ms/f  0.05% ps2x::iop::detail::IopEmulator::accrueEeCycles(unsigned long)
+
+## VIF / DMA chain
+   0.366 ms/f  1.64% PS2Memory::sendDmaChain(PS2Memory::DmaPath, unsigned int)
+   0.014 ms/f  0.06% PS2Memory::sendDmaChain(PS2Memory::DmaPath, unsigned int)::{lambda(PS2Memory::ChainSeg const&)#1}::operator()(PS2Memory:
+   0.011 ms/f  0.05% PS2Memory::sendDmaChain(PS2Memory::DmaPath, unsigned int)::{lambda(unsigned int)#1}::operator()(unsigned int) const
+
+## allocator
+   0.081 ms/f  0.36% _malloc_r
+   0.060 ms/f  0.27% _free_r
+   0.015 ms/f  0.07% _memalign_r
+   0.003 ms/f  0.01% malloc
+   0.001 ms/f  0.01% free
+   0.001 ms/f  0.01% operator new(unsigned long)
+   0.001 ms/f  0.00% __malloc_lock
+   0.001 ms/f  0.00% operator delete(void*)
+   0.000 ms/f  0.00% operator delete(void*, unsigned long)
+   0.000 ms/f  0.00% __malloc_unlock
+
+## copies
+   0.148 ms/f  0.66% memmove
+   0.004 ms/f  0.02% memset
+
+## system calls by caller (svc, ra0, ra1): 89596 records
+   98.8% svc 1c __syscall_cond_wait  <-  EeScheduler::processDueDeadlines()
+    0.6% svc 1d std::condition_variable::notify_one()  <-  EeScheduler::processDueDeadlines()
+    0.4% svc 1a pthread_mutex_lock  <-  PS2IopThread::runInline()
+    0.1% svc 21 _romfs_read  <-  romfs_read
+    0.0% svc 1a rmutexLock  <-  _memalign_r
+    0.0% svc 1a rmutexLock  <-  _malloc_r
+    0.0% svc 1d std::condition_variable::notify_one()  <-  ps2x::iop::detail::SoundEngine::handOff(bool) const
+    0.0% svc 1a rmutexLock  <-  _free_r

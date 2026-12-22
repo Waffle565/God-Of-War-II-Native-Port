@@ -1,0 +1,128 @@
+samples 211067 windows 45 (225 s) frames 10058: 22.37 ms/f sampled, busy 15.07 ms/f
+| group | ms/f | % of thread | % of busy |
+|---|---|---|---|
+| wait | 7.30 | 32.7 | - |
+| other | 4.04 | 18.0 | 26.8 |
+| GPU-mesh commands (submit, CPU mesh model) | 3.57 | 16.0 | 23.7 |
+| memcpy / memmove / memset | 2.84 | 12.7 | 18.9 |
+| textures / CLUT | 2.69 | 12.0 | 17.8 |
+| draw (state, variants, batch flush) | 0.98 | 4.4 | 6.5 |
+| CPU vertex conversion (kicks / runs / sprites) | 0.35 | 1.6 | 2.4 |
+| GS stream / queue (threaded backend) | 0.30 | 1.4 | 2.0 |
+| deko3d / driver | 0.29 | 1.3 | 1.9 |
+| present / frame | 0.00 | 0.0 | 0.0 |
+
+## wait
+   4.451 ms/f 19.90% svcWaitProcessWideKeyAtomic
+   2.797 ms/f 12.50% svcWaitSynchronization
+   0.022 ms/f  0.10% svcArbitrateLock
+   0.020 ms/f  0.09% svcSignalProcessWideKey
+   0.005 ms/f  0.02% mutexUnlock
+   0.005 ms/f  0.02% svcArbitrateUnlock
+   0.004 ms/f  0.02% mutexLock
+   0.001 ms/f  0.00% rmutexLock
+   0.001 ms/f  0.00% std::condition_variable::notify_all()
+   0.000 ms/f  0.00% rmutexUnlock
+   0.000 ms/f  0.00% condvarWaitTimeout
+   0.000 ms/f  0.00% pthread_cond_wait
+
+## other
+   0.485 ms/f  2.17% GSHwBackend::Impl::useDrawProgram(bool)
+   0.367 ms/f  1.64% svcSendSyncRequest
+   0.312 ms/f  1.39% std::chrono::_V2::steady_clock::now()
+   0.251 ms/f  1.12% GSHwBackend::Impl::meshWrapPlan()
+   0.250 ms/f  1.12% (anonymous namespace)::bindProgramResources((anonymous namespace)::Program&, DkStage)
+   0.175 ms/f  0.78% armDCacheFlush_L0
+   0.170 ms/f  0.76% GSDrawState::operator==(GSDrawState const&) const
+   0.136 ms/f  0.61% clock_gettime
+   0.114 ms/f  0.51% (anonymous namespace)::prepareDraw() [clone .part.0]
+   0.099 ms/f  0.44% (anonymous namespace)::flushVertices()
+   0.093 ms/f  0.42% (anonymous namespace)::setUniform(int, void const*, unsigned int)
+   0.090 ms/f  0.40% __syscall_clock_gettime
+
+## GPU-mesh commands (submit, CPU mesh model)
+   1.538 ms/f  6.88% GSHwBackend::Impl::submitMesh(GSDrawState const&, unsigned long, gsmesh::Cmd const&)
+   0.962 ms/f  4.30% gsmesh::setupRows(float const*, float*)
+   0.674 ms/f  3.01% gsmesh::skin(float const*, unsigned int const*, gsmesh::VOut&)
+   0.262 ms/f  1.17% GSRasterBackend::ExpandMesh(gsmesh::Cmd const&, std::vector<GSVertex, std::allocator<GSVertex> >&)
+   0.074 ms/f  0.33% GSHwBackend::SubmitMesh(GSDrawState const&, unsigned long, gsmesh::Cmd const&)
+   0.030 ms/f  0.13% gsmesh::kinds::strip28Out(float const*, unsigned int const*, unsigned int*, int*, int*)
+   0.014 ms/f  0.06% gsmesh::store()
+   0.010 ms/f  0.04% expandMeshRz(gsmesh::Cmd const&, std::vector<GSVertex, std::allocator<GSVertex> >&)
+   0.005 ms/f  0.02% GSHwBackend::Impl::cpuMesh(GSDrawState const&, unsigned long, gsmesh::Cmd const&)
+   0.002 ms/f  0.01% gsmesh::kinds::vertexK(unsigned int, float const*, unsigned int const*, gsmesh::VOut&)
+   0.000 ms/f  0.00% gsmesh::kindVertex(unsigned int, float const*, unsigned int const*, gsmesh::VOut&)
+
+## memcpy / memmove / memset
+   2.620 ms/f 11.71% memmove
+   0.220 ms/f  0.98% memset
+
+## textures / CLUT
+   0.473 ms/f  2.12% GSHwBackend::BeginTransfer(GSTransferCommand const&)
+   0.455 ms/f  2.04% GSTextureStore::LoadClut(GSTex0Reg const&, GSTexClutReg const&, std::function<bool (GSTex0Reg const&, unsigned int, unsi
+   0.359 ms/f  1.61% GSHwBackend::LoadClut(GSTex0Reg const&, GSTexClutReg const&)
+   0.254 ms/f  1.13% GSTextureStore::recordHash(GSTextureStore::Record const&) const
+   0.205 ms/f  0.92% GSTextureStore::newRecord(unsigned char, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned 
+   0.184 ms/f  0.82% GSTextureStore::BlockHash(unsigned int) const
+   0.113 ms/f  0.51% GSTextureStore::fmt(unsigned int)
+   0.109 ms/f  0.49% GSTextureStore::cellOf(GSTextureStore::Record const&, unsigned int, unsigned int&, unsigned int&) const
+   0.101 ms/f  0.45% void GSTextureStore::readRect<unsigned int>(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsign
+   0.096 ms/f  0.43% GSTextureStore::completeRecord(unsigned int)
+   0.089 ms/f  0.40% GSTextureStore::ClutHash() const
+   0.082 ms/f  0.37% GSTextureStore::cellRecord(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned 
+
+## draw (state, variants, batch flush)
+   0.729 ms/f  3.26% GSHwBackend::Impl::draw(GSDrawState const&, std::vector<(anonymous namespace)::HwVertex, std::allocator<(anonymous names
+   0.117 ms/f  0.52% GSHwBackend::Impl::flushPendingDraw()
+   0.034 ms/f  0.15% GSHwBackend::Impl::draw(GSDrawState const&, std::vector<(anonymous namespace)::HwVertex, std::allocator<(anonymous names
+   0.026 ms/f  0.12% GSHwBackend::Impl::draw(GSDrawState const&, std::vector<(anonymous namespace)::HwVertex, std::allocator<(anonymous names
+   0.023 ms/f  0.10% GSHwBackend::Impl::flushShuffle()
+   0.021 ms/f  0.10% GSHwBackend::Impl::drawVariantKey(bool) const
+   0.016 ms/f  0.07% GSHwBackend::Impl::drawVariantFor(unsigned int)
+   0.014 ms/f  0.06% GSHwBackend::Impl::draw(GSDrawState const&, std::vector<(anonymous namespace)::HwVertex, std::allocator<(anonymous names
+
+## CPU vertex conversion (kicks / runs / sprites)
+   0.091 ms/f  0.41% GSHwBackend::Impl::submitRun(GSDrawState const&, GSPrimitiveVerts const*, unsigned int)
+   0.076 ms/f  0.34% GSHwBackend::Impl::submitKicksBulk(GSVertex const*, unsigned int, unsigned int, unsigned int*, unsigned int*, bool)
+   0.073 ms/f  0.32% GSHwBackend::Impl::spriteVerts(GSDrawState const&, GSVertex const&, GSVertex const&, float, GSHwBackend::Impl::SpriteEdg
+   0.028 ms/f  0.12% GSHwBackend::Impl::submitPlain(GSPrimitiveBatch const&)
+   0.026 ms/f  0.12% GSHwBackend::Impl::pushVerts((anonymous namespace)::HwVertex const*, double)
+   0.016 ms/f  0.07% GSHwBackend::Impl::submitKicks(GSDrawState const&, unsigned long, GSVertex const*, unsigned int)
+   0.015 ms/f  0.07% GSHwBackend::Impl::addSprite(GSDrawState const&, GSVertex const&, GSVertex const&, float)
+   0.011 ms/f  0.05% GSHwBackend::Impl::submit(GSPrimitiveBatch const&)
+   0.010 ms/f  0.04% GSHwBackend::Impl::submitKicksRun(GSDrawState const&, unsigned long, GSVertex const*, unsigned int, GSKickRunInfo const&
+   0.005 ms/f  0.02% GSHwBackend::Impl::addVertexC(GSHwBackend::Impl::VertexConsts const&, GSVertex const&, float, float)
+   0.005 ms/f  0.02% GSHwBackend::Impl::submitDepthWrite(GSPrimitiveBatch const&)
+
+## GS stream / queue (threaded backend)
+   0.296 ms/f  1.33% GSThreadedBackend::Execute(std::vector<unsigned char, std::allocator<unsigned char> > const&, GSPrimitiveBatch&)
+   0.006 ms/f  0.02% GSThreadedBackend::WorkerLoop()
+   0.000 ms/f  0.00% nwindowQueueBuffer
+
+## deko3d / driver
+   0.055 ms/f  0.25% dkCmdBufBindShaders
+   0.024 ms/f  0.11% dkCmdBufBindRasterizerState
+   0.023 ms/f  0.10% dkCmdBufSetViewports
+   0.021 ms/f  0.09% dk::detail::ImageInfo::fromImageView(DkImageView const*, unsigned int)
+   0.020 ms/f  0.09% dkCmdBufBindTextures
+   0.017 ms/f  0.08% dkCmdBufBarrier
+   0.015 ms/f  0.07% dkCmdBufBindBlendStates
+   0.013 ms/f  0.06% dkCmdBufBindColorState
+   0.012 ms/f  0.06% dkMemBlockFlushCpuCache
+   0.009 ms/f  0.04% dkCmdBufBindColorWriteState
+   0.009 ms/f  0.04% dkCmdBufSetScissors
+   0.008 ms/f  0.04% dkCmdBufBindUniformBuffers
+
+## present / frame
+   0.004 ms/f  0.02% GSHwBackend::Present(GSPresentationRequest const&)
+   0.000 ms/f  0.00% GSSharedPresent::Active()
+
+## system calls by caller (svc, ra0, ra1): 72289 records
+   58.1% svc 1c __syscall_cond_wait  <-  std::chrono::_V2::steady_clock::now()
+   29.0% svc 18 eventWait  <-  nvFenceWait
+    7.4% svc 18 GSHwBackend::Impl::submitMesh(GSDrawState const&, unsigned l  <-  eventWait
+    2.1% svc 21 parcelTransact  <-  bqDequeueBuffer
+    1.5% svc 21 parcelTransact  <-  bqQueueBuffer
+    0.8% svc 21 nvioctlChannel_KickoffPb  <-  nvGpuChannelKickoff
+    0.3% svc 21 nvioctlNvhostCtrl_EventWaitAsync  <-  nvFenceWait
+    0.3% svc 1d std::condition_variable::notify_all()  <-  GSThreadedBackend::WorkerLoop()
