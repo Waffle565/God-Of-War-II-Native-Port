@@ -118,7 +118,7 @@ finish() { # <run dir>
       got=0
       while read -r sz n; do
         [ -n "$n" ] || continue
-        [ "$(stat -c %s "$1/pgo/$n" 2>/dev/null)" = "$sz" ] || { rm -f "$1/pgo/$n"; F get "switch/gow2/pgo/$n" "$1/pgo/$n" >/dev/null 2>&1 </dev/null; }
+        [ "$(stat -c %s "$1/pgo/$n" 2>/dev/null)" = "$sz" ] || { rm -f "$1/pgo/$n"; F get "switch/gow2/pgo/$n" "$1/pgo/$n" >>"$1/pgo_err.txt" 2>&1 </dev/null; }
         [ "$(stat -c %s "$1/pgo/$n" 2>/dev/null)" = "$sz" ] && got=$((got + 1))
       done <<< "$lst"
       [ "$got" -ge "$want" ] && break

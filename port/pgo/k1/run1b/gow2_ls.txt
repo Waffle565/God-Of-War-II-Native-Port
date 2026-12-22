@@ -1,0 +1,9 @@
+-rw-rw-rw- 1 3DS 3DS 329235 Dec 23 2051 log_prev.txt
+-rw-rw-rw- 1 3DS 3DS 438750 Dec 23 2051 log.txt
+-rw-rw-rw- 1 3DS 3DS 8650752 Dec 23 2051 hw_test.mcd
+drwxrwxrwx 1 3DS 3DS 0 Jan  1 00:00 users
+-rw-rw-rw- 1 3DS 3DS 832 Dec 23 2051 gow2.pnach
+drwxrwxrwx 1 3DS 3DS 0 Jan  1 00:00 lang
+-rw-rw-rw- 1 3DS 3DS 2874 Dec 23 2051 env.txt
+drwxrwxrwx 1 3DS 3DS 0 Jan  1 00:00 hw_test.saves
+drwxrwxrwx 1 3DS 3DS 0 Jan  1 00:00 hw_test.saves.bak

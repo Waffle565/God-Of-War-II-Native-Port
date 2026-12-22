@@ -1,0 +1,16 @@
+FTP <redacted>:5000 failed: [WinError 10054] Connessione in corso interrotta forzatamente dall'host remoto
+FTP <redacted>:5000 failed: [WinError 10054] Connessione in corso interrotta forzatamente dall'host remoto
+-rw-rw-rw- 1 3DS 3DS 992 Dec 23 2051 BASCUS-97481GOWII
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data00.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data01.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data02.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data03.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data04.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data05.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data06.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data07.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data08.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data09.bin
+-rw-rw-rw- 1 3DS 3DS 40960 Dec 23 2051 data10.bin
+-rw-rw-rw- 1 3DS 3DS 76540 Dec 23 2051 static.ico
+-rw-rw-rw- 1 3DS 3DS 964 Dec 23 2051 icon.sys
