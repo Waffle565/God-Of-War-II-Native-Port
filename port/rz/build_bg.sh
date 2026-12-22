@@ -6,3 +6,4 @@ BRANCH=${BRANCH:-gow2-rz} JOBS=${JOBS:-1} setsid nice -n 19 bash "$G2/port/rz/bu
 echo $! > /root/rz_build.pgid
 wait
 echo "EXIT $?" >> "$G2/port/rz/build_$1.log"
+sync; echo 1 > /proc/sys/vm/drop_caches # (coordinator RAM rule 2026-12-22: free the WSL page cache after every build)
