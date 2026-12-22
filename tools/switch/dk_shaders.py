@@ -72,6 +72,8 @@ class Family:
                             self.uniforms.append((var, typ))
                     else:
                         raise SystemExit(f'{name}: unsupported uniform type {typ} ({var})')
+        # gow2-rz: the native stages' tag factor last, so adding it moved no other uniform (every other stage's code unchanged)
+        self.uniforms.sort(key=lambda u: u[0] == 'uRnOne')
         self.layout = []  # (name, type, offset)
         offset = 0
         for var, typ in self.uniforms:
@@ -226,6 +228,30 @@ def mesh_replay_text(head, main):
     return head[:cut] + '#define MESH_REPLAY 1\n' + head[cut:] + main
 
 
+def after_version(text, defines):
+    """gow2-rz: gs_hw_backend.cpp meshVsSource's `after`: defines right after the #version line"""
+    cut = text.index('\n') + 1
+    return text[:cut] + defines + text[cut:]
+
+
+# gow2-rz: gs_hw_backend.cpp meshNatFam: the families with a native round-toward-zero stage (not the particle ones)
+def mesh_nat_fams(fams):
+    return [f for f in fams if f not in (16, MESH_FAM_PRIM)]
+
+
+NATIVE_RZ = '#define MESH_NATIVE_RZ 1\n'
+
+
+def mesh_native_texts(full, fams):
+    """gow2-rz: per family the native stage, its store stage, the emulated and the native check stages (GOW_GPU_MESH_RZCHK)"""
+    out = []
+    for f in mesh_nat_fams(fams):
+        fam = mesh_family_text(full, f)
+        out += [after_version(fam, NATIVE_RZ), after_version(mesh_store_text(full, f), NATIVE_RZ),
+                after_version(fam, '#define MESH_RZCHK 1\n'), after_version(fam, NATIVE_RZ + '#define MESH_RZCHK 2\n')]
+    return out
+
+
 def sf_text(k):
     """gpu-spr3: kVsMeshKindsSource from '// sf-begin' up to '// sf-end' (gs_hw_backend.cpp sprSfText())"""
     t = k.get('kVsMeshKindsSource', '')
@@ -258,6 +284,9 @@ def programs(ext, keys):
           [('vert', mesh_store_text(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'])),
            ('vert', mesh_replay_text(k['kVsMeshHead'], k['kVsMeshReplayMain']))]
           if 'kVsMeshReplayMain' in k else []) +
+         # gow2-rz: the native round-toward-zero stages (+ store, + the two check stages), patched after uam (dksh_rz.py)
+         ([('vert', x) for x in mesh_native_texts(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], mesh_fams)]
+          if 'MESH_NATIVE_RZ' in k.get('kVsMeshHead', '') else []) +
          # gow2-gpu11: the vertex stage over raw GS vertices (GPU conversion), its own uniforms in the block
          ([('vert', k['kVsRawHead'] + k['kRawConvGlsl'] + k['kVsRawMain'])] if 'kVsRawHead' in k else []) +
          # gow2-gpu20: the pulled-run stage (kVsPullHead + kRawWordsGlsl + kRawConvGlsl + the raw main renamed + kVsPullMain)
@@ -378,6 +407,27 @@ def main(argv):
             seen.add(item[0])
             unique.append((item, entry))
     results = compile_all([u[0] for u in unique], work)
+    # gow2-rz: the native stages' float operations set to round toward zero (tools/switch/dksh_rz.py), tags / readers RN
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (python -I: the script's folder is not on the path)
+    import dksh_rz
+    for (item, entry) in unique:
+        if NATIVE_RZ not in item[2] or isinstance(results[entry[0]], str):
+            continue
+        fam = families[entry[3]]
+        off = [o for var, _, o in fam.layout if var == 'uRnOne']
+        try:
+            if not off:
+                raise ValueError('no uRnOne in the family layout')
+            results[entry[0]], rep = dksh_rz.patch(results[entry[0]], off[0])
+            if rep['tags'] == 0:
+                raise ValueError('no tags found (GSU bank / uRnOne offset?)')
+            fm = re.search(r'#define MESH_FAM (\d+)', item[2])
+            print(f'rz {entry[0]} family {fm.group(1) if fm else "?"}' + (' check' if '#define MESH_RZCHK' in item[2] else '')
+                  + (' store' if '#define MESH_STORE 1' in item[2] else '') + f': {rep["rz"]} ops RZ, {rep["tags"]} tags, '
+                  f'{rep["rn"]} RN, {rep["instructions"]} instructions')
+            open(os.path.join(work, f'{entry[0]}.dksh'), 'wb').write(results[entry[0]])
+        except ValueError as e:
+            results[entry[0]] = f'dksh_rz: {e}'
     failed = [(e[0], results[e[0]]) for _, e in unique if isinstance(results[e[0]], str)]
     for key, log in failed:
         print(f'uam failed {key}: {log.strip()[:400]}')
