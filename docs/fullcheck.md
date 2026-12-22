@@ -202,3 +202,15 @@ Every item now runs with `PS2X_IOP_NATIVE_STATS=1`; `parse_log` sums the windows
 compiled IRX code where the Switch build has none and hangs (update_comb3's Load from the menu: SMPD 0x7958,
 [runtime-ram.md](runtime-ram.md) last section). Every level / boss / tee item starts with a Load from the main menu, so
 the suite is also the Load check. QUICK gained level:RHOD50 and boss:Zeus_Blade_of_Olympus (the c9f467b hang site).
+
+## VU1 decline check (gow2-vu1vis, 2026-12-22)
+A VU1 run the packet path declines is skipped on the Switch (no VU1 interpreter there since PS2X_ORACLES=OFF,
+[native-inventory.md](native-inventory.md) items 3 / 4): a batch not drawn. The runtime prints `[vu1-decl] runs <n>
+declined <d> window <w> | k<kind>.r<reason>:<runs> ...` every ~5 s (0 too) and, for the first 32 declines and the first
+of every kind.reason, `[vu1pkt] run declined #<n>: kind .. reason .. pc .. top .. itop .. dpc .. entry .. h216 .. h288 ..`
+(dpc: the native code's decline pc; for kind 1 = the header's entry, which no known program matches). `parse_log`
+takes the larger of the last `[vu1-decl]` total and the highest `#<n>` (`vu1decl`, -1 for a build without either line),
+`vu1decl_by` per kind.reason and the first lines; `judge` returns **VU1DECL** after CRASH / HANG / IRXCODE when it is
+above 0. The report's coverage table has IRXCODE / VU1DECL columns. The state.json of the 190-item run (2026-11-28,
+before the judge) has two such items in its suspect lines: level:ATLAS235 (kind 1 reason 30 in the run.log of
+port/mipmesh/runs/mc_ATLAS235) and level:PEGA35 (its run.log is gone: kind / reason unknown).
