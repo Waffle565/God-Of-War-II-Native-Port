@@ -229,3 +229,38 @@ IOP side left** (#13).
 A and B share no file with each other, with gow2-rz or with gow2-pgo (B's CMake step waits for gow2-pgo). C shares
 `gs_hw_backend.cpp` / the deko3d table with gow2-rz: its first phase stays in its own files. #6 needs the same files
 as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness risk), listed so that nothing is unknown.
+
+## 4. Package B state (agent gow2-vu1vis, ext branch gow2-vu1vis from gow2-comb4 e0079f4)
+### Item 3: VU1 declines visible
+- **Runtime** (`ps2_vu1_pkt.inl`, `vu1pktGameRun`): `[vu1-decl] runs <n> declined <d> window <w> | k<kind>.r<reason>:<runs>`
+  every ~5 s (checked every 4096 runs, printed with 0 too, so a log shows the count was reported). The first 32 declines
+  and the first of every kind.reason print `[vu1pkt] run declined #<n>: kind .. reason .. pc .. top .. itop .. dpc ..
+  entry .. h216 .. h288 ..`: dpc = the native code's decline pc (`g_famDeclPc`, set by `runFamilyRegs` /
+  `runPartTyped`), entry = the header's entry (69.y of the ITOP buffer), h216 / h288 = FNV-1a 64 of the code at the entry
+  (the classifier's prefix hashes). `GOW_VU1PKT_DECLDUMP=1`: the whole 16 KB micro program as `[vu1pkt-code]` hex lines
+  at the first decline of every (kind, reason, entry), at most 4 programs. Reasons: `Decline` enum + 30 family
+  declined (`kFamilyDecl`), 31 undo log overflow (aborts), 32 MSCNT (kind -1). Kind 1 = an entry no known program
+  matches (`nrun::kindOf`: "none"; runNativeBody declines with dpc = the entry).
+- `vu1pktPrintStats()` stays tool-only: it prints `vu1pkt::stats()`, the counters of `vu1pktRun` (the replay tools),
+  not the game path's (`vu1pkt::Game`).
+- **fullcheck** VU1DECL judge ([fullcheck.md](fullcheck.md) "VU1 decline check").
+- **Found so far**: the 190-item PC suite of 2026-11-28 declined in two items only: level:ATLAS235 (kind 1 reason 30,
+  32+ runs right after the load, entries at ITOP 246 / 566) and level:PEGA35 (log gone). Console: section below.
+
+### Item 4: oracle emulators compiled out (`PS2X_ORACLES`)
+- `ps2xRuntime/cmake/Oracles.cmake` (one `include()` line in ps2xRuntime/CMakeLists.txt after `add_library(ps2_runtime)`),
+  default OFF on the Switch, ON on the PC. OFF: `PS2X_ORACLES=0` (PRIVATE to ps2_runtime), PCSX2's EE interpreter
+  (`ee_ref/*`) and VU0 / VU1 interpreter (`vu_pcsx2/*`) not built (`ee_diff_none.cpp` answers `ps2InstallEeDiff` /
+  `EeWatch` / `EePageWatch`, reporting the env switch), `PS2X_VU1_ORACLE` forced OFF (no `vu1_generado` /
+  `vu1n_generado` sources: the recompiled VU1), `ps2_runtime.cpp`: no `m_vu1.execute / resume` (a declined run is
+  skipped and counted), no `pcsx2vu1::run` (`GOW_VU1_PCSX2` gone), `executeVU0Microprogram` reports `[vu0] VCALLMS ..
+  not run` and seeds the idle result (GoW II has no VCALLMS); `ps2_vu1_pkt.inl`: `GOW_VU1PKT=0` / `GOW_VU1PKT_FALLBACK=1`
+  ignored (packet path always); `ps2_memory.cpp`: `readIORegister` / `writeIORegister` keep the EE timers, the DMA
+  service and the GS privileged registers (native services) and report + drop everything else (`[io-generic]`, a load
+  reads 0) instead of the generic register model.
+- **Result** (update_vis1 vs update_comb7, same tree otherwise): ELF text 99.0 -> 68.4 MB, NSO `main` 55 081 792 ->
+  39 040 200 bytes (-29 %). Left of `VU1Interpreter`: the constructor / reset / scheduler reset (the register file object
+  the stop bits use); `vu1c_gen::*` 9958 -> 0 symbols, `VU1Interpreter::*` 11391 -> 6, `pcsx2vu*` / `eeref::*` -> 0
+  (`port/vu1vis/syms_update_vis1.txt.gz` vs `port/mile/syms_update_comb7.txt.gz`).
+- Not in this switch (other files / owners): the GS memory image (`GOW_GS_MEMIMAGE`, `gs_texture_store.cpp`), the VIF1
+  recorder (`GOW_VIF1_REC`, a recorder, no emulator).
