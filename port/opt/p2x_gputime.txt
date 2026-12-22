@@ -1,0 +1,130 @@
+w0 pres=90 draws/f=266 bar/f=188 | busy_ms=13.56 clear=0.09 upload=0.18 acquire=0.39 draw=11.78 shuffle=0.57 present=0.14 scale=0.42
+    vs plainGS=3.71/2.01M 3e54028e=1.52/0.56M 552c21f0=1.33/0.58M 34afe5ae=1.30/0.49M 3ea47acd=1.24/0.35M f87a9390=0.80/0.20M bd26b350=0.63/0.20M shuffle=0.57/0.22M 7577e787=0.55/0.25M scale=0.42/0.90M
+w1 pres=283 draws/f=272 bar/f=189 | busy_ms=14.05 clear=0.08 upload=0.07 acquire=0.06 draw=12.64 shuffle=0.62 present=0.14 scale=0.43
+    vs plainGS=3.65/1.63M 3e54028e=1.70/0.63M 552c21f0=1.44/0.64M 34afe5ae=1.44/0.55M 3ea47acd=1.35/0.38M f87a9390=0.90/0.22M bd26b350=0.71/0.22M 7577e787=0.64/0.29M shuffle=0.62/0.24M scale=0.43/0.92M
+w2 pres=294 draws/f=266 bar/f=185 | busy_ms=13.62 clear=0.08 draw=12.33 shuffle=0.61 present=0.14 scale=0.43
+    vs plainGS=3.55/1.59M 3e54028e=1.67/0.61M 552c21f0=1.40/0.62M 34afe5ae=1.38/0.53M 3ea47acd=1.32/0.37M f87a9390=0.92/0.22M bd26b350=0.68/0.22M 7577e787=0.62/0.29M shuffle=0.61/0.23M scale=0.43/0.92M
+w3 pres=294 draws/f=271 bar/f=187 | busy_ms=13.88 clear=0.08 draw=12.56 shuffle=0.62 present=0.14 scale=0.43
+    vs plainGS=3.63/1.62M 3e54028e=1.70/0.62M 552c21f0=1.42/0.63M 34afe5ae=1.41/0.54M 3ea47acd=1.35/0.37M f87a9390=0.95/0.22M bd26b350=0.70/0.22M shuffle=0.62/0.24M 7577e787=0.61/0.27M scale=0.43/0.92M
+w4 pres=291 draws/f=258 bar/f=183 | busy_ms=12.59 clear=0.08 upload=0.11 draw=11.21 shuffle=0.60 present=0.14 scale=0.43
+    vs plainGS=3.49/1.57M 3e54028e=1.62/0.57M 34afe5ae=1.36/0.52M 552c21f0=1.28/0.55M 3ea47acd=1.15/0.30M bd26b350=0.85/0.27M shuffle=0.60/0.23M f87a9390=0.53/0.16M scale=0.43/0.92M 81ba4ff8=0.38/0.16M
+w5 pres=300 draws/f=271 bar/f=191 | busy_ms=11.69 clear=0.12 draw=10.36 shuffle=0.60 present=0.15 scale=0.43
+    vs plainGS=3.53/1.58M 3e54028e=1.43/0.42M 34afe5ae=1.40/0.45M bd26b350=1.21/0.27M 552c21f0=1.11/0.40M 3ea47acd=1.03/0.25M shuffle=0.60/0.23M scale=0.43/0.92M 81ba4ff8=0.30/0.10M f87a9390=0.26/0.02M
+w6 pres=298 draws/f=279 bar/f=196 | busy_ms=14.77 clear=0.30 upload=0.32 draw=12.95 shuffle=0.60 present=0.15 scale=0.44
+    vs plainGS=3.59/1.58M 3e54028e=1.75/0.40M 552c21f0=1.73/0.56M 34afe5ae=1.72/0.45M 3ea47acd=1.52/0.39M 81ba4ff8=1.44/0.16M shuffle=0.60/0.23M scale=0.44/0.92M f87a9390=0.42/0.08M bd26b350=0.37/0.09M
+w7 pres=188 draws/f=364 bar/f=256 | busy_ms=16.29 clear=0.08 upload=0.18 draw=13.39 shuffle=2.06 present=0.15 scale=0.42
+    vs plainGS=4.89/2.24M 3e54028e=2.12/0.50M shuffle=2.06/0.75M f87a9390=1.93/0.30M da8afa0d=1.44/0.19M 81ba4ff8=0.95/0.04M 3ea47acd=0.65/0.29M scale=0.42/0.91M 552c21f0=0.38/0.13M 6196f4da=0.30/0.04M
+w8 pres=194 draws/f=550 bar/f=365 | busy_ms=25.08 clear=0.09 upload=0.11 draw=20.83 shuffle=3.46 present=0.15 scale=0.44
+    vs plainGS=6.87/2.99M f87a9390=3.73/0.65M shuffle=3.46/1.25M 3e54028e=3.33/0.74M da8afa0d=2.44/0.32M 81ba4ff8=1.52/0.05M 6196f4da=0.81/0.04M 3ea47acd=0.59/0.34M scale=0.44/0.93M 552c21f0=0.40/0.14M
+w9 pres=191 draws/f=561 bar/f=342 | busy_ms=25.18 clear=0.09 upload=0.06 draw=21.28 shuffle=3.16 present=0.14 scale=0.43
+    vs plainGS=6.26/2.72M f87a9390=3.66/0.67M 3e54028e=3.36/0.71M shuffle=3.16/1.15M da8afa0d=2.11/0.24M 81ba4ff8=1.83/0.07M ce2dbc14=0.77/0.07M 6196f4da=0.72/0.06M 3ea47acd=0.58/0.33M fe2facf8=0.55/0.02M
+w10 pres=194 draws/f=553 bar/f=342 | busy_ms=25.40 clear=0.09 draw=21.48 shuffle=3.19 present=0.14 scale=0.44
+    vs plainGS=6.34/2.74M f87a9390=3.70/0.68M 3e54028e=3.39/0.71M shuffle=3.19/1.15M da8afa0d=2.12/0.24M 81ba4ff8=1.79/0.08M ce2dbc14=0.73/0.07M 6196f4da=0.70/0.07M 3ea47acd=0.60/0.36M fe2facf8=0.55/0.02M
+w11 pres=181 draws/f=566 bar/f=343 | busy_ms=26.42 clear=0.09 draw=22.61 shuffle=3.11 present=0.14 scale=0.43
+    vs plainGS=6.24/2.71M f87a9390=3.64/0.64M 3e54028e=3.24/0.70M shuffle=3.11/1.14M da8afa0d=2.05/0.24M 81ba4ff8=2.01/0.13M 542e78bb=1.60/0.67M ce2dbc14=0.78/0.08M 6196f4da=0.77/0.10M fe2facf8=0.62/0.03M
+w12 pres=254 draws/f=165 bar/f=93 | busy_ms=8.22 clear=0.08 acquire=0.06 draw=6.63 shuffle=0.86 present=0.14 scale=0.42
+    vs plainGS=2.14/1.11M f87a9390=1.04/0.18M 3e54028e=0.91/0.20M shuffle=0.86/0.32M 81ba4ff8=0.58/0.03M da8afa0d=0.57/0.07M scale=0.42/0.93M 6196f4da=0.22/0.03M ce2dbc14=0.22/0.02M fe2facf8=0.18/0.01M
+w13 pres=288 draws/f=17 bar/f=0 | busy_ms=1.39 clear=0.08 draw=0.75 present=0.14 scale=0.42
+    vs plainGS=0.53/0.48M scale=0.42/0.92M 69383850=0.14/0.23M e785f191=0.14/0.27M 7577e787=0.08/0.02M
+w14 pres=283 draws/f=17 bar/f=0 | busy_ms=1.40 clear=0.08 draw=0.75 present=0.14 scale=0.42
+    vs plainGS=0.53/0.48M scale=0.42/0.92M e785f191=0.15/0.28M 69383850=0.14/0.23M 7577e787=0.07/0.02M
+w15 pres=278 draws/f=46 bar/f=0 | busy_ms=1.76 clear=0.08 draw=1.11 present=0.14 scale=0.42
+    vs plainGS=0.55/0.49M scale=0.42/0.92M e785f191=0.31/0.55M 7577e787=0.25/0.09M 69383850=0.14/0.23M
+w16 pres=268 draws/f=46 bar/f=0 | busy_ms=1.72 clear=0.08 draw=1.07 present=0.14 scale=0.42
+    vs plainGS=0.55/0.49M scale=0.42/0.92M e785f191=0.31/0.54M 7577e787=0.22/0.08M 69383850=0.14/0.23M
+w17 pres=288 draws/f=25 bar/f=0 | busy_ms=1.63 clear=0.08 acquire=0.10 draw=0.89 present=0.14 scale=0.42
+    vs plainGS=0.54/0.48M scale=0.42/0.92M e785f191=0.29/0.54M 69383850=0.14/0.23M 7577e787=0.05/0.01M
+w18 pres=286 draws/f=25 bar/f=0 | busy_ms=1.51 clear=0.08 draw=0.87 present=0.14 scale=0.42
+    vs plainGS=0.54/0.48M scale=0.42/0.92M e785f191=0.29/0.54M 69383850=0.14/0.23M 7577e787=0.03/0.01M
+w19 pres=187 draws/f=526 bar/f=327 | busy_ms=24.24 clear=0.09 upload=0.06 draw=20.45 shuffle=3.07 present=0.14 scale=0.43
+    vs plainGS=6.03/2.60M f87a9390=3.54/0.64M 3e54028e=3.11/0.68M shuffle=3.07/1.08M da8afa0d=1.97/0.22M 81ba4ff8=1.85/0.11M ce2dbc14=0.59/0.05M 3ea47acd=0.58/0.34M 6196f4da=0.54/0.07M fe2facf8=0.50/0.02M
+w20 pres=179 draws/f=586 bar/f=347 | busy_ms=27.35 clear=0.09 upload=0.05 draw=23.32 shuffle=3.30 present=0.15 scale=0.44
+    vs plainGS=6.35/2.73M f87a9390=3.94/0.70M 3e54028e=3.43/0.74M shuffle=3.30/1.15M da8afa0d=2.24/0.24M 81ba4ff8=2.11/0.14M 542e78bb=1.28/0.50M ce2dbc14=0.80/0.09M 6196f4da=0.79/0.08M 3ea47acd=0.67/0.39M
+w21 pres=172 draws/f=585 bar/f=350 | busy_ms=27.34 clear=0.09 upload=0.06 draw=23.29 shuffle=3.32 present=0.14 scale=0.43
+    vs plainGS=6.31/2.71M f87a9390=4.17/0.72M 3e54028e=3.71/0.85M shuffle=3.32/1.15M da8afa0d=2.24/0.25M 81ba4ff8=1.96/0.06M 6196f4da=1.03/0.04M ce2dbc14=0.73/0.07M 3ea47acd=0.69/0.40M fe2facf8=0.53/0.02M
+w22 pres=151 draws/f=594 bar/f=358 | busy_ms=30.12 clear=0.09 upload=0.07 draw=26.24 shuffle=3.12 present=0.15 scale=0.44
+    vs plainGS=6.33/2.74M f87a9390=4.53/0.75M 3e54028e=4.12/0.91M shuffle=3.12/1.15M 81ba4ff8=2.46/0.11M da8afa0d=2.44/0.28M 6196f4da=1.46/0.08M 542e78bb=1.19/0.44M ce2dbc14=0.75/0.08M 3ea47acd=0.55/0.29M
+w23 pres=150 draws/f=578 bar/f=359 | busy_ms=30.44 clear=0.09 upload=0.06 draw=26.51 shuffle=3.19 present=0.14 scale=0.44
+    vs plainGS=6.27/2.73M f87a9390=4.83/0.79M 3e54028e=4.76/1.29M shuffle=3.19/1.15M da8afa0d=2.41/0.30M 81ba4ff8=2.14/0.07M 6196f4da=1.39/0.09M 9b9a2a81=1.06/0.52M ce2dbc14=0.49/0.04M scale=0.44/0.92M
+w24 pres=145 draws/f=643 bar/f=428 | busy_ms=32.15 clear=0.09 upload=0.08 draw=28.20 shuffle=3.19 present=0.14 scale=0.43
+    vs plainGS=6.25/2.70M 3e54028e=5.40/1.62M f87a9390=4.83/0.83M shuffle=3.19/1.13M da8afa0d=2.26/0.29M 81ba4ff8=1.96/0.07M 9b9a2a81=1.60/0.82M 6196f4da=1.19/0.09M 542e78bb=1.02/0.44M 3ea47acd=0.58/0.12M
+w25 pres=156 draws/f=590 bar/f=380 | busy_ms=29.94 clear=0.09 upload=0.06 draw=25.96 shuffle=3.25 present=0.14 scale=0.44
+    vs plainGS=6.33/2.74M f87a9390=4.89/0.84M 3e54028e=4.47/1.11M shuffle=3.25/1.15M da8afa0d=2.42/0.30M 81ba4ff8=1.97/0.08M 6196f4da=1.12/0.08M 542e78bb=0.70/0.35M 9b9a2a81=0.70/0.31M 3ea47acd=0.46/0.13M
+w26 pres=155 draws/f=603 bar/f=387 | busy_ms=29.39 clear=0.09 draw=25.44 shuffle=3.24 present=0.14 scale=0.44
+    vs plainGS=6.31/2.73M f87a9390=4.81/0.81M 3e54028e=4.18/0.96M shuffle=3.24/1.15M da8afa0d=2.41/0.30M 81ba4ff8=2.35/0.11M 6196f4da=1.30/0.09M ce2dbc14=0.72/0.07M fe2facf8=0.64/0.04M 3ea47acd=0.57/0.18M
+w27 pres=160 draws/f=565 bar/f=355 | busy_ms=28.49 clear=0.09 upload=0.07 draw=24.57 shuffle=3.17 present=0.14 scale=0.43
+    vs plainGS=6.26/2.71M f87a9390=4.75/0.79M 3e54028e=3.79/0.78M shuffle=3.17/1.14M da8afa0d=2.35/0.30M 81ba4ff8=2.28/0.11M 6196f4da=1.45/0.10M 542e78bb=0.47/0.15M scale=0.43/0.92M ce2dbc14=0.43/0.04M
+w28 pres=161 draws/f=572 bar/f=357 | busy_ms=28.99 clear=0.09 draw=25.05 shuffle=3.21 present=0.15 scale=0.44
+    vs plainGS=6.34/2.74M f87a9390=4.77/0.80M 3e54028e=3.82/0.79M shuffle=3.21/1.15M da8afa0d=2.40/0.30M 81ba4ff8=2.31/0.11M 6196f4da=1.34/0.11M 542e78bb=0.88/0.31M ce2dbc14=0.74/0.08M fe2facf8=0.61/0.04M
+w29 pres=163 draws/f=571 bar/f=356 | busy_ms=28.40 clear=0.09 upload=0.07 draw=24.47 shuffle=3.19 present=0.14 scale=0.44
+    vs plainGS=6.33/2.73M f87a9390=4.65/0.76M 3e54028e=3.75/0.76M shuffle=3.19/1.15M da8afa0d=2.37/0.30M 81ba4ff8=2.30/0.10M 6196f4da=1.47/0.09M ce2dbc14=0.49/0.05M 3ea47acd=0.47/0.21M scale=0.44/0.92M
+w30 pres=157 draws/f=574 bar/f=356 | busy_ms=28.60 clear=0.09 upload=0.06 draw=24.71 shuffle=3.16 present=0.14 scale=0.44
+    vs plainGS=6.29/2.72M f87a9390=4.61/0.75M 3e54028e=3.72/0.74M shuffle=3.16/1.14M da8afa0d=2.36/0.29M 81ba4ff8=2.35/0.09M 6196f4da=1.40/0.07M 542e78bb=0.84/0.30M ce2dbc14=0.78/0.08M fe2facf8=0.55/0.02M
+w31 pres=166 draws/f=568 bar/f=356 | busy_ms=28.08 clear=0.09 draw=24.19 shuffle=3.17 present=0.14 scale=0.44
+    vs plainGS=6.38/2.73M f87a9390=4.70/0.76M 3e54028e=3.71/0.74M shuffle=3.17/1.15M da8afa0d=2.38/0.30M 81ba4ff8=2.17/0.06M 6196f4da=1.37/0.06M ce2dbc14=0.49/0.04M 3ea47acd=0.45/0.18M scale=0.44/0.92M
+w32 pres=160 draws/f=567 bar/f=356 | busy_ms=28.58 clear=0.09 draw=24.73 shuffle=3.13 present=0.14 scale=0.43
+    vs plainGS=6.36/2.71M f87a9390=4.71/0.76M 3e54028e=3.70/0.75M shuffle=3.13/1.14M da8afa0d=2.36/0.30M 81ba4ff8=2.26/0.10M 6196f4da=1.31/0.08M 542e78bb=0.88/0.30M ce2dbc14=0.65/0.06M fe2facf8=0.52/0.02M
+w33 pres=170 draws/f=556 bar/f=357 | busy_ms=28.12 clear=0.09 upload=0.07 draw=24.05 shuffle=3.33 present=0.14 scale=0.44
+    vs plainGS=6.30/2.72M f87a9390=4.92/0.84M 3e54028e=3.86/0.81M shuffle=3.33/1.15M da8afa0d=2.26/0.28M 81ba4ff8=2.13/0.12M 6196f4da=1.25/0.10M scale=0.44/0.92M fe2facf8=0.40/0.03M 542e78bb=0.39/0.10M
+w34 pres=158 draws/f=574 bar/f=364 | busy_ms=29.11 clear=0.09 upload=0.08 draw=25.15 shuffle=3.20 present=0.14 scale=0.44
+    vs plainGS=6.36/2.73M f87a9390=5.10/0.90M 3e54028e=4.09/0.86M shuffle=3.20/1.15M da8afa0d=2.47/0.27M 81ba4ff8=2.12/0.13M 6196f4da=1.35/0.12M 542e78bb=0.62/0.19M b2d3572b=0.59/0.06M a8d6b030=0.53/0.01M
+w35 pres=162 draws/f=570 bar/f=366 | busy_ms=28.67 clear=0.09 draw=24.80 shuffle=3.17 present=0.14 scale=0.44
+    vs plainGS=6.29/2.73M f87a9390=5.22/0.92M 3e54028e=4.20/0.87M shuffle=3.17/1.15M da8afa0d=2.63/0.27M 81ba4ff8=2.29/0.15M 6196f4da=1.40/0.14M scale=0.44/0.92M 552c21f0=0.35/0.11M fe2facf8=0.34/0.02M
+w36 pres=161 draws/f=559 bar/f=357 | busy_ms=28.99 clear=0.09 draw=25.08 shuffle=3.19 present=0.14 scale=0.44
+    vs plainGS=6.29/2.72M f87a9390=4.90/0.87M 3e54028e=3.92/0.83M shuffle=3.19/1.15M da8afa0d=2.25/0.28M 81ba4ff8=2.15/0.11M 6196f4da=1.43/0.12M 542e78bb=0.90/0.31M b2d3572b=0.50/0.05M a8d6b030=0.45/0.01M
+w37 pres=163 draws/f=556 bar/f=356 | busy_ms=28.46 clear=0.09 upload=0.06 draw=24.57 shuffle=3.17 present=0.14 scale=0.43
+    vs plainGS=6.26/2.71M f87a9390=4.91/0.85M 3e54028e=3.92/0.82M shuffle=3.17/1.14M 81ba4ff8=2.33/0.12M da8afa0d=2.30/0.29M 6196f4da=1.41/0.11M 542e78bb=0.45/0.12M scale=0.43/0.92M fe2facf8=0.37/0.01M
+w38 pres=160 draws/f=565 bar/f=356 | busy_ms=28.57 clear=0.09 draw=24.67 shuffle=3.18 present=0.14 scale=0.44
+    vs plainGS=6.30/2.72M f87a9390=4.83/0.84M 3e54028e=3.92/0.81M shuffle=3.18/1.15M da8afa0d=2.40/0.31M 81ba4ff8=2.19/0.06M 6196f4da=1.46/0.07M ce2dbc14=0.62/0.06M fe2facf8=0.48/0.02M scale=0.44/0.92M
+w39 pres=160 draws/f=564 bar/f=357 | busy_ms=29.00 clear=0.09 draw=25.15 shuffle=3.14 present=0.14 scale=0.44
+    vs plainGS=6.36/2.74M f87a9390=4.91/0.83M 3e54028e=3.90/0.81M shuffle=3.14/1.15M da8afa0d=2.41/0.30M 81ba4ff8=2.30/0.11M 6196f4da=1.49/0.13M 542e78bb=0.54/0.17M ce2dbc14=0.45/0.04M scale=0.44/0.93M
+w40 pres=156 draws/f=561 bar/f=356 | busy_ms=29.26 clear=0.09 upload=0.05 draw=25.43 shuffle=3.11 present=0.14 scale=0.44
+    vs plainGS=6.31/2.71M f87a9390=4.85/0.85M 3e54028e=3.93/0.82M shuffle=3.11/1.14M da8afa0d=2.31/0.29M 81ba4ff8=2.30/0.13M 6196f4da=1.40/0.11M 542e78bb=0.98/0.34M scale=0.44/0.92M b2d3572b=0.39/0.04M
+w41 pres=166 draws/f=555 bar/f=357 | busy_ms=28.29 clear=0.09 draw=24.39 shuffle=3.19 present=0.14 scale=0.44
+    vs plainGS=6.31/2.72M f87a9390=4.93/0.88M 3e54028e=3.95/0.83M shuffle=3.19/1.15M da8afa0d=2.28/0.29M 81ba4ff8=2.21/0.08M 6196f4da=1.42/0.07M scale=0.44/0.92M fe2facf8=0.36/0.01M ce2dbc14=0.36/0.03M
+w42 pres=155 draws/f=563 bar/f=356 | busy_ms=28.96 clear=0.09 draw=25.02 shuffle=3.21 present=0.15 scale=0.44
+    vs plainGS=6.35/2.75M f87a9390=4.91/0.85M 3e54028e=3.95/0.82M shuffle=3.21/1.16M da8afa0d=2.44/0.30M 81ba4ff8=2.27/0.08M 6196f4da=1.47/0.08M ce2dbc14=0.61/0.06M fe2facf8=0.49/0.02M scale=0.44/0.93M
+w43 pres=163 draws/f=569 bar/f=356 | busy_ms=28.01 clear=0.09 draw=24.12 shuffle=3.18 present=0.14 scale=0.44
+    vs plainGS=6.28/2.72M f87a9390=4.66/0.76M 3e54028e=3.71/0.74M shuffle=3.18/1.14M da8afa0d=2.40/0.30M 81ba4ff8=2.19/0.07M 6196f4da=1.39/0.07M ce2dbc14=0.48/0.04M scale=0.44/0.92M 3ea47acd=0.43/0.17M
+w44 pres=162 draws/f=564 bar/f=357 | busy_ms=28.41 clear=0.09 draw=24.36 shuffle=3.33 present=0.14 scale=0.44
+    vs plainGS=6.31/2.72M f87a9390=4.83/0.80M 3e54028e=3.82/0.79M shuffle=3.33/1.15M da8afa0d=2.37/0.30M 81ba4ff8=2.35/0.12M 6196f4da=1.27/0.09M ce2dbc14=0.64/0.06M fe2facf8=0.52/0.02M scale=0.44/0.92M
+w45 pres=165 draws/f=557 bar/f=357 | busy_ms=28.33 clear=0.08 upload=0.05 draw=24.41 shuffle=3.20 present=0.14 scale=0.44
+    vs plainGS=6.32/2.72M f87a9390=4.92/0.84M 3e54028e=3.89/0.82M shuffle=3.20/1.15M 81ba4ff8=2.28/0.12M da8afa0d=2.28/0.29M 6196f4da=1.37/0.11M scale=0.44/0.92M ce2dbc14=0.40/0.03M 542e78bb=0.40/0.10M
+w46 pres=155 draws/f=559 bar/f=355 | busy_ms=29.18 clear=0.09 upload=0.07 draw=25.28 shuffle=3.15 present=0.14 scale=0.43
+    vs plainGS=6.26/2.71M f87a9390=4.84/0.85M 3e54028e=3.92/0.82M shuffle=3.15/1.14M da8afa0d=2.35/0.29M 81ba4ff8=2.19/0.08M 6196f4da=1.39/0.07M 542e78bb=0.87/0.30M scale=0.43/0.92M b2d3572b=0.41/0.04M
+w47 pres=164 draws/f=558 bar/f=357 | busy_ms=28.57 clear=0.09 draw=24.66 shuffle=3.19 present=0.14 scale=0.44
+    vs plainGS=6.32/2.72M f87a9390=4.98/0.85M 3e54028e=3.92/0.82M shuffle=3.19/1.15M da8afa0d=2.30/0.29M 81ba4ff8=2.27/0.11M 6196f4da=1.41/0.10M scale=0.44/0.92M fe2facf8=0.40/0.02M ce2dbc14=0.40/0.03M
+w48 pres=160 draws/f=560 bar/f=358 | busy_ms=28.97 clear=0.09 draw=25.12 shuffle=3.14 present=0.14 scale=0.44
+    vs plainGS=6.33/2.72M f87a9390=4.92/0.85M 3e54028e=3.93/0.82M shuffle=3.14/1.15M da8afa0d=2.29/0.28M 81ba4ff8=2.24/0.12M 6196f4da=1.37/0.12M 542e78bb=0.68/0.23M scale=0.44/0.92M b2d3572b=0.43/0.05M
+w49 pres=159 draws/f=558 bar/f=357 | busy_ms=28.88 clear=0.09 upload=0.06 draw=24.96 shuffle=3.18 present=0.14 scale=0.44
+    vs plainGS=6.38/2.75M f87a9390=5.03/0.88M 3e54028e=3.99/0.84M shuffle=3.18/1.16M da8afa0d=2.39/0.30M 81ba4ff8=2.20/0.06M 6196f4da=1.47/0.07M scale=0.44/0.93M ce2dbc14=0.40/0.03M fe2facf8=0.39/0.01M
+w50 pres=154 draws/f=562 bar/f=356 | busy_ms=29.47 clear=0.09 upload=0.06 draw=25.58 shuffle=3.16 present=0.14 scale=0.44
+    vs plainGS=6.26/2.72M f87a9390=4.99/0.87M 3e54028e=3.97/0.82M shuffle=3.16/1.15M da8afa0d=2.40/0.30M 81ba4ff8=2.11/0.06M 6196f4da=1.46/0.06M 542e78bb=0.82/0.27M b2d3572b=0.44/0.05M scale=0.44/0.92M
+w51 pres=196 draws/f=521 bar/f=349 | busy_ms=25.01 clear=0.08 upload=0.05 draw=21.18 shuffle=3.11 present=0.14 scale=0.43
+    vs plainGS=6.26/2.71M f87a9390=4.07/0.64M 3e54028e=3.30/0.66M shuffle=3.11/1.14M da8afa0d=2.40/0.32M 81ba4ff8=1.92/0.03M 6196f4da=1.40/0.04M scale=0.43/0.92M bd26b350=0.31/0.00M 3ea47acd=0.23/0.08M
+w52 pres=194 draws/f=525 bar/f=349 | busy_ms=25.12 clear=0.08 upload=0.06 draw=21.24 shuffle=3.16 present=0.14 scale=0.43
+    vs plainGS=6.24/2.71M f87a9390=3.98/0.64M 3e54028e=3.31/0.66M shuffle=3.16/1.14M da8afa0d=2.43/0.34M 81ba4ff8=1.97/0.03M 6196f4da=1.39/0.04M scale=0.43/0.92M 542e78bb=0.35/0.06M b2d3572b=0.23/0.01M
+w53 pres=190 draws/f=522 bar/f=350 | busy_ms=25.69 clear=0.08 upload=0.05 draw=21.83 shuffle=3.13 present=0.14 scale=0.44
+    vs plainGS=6.29/2.73M f87a9390=4.38/0.77M 3e54028e=3.48/0.73M shuffle=3.13/1.15M da8afa0d=2.48/0.37M 81ba4ff8=1.95/0.03M 6196f4da=1.45/0.05M scale=0.44/0.93M bd26b350=0.33/0.00M 552c21f0=0.24/0.09M
+w54 pres=181 draws/f=538 bar/f=351 | busy_ms=27.06 clear=0.09 upload=0.06 draw=23.19 shuffle=3.15 present=0.14 scale=0.44
+    vs plainGS=6.32/2.73M f87a9390=4.29/0.74M 3e54028e=3.55/0.73M shuffle=3.15/1.15M da8afa0d=2.48/0.37M 81ba4ff8=1.92/0.03M 6196f4da=1.46/0.05M 542e78bb=0.65/0.21M b2d3572b=0.51/0.06M scale=0.44/0.92M
+w55 pres=179 draws/f=535 bar/f=352 | busy_ms=26.69 clear=0.09 draw=22.80 shuffle=3.17 present=0.14 scale=0.44
+    vs plainGS=6.30/2.72M f87a9390=4.30/0.72M 3e54028e=3.50/0.72M shuffle=3.17/1.15M da8afa0d=2.44/0.35M 81ba4ff8=2.01/0.03M 6196f4da=1.40/0.04M scale=0.44/0.92M bd26b350=0.37/0.01M b2d3572b=0.36/0.04M
+w56 pres=166 draws/f=555 bar/f=353 | busy_ms=28.93 clear=0.08 upload=0.06 draw=25.03 shuffle=3.17 present=0.14 scale=0.43
+    vs plainGS=6.26/2.72M f87a9390=4.70/0.85M 3e54028e=3.70/0.79M shuffle=3.17/1.14M da8afa0d=2.27/0.29M 81ba4ff8=1.88/0.04M 6196f4da=1.38/0.05M 542e78bb=1.09/0.43M b2d3572b=0.86/0.11M a8d6b030=0.74/0.03M
+w57 pres=190 draws/f=527 bar/f=351 | busy_ms=25.67 clear=0.08 draw=21.85 shuffle=3.12 present=0.14 scale=0.43
+    vs plainGS=6.27/2.71M f87a9390=4.23/0.69M 3e54028e=3.42/0.68M shuffle=3.12/1.15M da8afa0d=2.40/0.33M 81ba4ff8=1.95/0.02M 6196f4da=1.42/0.04M scale=0.43/0.92M bd26b350=0.36/0.00M b2d3572b=0.27/0.02M
+w58 pres=195 draws/f=523 bar/f=350 | busy_ms=25.05 clear=0.09 upload=0.05 draw=21.14 shuffle=3.18 present=0.15 scale=0.44
+    vs plainGS=6.28/2.74M f87a9390=3.95/0.61M 3e54028e=3.27/0.65M shuffle=3.18/1.15M da8afa0d=2.43/0.33M 81ba4ff8=1.93/0.02M 6196f4da=1.43/0.04M scale=0.44/0.93M 552c21f0=0.23/0.08M bd26b350=0.23/0.00M
+w59 pres=172 draws/f=550 bar/f=354 | busy_ms=27.27 clear=0.09 upload=0.08 draw=23.37 shuffle=3.14 present=0.14 scale=0.44
+    vs plainGS=6.31/2.73M f87a9390=4.61/0.76M 3e54028e=3.69/0.75M shuffle=3.14/1.15M da8afa0d=2.40/0.31M 81ba4ff8=2.12/0.03M 6196f4da=1.43/0.04M scale=0.44/0.93M 3ea47acd=0.39/0.14M ce2dbc14=0.38/0.03M
+w60 pres=157 draws/f=566 bar/f=356 | busy_ms=29.47 clear=0.09 upload=0.05 draw=25.57 shuffle=3.17 present=0.14 scale=0.44
+    vs plainGS=6.29/2.72M f87a9390=4.95/0.86M 3e54028e=3.97/0.82M shuffle=3.17/1.15M da8afa0d=2.40/0.30M 81ba4ff8=2.10/0.04M 6196f4da=1.44/0.05M 542e78bb=0.87/0.29M b2d3572b=0.44/0.05M scale=0.44/0.92M
+w61 pres=161 draws/f=573 bar/f=356 | busy_ms=28.37 clear=0.09 draw=24.50 shuffle=3.15 present=0.14 scale=0.43
+    vs plainGS=6.30/2.71M f87a9390=4.69/0.78M 3e54028e=3.79/0.76M shuffle=3.15/1.15M da8afa0d=2.40/0.30M 81ba4ff8=2.26/0.06M 6196f4da=1.45/0.06M ce2dbc14=0.53/0.05M 3ea47acd=0.49/0.22M scale=0.43/0.92M
+w62 pres=160 draws/f=573 bar/f=356 | busy_ms=28.32 clear=0.09 draw=24.39 shuffle=3.20 present=0.14 scale=0.44
+    vs plainGS=6.33/2.74M f87a9390=4.57/0.74M 3e54028e=3.74/0.74M shuffle=3.20/1.15M 81ba4ff8=2.45/0.10M da8afa0d=2.38/0.29M 6196f4da=1.43/0.09M ce2dbc14=0.75/0.08M fe2facf8=0.54/0.02M 3ea47acd=0.46/0.20M
+w63 pres=162 draws/f=566 bar/f=355 | busy_ms=28.42 clear=0.09 upload=0.07 draw=24.47 shuffle=3.21 present=0.14 scale=0.44
+    vs plainGS=6.30/2.72M f87a9390=4.73/0.78M 3e54028e=3.78/0.78M shuffle=3.21/1.14M da8afa0d=2.41/0.30M 81ba4ff8=2.30/0.12M 6196f4da=1.35/0.09M ce2dbc14=0.47/0.04M 542e78bb=0.44/0.12M scale=0.44/0.92M
+w64 pres=154 draws/f=575 bar/f=356 | busy_ms=29.51 clear=0.09 upload=0.08 draw=25.63 shuffle=3.14 present=0.14 scale=0.44
+    vs plainGS=6.27/2.71M f87a9390=4.88/0.84M 3e54028e=3.95/0.81M shuffle=3.14/1.15M da8afa0d=2.40/0.30M 81ba4ff8=2.22/0.07M 6196f4da=1.45/0.06M 542e78bb=0.89/0.30M 3ea47acd=0.49/0.21M scale=0.44/0.92M

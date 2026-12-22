@@ -34,7 +34,7 @@ Builds named here: the console default update_comb3 (gow2-switch 99d7b3c, main c
 | GSStage (3) | 2.64 (`gs_ms`) | sampler busy 3.86, **waiting 18.5 ms/f (83 %)** | 2.96 |
 | **GPU** | (not timed) | | **17.97 ms/f busy (89 %)**: draw 15.31, shuffle 2.12, scale 0.32, present 0.10 |
 
-**Who limits.** At 50 fps the worker is the limiter (92 % busy; its 1.5 ms idle is the frame gap, gpu-mesh.md s. 17).
+**Who limits (max rates; at the shipped rates the GPU alone, section 2).** At 50 fps the worker is the limiter (92 % busy; its 1.5 ms idle is the frame gap, gpu-mesh.md s. 17).
 The GPU (89 % at the *max* GPU clock) and the GS thread (80-85 %) are close behind. For **60 fps (16.7 ms)** all three
 are over budget: worker busy <= ~15.2 ms (-15 %, keeping the 1.5 ms gap), GSThread <= ~14.5 ms (-10 %), GPU <= ~15.5 ms
 at 460.8 MHz (-14 %). GameThread (12.2-12.5 busy) and GSStage (3-4 busy) have room: **core 3 is ~18 ms/f idle, core 1
@@ -92,8 +92,25 @@ ms together), shuffle 2.12, scale 0.32, present 0.10. The mesh families' vertex 
 they emulate the VU's round-toward-zero arithmetic per operation (`mz` / `az`, ~15-20 instructions per float op,
 gpu-mesh.md s. 12).
 
-## 2. Clocks: the shipped rates
-(p2 result: see the end of this section.)
+## 2. Clocks: the shipped rates make the fights GPU-bound at ~35 fps
+The package runs at what the runtime sets without env.txt: CPU 1785 MHz, **EMC 1331 and GPU 307.2 MHz (the system's
+handheld rates)**. Console p2 (same default build, same fight, `GOW_EMC_MHZ=0 GOW_GPU_MHZ=0`; ACCEPT ok, montage
+`port/opt/p2_montage.jpg` correct, SD left with logs / users / lang + the default, md5 read back):
+
+| | max rates (d1 / p1, every test so far) | **shipped rates (p2 1b plain)** | shipped + GPU spans (p2 1x) |
+|---|---|---|---|
+| fight fps | 51.6 / 52.0 | **36.7** (min 32.2, max 40.8) | 33.1 |
+| gameplay fps | 54.1 / 53.6 | **42.5** | |
+| GSWorker job | 17.85 ms/f (92 %) | 19.61 (72 %), idle 7.7 | 21.0 (69 %) |
+| GSThread | 15.4-16.1 (80 %) | **26.9 (99 %)**, mostly waiting for GPU fences | 29.0 (96 %) |
+| GameThread busy / gsq_wait | 12.2 / 1.8 | 12.9 / 17.1 (the stage waits for room in the GS thread's queue) | |
+| GPU busy per fight frame | 17.97 ms (460.8 MHz) | | **28.4 ms** (307.2 MHz): draw 24.5 (mesh vertex stages ~15: f87a9390 4.72, 3e54028e 3.88, da8afa0d 2.38, 81ba4ff8 2.18, 6196f4da 1.39; plain GS draws 6.30), shuffle 3.18 |
+
+GPU time scales with the clock (28.4 / 18.0 = 1.58 for a 1.50 GPU clock ratio and 1.20 EMC ratio). So **for the user
+the fights run at ~35 fps and the GPU is the only limit**; the "~48-52 fps" of every report is the max-rate figure.
+Two ways out, not exclusive: set EMC / GPU to the handheld maximum by default (the runtime already raises the CPU; 460.8
+MHz is Nintendo's top handheld GPU rate; cost: battery / heat, a user decision), and cut the GPU's work (#2 below),
+which the later clock sweep needs anyway.
 
 ## 3. Ranked candidates
 Gains are ms per fight frame on the named resource; fps moves only when the largest of worker / GS thread / GPU moves.
@@ -102,13 +119,13 @@ Gains are ms per fight frame on the named resource; fps moves only when the larg
 
 | # | candidate | resource | expected gain | exactness risk | effort | evidence / notes |
 |---|---|---|---|---|---|---|
-| 1 | **Profile-guided optimization (GCC `-fprofile-generate` / `-fprofile-use`) of the runtime** (vu / gs / gs-gpu sources, not the generated EE code): one instrumented console fight writes .gcda to sdmc (`-fprofile-generate=sdmc:/switch/gow2/pgo`, `-fprofile-update=atomic`), the rebuild uses it (`-fprofile-partial-training`) | worker, GS thread, stage (all CPU threads) | worker -0.9 .. -1.8 (5-10 %), GS thread -0.7 .. -1.5 | none in principle (same source, `-ffp-contract=off` kept; only a compiler bug could differ): rerun the aarch64 VU1 harness (tools/vu1/harness) bit-exact replays + one console montage | M | never tried (GoW1 noted only "clang PGO: we use GCC"); the worker is ~250 small branchy functions at their instruction floor (profile.md s. 10-13): code layout / inlining / branch-weight gains are what is left there; needs libgcov to work on newlib / Horizon (unverified) |
-| 2 | **Native `.RZ` / `.FTZ` float ops in the mesh vertex stages** (DKSH post-pass on deko3d's compiled stages: plain `precise` FADD / FMUL / FFMA get Maxwell's round-toward-zero / flush-to-zero bits instead of the `mz` / `az` integer emulation) | GPU | -3 .. -6 of the ~9.3 ms mesh vertex stages at 460.8 MHz (more at lower GPU clocks) | **medium**: the PC GL oracle cannot run the patched binary; needs a console-side check (vertex outputs written to a storage buffer in a check variant, compared with the CPU model `gsmesh::vertex`, as VCHK does on PC) | H | gpu-mesh.md s. 12 "What would change that"; status.md gow2-mile row "exact RZ via Maxwell .RZ/.FTZ (DKSH post-pass)". Required for 60 fps (GPU 18 ms/f at max clock) and for any lower GPU clock in the sweep |
-| 3 | **Move deferred set-up work to core 3**: (a) the GS thread's `gsmesh::setupRows` (0.96) done by GSStage in `GSThreadedBackend::SubmitMesh` (rows written in place into the ring's tag record, kSetDefer cleared: every later reader, GS thread, CPU model, checks, sees final rows); (b) then widen the worker's deferral (tagDefer) to more of pathA / pro / tagT's outputs that only feed GPU constants, computed on GSStage instead of the worker | (a) GS thread; (b) worker | (a) GS thread -0.9; (b) worker -0.5 .. -1.5 (of set-up 2.5 + tag constants) | low (a: the same function, same RZ / FTZ scope; b: SETCHK covers the deferred forms) | (a) S, (b) M-H | core 3 has ~18 ms/f idle; unlike the ruled-out second executor / core-3 prefetch this moves *output-side* work that already crosses to the stage (no extra cross-core reads by the worker). (a) also shortens the stage lag of the frame gap (the stage waits for room in the GS thread's queue: GameThread `gsq_wait` 1.8-3.3 ms/f) |
-| 4 | **Ship max GPU / EMC rates by default** (or not, by the p2 numbers) | GPU, memory | see section 2 | none | S (runtime default, one line) | not an optimization but the baseline: every measured fps (48-52) assumed EMC 1600 / GPU 460.8, which the shipped package does not set |
+| 1 | **EMC / GPU at the handheld maximum by default** (`clockWantedHz` defaults 1600 / 460.8 instead of 0; env.txt `GOW_*_MHZ=0` keeps the system rates) | GPU, memory | fights 36.7 -> ~51 fps, gameplay 42.5 -> ~54 (section 2) | none | S (one line + console check) | user decision (battery / heat); every A/B of the optimization phase should run at the rates that ship |
+| 2 | **Native `.RZ` / `.FTZ` float ops in the mesh vertex stages** (DKSH post-pass on deko3d's compiled stages: plain `precise` FADD / FMUL / FFMA get Maxwell's round-toward-zero / flush-to-zero bits instead of the `mz` / `az` integer emulation) | GPU | -3 .. -6 of the ~9.3 ms mesh vertex stages at 460.8 MHz, -5 .. -9 of ~15 ms at 307.2 MHz | **medium**: the PC GL oracle cannot run the patched binary; needs a console-side check (vertex outputs written to a storage buffer in a check variant, compared with the CPU model `gsmesh::vertex`, as VCHK does on PC) | H | gpu-mesh.md s. 12 "What would change that"; status.md gow2-mile row "exact RZ via Maxwell .RZ/.FTZ (DKSH post-pass)". At the shipped 307 MHz the mesh vertex stages are ~15 of the GPU's 28.4 ms per fight frame: this is the lever for the shipped rates, for 60 fps (18 ms/f at max) and for any lower GPU clock in the sweep |
+| 3 | **Profile-guided optimization (GCC `-fprofile-generate` / `-fprofile-use`) of the runtime** (vu / gs / gs-gpu sources, not the generated EE code): one instrumented console fight writes .gcda to sdmc (`-fprofile-generate=sdmc:/switch/gow2/pgo`, `-fprofile-update=atomic`), the rebuild uses it (`-fprofile-partial-training`) | worker, GS thread, stage (all CPU threads) | worker -0.9 .. -1.8 (5-10 %), GS thread -0.7 .. -1.5 | none in principle (same source, `-ffp-contract=off` kept; only a compiler bug could differ): rerun the aarch64 VU1 harness (tools/vu1/harness) bit-exact replays + one console montage | M | never tried (GoW1 noted only "clang PGO: we use GCC"); the worker is ~250 small branchy functions at their instruction floor (profile.md s. 10-13): code layout / inlining / branch-weight gains are what is left there; toolchain check: an instrumented libnx program links (`port/opt/pgotest/t.sh`: devkitA64 GCC 16.1, `-fprofile-generate=sdmc:/... -fprofile-update=atomic`, libgcov present; not run on the console); the game is left via HOME (no exit), so the instrumented build must call `__gcov_dump()` itself (e.g. at `GOW_PGO_DUMP_AT=<s>`) |
+| 4 | **Move deferred set-up work to core 3**: (a) the GS thread's `gsmesh::setupRows` (0.96) done by GSStage in `GSThreadedBackend::SubmitMesh` (rows written in place into the ring's tag record, kSetDefer cleared: every later reader, GS thread, CPU model, checks, sees final rows); (b) then widen the worker's deferral (tagDefer) to more of pathA / pro / tagT's outputs that only feed GPU constants, computed on GSStage instead of the worker | (a) GS thread; (b) worker | (a) GS thread -0.9; (b) worker -0.5 .. -1.5 (of set-up 2.5 + tag constants) | low (a: the same function, same RZ / FTZ scope; b: SETCHK covers the deferred forms) | (a) S, (b) M-H | core 3 has ~18 ms/f idle; unlike the ruled-out second executor / core-3 prefetch this moves *output-side* work that already crosses to the stage (no extra cross-core reads by the worker). (a) also shortens the stage lag of the frame gap (the stage waits for room in the GS thread's queue: GameThread `gsq_wait` 1.8-3.3 ms/f) |
 | 5 | **Particles on the GPU** (family 16 step B is PC-exact; another agent is on it) | worker | -0.7 .. -1.0 (tpart::run 0.98 + replay) | per that work's checks | (in progress) | only listed for the budget |
-| 6 | **GS-thread texture store / CLUT bookkeeping on the stage side** (record creation / hashing / BlockHash / LoadClut's array build done when GSStage enqueues BeginTransfer / Upload / LoadClut; the GS thread only binds) | GS thread | -1.0 .. -1.5 (of 2.7) | low-medium (the store's state at each draw must stay in stream order: one owner per structure) | M-H | needed for 60 fps (GS thread -10 %); same core-3 argument as #3 |
-| 7 | **Worker output copies by reference**: DIRECT / PATH2 payloads (in-place chain bytes, stable until the chain completes) handed to the stage as (pointer, length) instead of copied by the worker; the stage copies / parses | worker | -0.3 .. -0.5 (memmove 0.93: ~30 % stage pushes, gpu-mesh.md s. 16) | low (byte stream unchanged; lifetime rule = the chain-stream's) | M | small; do after #1 / #3 |
+| 6 | **GS-thread texture store / CLUT bookkeeping on the stage side** (record creation / hashing / BlockHash / LoadClut's array build done when GSStage enqueues BeginTransfer / Upload / LoadClut; the GS thread only binds) | GS thread | -1.0 .. -1.5 (of 2.7) | low-medium (the store's state at each draw must stay in stream order: one owner per structure) | M-H | needed for 60 fps (GS thread -10 %); same core-3 argument as #4 |
+| 7 | **Worker output copies by reference**: DIRECT / PATH2 payloads (in-place chain bytes, stable until the chain completes) handed to the stage as (pointer, length) instead of copied by the worker; the stage copies / parses | worker | -0.3 .. -0.5 (memmove 0.93: ~30 % stage pushes, gpu-mesh.md s. 16) | low (byte stream unchanged; lifetime rule = the chain-stream's) | M | small; do after #3 / #4 |
 | 8 | **GS-thread copies into GPU memory written in place** (submitMesh slot records / pool vertices built in the mapped ring instead of a staging vector + memcpy; `meshSlotStage` is filled then copied) | GS thread | -0.5 .. -1.0 (of 2.8 memmove) | none (bytes unchanged) | M | `GOW_DK_CACHED_SSBO=1` (cached storage) was slower (s. 17): keep write-combined memory, write sequentially once |
 | 9 | **EE: frame-gap code** (the chain walk 0.39 ms before the main kick, the FINISH handler) and **EE throughput for the clock sweep** (top functions 0x170DB8 0.76, dispatchResolvedCall 0.44 + DirectCall 0.23) | GameThread | fps: <= 0.3 ms of the gap; throughput: -1 .. -2 ms of 12.5 | per function check mode (ee-native.md) | M per item | the EE has ~7-10 ms/f of slack in fights; rank it up only when the clock sweep makes GameThread the limit (at 1224 MHz it would be ~18 ms/f) |
 | 10 | **Memory / cache**: the worker's KeyTab (256 KB), the unpack expansion (~8 MB of qwords per frame) and the GS thread's copies share the A57's 2 MB L2; huge-page / TLB behaviour of the 32 MB guest RAM mapping unknown | worker | unknown | none | S to measure (a run with the GS thread's copies cut, e.g. `GOW_GS_HW_...` off, is not exact; a synthetic L2-thrash thread on core 3 would show the sensitivity) | no PMU access from user mode on Horizon: only indirect A/B |
@@ -121,11 +138,16 @@ frames, GPU sprite expansion (SPRPULL), MESHGRP, GOW_GS_HW_SPRRUN, per-line poli
 (tagT memo exact but slower on the A57, profile.md s. 13).
 
 ### Order for the optimization phase
-1. Section 2's clock baseline decided (with the user: battery / heat), so every later A/B uses the shipped rates.
-2. #1 PGO (broad, exact, moves all CPU threads at once) and #3a (S, GS thread) in parallel.
-3. #2 native RZ in the vertex stages (the GPU is the next wall at 60 fps and the first one when the GPU clock drops).
-4. #3b / #6 (core 3 takes set-up and texture bookkeeping), #5 when the particle work lands, then #7 / #8.
+1. #1 decided with the user (battery / heat): every later A/B then runs at the rates that ship.
+2. #2 native RZ in the mesh vertex stages: the only lever at the shipped GPU rate, the next wall at 60 fps, the first
+   one when the GPU clock drops in the sweep.
+3. #3 PGO (broad, exact, moves all CPU threads at once) and #4a (S, GS thread) in parallel with #2.
+4. #4b / #6 (core 3 takes set-up and texture bookkeeping), #5 when the particle work lands, then #7 / #8.
 5. Clock sweep: CPU first only after the worker is below ~15 ms; the EE (#9) becomes relevant there.
 
 ## 4. Prototypes
-None built yet (see the handoff in history/status-2026-11.md for what was started).
+None built: the cheap ones still need a PC tee pass (2 x 121 shots) and paired console phases to show anything, and
+none of them moves the frame at the shipped rates (GPU-bound). Ready to build first: #4a (GSStage computes the deferred
+`gsmesh::setupRows` in `GSThreadedBackend::SubmitMesh`, in place in the ring's tag record under `gsfp::RzScope`, clears
+kSetDefer; `setupRows` itself returns the rows unchanged once the flag is clear, so the GS thread, the CPU model and the
+checks need no change; env flag off by default). Toolchain check for #3 only (`port/opt/pgotest/t.sh`).
