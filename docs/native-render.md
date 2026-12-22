@@ -1804,3 +1804,18 @@ bad, particle VSTATE 0 diffs (8.5 k runs), KEYCHK 0, step C on 130 k of 132 k st
 transform feedback vs the model) 6.4 M vertices 0 bad, SETCHK 0; s5 VCHK=4 37.3 M vertices 0 bad; fight tees 0 / 121
 (s6) and RAWCPU 0 / 121 (s3); menu tee 0 / 5; level tees (port/partgpu/runs/lt_*, fullcheck start cards) BOG80 0 / 64,
 RHOD50 0 / 68, PEGA50 0 / 70.
+
+**Console** (handheld, max EMC / GPU, one package update_pgc1 = ext 75f51ef, gssum fight fps; port/partgpu/c1, c2,
+montage port/partgpu/c1_montage.jpg looked at: correct, particles drawn):
+| run | step C on (1b) | step C off, same package (1x) | default update_comb3 (Pb) |
+|---|---|---|---|
+| fps | 43.2 / 45.2 / 48.9 (45.8) | 49.8 / 49.7 (49.8) | 52.4 / 52.5 / 43.7 / 47.0 (48.9) |
+| worker ms/f | 21.5 / 19.9 / 18.7 | 18.5 / 18.6 | 17.5 / 17.5 / 21.2 / 19.1 |
+| GSThread ms/f | 16.7 / 20.3 / 18.1 | 16.2 / 16.2 | 15.5 / 14.5 / 16.1 / 17.4 |
+With step C on, every round is below the default's median and both the worker and the GS thread get slower: the
+per-vertex evaluation (each strip1 vertex repeats its element's tracks: up to 9 sv FMACs + the age per vertex instead of
+once per element on the worker) and the worker's own step-C bookkeeping (key plan per run, model evaluations for the
+replays and the register-state colour) cost more than the skipped tracks saved. Dormant (flag off) the bigger stage is
+not measurable. **Not the default**: kDefaultPartC stays a branch-only setting; branch gow2-partgpu is kept for reference.
+A worthwhile version would need the whole key part (copy / random / age / all tracks) on the GPU once per element (a compute
+pre-pass writing the records) and a conservative worker cull; see the cull constraint above.
