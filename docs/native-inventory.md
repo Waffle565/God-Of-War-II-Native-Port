@@ -267,7 +267,7 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
   dump) over the module the first batch of every record of rec_live / rec_g2 names: 7906 records, x86 replay harness
   (`port/vu1vis/hbuild.sh`, `GOW_VU1N_REPLAY_FAMS=3f`): family (misc) 7906 runs, 0 declined, 166 differ, and the same
   166 records differ identically with the known 7137d413 module copied in instead (`ctl7137_any.rec`: synthetic headers
-  that end at the fixed code's 0x1340 E bit), so 0 differences that come from 679e. A check on ATLAS235's own data is
+  that end at the fixed code's 0x1340 E bit), so 0 differences that come from 679e; the same on the aarch64 harness (Switch flags, sse2neon, qemu: `HN=vis_a ARCH=arm`). A check on ATLAS235's own data is
   queued for the PC (`GOW_VU1N_RECORD` of the level, then the harness; below).
 
 ### Item 4: oracle emulators compiled out (`PS2X_ORACLES`)
