@@ -145,6 +145,8 @@ run_load() { # <run dir> <slot moves right>
   # gow2-ram: LOAD_STAY=<s>: stay in the loaded level, a shot every 10 s, X / square presses (attack) in between
   for i in $(seq 1 $(( ${LOAD_STAY:-0} / 10 ))); do B click X >/dev/null; sleep 4; B click Y >/dev/null; sleep 5; B shot "$S/stay_$i.jpg" >/dev/null; done
   finish "$S"
+  # gow2-comb4: LOADCHK = the Load reached gameplay (game state 9 -> 11); update_comb3 hung at 9 (docs/runtime-ram.md)
+  if grep -aq "game state 9 -> 11" "$S/log.txt" 2>/dev/null; then echo "LOADCHK ok ($S)"; else echo "LOADCHK FAIL ($S): no game state 9 -> 11"; fi
 }
 rdir() { # <name>: $R/<name>, or $R/<name>_2, _3 ... when a phase repeats (gow2-iopn28: "Pb 1b 1b Pb" kept only the last two)
   local d="$R/$1" k=2; while [ -e "$d" ]; do d="$R/$1_$k"; k=$((k + 1)); done; echo "$d"; }
