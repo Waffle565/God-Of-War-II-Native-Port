@@ -65,3 +65,32 @@ Phase 3 (the RHOD50 card st_RHOD50.ps2 as hw_mig) loaded the save but the script
 ## GoW1
 The same runtime code (top-of-RAM invocation stacks, `limitAsyncCallbackStackTop`) is in GoW1's ext: port-back
 candidate together with c9f467b (GoW1 RAM dumps needed first: which kernel-area ranges GoW1 writes).
+
+## Load from the main menu hung on the console (gow2-comb4, 2026-12-22)
+Found while checking the combined candidate (gow2-mipmesh + gow2-ram): on the console a Load from the main menu (phase 3
+of console_hw: boot, Load slot 1) stayed on "Loading..." for good: game state stuck at 9 (`[gow2-save] ... 6 -> 9`, no
+`9 -> 11`), EE busy, 0 flips. The log has `[IOP] IRX code reached at 0x2787c (caller 0x4345c ...)`: 989snd + 0x177c
+(the 0x4d batch, `snd989Batch`) entered as IRX code with `$ra` = 989snd + 0x1d35c (the synthetic resume address), i.e.
+the native batch handed the whole batch over; the Switch build has no IRX code (PS2X_IOP_IRX=OFF), so the sound RPC
+never returns. Console results (port/comb4/c*/run3): hang with update_comb3 (the default), update_mip2, update_comb4,
+update_ram2 (all on the fullcheck start cards st_RHOD50 / st_BOG80); loads with update_sh24 / update_sh20 (standard
+hw_mig card).
+- The PC hides it: the PC build has the IRX code (compiled) and runs it silently. With `PS2X_IOP_NATIVE_STATS=1` the
+  same Load shows `[snd989-batch] ... IRX 2` and `stops: w13c0/7958:2; by decline line: 7958/L0` and one window
+  `compiled 989nomid_irx=244 smpd_irx=1014` (port/comb4/runs/irx_comb4): the 0x4c plugin call to SMPD 0x7958, which
+  had no native handler.
+- SMPD 0x7958(slot) = the vag bank slot free, fn 03's (0x7878) counterpart: s0 = 0x72b8(slot) (0x9bf4 + 12 slot),
+  0x4394([s0 + 4], [s0 + 8]) = 0x4190(address, size, 0, 0x10) (the IOP RAM block back to SMPD's pool, merged with free
+  neighbours), [s0] = [s0] == 2 ? 3 : 0, 0x2a10(1) (the status block to the EE), returns 0. The Load releases the
+  title screen's vag bank slots (2 calls per Load, PC).
+- **Fix (ext gow2-comb4 608fd31)**: case 0x7958 in `smpdFn` (iop_native_snd989_set.cpp) and `smpdPoolFree(kind)`:
+  smpdSpuFree's body (0x4330 = kind 1) generalised to kind 0 (no 0x40 guard, no #76; the branch at 0x4234 skips
+  0x423c .. 0x4248); cycles counted per instruction as the IRX path. `GOW_NATIVE_SMPD_7958=0` declines (old
+  behaviour). PC: BOG80 / RHOD50 Load `IRX 0`, `smpd7958 slot free:2`, 9 -> 11 (port/comb4/runs/fix_*).
+- Trigger: the pools-reverted build (c9f467b's pools back at 0x01F00000, ext gow2-comb4-pooltest, diagnosis only) still
+  makes the 0x7958 calls on the PC (port/comb4/runs/irx_pool), so c9f467b is not what makes the game call it; see the
+  console card / build cross-check below.
+- New checks so it cannot come back unseen: fullcheck runs every item with `PS2X_IOP_NATIVE_STATS=1` and judges
+  `IRXCODE` when any IRX code ran (a path the Switch cannot run); QUICK now has level:RHOD50 and
+  boss:Zeus_Blade_of_Olympus ([fullcheck.md](fullcheck.md)). The console scripts (port/ee1/console_hw.sh,
+  port/hw/console_hw.sh) print `LOADCHK ok` / `LOADCHK FAIL` after every phase 2 / 3 Load (game state 9 -> 11).
