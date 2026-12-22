@@ -283,3 +283,25 @@ where this draw's emulated write was not seen. Negative control 1x (`GOW_GPU_MES
 vertices differ (x / y): the detector works. Fix (ext 8f2ee4c): a compared record is consumed (its id word inverted), and
 full barriers (deko3d DkBarrier_Full + L2 / image invalidation) around the two check draws. 1y (native stages only, no
 check), one fight at max clocks: 52.7 fps (first reading, not a pair).
+
+## 7. #3 built: profile-guided optimization of the runtime (agent gow2-pgo)
+Ext branch **`gow2-pgo`** (worktree `ext/PS2Recomp-pgo`, off gow2-comb4 e0079f4 = update_comb7's sources): f12f423, fc2ec57.
+Scripts `port/pgo/` (build_sw.sh / build_bg.sh with the private WSL copies `/root/src-pgo` + `/root/pgo-switch-build`,
+console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
+- **Scope**: CMake `PS2X_PGO=GEN|USE` (switch/build.sh passes env `PS2X_PGO` / `PS2X_PGO_DIR`) applies only to the
+  `ps2_runtime` library: the GS frontend / stage / threaded backend / deko3d backend, the VU1 packet path (worker, GPU-mesh
+  glue, unpack, particles, clip), the VIF walk, memory / DMA, kernel stubs. The generated game code (runner, VU1 parts,
+  IOP) and `ps2_switch_runtime.cpp` are never instrumented. `-ffp-contract=off` stays; `-fprofile-use` changes layout,
+  inlining, unrolling and branch weights, not float semantics.
+- **GEN**: `-fprofile-generate=sdmc:/switch/gow2/pgo -fprofile-update=single -fno-profile-values`; the .gcda names are the
+  objects' mangled paths (`#root#gow2-switch-build#ps2xRuntime#CMakeFiles#ps2_runtime.dir#src#lib#...gcda`, 71 files), so
+  the USE build must use the same build folder path (the private copy is bind-mounted there). The game never exits (HOME),
+  so `ps2_switch_runtime.cpp` (under `PS2X_PGO_GEN`) runs a thread on core 3 that calls `__gcov_dump()` + `__gcov_reset()`
+  at the env.txt times `GOW_PGO_DUMP_AT=<s>,<s>..` (each dump merges into the files; logs `[pgo] dump k at .. s: .. ms, n
+  .gcda files`). The console script pulls `switch/gow2/pgo` after every run into `<run>/pgo` and deletes it from the SD.
+- **libgcov pitfall**: the first GEN build (update_pgogen) crashed at start ("software closed because of an error"):
+  libgcov's indirect-call profiler (`__gcov_indirect_call_profiler_v4`) reads its thread-local slot with `mrs tpidr_el0`
+  (the hardware thread pointer), which libnx never sets (the runtime is built `-mtp=soft`). `-fno-profile-values` (GEN and
+  USE alike, so the counters match) removes value profiling; update_pgogen2 has no `tpidr_el0` access left (objdump).
+- **USE**: `-fprofile-use=<dir> -fno-profile-values -fprofile-partial-training -fprofile-correction -Wno-missing-profile`
+  (partial training: code the profile never ran keeps the normal -O2 / -O3 optimisation instead of being optimised for size).
