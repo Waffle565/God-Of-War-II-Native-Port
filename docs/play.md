@@ -20,9 +20,18 @@ Test tooling: `tools/pad_run.sh` (docs/status.md "Play work"), pnach patches: [p
 Every script that starts `ps2EntryRunner.exe` takes `port/hw/pc_lock.sh` first (several agents' PC runs collided):
 `source port/hw/pc_lock.sh; pc_lock_wait "<agent> (<what>)" [timeout s] || exit 1; trap pc_lock_release EXIT`. `PC_LOCK_POLL=<s>` sets the wait's poll interval (default 20 s; a waiter polling every 20 s can starve behind a
 sequence of short runs that takes the lock again at once: port/meshcpu/htee.sh polls every 3 s).
-The take is an atomic create of `port/hw/pc_run.lock` (noclobber, as the console lock) and succeeds only while no
-ps2EntryRunner.exe runs (scripts without the lock still block it); a lock whose bash pid is gone or older than
-`PC_LOCK_MAX_S` (4 h) is stale and removed. Take it once in the outermost script of a run sequence (checks / tee
+**Slots (gow2-lock2, 2026-12-22)**: the lock has `PC_LOCK_SLOTS` slots (concurrent game runs machine-wide; default
+**1** = the old one-instance rule, pending the concurrent-exactness validation; 2 only after it passes). Slot 0 is
+`port/hw/pc_run.lock` (the old single file, so a script still running the old code counts as slot 0), slot i > 0 is
+`port/hw/pc_run.lock.<i>`. A take is an atomic create of the lowest free slot file (noclobber, as the console lock) and
+succeeds only while no ps2EntryRunner.exe runs beyond the other held slots (scripts without the lock still block it);
+a slot whose bash pid is gone or older than `PC_LOCK_MAX_S` (4 h) is stale and removed. `PC_LOCK_EXCLUSIVE=1
+pc_lock_wait ...` takes the intent file `port/hw/pc_run.excl` (stops new non-exclusive takes), then collects every slot
+as it frees and holds all of them: use it for anything that measures PC fps or depends on wall-clock timing beyond the
+blind pad scripts. Gap scripts (port/*/gapseq.sh) watch only slot 0 (`pc_run.lock`); takers fill slot 0 first, so a
+second-slot holder only lengthens their gap to `GAP_MAX`. Unit-tested with dummy holders (2 concurrent, 3rd waits,
+exclusive waits for both and blocks later takers, stale slot reclaimed, old-format holder counted, lock-less runner
+blocks). Take it once in the outermost script of a run sequence (checks / tee
 stages), not per stage, so another agent cannot slip in between two stages of a paired measurement.
 
 ## Verified (combat tutorial, 2026-11-08/09)
