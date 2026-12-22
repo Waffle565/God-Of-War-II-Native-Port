@@ -59,6 +59,7 @@ cleanup_tests() {
   F rm switch/gow2/env.txt >/dev/null 2>&1; F rm switch/gow2/gow2.pnach >/dev/null 2>&1
   for t in GameThread GSWorker GSStage GSThread; do F rm switch/gow2/pcs_$t.txt >/dev/null 2>&1; done # (gow2-ee2: a sample file left when the FTP dropped)
   pgo_rm
+  [ -n "${REC_SRC:-}" ] && F rm "switch/gow2/${REC_SRC##*/}" >/dev/null 2>&1 # (gow2-pgo) phase R's recording
   for c in $CARD $MIG; do
     F rm $c >/dev/null 2>&1; F rm $c.bak >/dev/null 2>&1
     s=${c%.mcd}.saves
@@ -241,6 +242,18 @@ Pb|1b|1x|1y|1c) # (gow2-pgo: 1c = the same fight on a second test package UPD2, 
    finish "$S"
    TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null
    F ls switch/gow2/hw_test.saves.bak/files/BASCUS-97481GOWII > "$S/bak_ls.txt" 2>&1; F ls switch/gow2 > "$S/gow2_ls.txt" 2>&1 ;;
+R) # (gow2-pgo) VU1 replay check on the test build: REC_SRC (a port/vu1rec recording, exact-engine hashes) uploaded,
+   # GOW_VU1N_REPLAY runs every record through this build's native blocks at the first VU1 run ("[vu1n-replay] N records,
+   # M differ"), then the title; the recording is deleted again
+   [ $installed = test ] || install "$TEST" test
+   S=$(rdir runR); mkdir -p "$S"; cleanup_tests
+   F put "${REC_SRC:?REC_SRC}" switch/gow2 >/dev/null || exit 1
+   envf "$S/env.txt" $CARD 9999 0 "GOW_VU1N_REPLAY=sdmc:/switch/gow2/${REC_SRC##*/}" ${EXTRA_ENV:-}
+   start "$S" "$S/env.txt"
+   for i in 1 2 3 4 5 6; do sleep 20; B shot "$S/r_$i.jpg" >/dev/null; done
+   finish "$S"
+   F rm "switch/gow2/${REC_SRC##*/}" >/dev/null 2>&1
+   echo "replay: $(grep -a 'vu1n-replay\]' "$S/log.txt" 2>/dev/null | tail -1)" ;;
 2) [ $installed = test ] || install "$TEST" test
    S=$(rdir run2); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 1 ${EXTRA_ENV:-}; run_load "$S" 1 ;; # (gow2-iopn32: EXTRA_ENV in 2 / 3 too)
 3) [ $installed = test ] || install "$TEST" test
