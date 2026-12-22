@@ -7,8 +7,9 @@ set -euo pipefail
 G2="/mnt/c/Users/lovas/Claude/God Of War II"
 free -g | sed -n 2p
 df -h / | tail -1
-echo "PS2X_PGO=${PS2X_PGO:-OFF} PS2X_PGO_DIR=${PS2X_PGO_DIR:-}"
-export PS2X_PGO="${PS2X_PGO:-OFF}" PS2X_PGO_DIR="${PS2X_PGO_DIR:-}"
+echo "PS2X_PGO=${PS2X_PGO:-OFF} PS2X_PGO_DIR=${PS2X_PGO_DIR:-} PS2X_PGO_SOURCES=${PS2X_PGO_SOURCES:-}"
+PS2X_PGO_SOURCES="${PS2X_PGO_SOURCES:-}"   # comma-separated (wsl.exe splits a command line at ";")
+export PS2X_PGO="${PS2X_PGO:-OFF}" PS2X_PGO_DIR="${PS2X_PGO_DIR:-}" PS2X_PGO_SOURCES="${PS2X_PGO_SOURCES//,/;}"
 KEEP=99 INPUTS=${INPUTS:-/root/g2sw/inputs-ee2} JOBS=${JOBS:-1} bash "$G2/tools/switch/build_private.sh" pgo ${BRANCH:-gow2-pgo}
 ELF=/root/elf_pgo.elf bash "$G2/port/switch/nsp/make_update.sh" "$1"
 mv /root/elf_pgo.elf /root/elf_$1.elf
