@@ -3,14 +3,15 @@
 # runtime clocks (CLOCK_ENV=). c1 = Load on the ATLAS235 start card (PC fullcheck: kind 1 reason 30 declines there) with
 # GOW_VU1PKT_DECLDUMP=1 (the micro program dumped at the first decline), LOAD_STAY 120, then the 1b fight (ACCEPT);
 # c2 (right after, same turn) = Load on the rhodes base card + GOW_WARP=PEGA35 (the other declining level of the PC suite).
-# Queue (coordinator 2026-12-22): gow2-rz, gow2-iop2, then this; the lock is taken only after gow2-iop2 released it.
+# Queue (coordinator 2026-12-22): gow2-rz, gow2-iop2 (its lock reads gow2-iopnat), then this; the lock is taken only after gow2-iop2 released it.
 cd "$(dirname "$0")/../.."
 L=port/switch/console.lock
 seen=0; t=0
 while [ $t -lt 43200 ]; do
   c=$(cat $L 2>/dev/null)
-  case "$c" in *gow2-iop2*) seen=1 ;; esac
-  [ $seen = 1 ] && [ -z "$c" ] && break
+  case "$c" in *gow2-iop2*|*gow2-iopnat*) seen=1 ;; esac
+  # free after iop2: 20 s of grace for iop2's own next session (a retake keeps the loop waiting), then ours
+  if [ $seen = 1 ] && [ -z "$c" ]; then sleep 20; [ -f $L ] || break; fi
   sleep 2; t=$((t + 2))
 done
 echo "iop2 done (seen=$seen) $(date +%T)"
