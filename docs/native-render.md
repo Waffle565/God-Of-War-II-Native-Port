@@ -1774,8 +1774,9 @@ once; track A = the output routed whole to 546, B = the sprite's 548 (w lane) / 
 is one without side outputs (0530 0580 05a0 0600 0668 06e8 0728), its operand qwords are not written whole by a key, not a
 track output / key target / packet buffer, and the CPU tracks read neither A's nor B's output / target (strip1 needs A and
 B). A key-written w lane of an operand becomes an element word. The worker skips A / B and their key copies (`tracksPlan`);
-the record carries the element's words in its free slots (slot 0 = 31(TOP).w, the birth time; sprite with B w4 w6 w7,
-sprite without B / strip1 w6 w7, axes w4 w6 w7); rows 5-13 = mode, the pcs, 21(TOP).w ("now"), the w-lane map, A's / B's
+the record carries the element's words in its free slots (slot 0 = 31(TOP).w, the birth time; sprite with B / axes w4
+w6, sprite without B / strip1 w6; **never w7**: it is the vertex's tag, which the CPU paths read: AFAIL, tee, VCHK, setLast);
+rows 5-13 = mode, the pcs, 21(TOP).w ("now"), the w-lane map, A's / B's
 operand qwords (gs_mesh_kinds.h `kPartKeyRow`). The vertex stage (`pkEval`: the age and the snippet in sv integer VU
 arithmetic, maddcM's DEST-wide exact rule included) and the CPU model (`kinds::partKeyEval`, vu1n) compute the RGBA (ftoi0
 bytes) and the angle. VU memory exact: A / B's outputs (265 + i) and targets written at the run's end for the last tracked
@@ -1784,5 +1785,20 @@ checkEl, an element of another routine) by the snippet itself (`keyFixCur`, so C
 track). The register state's RGBA after the command = the model's colour of the last record (`resolveRgba`, at flush /
 check / a step-A element). `[gpu-mesh-part] step B ... | step C runs N (B n) elements M`.
 
-Checks: a1 (first build) CHECK 92 k elements 0 bad but VSTATE every run different: the rows / words were read with `ilw`
-(ILW = the low 16 bits); fixed with full-word reads. Later checks: see the gow2-partgpu handoff (history/status-2026-11.md).
+The vertex stage evaluates the vertex's tracks once (`pkTracks` in meshPart: the colour, the sprite's angle) and every
+FMAC of `pkEval` (the age's msub, then the track's maddcM steps lane by lane, the DEST-wide exact rule after each 4th lane)
+goes through **one** `svFmac` in a loop with a run-time count, the operands read from the constants on use (`pkOp`):
+inlined per call / step / lane, NVIDIA GL compiled for minutes and failed ("too many instructions") on the VCHK=3
+transform-feedback variant. deko3d family 16: 60 KB / 35 GPRs before, **88 KB / 60 GPRs** with step C (78 with the operands
+held in registers); the GPRs are the stage's whatever the flag, so the code is only worth keeping if the console measures
+it at least equal.
+
+Bugs found by the checks: (1) the rows / words read with `ilw` (ILW = the low 16 bits): CHECK passed but VSTATE differed in
+every run (fixed: full-word reads). (2) element words in record word 7 (the tag): the GPU path takes the tag from the
+index, so CHECK / VSTATE / VCHK=4 passed, but the CPU paths index the constants with w7: tee runs and VCHK=3 segfaulted
+(PARTC off: no crash), and AFAIL batches on the console would have read wild constants. Without w7 the sprite's angle
+track (3 words: birth + two random w lanes) no longer fits: B is now only strip1's rim colour.
+
+PC checks of the final layout (ext 75f51ef, `GOW_GPU_MESH_PARTC=1`, port/partgpu/gapseq_e.out): s1 CHECK 5.72 M elements 0
+bad, particle VSTATE 0 diffs (8.5 k runs), KEYCHK 0, step C on 130 k of 132 k step-B runs; s2 VCHK=3 (the GL stage by
+transform feedback vs the model) 6.4 M vertices 0 bad, SETCHK 0; s6 fight tee 0 / 121; menu tee 0 / 5.
