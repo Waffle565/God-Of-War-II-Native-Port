@@ -9,7 +9,7 @@ while [ $t -lt $max ]; do
   h=$(cut -d' ' -f1 "$L" 2>/dev/null)
   if [ -n "$h" ] && [ "$h" != "$last" ]; then echo "$(date +%T) holder $h"; seen="$seen $h"; fi
   last=$h
-  [ "$h" = gow2-vu1vis ] && vis=$t
+  [[ "$h" =~ ${QUEUE_LAST:-vis} ]] && vis=$t # (the holder token of the last agent before us; "vis" matches gow2-vu1vis)
   if [ $vis -ge 0 ] && [ $((t - vis)) -ge 90 ]; then echo "$(date +%T) QUEUE_OK"; exit 0; fi
   sleep 5; t=$((t + 5))
 done
