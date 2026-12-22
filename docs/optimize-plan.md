@@ -324,3 +324,6 @@ inputs fingerprinted equal and family 9's colour integer-only (`rgbaK` / slot RG
 compares the emulated stage against itself) decides whether the check harness alone shows them, and header words 5 / 6
 now give the exact sets of families with position / STQ and with colour-only differences (not only the 64 samples).
 Level Loads: see the handoff (the session was still running).
+Session n level Loads so far: n2 RHOD50 (ACCEPT ok, LOADCHK ok, default read back c009ed51): 211.2 M vertices, 20141
+differing, again family 9 colour only (64 / 64 samples). Fight montage port/rz/n_montage.jpg. The remaining Loads
+(BOG80, PEGA50, ATLAS220, ZEUS10, PAL80 = n3..n7) were still queued on the console at the handoff.
