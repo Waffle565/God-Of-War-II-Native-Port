@@ -243,12 +243,14 @@ NATIVE_RZ = '#define MESH_NATIVE_RZ 1\n'
 
 
 def mesh_native_texts(full, fams):
-    """gow2-rz: per family the native stage, its store stage, the emulated and the native check stages (GOW_GPU_MESH_RZCHK)"""
+    """gow2-rz: per family the native stage, its store stage, the emulated and the native check stages (GOW_GPU_MESH_RZCHK) and
+    the emulated comparing stage (GOW_GPU_MESH_RZCHK_AA)"""
     out = []
     for f in mesh_nat_fams(fams):
         fam = mesh_family_text(full, f)
         out += [after_version(fam, NATIVE_RZ), after_version(mesh_store_text(full, f), NATIVE_RZ),
-                after_version(fam, '#define MESH_RZCHK 1\n'), after_version(fam, NATIVE_RZ + '#define MESH_RZCHK 2\n')]
+                after_version(fam, '#define MESH_RZCHK 1\n'), after_version(fam, NATIVE_RZ + '#define MESH_RZCHK 2\n'),
+                after_version(fam, '#define MESH_RZCHK 2\n')]  # (the A/A control's comparing stage: emulated)
     return out
 
 
