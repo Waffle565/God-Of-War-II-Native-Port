@@ -30,7 +30,8 @@ BASH = r'C:\Program Files\Git\bin\bash.exe' if os.path.exists(r'C:\Program Files
 MADMAX = float(os.environ.get('FC_MAD', '9'))
 QUICK = ['level:RHOD10', 'level:ISLE10', 'level:BOG30', 'level:PEGA50', 'level:PAL17', 'level:SPIR20',
          'level:ATLAS230', 'level:ZEUS10', 'level:PEGA10', 'level:CMBT11', 'boss:Colossus_of_Rhodes',
-         'boss:Kraken', 'movie:COLOSSUSEYE', 'movie:DEATHKRAKEN', 'tee:RHOD10', 'tee:SPIR40']
+         'boss:Kraken', 'movie:COLOSSUSEYE', 'movie:DEATHKRAKEN', 'tee:RHOD10', 'tee:SPIR40',
+         'level:RHOD50', 'boss:Zeus_Blade_of_Olympus']  # gow2-comb4: the RHOD50 / Zeus hang site (c9f467b)
 TEE_LEVELS = ['RHOD10', 'ISLE20', 'BOG245', 'PEGA50', 'PAL17', 'SPIR40', 'ATLAS230', 'ZEUS10']
 
 # pad scripts (wall-clock s from the first pad read; the load flow of docs/pcsx2-compare.md: title -> Load -> slot -> X)
@@ -190,6 +191,14 @@ def parse_log(d, secs):
     m['suspect'] = kinds
     m['mpeg'] = len(re.findall(r'(?i)\[mpeg', text))
     m['movie_iters'] = len(re.findall(r'\[gow2-movie\] iter/s=', text))
+    # gow2-comb4: IOP IRX code that ran (PS2X_IOP_NATIVE_STATS=1 windows "compiled <module>=<n>", batches handed to IRX).
+    # The Switch build has no IRX code: such a call hangs there (update_comb3's Load from the menu, docs/runtime-ram.md)
+    irx = {}
+    for grp in re.findall(r'\| compiled ((?:[\w.]+=\d+ ?)+)', text):
+        for k, v in re.findall(r'([\w.]+)=(\d+)', grp):
+            irx[k] = irx.get(k, 0) + int(v)
+    m['irx'] = {k: v for k, v in irx.items() if v}
+    m['irx_stops'] = sorted(set(re.findall(r'\[snd989-batch\] stops: ([^\n]*)', text)))[-2:]
     return m
 
 
@@ -251,6 +260,8 @@ def judge(it, m, cmp_, shots, p2dir=None):
     stopped = m['fps_last_t'] is None or m['fps_last_t'] < m['secs'] - 25
     if stopped and not shots:
         return 'HANG', ['game loop stopped at %s s (no pad reads / captures after it; last states %s)' % (m['fps_last_t'], m['states'][-3:])]
+    if m.get('irx'):  # gow2-comb4: a Load / level path the Switch cannot run (no IRX code there: it hangs)
+        return 'IRXCODE', ['IOP IRX code ran: %s; 989snd batch stops %s (the Switch hangs here)' % (m['irx'], m['irx_stops'])]
     if not m['gameplay'] and it['kind'] != 'movie':
         return 'UNREACHED', ['gameplay state 0xB never reached (states %s)' % m['states']]
     if it['kind'] == 'movie' and not m['movie_iters']:
@@ -291,7 +302,7 @@ def run_item(it, st, use_p2):
     iid = it['id']
     rec = {'id': iid, 'kind': it['kind'], 't': time.strftime('%Y-%m-%d %H:%M')}
     run = slug(iid)
-    env, card, secs, guion, caps = [], None, 108, LOAD + ',' + PLAY, IDLE_CAPS + PLAY_CAPS
+    env, card, secs, guion, caps = ['PS2X_IOP_NATIVE_STATS=1'], None, 108, LOAD + ',' + PLAY, IDLE_CAPS + PLAY_CAPS  # (IRX check)
     if it['kind'] in ('level', 'boss', 'tee'):
         L = it['level']
         if it['start']:
@@ -422,7 +433,7 @@ def report(st, its):
     out += rows
     open(os.path.join(H, 'report.md'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
     html = ['<!doctype html><meta charset="utf-8"><title>GoW II full check</title><style>body{font:13px sans-serif;background:#111;color:#ddd}'
-            'img{width:100%;max-width:1540px}.DIFF{color:#fc4}.CRASH,.HANG{color:#f55}.UNREACHED{color:#999}.PASS{color:#6d6}</style>',
+            'img{width:100%;max-width:1540px}.DIFF{color:#fc4}.CRASH,.HANG,.IRXCODE{color:#f55}.UNREACHED{color:#999}.PASS{color:#6d6}</style>',
             '<h1>GoW II full check: PCSX2 | port | diff x4</h1>']
     for iid in sorted(st, key=lambda k: order.get(k, 1e9)):
         r = st[iid]

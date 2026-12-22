@@ -142,6 +142,8 @@ run_load() { # <run dir> <slot moves right>
   B shot "$S/load_4.jpg" >/dev/null; B click A >/dev/null; sleep 20
   B shot "$S/load_5.jpg" >/dev/null
   finish "$S"
+  # gow2-comb4: LOADCHK = the Load reached gameplay (game state 9 -> 11); update_comb3 hung at 9 (docs/runtime-ram.md)
+  if grep -aq "game state 9 -> 11" "$S/log.txt" 2>/dev/null; then echo "LOADCHK ok ($S)"; else echo "LOADCHK FAIL ($S): no game state 9 -> 11"; fi
 }
 rdir() { # <name>: $R/<name>, or $R/<name>_2, _3 ... when a phase repeats (gow2-iopn28: "Pb 1b 1b Pb" kept only the last two)
   local d="$R/$1" k=2; while [ -e "$d" ]; do d="$R/$1_$k"; k=$((k + 1)); done; echo "$d"; }
