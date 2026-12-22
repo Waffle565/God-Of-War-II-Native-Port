@@ -269,6 +269,9 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
   166 records differ identically with the known 7137d413 module copied in instead (`ctl7137_any.rec`: synthetic headers
   that end at the fixed code's 0x1340 E bit), so 0 differences that come from 679e; the same on the aarch64 harness (Switch flags, sse2neon, qemu: `HN=vis_a ARCH=arm`). A check on ATLAS235's own data is
   queued for the PC (`GOW_VU1N_RECORD` of the level, then the harness; below).
+- **Console check** (update_vis2 = ext c212cd6, NSO md5 5e500f9d, 2026-12-22 22:14, `port/vu1vis/c2/`): the same ATLAS235
+  load, 150 s: **0 declined** of 11.4 M runs, ACCEPT / LOADCHK ok, the level draws as before (montage
+  `port/vu1vis/c2_run3_montage.jpg`); no `[vu0]` / `[io-generic]` / `[ee-diff]` line in any of the three runs.
 
 ### Item 4: oracle emulators compiled out (`PS2X_ORACLES`)
 - `ps2xRuntime/cmake/Oracles.cmake` (one `include()` line in ps2xRuntime/CMakeLists.txt after `add_library(ps2_runtime)`),
@@ -301,3 +304,11 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
 3. ATLAS235 exactness on its own data: a recording of the level (docs/vu1.md "Exactness check": `GOW_VU1N_RECORD=<file>
    GOW_VU1N_RECORD_EXACT=1`, as rec_live was made) replayed by `/root/vu1h/vis_x` with `GOW_VU1N_REPLAY_FAMS=3f`.
 4. The full suite later (`fullcheck.py run`), for VU1DECL on every item.
+
+### Handoff (gow2-vu1vis, 2026-12-22)
+- ext gow2-vu1vis (from gow2-comb4 e0079f4): d0bf81a, 2b2b2a2, 58c43a6 (item 3 lines, `PS2X_ORACLES`), c212cd6 (679e9ed6
+  native, data dump). Switch builds: update_vis1 (58c43a6), update_vis2 (c212cd6, NSO 39.04 MB) in port/switch/out; not the
+  default. Merge candidates for the next combined build: all four commits (`cmake/Oracles.cmake` needs its one
+  `include()` line in ps2xRuntime/CMakeLists.txt).
+- Open: the PC checks above; PEGA35's declines (PC only: no console card for it); a typed (packet-path) form of 679e
+  (nrun kind 36 runs on the family path now: native, not the fastest form) if it shows in a profile.
