@@ -175,7 +175,11 @@ Ext branch **`gow2-c3`** (worktree `ext/PS2Recomp-c3`, off gow2-switch 99d7b3c =
 37.2 M vertices 0 bad. (bin = 52e8611 had false setstage differences from a stale map entry at a reused ring address: an
 earlier command never drawn through `submitMesh`; aeedcd2 keys the entry by the seq too.) Shipping form (`=1` both, bin):
 fight tees RAWCPU 0 / 121, without 0 / 121, menu tee 0 / 11 + VCHK=4 0 bad. CHECK / KEYCHK / VSTATE (stage 1) do not
-exercise the deferral (CHECK turns it off). fullcheck --quick: see the handoff.
+exercise the deferral (CHECK turns it off). fullcheck --quick (port/c3/seq3.out, `port/c3/fc/state.json`): stopped by
+gow2-rz at the user's PC-run pause (2026-12-22 13:05) after 7 of the quick levels (ATLAS230, BOG30, CMBT11, ISLE10,
+PAL17, PEGA10, PEGA50): all 7 IRXCODE (IOP IRX code ran, 989snd batch stop `w13c0/7958`: the base's known IOP IRX
+issue, the same on every level, not a #4a / #4b difference); no level reached the tee / picture checks. Not a pass: to be
+re-run when PC runs are allowed (on a base without the IRXCODE stop).
 
 **Console** (update_c3c, main md5 7e7490d24d836b2e1d8ca396bace51d0, = 52e8611; handheld, max EMC / GPU, session c1
 `M 1b 1x Pb Pb 1x 1b 1b 1x Pb`, ACCEPT ok, default restored and read back c009ed51; montages port/c3/c1_montage_1b.jpg /
