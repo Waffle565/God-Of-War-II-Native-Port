@@ -8,6 +8,9 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 free=$(powershell -NoProfile -c "[int]((Get-PSDrive C).Free/1GB)" | tr -d "\r"); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 1; }  # df on /c hangs in Git Bash here
 ram=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -d "\r"); [ "$ram" -lt 6 ] && { echo "free RAM ${ram} GB < 6, stop"; exit 1; }
 bash tools/iop/iopn_sync.sh copy ext/PS2Recomp-gen/ps2xIOP/src/native
+# gow2-comb4: the runner gets port/overrides/gow2_overrides.cpp (incl. the fullcheck GOW_WARP / GOW_MOVIE / GOW_RAMDUMP test
+# hooks: without them every warp item is UNREACHED)
+cmp -s port/overrides/gow2_overrides.cpp ext/PS2Recomp-gen/ps2xRuntime/src/runner/gow2_overrides.cpp || cp port/overrides/gow2_overrides.cpp ext/PS2Recomp-gen/ps2xRuntime/src/runner/
 CMK="/c/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
 cd ext/PS2Recomp-gen; "$CMK" -S . -B out/build -DPS2X_IOP_IRX=ON > "$ROOT/port/comb4/pc_cfg.log" 2>&1 || { echo CFG_FAILED; exit 1; }
 L="$ROOT/port/comb4/pc_build.log"
