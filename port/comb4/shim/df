@@ -1,0 +1,7 @@
+#!/bin/bash
+# gow2-comb4: df stand-in (Git Bash df hangs on this machine since 2026-12; the scripts only read C: free space).
+# prints df's two-line shape for C:, sizes in G (fields 2-4), whatever the flags.
+f=$(powershell -NoProfile -c "[int]((Get-PSDrive C).Free/1GB)" | tr -d '\r')
+u=$(powershell -NoProfile -c "[int]((Get-PSDrive C).Used/1GB)" | tr -d '\r')
+echo "Filesystem 1G-blocks Used Available Use% Mounted on"
+echo "C: $((f + u))G ${u}G ${f}G - /c"
