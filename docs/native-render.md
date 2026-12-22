@@ -1743,3 +1743,46 @@ stepping the blend used to soften, which may shimmer slightly in camera motion (
 fight tee 0 / 121; menu: CHECK 0 bad, VCHK=3 0 bad (real compile 0), VCHK=4 0 bad, menu tee 0 / 17. The menu brazier
 crop vs L3 (9.6 / 6.6) is the same with `GOW_DISPLAY_ANTIBLUR=0` (run `mc_af_ab0`: 9.7 / 7.4) and on gow2-sh before
 (sh18a: 10.4 / 7.3): L3 predates the haze fix, not an anti-blur effect.
+
+## 31. Particle key part: census, the cull constraint, step C (colour / angle tracks on the GPU) (agent gow2-partgpu, 2026-12-22, PC)
+Ext branch **gow2-partgpu** (worktree `ext/PS2Recomp-pg`, off gow2-switch 99d7b3c = update_comb3's source), scripts
+`port/partgpu/` (seed.sh, pcb.sh / pcbuild.sh, census.sh, sigsum.py, lrun.py, checks.sh + gapseq.sh, dbg.sh).
+`GOW_GPU_MESH_PARTC=1` turns step C on (**default off**).
+
+**Census** (`GOW_VU1PKT_PARTCENSUS=2`: per-run signature = routine, stride, key lists, tracks `pc@offset`, track-key targets;
+the key part split by phase; `python port/partgpu/sigsum.py <run.log>`). Fight (port/gen/runs/pg_cen1, 330 s, 7.8 M
+elements), menu (pg_cenm), RHOD50 / BOG80 / PEGA50 (port/partgpu/runs/pg_cen_*): only **5-6 signatures** everywhere:
+| share (fight) | routine | tracks (0 -> 546 = colour) | routed |
+|---|---|---|---|
+| 39 % + 8 % | strip1 0x1db0 | 06e8@32 colour, 0530@35 rim colour, 05a0 / 07d8@36 centre, 05a0@38 size | k 546 547 548, kw 548 |
+| 16 + 10 + 7 + 3 % | sprite 0x1488 | 0600 / 06e8 colour, 0668 / 05a0 position, 05a0 size, 05a0 angle (operands = random w lanes) | k 546 547, kw 547 548 |
+| 13 % | axes 0x1a68 | 06e8 colour, 0530 x 3 (547 / 548 / 549), 05a0 size | k 546-549, kw 547 |
+Phases (PC, with the census' own timer cost): copy 15 %, random 23 %, age 20 %, tracks 27 %, track keys 15 % of the key part.
+Menu = two sprite signatures (braziers); the levels = the same sprite / strip1 signatures.
+
+**The cull constraint.** Exactness keeps on the worker every value the cull test reads (a culled element changes the GIF
+buffer parity = the Carry, which buffer the replay rewrites, the GS register state after the command): sprite 547 (position,
+size), strip1 548, axes 547-549, i.e. the copy keys, the random generator, the age and the position / size tracks. What is
+left for the GPU exactly: the **colour track (546)**, the **sprite's angle (548.w)** and **strip1's rim colour (547)**:
+~2 of 4-5 tracks and their key copies, about 15-20 % of the key part (~0.05-0.1 ms/frame on the console). Moving the rest
+needs a conservative cull on the worker (plain-float position + rigorous error bound, exact path only near the clip
+planes) and the whole key evaluation per vertex on the GPU (strip1 = 2 segs + 2 vertices per element: a compute pre-pass
+would be needed; the GPU is already at 89 % at max rates, history gow2-opt): not built.
+
+**Step C** (ext 578be6f): per run (`TRun::keyPlan`, after the set-up, step B forms only) the key lists / tracks are decoded
+once; track A = the output routed whole to 546, B = the sprite's 548 (w lane) / strip1's 547 output; taken when the snippet
+is one without side outputs (0530 0580 05a0 0600 0668 06e8 0728), its operand qwords are not written whole by a key, not a
+track output / key target / packet buffer, and the CPU tracks read neither A's nor B's output / target (strip1 needs A and
+B). A key-written w lane of an operand becomes an element word. The worker skips A / B and their key copies (`tracksPlan`);
+the record carries the element's words in its free slots (slot 0 = 31(TOP).w, the birth time; sprite with B w4 w6 w7,
+sprite without B / strip1 w6 w7, axes w4 w6 w7); rows 5-13 = mode, the pcs, 21(TOP).w ("now"), the w-lane map, A's / B's
+operand qwords (gs_mesh_kinds.h `kPartKeyRow`). The vertex stage (`pkEval`: the age and the snippet in sv integer VU
+arithmetic, maddcM's DEST-wide exact rule included) and the CPU model (`kinds::partKeyEval`, vu1n) compute the RGBA (ftoi0
+bytes) and the angle. VU memory exact: A / B's outputs (265 + i) and targets written at the run's end for the last tracked
+element (model), into a replayed element's inputs (model), and before an exact routine for the current element (CHECK's
+checkEl, an element of another routine) by the snippet itself (`keyFixCur`, so CHECK compares the model with the real
+track). The register state's RGBA after the command = the model's colour of the last record (`resolveRgba`, at flush /
+check / a step-A element). `[gpu-mesh-part] step B ... | step C runs N (B n) elements M`.
+
+Checks: a1 (first build) CHECK 92 k elements 0 bad but VSTATE every run different: the rows / words were read with `ilw`
+(ILW = the low 16 bits); fixed with full-word reads. Later checks: see the gow2-partgpu handoff (history/status-2026-11.md).
