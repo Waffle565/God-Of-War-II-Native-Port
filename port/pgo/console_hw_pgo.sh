@@ -107,8 +107,17 @@ start() { # <run dir> <env file>
 finish() { # <run dir>
   sw_close "$1"; sleep 2
   F get switch/gow2/log.txt "$1/log.txt" >/dev/null || echo "log not pulled"
-  if [ $installed = test ]; then # (gow2-pgo) this run's counters
-    TREE gettree switch/gow2/pgo "$1/pgo" >/dev/null 2>&1; echo "pgo: $(ls "$1/pgo" 2>/dev/null | grep -c gcda) .gcda pulled ($1); $(grep -a '\[pgo\]' "$1/log.txt" 2>/dev/null | tr '\n' ' ')"
+  if [ $installed = test ]; then # (gow2-pgo) this run's counters: pulled until every listed .gcda arrived whole (no .part)
+    local want got=0
+    want=$(F ls switch/gow2/pgo 2>/dev/null | grep -c "[.]gcda")
+    for t in 1 2 3 4 5 6; do
+      [ "$want" -gt 0 ] || break
+      rm -rf "$1/pgo"; TREE gettree switch/gow2/pgo "$1/pgo" >/dev/null 2>&1
+      got=$(ls "$1/pgo" 2>/dev/null | grep -c "[.]gcda$")
+      [ "$got" -ge "$want" ] && ! ls "$1/pgo" 2>/dev/null | grep -q "[.]part$" && break
+      sleep 5
+    done
+    echo "pgo: $got of $want .gcda pulled ($1); $(grep -a 'pgo. dump' "$1/log.txt" 2>/dev/null | tr '\n' ' ')"
     pgo_rm
   fi
   if grep -q "GOW_PC_SAMPLE" "$1/env.txt" 2>/dev/null; then # (gow2-nat30: a sampler run on a test build: its pcs files)
