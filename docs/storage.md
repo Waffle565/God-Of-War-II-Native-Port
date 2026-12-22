@@ -104,3 +104,25 @@ blocks to C: at once, no `wsl --shutdown` needed. ext4 used 81 -> 72 GB; VHDX al
 - apt cache, /tmp older than 2 days (nothing but the `*.onnx` voices was there), rotated /var/log files.
 Kept unchanged: all six `/root/elf_update_*.elf` (comb3, sh24, sh20, gpu25b, mip2, ram2), the four build trees,
 `vu1h` (5.2 GB, 2026-11 harness outputs), `g2rec`, `piper-train`.
+
+## disk-c3 pass (2026-12-22, agent gow2-lock2): C: 64.7 -> 105.2 GB free
+Live agents' trees left alone (gow2-comb4: ext `-gen`, port/comb4, the comb7 build in `/root/mile-switch-build`;
+gow2-partgpu: ext `-pg`, port/partgpu; gow2-rz: port/c3, ext `-c3` / `-rz`, its WSL copies), the kept packages in
+`port/switch/out` (comb3 = CURRENT_DEFAULT, sh24, sh20, gpu25b, comb5, comb7, c3c, rz1, pgc1, lang_eu3), port/fullcheck,
+the disc images, the oracle / reference runners (`ext/PS2Recomp/out`, `-iop/out` seed, `-gstex/out` = run_pc.sh fallback,
+`-gpu20/out` = open gow2-gpu25). Deleted / moved:
+- ext worktree build output (34.7 GB, nothing newer than 2026-12-01 inside): `-part/out` (gow2-part, merged), `-wk/out`
+  (gow2-wk, merged), `-gpu17/out` (gow2-gpuk, merged), `-part2/out` (gow2-part2, parked; sprites went in via gow2-spr),
+  `-cmp/out` (gow2-ram 318391f, merged into gow2-comb4; PC copies in port/fullcheck). Worktrees and branches kept;
+  each runner exe archived first as `D:\Claude Archive\GoW-Archive\gow2\ext-bins\PS2Recomp-<x>\ps2EntryRunner.exe`
+  (+ README.txt = branch / head).
+- port exe copies of finished agents (rebuildable, ~4.6 GB): `port/cmp3/bin1..bin14` (bin15 kept), `port/sh/bin`,
+  `bin6`, `bin7`, `bin10`, `bin12` (bin13 kept), `port/pcsx2cmp/bin_{sh13,sh16,cmp3,cmp4,spra,c5,c5a,s3m,s3sprz,mcpu,
+  mipmc}` (kept: `bin`, the live `bin_c4a`, `bin_c3a`, `bin_pgce`).
+- tee shots (ppm, ~6.5 GB; results are in the docs): `port/gen/shots/*` older than 2026-12-01 (49 dirs; the 10 newer
+  ones = live agents kept), every `.ppm` under `port/cmp` and `port/wk` (logs kept).
+- WSL: nothing deleted. `prune_elf.sh` NOT run: with KEEP=4 it would delete kept ELFs (sh20 / sh24 / gpu25b / comb3);
+  the nine `/root/elf_update_*.elf` are all kept or live (c3c, rz1 = gow2-rz; pgc1 = gow2-partgpu; comb5 / comb7 =
+  gow2-comb4). `fstrim -v /` trimmed, but the VHDX stays 100 GB (ext4 95 GB used). Next candidates if C: runs low:
+  `/root/gow2-iop-build` (7.9 GB, gow2-iop idle since 2026-11-17, rebuildable from src-gow2-iop), `ext/PS2Recomp-iop/
+  out/build-noirx` (4.9 GB), `ext/PS2Recomp-gpu20/out` (4.5 GB) once gow2-gpu25 closes.
