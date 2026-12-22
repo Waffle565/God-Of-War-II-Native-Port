@@ -107,16 +107,23 @@ start() { # <run dir> <env file>
 finish() { # <run dir>
   sw_close "$1"; sleep 2
   F get switch/gow2/log.txt "$1/log.txt" >/dev/null || echo "log not pulled"
-  if [ $installed = test ]; then # (gow2-pgo) this run's counters: pulled until every listed .gcda arrived whole (no .part)
-    local want got=0
-    want=$(F ls switch/gow2/pgo 2>/dev/null | grep -c "[.]gcda")
-    for t in 1 2 3 4 5 6; do
+  if [ $installed = test ]; then # (gow2-pgo) this run's counters: file by file (sizes from the listing), missing / short
+    # ones fetched again, up to 8 rounds (a whole-tree pull lost files to FTP timeouts and took minutes per try)
+    local lst want got=0 r n sz
+    mkdir -p "$1/pgo"
+    lst=$(F ls switch/gow2/pgo 2>/dev/null | awk '$NF ~ /[.]gcda$/ {print $5, $NF}')
+    want=$(printf '%s\n' "$lst" | grep -c "[.]gcda$")
+    for r in 1 2 3 4 5 6 7 8; do
       [ "$want" -gt 0 ] || break
-      rm -rf "$1/pgo"; TREE gettree switch/gow2/pgo "$1/pgo" >/dev/null 2>&1
-      got=$(ls "$1/pgo" 2>/dev/null | grep -c "[.]gcda$")
-      [ "$got" -ge "$want" ] && ! ls "$1/pgo" 2>/dev/null | grep -q "[.]part$" && break
-      sleep 5
+      got=0
+      while read -r sz n; do
+        [ -n "$n" ] || continue
+        [ "$(stat -c %s "$1/pgo/$n" 2>/dev/null)" = "$sz" ] || { rm -f "$1/pgo/$n"; F get "switch/gow2/pgo/$n" "$1/pgo/$n" >/dev/null 2>&1 </dev/null; }
+        [ "$(stat -c %s "$1/pgo/$n" 2>/dev/null)" = "$sz" ] && got=$((got + 1))
+      done <<< "$lst"
+      [ "$got" -ge "$want" ] && break
     done
+    rm -f "$1/pgo"/*.part
     echo "pgo: $got of $want .gcda pulled ($1); $(grep -a 'pgo. dump' "$1/log.txt" 2>/dev/null | tr '\n' ' ')"
     pgo_rm
   fi
