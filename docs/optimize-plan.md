@@ -420,8 +420,8 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   further (per function, step 2) cannot remove it. **Recommendation: layer worker-only PGO (`PS2X_PGO=USE
   PS2X_PGO_SOURCES=src/lib/vu/ps2_vu1_core.cpp,src/lib/ps2_vif1_interpreter.cpp`, profile /root/pgo-data) on comb8**;
   same sources, compiler only, KCHECK clean; the profile must be regenerated (GEN session) if the vu1 core / VIF walk
-  sources move far from gow2-comb4's (GCC drops stale functions' counters: `-Wno-coverage-mismatch` is not set, a
-  mismatch shows as a build warning).
+  sources move far from gow2-comb4's (a changed function's counters no longer match: GCC's -Wcoverage-mismatch, on by default and an error, stops the
+  build).
 
 ## 8. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
 User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
