@@ -436,3 +436,75 @@ exit. Console scripts: `port/comb4/console_hw_clk.sh` writes the usual `GOW_EMC_
   fight fps 43.7 / 51.6 / 48.6 (mean 48.0; the same range as every max-rate run: comb5 vs comb3 paired 48.9 vs 48.6
   over 6 rounds), against 36.7 at the old shipped rates (section 2). Load from the menu (RHOD50 / BOG80) reached
   gameplay; montages port/comb4/c17_montage.jpg, c17_fight_montage.jpg, c18_bog80_montage.jpg.
+
+## 9. Per-function worker profile of update_comb9 in fights (agent gow2-wprof, 2026-12-23)
+Measurement only: no runtime code, build or default changed. Console session `port/wprof/sess.sh` (one lock hold
+13:25-14:02, handheld, runtime default clocks = CPU 1785 / EMC 1600 / GPU 460.8, test build update_comb9 5cd0ba7e,
+default update_comb8 restored, md5 read back): `w1` = fights `1x 1y 1x`, 1x = `GOW_PC_SAMPLE=1000
+GOW_PC_SAMPLE_THREADS=GSWorker GOW_PC_SAMPLE_CORE=3` (only the worker, sampler thread on the idle core 3), 1y =
+`GOW_GSW_FINE=1`. All three ACCEPT ok; montages `port/wprof/w1_run1x_montage.jpg`, `w1_run1x_2_montage.jpg`,
+`w1_run1y_montage.jpg`: menu, intro, save menu, Rhodes fight drawn correctly.
+- Fight fps 47.3 / 48.5 (1x) and 52.6 (1y); `[gsw-split]` job 4686 / 4677 ms per 5 s (1x) vs 4654 (1y), ~1960 runs per
+  frame, **10.1 us per run in all three**: the sampler on core 3 costs the worker nothing measurable (the fps spread is
+  the fight's own, as in comb9's c5 pairs).
+- **No special build**: the Switch ELFs carry full DWARF, so every sampled PC is mapped with its inlined call chain
+  (`aarch64-none-elf-addr2line -i` on `/root/elf_update_comb9.elf`). Tools: `port/wprof/wprof.py` (stage table, top
+  symbols with / without template arguments, top "inline-aware" functions = innermost non-intrinsic frame; caches the
+  chains as `<pcs>.a2l.gz`), `port/wprof/linesplit.py` (one symbol's samples by source statement),
+  `port/wprof/keysum.py` (the mesh tag functions split into key loop / rest). Symbols
+  `port/mile/syms_update_comb9.txt.gz` (gitignored like the others). Outputs `port/wprof/w1_prof.txt` (both 1x runs,
+  425 k samples), `w1x1_prof.txt`, `w1x1_tags.txt`.
+
+**Stages** (both 1x runs averaged, sampled 20.9 ms/f, busy 19.4; a PC counts for the first stage, in this order of
+priority, that any frame of its inline chain matches: wait, particles, clip, mesh key, UNPACK, mesh rest, VIF, output,
+set-up, kernels, runUnlit, glue):
+| stage | ms/f | % busy | main parts (ms/f) |
+|---|---|---|---|
+| GPU-mesh tag side except the key (constants, rows, finish, stripPos, tagDefer, setupRows, family tags) | 3.71 | 19 | mesh::tag<> 0.22, mesh::finish 0.18, stripPos (families 13 / 14 positions) 0.26, tagDefer 0.16, meshu::finish 0.15, setupRows 0.15, gsmesh::skin 0.13, gsmesh::check 0.12 |
+| set-up per run / tag (tset::pathA, pro, tagT, OnA::setup: light / matrix rows in VU arithmetic) | 2.78 | 14 | pathA 0.86 (symbol), pro 0.57, tagT 0.56; inside: vu1n::nrm 0.31, bl 0.25, clampv 0.15, within / bigWithin 0.25 (exactness range tests) |
+| UNPACK expansion | 1.88 | 10 | unpackFastT V4-32 0.40, V3-8 0.29, V2-16 0.29, V3-16 0.28, V3-32 0.20; pktVec 0.41, pktPrefetch 0.19, unpackInto 0.29 |
+| clip (cull, classify, strip clip) | 1.79 | 9 | cull::strip 0.41, cullc::eval 0.29, cull::classify 0.13, tclip::sClassify 0.09, Undo::log 0.09 |
+| runUnlit<K> bodies (own code: tag scan, flags, per-run state) | 1.72 | 9 | runUnlit<5> 0.27, <4> 0.26, <2> 0.25, <11> 0.16, <6> 0.12: no line above 0.03 ms/f |
+| **mesh key: compact + hash** (key loops, packV / packAll, KeyTab) | **1.69** | 9 | see below |
+| GIF emit / output copies | 1.40 | 7 | memmove 0.87, vector range_insert 0.12, memset 0.09, prepareAppend 0.07, kickHeader 0.06 |
+| classify / per-run glue | 1.21 | 6 | vu1pktGameRun 0.32, runKind 0.12, isProgram 0.10, kindOf + codeInfoFor 0.11, fpEnter / fpLeave 0.07 |
+| VIF walk / parse | 1.18 | 6 | walk<> (vu1pktGameWalk) 0.54, processVIF1Data 0.36 |
+| particles (tpart) | 1.00 | 5 | tpart::run 0.94 (symbol) |
+| CPU vertex kernels (tagT<>, nlit, Skin28) | 0.81 | 4 | tagT<Skin28> 0.21, tagT<Ad23> 0.17 |
+| other | 0.23 | 1 | __aarch64_read_tp 0.13, memcmp 0.05 |
+| (wait, not busy) | 1.49 | | condvar 1.25, stage mutex 0.17 |
+
+**Top 30 functions** (symbol containing the PC, both runs, ms/f): tpart::run 0.94, memmove 0.87, tset::pathA 0.86,
+meshu::tag 0.78, vu1pktGameWalk 0.65, vu1pktGameRun 0.57, tset::pro 0.57, cull::run 0.56, tset::tagT 0.56,
+mesh::tag<Skin> 0.50, processVIF1Data 0.46, unpackFastT<V4-32> 0.40, cull::classify 0.39, mesh::tag<Lit> 0.36,
+unpackInto 0.29, unpackFastT<V3-8> 0.29, KeyTab::find 0.29, unpackFastT<V2-16> 0.29, unpackFastT<V3-16> 0.28,
+runUnlit<5> 0.27, tagDefer 0.27, runUnlit<4> 0.26, stripPos<false> 0.26, runUnlit<2> 0.25, meshu::finish 0.22,
+tagT<Skin28> 0.21, meshs::tag 0.21, mesh::finish 0.20, tclip::sClassify 0.20, unpackFastT<V3-32> 0.20 (then runKind
+0.20, meshg::tag 0.18, OnA::setup 0.18, meshw::loopT 0.17, tagT<Ad23> 0.17, meshu::packAll 0.16, setupRows 0.16).
+Still no dominant item: the largest is 4.5 % of the worker, as in section 1a.
+
+**The meshu::tag / mesh::tag key (gow2-vifnat's question): ~1.3 ms/f, not well above 1.5.** By source line
+(`keysum.py`, run 1 / run 2): the key loops of the tag functions (raw-input loads, masks, AES rounds `aabs`, fit test,
+the particle-quad test, the quad vertices' packV: meshu::tag 0.61, mesh::tag 0.48, meshw 0.15, meshs 0.07, meshsa
+0.03) **1.32 / 1.27**, of which the per-vertex particle-quad test `quadHit` is 0.15 (not hashing); the compaction of
+misses `packAll` 0.16; the table lookups `KeyTab::find` 0.29 (+ `hint` 0.19 inlined in the finishes). So hash +
+compact = ~1.3-1.45 ms/f, lookups another ~0.5. A key taken from the UNPACK source bytes would replace at most the
+~1.1 ms of hashing and needs gow2-vifnat's per-slot records, whose bookkeeping alone was slower than expanding:
+**the mesh-key lever stays closed** (native-inventory.md #8).
+
+**Small exact item found**: per-call guards of function-local `static const` env flags (each a load-acquire on the
+A57) and thread_local reads in the hot path: gsmesh::check 0.14, tvOn 0.08, tailMode 0.05, gsmesh::on 0.03,
+meshcensus::on 0.03, ps2_perf::enabled 0.03, kcheckOn 0.02, nrun::tls 0.02, timeOn 0.02, __aarch64_read_tp 0.13:
+~0.55 ms/f of samples.
+
+### 9a. Three native-rewrite targets from this profile (proposed, not built; the coordinator decides)
+| # | target | what changes | expected worker gain | exactness risk | effort |
+|---|---|---|---|---|---|
+| A | **Flags and thread-locals out of the per-tag / per-run path** | the env flags read once into a plain global struct at start (`gsmesh::check / on / tailMode / timeOn`, `tv::tvOn / kcheckOn`, `meshcensus::on`, `ps2_perf::enabled`, mesh::tag's `rawKey`, ...: no guard, no barrier), the vu1nat thread_locals (`nrun::tls`, `__aarch64_read_tp`) passed down as a pointer from the worker loop | 0.3-0.5 ms/f (of ~0.55 sampled; part of it is skid from the loads before the guard) | none (same values, same code paths; the PC tees / KEYCHK unchanged by construction) | S |
+| B | **Worker output by reference + one emit path** (= section 3 #7, now measured): DIRECT / PATH2 payloads and kick packets handed to GSStage as (pointer, length) into the in-place chain / run buffers instead of memmove + vector range_insert + memset into the stage buffer | 0.4-0.6 ms/f (memmove 0.87 + range_insert 0.12 + memset 0.09 + prepareAppend 0.07; the stage then copies on core 3, which has ~18 ms/f idle) | low (byte stream unchanged; the risk is lifetime: the chain bytes must stay until the stage consumed them, the chain-stream rule) | M |
+| C | **Per-segment run plans for the VIF walk + per-run glue** (native replacement of the walk for repeated segments): the first walk of a chain segment records its run list (VIFcode words, program → kind / code info, UNPACK descriptors, MPG uploads); a later segment whose **VIFcode words** (not the data) compare equal replays the plan: no per-code dispatch, no runKind / isProgram / kindOf / codeInfoFor lookups, the UNPACKs issued straight from the plan | 0.5-0.8 ms/f (of walk 0.54 + processVIF1Data 0.36 + vu1pktGameRun 0.32 + runKind / isProgram / kindOf / codeInfoFor 0.33 + part of runUnlit's own 1.7) | medium: VIF register state (CYCLE / MASK / ROW / COL / STMOD / ITOP / BASE / OFST) and MPG uploads must be in the key or invalidate the plan; check mode = walker and plan side by side on every segment (as KEYCHK), PC tees | M-H |
+Smaller exact trims seen: `quadHit` per vertex -> one interval test per tag (~0.13), KeyTab slot prefetch / smaller
+entries (~0.1-0.2 of 0.48). Not proposed again (ruled out above or elsewhere): set-up memos / deferral (#4b a tie), the
+source-byte key, UNPACK skipping, particles (#5 in progress), clip cull on the GPU. Even A + B + C (~1.2-1.9 ms/f) leave
+the worker at ~16 ms/f in these fights: 60 fps needs a step of a different kind (fewer runs, e.g. the native object
+renderer of native-render.md), not more trims.
