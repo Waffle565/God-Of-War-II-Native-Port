@@ -434,8 +434,9 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   clocks (`port/comb10/sess1.sh`, 57 / 57 .gcda per run, all ACCEPT / LOADCHK ok), merged with port/pgo/merge.sh into
   /root/pgo-data (the comb7 profile kept as /root/pgo-data-c7 until comb10 is judged). Rule for later layerings: any
   change in the VU1 core's TU (ps2_vu1_core.cpp and every .inl it includes) or the VIF walk needs a new GEN session
-  (~80 min on the console incl. the FTP pulls, plus a ~1 h -j1 GEN build). Results of the USE build: the comb10 handoff
-  in docs/history/status-2026-11.md.
+  (~80 min on the console incl. the FTP pulls, plus a ~1 h -j1 GEN build). **Result**: update_comb10 (d3e05ae0) fights
+  53.9 vs update_comb8 45.8 fps (3 pairs, all to comb10: +5.7 .. +10.8), worker 16.1 vs 19.5 ms/f, GSThread 15.7 vs 19.0,
+  KCHECK clean; details in the comb10 handoff in docs/history/status-2026-11.md.
 
 ## 8. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
 User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
