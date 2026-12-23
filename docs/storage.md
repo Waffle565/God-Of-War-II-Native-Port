@@ -136,3 +136,9 @@ the disc images, the oracle / reference runners (`ext/PS2Recomp/out`, `-iop/out`
   `-comb8/out/build`, PC exe `port/comb9/bin`).
 - Packages in `port/switch/out`: update_comb8 = CURRENT_DEFAULT, update_comb3 (previous default, fallback), update_comb7
   (gow2-pgo2's m3 tie-break needs it), update_comb9 (candidate), plus the others listed in disk-c3.
+
+## gow2-shuf (2026-12-23)
+Deleted with the coordinator's approval (regenerable PC build outputs, no process using them): `ext/PS2Recomp-c3/out`
+(~8 GB, gow2-c3 done) and `ext/PS2Recomp-gpu20/out` (~5 GB). Kept: `ext/PS2Recomp-gen/out` (seed source of other PC builds).
+New: worktree `ext/PS2Recomp-shuf` (ext branch gow2-shuf), its `out/build` seeded from ext/PS2Recomp-comb9 (~8 GB; delete when
+gow2-shuf is merged).
