@@ -142,3 +142,4 @@ Deleted with the coordinator's approval (regenerable PC build outputs, no proces
 (~8 GB, gow2-c3 done) and `ext/PS2Recomp-gpu20/out` (~5 GB). Kept: `ext/PS2Recomp-gen/out` (seed source of other PC builds).
 New: worktree `ext/PS2Recomp-shuf` (ext branch gow2-shuf), its `out/build` seeded from ext/PS2Recomp-comb9 (~8 GB; delete when
 gow2-shuf is merged).
+WSL: `/root/src-rz` + `/root/rz-switch-build` (gow2-rz done) renamed to `/root/src-shuf` + `/root/shuf-switch-build` (coordinator-approved), gow2-shuf's Switch build pair.
