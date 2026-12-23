@@ -462,7 +462,7 @@ set-up, kernels, runUnlit, glue):
 |---|---|---|---|
 | GPU-mesh tag side except the key (constants, rows, finish, stripPos, tagDefer, setupRows, family tags) | 3.71 | 19 | mesh::tag<> 0.22, mesh::finish 0.18, stripPos (families 13 / 14 positions) 0.26, tagDefer 0.16, meshu::finish 0.15, setupRows 0.15, gsmesh::skin 0.13, gsmesh::check 0.12 |
 | set-up per run / tag (tset::pathA, pro, tagT, OnA::setup: light / matrix rows in VU arithmetic) | 2.78 | 14 | pathA 0.86 (symbol), pro 0.57, tagT 0.56; inside: vu1n::nrm 0.31, bl 0.25, clampv 0.15, within / bigWithin 0.25 (exactness range tests) |
-| UNPACK expansion | 1.88 | 10 | unpackFastT V4-32 0.40, V3-8 0.29, V2-16 0.29, V3-16 0.28, V3-32 0.20; pktVec 0.41, pktPrefetch 0.19, unpackInto 0.29 |
+| UNPACK expansion | 1.88 | 10 | unpackFastT<VN, VL> V2-16 0.40, V4-8 unsigned 0.29, V3-8 0.29, V4-16 0.28, V4-32 0.20; pktVec 0.41, pktPrefetch 0.19, unpackInto 0.29 |
 | clip (cull, classify, strip clip) | 1.79 | 9 | cull::strip 0.41, cullc::eval 0.29, cull::classify 0.13, tclip::sClassify 0.09, Undo::log 0.09 |
 | runUnlit<K> bodies (own code: tag scan, flags, per-run state) | 1.72 | 9 | runUnlit<5> 0.27, <4> 0.26, <2> 0.25, <11> 0.16, <6> 0.12: no line above 0.03 ms/f |
 | **mesh key: compact + hash** (key loops, packV / packAll, KeyTab) | **1.69** | 9 | see below |
@@ -476,10 +476,10 @@ set-up, kernels, runUnlit, glue):
 
 **Top 30 functions** (symbol containing the PC, both runs, ms/f): tpart::run 0.94, memmove 0.87, tset::pathA 0.86,
 meshu::tag 0.78, vu1pktGameWalk 0.65, vu1pktGameRun 0.57, tset::pro 0.57, cull::run 0.56, tset::tagT 0.56,
-mesh::tag<Skin> 0.50, processVIF1Data 0.46, unpackFastT<V4-32> 0.40, cull::classify 0.39, mesh::tag<Lit> 0.36,
-unpackInto 0.29, unpackFastT<V3-8> 0.29, KeyTab::find 0.29, unpackFastT<V2-16> 0.29, unpackFastT<V3-16> 0.28,
+mesh::tag<Skin> 0.50, processVIF1Data 0.46, unpackFastT<V2-16> 0.40, cull::classify 0.39, mesh::tag<Lit> 0.36,
+unpackInto 0.29, unpackFastT<V4-8 unsigned> 0.29, KeyTab::find 0.29, unpackFastT<V3-8> 0.29, unpackFastT<V4-16> 0.28,
 runUnlit<5> 0.27, tagDefer 0.27, runUnlit<4> 0.26, stripPos<false> 0.26, runUnlit<2> 0.25, meshu::finish 0.22,
-tagT<Skin28> 0.21, meshs::tag 0.21, mesh::finish 0.20, tclip::sClassify 0.20, unpackFastT<V3-32> 0.20 (then runKind
+tagT<Skin28> 0.21, meshs::tag 0.21, mesh::finish 0.20, tclip::sClassify 0.20, unpackFastT<V4-32> 0.20 (then runKind
 0.20, meshg::tag 0.18, OnA::setup 0.18, meshw::loopT 0.17, tagT<Ad23> 0.17, meshu::packAll 0.16, setupRows 0.16).
 Still no dominant item: the largest is 4.5 % of the worker, as in section 1a.
 
