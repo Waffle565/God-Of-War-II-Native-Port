@@ -9,7 +9,8 @@ usage: python port/fullcheck/fullcheck.py run [--quick] [--only <regex>] [--kind
   subset QUICK below. Every game run takes port/hw/pc_lock.sh (one game instance machine-wide) per item.
 Env: FCBIN (runner dir, default port/fullcheck/bin), FC_MAD (DIFF threshold on the best-frame mad, default 9),
 FC_OUT (gow2-comb10: folder for state.json, runs/, shots/, report.md, index.html instead of port/fullcheck, so a second
-queue can run beside another one's suite; cards and the PCSX2 references stay shared).
+queue can run beside another one's suite; cards and the PCSX2 references stay shared), FC_P2REUSE=1 (gow2-fc10: reuse
+the PCSX2 frames of port/pcsx2cmp/runs/FC_<run> when present instead of a new PCSX2 run).
 Outputs (gitignored except report.md / index.html / state.json): runs/<item>/ (port: run.log, exit.txt, shots as jpg),
 port/pcsx2cmp/runs/FC_<item>/ (PCSX2 shots), shots/<item>.jpg (PCSX2 | port | diff x4 montage), cards/st_<Level>.ps2."""
 import glob, json, os, re, shutil, subprocess, sys, time
@@ -400,7 +401,14 @@ def run_item(it, st, use_p2):
         if pcard:
             sc = shots_cmp if it.get('reach') == 'warp' else shots[:len(IDLE_CAPS)]
             for attempt in range(2):  # PCSX2's F8 shots fail now and then (seq.log "shot FAILED"): one retry
-                p2d, p2out = pcsx2_run('FC_' + run, pcard, P2STEPS)
+                # gow2-fc10: FC_P2REUSE=1 takes the PCSX2 frames already in port/pcsx2cmp/runs/FC_<run> (same card, same
+                # steps: PCSX2 does not change between port builds) instead of a new PCSX2 run; none there -> a run
+                p2d = os.path.join(P2RUNS, 'FC_' + run)
+                if attempt == 0 and os.environ.get('FC_P2REUSE') == '1' and len(glob.glob(os.path.join(p2d, 'g_*.png'))) >= 6:
+                    p2out = 'reused'
+                    rec['pcsx2_reused'] = True
+                else:
+                    p2d, p2out = pcsx2_run('FC_' + run, pcard, P2STEPS)
                 rec['pcsx2'] = os.path.relpath(p2d, ROOT).replace('\\', '/')
                 cmp_ = compare(iid, p2d, sc)
                 if cmp_ is not None:

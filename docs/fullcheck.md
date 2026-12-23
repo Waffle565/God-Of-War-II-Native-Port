@@ -241,3 +241,30 @@ Step 6 alone (50 items): 34 PASS, 4 DIFF, 1 IRXCODE, 3 CRASH, 8 UNREACHED.
 | CRASH (3) | BOG80 / 85 / 87 `exit 1 at 64-74`: the old run_port.sh cross-kill (fixed by gow2-iopnat3), not a game crash |
 | UNREACHED (8) | CMBT53 / 61 / 62 / 71 / 72 / 73, FREE13, ISLE06 (states [0, 8, 1, 3]): load-induced (11:50-13:50 the PC ran 2-3 game runs + MSVC builds, free RAM 1-5 GB), all reached gameplay in earlier runs: unconfirmed, as the CRASHes |
 | not run (132 of 190) | ISLE08 onwards in item order (ISLE*, PAL*, PEGA* other than 10 / 35 / 50, RHOD* other than 50, SPIR*, ZEUS10, the other bosses, movies, the other tees) |
+
+## comb10 full suite (port/fc10/, gow2-fc10, prepared 2026-12-23; runs only on the coordinator's / PC manager's go)
+All 190 items on the comb10 PC exe (port/comb10/bin md5 5de768c2, copied to port/fullcheck/bin_fc10 so its processes are
+told apart by exe path), Switch defaults by env (GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1), silent, no
+host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results are untouched).
+- `port/fc10/run.sh`: one item at a time (`fullcheck.py run --only ^<item>$ fc10`, fullcheck order), state saved after
+  every item, resumable (restart = first item without a result). Each game run (port and PCSX2) through
+  port/hw/pc_lock.sh with PC_LOCK_SLOTS=1 (a slot only while no other ps2EntryRunner runs) and PC_LOCK_MINRAM_GB=5; before
+  each item it waits while Windows free RAM < 6 GB (FC10_MINRAM_GB; run_port.sh's own refusal threshold, so the 5 GB rule
+  holds) or C: < 12 GB. BelowNormal: start.sh starts it at BelowNormal (children inherit), lowprio.ps1 re-applies it to
+  the runner. FC_P2REUSE=1 (new in fullcheck.py): the PCSX2 frames of port/pcsx2cmp/runs/FC_<run> are reused when there
+  (60 of them on 2026-12-23), else PCSX2 runs. An item whose run spanned a pause (pause.log) is dropped and redone (its
+  wall-clock timings are broken); at most 3 attempts, then `fc10.py giveup` records UNREACHED. Log port/fc10/progress.txt
+  (START / END / WAIT / REDO, FC10_DONE or FC10_STOPPED), fullcheck output port/fc10/run.out, report
+  port/fc10/fc/report.md + index.html.
+- Commands (from any shell; tested on dummy process trees, not on the game):
+  start `bash "C:/Users/lovas/Claude/God Of War II/port/fc10/start.sh"`;
+  pause `powershell -NoProfile -File "C:/Users/lovas/Claude/God Of War II/port/fc10/pause.ps1"`;
+  resume `powershell -NoProfile -File "C:/Users/lovas/Claude/God Of War II/port/fc10/resume.ps1"`;
+  stop `powershell -NoProfile -File "C:/Users/lovas/Claude/God Of War II/port/fc10/stop.ps1"` (stop between items
+  instead: create port/fc10/stop.req). pause / resume use NtSuspendProcess / NtResumeProcess on the suite tree of
+  sel.ps1 (command lines port/fc10/run.sh, fc10/lowprio.ps1, `fullcheck.py run ... fc10`, port/fc10/fc/runs paths, exe
+  bin_fc10, plus all Windows descendants); a second pause while paused is refused (paused.txt).
+- Watcher `python port/fc10/fc10.py watch`: every 30 s each newly finished item -> port/fc10/results.txt (`<item>
+  comb10 <status> comb8 <status> | notes | run.log`); an item that PASSED in the comb8 partial suite
+  (results_comb8_partial/comb8_items.json) and is not PASS on comb10 -> an ALERT line in port/fc10/alerts.txt and on
+  stdout at once; ends after FC10_DONE / FC10_STOPPED.

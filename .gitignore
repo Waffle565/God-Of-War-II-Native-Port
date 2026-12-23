@@ -62,3 +62,8 @@ port/fullcheck/results_comb8_partial/state.json
 port/fc10/*.out
 port/fc10/*.log
 port/fc10/fc/
+port/fc10/run.pid
+port/fc10/run.on
+port/fc10/paused.txt
+port/fc10/stop.req
+port/fc10/*.err
