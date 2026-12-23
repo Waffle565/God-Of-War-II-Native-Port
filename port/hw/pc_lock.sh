@@ -1,7 +1,7 @@
 #!/bin/bash
 # The machine-wide PC game-run lock, shared by every script that starts ps2EntryRunner.exe on this PC
 # (gpu-sh17, 2026-11-24: several agents' PC runs collided; gow2-lock2, 2026-12-22: N slots).
-# N = PC_LOCK_SLOTS (default 1 until the concurrent-run validation, then 2; 1 = the old one-instance rule) concurrent game runs machine-wide. Slot 0 is
+# N = PC_LOCK_SLOTS (default 2 since the concurrent-run validation, gow2-pcq2 2026-12-23: port/hw/ctee_pq2*.out; 1 = the old one-instance rule) concurrent game runs machine-wide. Slot 0 is
 # port/hw/pc_run.lock (the old single lock file, so holders/waiters still running the old code count as slot 0),
 # slot i>0 is port/hw/pc_run.lock.<i>. Take a slot = one atomic create (noclobber = O_EXCL, as console_lock.sh), lowest
 # free slot first, and only while no ps2EntryRunner.exe runs beyond the other held slots (a script that does not use the
@@ -20,7 +20,7 @@ PC_LOCK_FILE="${PC_LOCK_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pc_r
 pc_runner_count() {
   powershell -NoProfile -c "@(Get-CimInstance Win32_Process -Filter \"Name='ps2EntryRunner.exe'\").Count" 2>/dev/null | tr -d '\r '
 }
-pc_lock_slots() { local n="${PC_LOCK_SLOTS:-1}"; [[ "$n" =~ ^[1-9][0-9]*$ ]] || n=1; echo "$n"; }
+pc_lock_slots() { local n="${PC_LOCK_SLOTS:-2}"; [[ "$n" =~ ^[1-9][0-9]*$ ]] || n=1; echo "$n"; }
 pc_lock_slotfile() { [ "$1" = 0 ] && echo "$PC_LOCK_FILE" || echo "$PC_LOCK_FILE.$1"; }
 pc_lock_exclfile() { echo "${PC_LOCK_FILE%.lock}.excl"; }
 # pc_lock_stale [file]: 0 when the lock file exists and its pid is dead or it is too old

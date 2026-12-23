@@ -21,7 +21,7 @@ Every script that starts `ps2EntryRunner.exe` takes `port/hw/pc_lock.sh` first (
 `source port/hw/pc_lock.sh; pc_lock_wait "<agent> (<what>)" [timeout s] || exit 1; trap pc_lock_release EXIT`. `PC_LOCK_POLL=<s>` sets the wait's poll interval (default 20 s; a waiter polling every 20 s can starve behind a
 sequence of short runs that takes the lock again at once: port/meshcpu/htee.sh polls every 3 s).
 **Slots (gow2-lock2, 2026-12-22)**: the lock has `PC_LOCK_SLOTS` slots (concurrent game runs machine-wide; default
-**1** = the old one-instance rule, pending the concurrent-exactness validation; 2 only after it passes). Slot 0 is
+**2** since gow2-pcq2's validation 2026-12-23; `PC_LOCK_SLOTS=1` = the old one-instance rule). Slot 0 is
 `port/hw/pc_run.lock` (the old single file, so a script still running the old code counts as slot 0), slot i > 0 is
 `port/hw/pc_run.lock.<i>`. A take is an atomic create of the lowest free slot file (noclobber, as the console lock) and
 succeeds only while no ps2EntryRunner.exe runs beyond the other held slots (scripts without the lock still block it);
@@ -31,8 +31,9 @@ as it frees and holds all of them: use it for anything that measures PC fps or d
 blind pad scripts. Gap scripts (port/*/gapseq.sh) watch only slot 0 (`pc_run.lock`); takers fill slot 0 first, so a
 second-slot holder only lengthens their gap to `GAP_MAX`. Unit-tested with dummy holders (2 concurrent, 3rd waits,
 exclusive waits for both and blocks later takers, stale slot reclaimed, old-format holder counted, lock-less runner
-blocks). **Pending (gow2-lock2 wrapped up 2026-12-22, PC runs paused by the user): the concurrent-exactness
-validation.** Run two fight tees at once with `port/hw/ctee.sh` (takes the lock with `PC_LOCK_SLOTS=2`, runs
+blocks). **Validated (gow2-pcq2, 2026-12-23)**: tee_pq2a (RAWCPU=1) and tee_pq2b ran at the same time 09:15-09:23 on two
+slots, both `shots 121 nonzero 0 noshot 0`, fight reached (~46 fps each; port/hw/ctee_pq2a.out / _pq2b.out), so the
+default is 2. Runs that measure PC fps or depend on wall-clock timing take `PC_LOCK_EXCLUSIVE=1`. The validation was: Run two fight tees at once with `port/hw/ctee.sh` (takes the lock with `PC_LOCK_SLOTS=2`, runs
 `port/gen/tee.sh <name> 0x3FFF35 GOW_EE_PACE_STEPS=64` on `port/fullcheck/bin_fix3`), e.g.
 `bash port/hw/ctee.sh tee_lk2a GOW_GS_HW_RAWCPU=1 & bash port/hw/ctee.sh tee_lk2b &`, ideally also one fullcheck
 `--quick` item at the same time (back up / restore port/fullcheck/state.json as port/ram/seq4.sh does). Pass = both tees
