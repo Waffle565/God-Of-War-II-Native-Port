@@ -15,7 +15,7 @@ while [ $t -lt $max ]; do
     [[ -n "$h" && "$h" =~ ${QUEUE_AFTER:-iop} ]] || { rel=$t; echo "$(date +%T) after-agent released"; }
   else
     [[ -n "$h" && "$h" =~ ${QUEUE_LAST:-vis} ]] && vis=$t
-    if [ $vis -ge 0 ] && [ $((t - vis)) -ge 90 ]; then echo "$(date +%T) QUEUE_OK (last-agent done)"; exit 0; fi
+    if [ $vis -ge 0 ] && [ $((t - vis)) -ge ${QUEUE_GAP:-90} ]; then echo "$(date +%T) QUEUE_OK (last-agent done)"; exit 0; fi
     if [ $vis -lt 0 ] && [ $((t - rel)) -ge ${QUEUE_MAXW:-1800} ] && [ -z "$h" ]; then echo "$(date +%T) QUEUE_OK (max wait)"; exit 0; fi
   fi
   sleep 5; t=$((t + 5))
