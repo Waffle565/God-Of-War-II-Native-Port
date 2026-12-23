@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# gow2-pcq2: copy of port/comb8/pcbuild.sh for ext/PS2Recomp-ppart (exe -> port/ppart/bin)
+# gow2-comb8: copy of port/comb4/pcbuild.sh for ext/PS2Recomp-ppart (seeded from PS2Recomp-gen by port/ppart/seed.sh), exe -> port/ppart/<OUTBIN, default bin>; IRX=OFF BDIR=out/build_noirx OUTBIN=bin_noirx = the NO_IRX build (iopnat pcq step 4, a fresh configure: full build). gow2-comb4: copy of port/mipmesh/pcbuild.sh; gow2-mipmesh: copy of port/comb/pcbuild.sh (paths -> port/comb4)
+# gpu-spr2 (copy of port/sh17/pcbuild.sh): PC build of ext/PS2Recomp-ppart (gow2-sh), exe -> port/comb4/bin
+# (from port/iopn37/pcbuild2.sh; the build folder was seeded from ext/PS2Recomp-iop's with the paths rewritten)
+set -e
+export MSYS2_ENV_CONV_EXCL=CL
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
+free=$(powershell -NoProfile -c "[int]((Get-PSDrive C).Free/1GB)" | tr -d "\r"); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 1; }  # df on /c hangs in Git Bash here
+ram=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -d "\r"); [ "$ram" -lt 6 ] && { echo "free RAM ${ram} GB < 6, stop"; exit 1; }
+bash tools/iop/iopn_sync.sh copy ext/PS2Recomp-ppart/ps2xIOP/src/native
+# gow2-comb4: the runner gets port/overrides/gow2_overrides.cpp (incl. the fullcheck GOW_WARP / GOW_MOVIE / GOW_RAMDUMP test
+# hooks: without them every warp item is UNREACHED)
+cmp -s port/overrides/gow2_overrides.cpp ext/PS2Recomp-ppart/ps2xRuntime/src/runner/gow2_overrides.cpp || cp port/overrides/gow2_overrides.cpp ext/PS2Recomp-ppart/ps2xRuntime/src/runner/
+CMK="/c/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
+cd ext/PS2Recomp-ppart; "$CMK" -S . -B ${BDIR:-out/build} -DPS2X_IOP_IRX=${IRX:-ON} > "$ROOT/port/ppart/pc_${OUTBIN:-bin}_cfg.log" 2>&1 || { echo CFG_FAILED; exit 1; }
+L="$ROOT/port/ppart/pc_${OUTBIN:-bin}_build.log"
+H="$(cygpath -m "${TEMP:-/tmp}")/gow2_msvc_builtin.h"; printf '#pragma once\n#ifdef _MSC_VER\n#define __builtin_expect(e, v) (e)\n#endif\n' > "$(cygpath -u "$H")"
+CL="-FI$H" "$CMK" --build ${BDIR:-out/build} --config RelWithDebInfo --target ps2EntryRunner -- -m:1 > "$L" 2>&1 || true
+if grep -q " error " "$L"; then grep " error " "$L" | head -5; echo BUILD_FAILED; exit 1; fi
+OB="$ROOT/port/ppart/${OUTBIN:-bin}"; mkdir -p "$OB"; cp ${BDIR:-out/build}/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe "$OB/"
+echo BUILD_OK
