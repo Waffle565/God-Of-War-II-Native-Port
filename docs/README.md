@@ -43,6 +43,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 | [runtime-ram.md](runtime-ram.md) | What the runtime itself keeps in EE RAM (syscall mirror, RPC pools, interrupt / callback stacks, private heap) and where: all in the EE kernel area / below the ELF since ext gow2-ram 318391f (the stacks were in game RAM below the main stack, same class as the RHOD50 pool bug); the game's own kernel patch at 0x75000; the [rt-mem] guard (map, canaries, non-empty check); RAM-dump verification; console c1 (update_ram2, not the default yet). |
 | [credits.md](credits.md) | Outside work used (ps2-web-recomp, PCSX2 patches) and what was taken from it. |
 | [storage.md](storage.md) | What lives where (repo, `iso/`, `disc/`, the D: archive) and what is kept out of git. |
+| [cleanup-list-2026-12-23.md](cleanup-list-2026-12-23.md) | Cleanup LIST of 2026-12-23 (disk-list, Italian, nothing done yet): delete / move to D: / ask the user, with GB and reasons. |
 | [wsl.md](wsl.md) | The WSL disk (ext4.vhdx on C:): why it only grows, `port/hw/wsl_compact.ps1` (busy check, cleanup, shutdown, resize, compact, sparse), measured sizes and the proposed max size. |
 
 ## Project layout
