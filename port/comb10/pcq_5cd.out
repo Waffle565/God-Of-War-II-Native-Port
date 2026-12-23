@@ -1,0 +1,20 @@
+      9 [cd-native] GOW_CD_NATIVE=2: sceCdRead from the host files straight into IOP RAM, checked against the old path
+      5 [cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 365 bad 0
+      3 [cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 359 bad 0
+      2 [cd-native] window=5.40 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 729 bad 0
+      2 [cd-native] window=5.40 reads=6 sectors=96 host_ms=0.0 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 741 bad 0
+      2 [cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 353 bad 0
+      2 [cd-native] window=5.38 reads=6 sectors=96 host_ms=0.0 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 735 bad 0
+      2 [cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 741 bad 0
+      2 [cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 347 bad 0
+      2 [cd-native] window=5.37 reads=6 sectors=96 host_ms=0.0 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 741 bad 0
+      2 [cd-native] window=5.37 reads=6 sectors=96 host_ms=0.0 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 353 bad 0
+      2 [cd-native] window=5.26 reads=12 sectors=184 host_ms=0.3 max_ms=0.1 slow8=0 errors=0 old_path=0 | check 753 bad 0
+      1 [cd-native] window=7.62 reads=279 sectors=4455 host_ms=4.1 max_ms=0.8 slow8=0 errors=0 old_path=0 | check 1032 bad 0
+      1 [cd-native] window=6.26 reads=91 sectors=1460 host_ms=2.0 max_ms=0.6 slow8=0 errors=0 old_path=0 | check 969 bad 0
+      1 [cd-native] window=6.08 reads=4 sectors=64 host_ms=0.0 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 973 bad 0
+      1 [cd-native] window=6.08 reads=352 sectors=5545 host_ms=17.9 max_ms=7.9 slow8=0 errors=0 old_path=0 | check 723 bad 0
+      1 [cd-native] window=6.00 reads=374 sectors=5949 host_ms=5.5 max_ms=0.7 slow8=0 errors=0 old_path=0 | check 1127 bad 0
+      1 [cd-native] window=5.92 reads=374 sectors=5949 host_ms=3.5 max_ms=0.1 slow8=0 errors=0 old_path=0 | check 1127 bad 0
+      1 [cd-native] window=5.83 reads=341 sectors=5418 host_ms=10.2 max_ms=0.8 slow8=0 errors=0 old_path=0 | check 341 bad 0
+      1 [cd-native] window=5.77 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 358 bad 0

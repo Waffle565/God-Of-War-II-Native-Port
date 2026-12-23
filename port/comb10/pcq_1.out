@@ -1,0 +1,299 @@
+== tee_c4c103
+shots 121 nonzero 0 noshot 0
+stale: 0
+s3 done
+ALL_DONE
+== tee_c4c106
+shots 121 nonzero 0 noshot 0
+stale: 0
+s6 done
+ALL_DONE
+s2 done
+[gs-hw-vchk] gl (real compile) verts 6222377 bad 0
+[gs-hw-vchk] sprite / line commands 34 primitives 969 (sprites 859 lines 110) corners 3876 (real compile) bad 0, bad index lists 0
+[gpu-mesh] runs 58302 verts 3245160 hit 55701 miss 2601 (new verts 148828) pool half 1 verts 59879 idx 63936 halves 1033 | fallback tag 66 fit 0 gif 0 layout 0 mixed 66 notNamed 0 | quad 58131 | waits 0 (0.0 ms, timeouts 0) | set deferred 50623 undone 0 | tab peak 8192 full 2 rehomed 22092 (records 1434598) setchk 50623 bad 0 | runs eligible 34958 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 1063 / not: loop 0 named 0 undo(clip) 858 stripClip 0 cont 0 | why 0 66 0 0 0 0 0 0 0 0 0
+[gpu-mesh] runs 55233 verts 3074879 hit 52328 miss 2905 (new verts 165885) pool half 0 verts 57860 idx 50565 halves 1112 | fallback tag 63 fit 0 gif 0 layout 0 mixed 63 notNamed 0 | quad 55166 | waits 0 (0.0 ms, timeouts 0) | set deferred 48206 undone 0 | tab peak 8192 full 1 rehomed 20548 (records 1336858) setchk 48206 bad 0 | runs eligible 33037 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 1253 / not: loop 0 named 0 undo(clip) 806 stripClip 0 cont 0 | why 0 63 0 0 0 0 0 0 0 0 0
+ALL_DONE
+s5 done
+[gs-hw-vchk4] batches 23027 verts 35162148 bad 0 (keys 41)
+[gs-hw-vchk4] batches 22019 verts 33612210 bad 0 (keys 41)
+ALL_DONE
+Eccezione durante la chiamata di "FromFile" con "1" argomento/i: "C:\Users\lovas\Claude\God Of War 
+II\port\pcsx2cmp\runs\L3\gow_pad_test_5.png"
+In riga:1 car:155
++ ... ns\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = N ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : FileNotFoundException
+ 
+New-Object : Eccezione durante la chiamata di ".ctor" con "3" argomento/i: "Parametro non valido."
+In riga:1 car:203
++ ... e($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [New-Object], MethodInvocationException
+    + FullyQualifiedErrorId : ConstructorInvokedThrowException,Microsoft.PowerShell.Commands.NewObjectCommand
+ 
+Eccezione durante la chiamata di "FromImage" con "1" argomento/i: "Il valore non pu• essere null.
+Nome parametro: image"
+In riga:1 car:313
++ ... ormat24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.Dra ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : ArgumentNullException
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:360
++ ... ]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dis ...
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:405
++ ... b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dis ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:419
++ ... ge($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Sav ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:433
++ ... .Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat] ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:498
++ ...  + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }
++                                                            ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 45, in read_png
+    convert([path])
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 41, in convert
+    subprocess.run(['powershell', '-NoProfile', '-c', ps], check=True)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['powershell', '-NoProfile', '-c', "Add-Type -AssemblyName System.Drawing; foreach ($p in Get-Content -Encoding UTF8 'C:\\Users\\lovas\\Claude\\God Of War II\\port\\pcsx2cmp\\runs\\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }"]' returned non-zero exit status 1.
+check verts 369993 bad 0
+[gpu-mesh-keychk] hits 589824 differing 0
+[gpu-mesh-vstate] runs 376108 meshed 242024 with data diffs 4833 (qwords 32335) packet-prefix diffs 0 carry diffs 0 | top qwords 931:4833 933:3436 934:1611 | by kind (diffs / meshed) k2 0/6289 k6 0/67
+Eccezione durante la chiamata di "FromFile" con "1" argomento/i: "C:\Users\lovas\Claude\God Of War 
+II\port\pcsx2cmp\runs\L3\gow_pad_test_5.png"
+In riga:1 car:155
++ ... ns\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = N ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : FileNotFoundException
+ 
+New-Object : Eccezione durante la chiamata di ".ctor" con "3" argomento/i: "Parametro non valido."
+In riga:1 car:203
++ ... e($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [New-Object], MethodInvocationException
+    + FullyQualifiedErrorId : ConstructorInvokedThrowException,Microsoft.PowerShell.Commands.NewObjectCommand
+ 
+Eccezione durante la chiamata di "FromImage" con "1" argomento/i: "Il valore non pu• essere null.
+Nome parametro: image"
+In riga:1 car:313
++ ... ormat24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.Dra ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : ArgumentNullException
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:360
++ ... ]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dis ...
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:405
++ ... b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dis ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:419
++ ... ge($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Sav ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:433
++ ... .Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat] ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:498
++ ...  + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }
++                                                            ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 45, in read_png
+    convert([path])
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 41, in convert
+    subprocess.run(['powershell', '-NoProfile', '-c', ps], check=True)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['powershell', '-NoProfile', '-c', "Add-Type -AssemblyName System.Drawing; foreach ($p in Get-Content -Encoding UTF8 'C:\\Users\\lovas\\Claude\\God Of War II\\port\\pcsx2cmp\\runs\\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }"]' returned non-zero exit status 1.
+[gs-hw-vchk] on: every GPU mesh batch's vertices compared with the CPU path
+[gs-hw-vchk] VCHK=3: the real mesh vertex stage's positions (transform feedback) checked too (stage family 11)
+Eccezione durante la chiamata di "FromFile" con "1" argomento/i: "C:\Users\lovas\Claude\God Of War 
+II\port\pcsx2cmp\runs\L3\gow_pad_test_5.png"
+In riga:1 car:155
++ ... ns\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = N ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : FileNotFoundException
+ 
+New-Object : Eccezione durante la chiamata di ".ctor" con "3" argomento/i: "Parametro non valido."
+In riga:1 car:203
++ ... e($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [New-Object], MethodInvocationException
+    + FullyQualifiedErrorId : ConstructorInvokedThrowException,Microsoft.PowerShell.Commands.NewObjectCommand
+ 
+Eccezione durante la chiamata di "FromImage" con "1" argomento/i: "Il valore non pu• essere null.
+Nome parametro: image"
+In riga:1 car:313
++ ... ormat24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.Dra ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : ArgumentNullException
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:360
++ ... ]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dis ...
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:405
++ ... b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dis ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:419
++ ... ge($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Sav ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:433
++ ... .Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat] ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:498
++ ...  + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }
++                                                            ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 45, in read_png
+    convert([path])
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 41, in convert
+    subprocess.run(['powershell', '-NoProfile', '-c', ps], check=True)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['powershell', '-NoProfile', '-c', "Add-Type -AssemblyName System.Drawing; foreach ($p in Get-Content -Encoding UTF8 'C:\\Users\\lovas\\Claude\\God Of War II\\port\\pcsx2cmp\\runs\\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }"]' returned non-zero exit status 1.
+[gs-hw-vchk4] batches 16684 verts 12841905 bad 0 (keys 26)
+Eccezione durante la chiamata di "FromFile" con "1" argomento/i: "C:\Users\lovas\Claude\God Of War 
+II\port\pcsx2cmp\runs\L3\gow_pad_test_5.png"
+In riga:1 car:155
++ ... ns\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = N ...
++                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : FileNotFoundException
+ 
+New-Object : Eccezione durante la chiamata di ".ctor" con "3" argomento/i: "Parametro non valido."
+In riga:1 car:203
++ ... e($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [New-Object], MethodInvocationException
+    + FullyQualifiedErrorId : ConstructorInvokedThrowException,Microsoft.PowerShell.Commands.NewObjectCommand
+ 
+Eccezione durante la chiamata di "FromImage" con "1" argomento/i: "Il valore non pu• essere null.
+Nome parametro: image"
+In riga:1 car:313
++ ... ormat24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.Dra ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : ArgumentNullException
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:360
++ ... ]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dis ...
++                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:405
++ ... b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dis ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:419
++ ... ge($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Sav ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:433
++ ... .Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat] ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Impossibile chiamare un metodo su un'espressione con valore null.
+In riga:1 car:498
++ ...  + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }
++                                                            ~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 45, in read_png
+    convert([path])
+  File "C:\Users\lovas\Claude\God Of War II\port/pcsx2cmp\imgcmp.py", line 41, in convert
+    subprocess.run(['powershell', '-NoProfile', '-c', ps], check=True)
+  File "C:\Users\lovas\AppData\Local\Programs\Python\Python311\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['powershell', '-NoProfile', '-c', "Add-Type -AssemblyName System.Drawing; foreach ($p in Get-Content -Encoding UTF8 'C:\\Users\\lovas\\Claude\\God Of War II\\port\\pcsx2cmp\\runs\\_convert.txt') { $i = [System.Drawing.Image]::FromFile($p); $b = New-Object System.Drawing.Bitmap $i.Width, $i.Height, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb); $g = [System.Drawing.Graphics]::FromImage($b); $g.DrawImage($i, 0, 0, $i.Width, $i.Height); $g.Dispose(); $i.Dispose(); $b.Save($p + '.bmp', [System.Drawing.Imaging.ImageFormat]::Bmp); $b.Dispose() }"]' returned non-zero exit status 1.
+  tee shots 12 nonzero 0
+MENU_DONE
+sm done
+ALL_DONE
+GAPSEQ_DONE
