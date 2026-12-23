@@ -126,3 +126,13 @@ the disc images, the oracle / reference runners (`ext/PS2Recomp/out`, `-iop/out`
   gow2-comb4). `fstrim -v /` trimmed, but the VHDX stays 100 GB (ext4 95 GB used). Next candidates if C: runs low:
   `/root/gow2-iop-build` (7.9 GB, gow2-iop idle since 2026-11-17, rebuildable from src-gow2-iop), `ext/PS2Recomp-iop/
   out/build-noirx` (4.9 GB), `ext/PS2Recomp-gpu20/out` (4.5 GB) once gow2-gpu25 closes.
+
+## gow2-comb9 (2026-12-23): default switch to update_comb8, tex / comb5 removed
+- Deleted: `/root/src-tex` + `/root/tex-switch-build` (17 GB) and `port/switch/out/update_tex2` (gow2-tex: tie, its work
+  stays on ext `gow2-tex` only; `/root/elf_update_tex2.elf` kept for now), `port/switch/out/update_comb5` +
+  `/root/elf_update_comb5.elf`.
+- Moved: `/root/src-comb8` + `/root/comb8-switch-build` -> `/root/src-comb9` + `/root/comb9-switch-build` (comb9's
+  incremental Switch build, `port/comb9/build_bg.sh`). New: `ext/PS2Recomp-comb9/out/build` (7.3 GB, seeded from
+  `-comb8/out/build`, PC exe `port/comb9/bin`).
+- Packages in `port/switch/out`: update_comb8 = CURRENT_DEFAULT, update_comb3 (previous default, fallback), update_comb7
+  (gow2-pgo2's m3 tie-break needs it), update_comb9 (candidate), plus the others listed in disk-c3.
