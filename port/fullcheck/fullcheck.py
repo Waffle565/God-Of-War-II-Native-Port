@@ -7,7 +7,9 @@ usage: python port/fullcheck/fullcheck.py run [--quick] [--only <regex>] [--kind
        python port/fullcheck/fullcheck.py list [--quick]   (the items and their status)
   run is resumable: an item with a result in state.json is skipped (--redo runs it again). --quick = the regression
   subset QUICK below. Every game run takes port/hw/pc_lock.sh (one game instance machine-wide) per item.
-Env: FCBIN (runner dir, default port/fullcheck/bin), FC_MAD (DIFF threshold on the best-frame mad, default 9).
+Env: FCBIN (runner dir, default port/fullcheck/bin), FC_MAD (DIFF threshold on the best-frame mad, default 9),
+FC_OUT (gow2-comb10: folder for state.json, runs/, shots/, report.md, index.html instead of port/fullcheck, so a second
+queue can run beside another one's suite; cards and the PCSX2 references stay shared).
 Outputs (gitignored except report.md / index.html / state.json): runs/<item>/ (port: run.log, exit.txt, shots as jpg),
 port/pcsx2cmp/runs/FC_<item>/ (PCSX2 shots), shots/<item>.jpg (PCSX2 | port | diff x4 montage), cards/st_<Level>.ps2."""
 import glob, json, os, re, shutil, subprocess, sys, time
@@ -20,9 +22,10 @@ sys.path.insert(0, H)
 import imgcmp as ic  # noqa: E402
 import inventory  # noqa: E402
 
-STATE = os.path.join(H, 'state.json')
-RUNS = os.path.join(H, 'runs')
-SHOTS = os.path.join(H, 'shots')
+OUT = os.path.abspath(os.environ['FC_OUT']) if os.environ.get('FC_OUT') else H
+STATE = os.path.join(OUT, 'state.json')
+RUNS = os.path.join(OUT, 'runs')
+SHOTS = os.path.join(OUT, 'shots')
 CARDS = os.path.join(H, 'cards')
 P2RUNS = os.path.join(ROOT, 'port', 'pcsx2cmp', 'runs')
 BASECARD = os.path.join(ROOT, 'port', 'pcsx2cmp', 'cards', 'rhodes.ps2')
@@ -247,7 +250,7 @@ def compare(item, p2dir, portshots):
     blk = dm[:hh, :ww].reshape(hh // 64, 64, ww // 64, 64).mean(axis=(1, 3))
     ppm_to_jpg([png])
     return {'mad': s['mad'], 'blockmax': round(float(blk.max()), 1), 'psnr': s['psnr'], 'p95': s['p95'], 'lum_hi': s['lum_hi'], 'mad_all': [x[0]['mad'] for x in res],
-            'port': os.path.relpath(p, H).replace('\\', '/'), 'montage': 'shots/' + slug(item) + '.jpg'}
+            'port': os.path.relpath(p, OUT).replace('\\', '/'), 'montage': 'shots/' + slug(item) + '.jpg'}
 
 
 def frozen(shots):
@@ -406,7 +409,7 @@ def run_item(it, st, use_p2):
                 rec['pcsx2_note'] = 'no PCSX2 frames: ' + p2out.strip()[-160:]
     status, notes = judge(it, m, cmp_, shots, os.path.join(ROOT, rec['pcsx2']) if rec.get('pcsx2') else None)
     rec.update(status=status, notes=notes, metrics=m, cmp=cmp_,
-               shots=[os.path.relpath(p, H).replace('\\', '/') for p in shots])
+               shots=[os.path.relpath(p, OUT).replace('\\', '/') for p in shots])
     return rec
 
 
@@ -451,7 +454,7 @@ def report(st, its):
             % (len(sc), len({s['level'] for s in sc}), sum(1 for s in sc if s['level'] in reached)), '',
             '## Items', '', '| item | status | reach | fps | cpu batches | mad / worst 64px block | montage | notes |', '|---|---|---|---|---|---|---|---|']
     out += rows
-    open(os.path.join(H, 'report.md'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+    open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
     html = ['<!doctype html><meta charset="utf-8"><title>GoW II full check</title><style>body{font:13px sans-serif;background:#111;color:#ddd}'
             'img{width:100%;max-width:1540px}.DIFF{color:#fc4}.CRASH,.HANG,.IRXCODE,.VU1DECL{color:#f55}.UNREACHED{color:#999}.PASS{color:#6d6}</style>',
             '<h1>GoW II full check: PCSX2 | port | diff x4</h1>']
@@ -464,7 +467,7 @@ def report(st, its):
             html.append('<img loading="lazy" src="%s">' % c['montage'])
         elif r.get('shots'):
             html.append(''.join('<img loading="lazy" style="width:24%%" src="%s">' % s for s in r['shots'][-4:]))
-    open(os.path.join(H, 'index.html'), 'w', encoding='utf-8').write('\n'.join(html))
+    open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write('\n'.join(html))
     print('\n'.join(out[:14]))
 
 
@@ -495,7 +498,7 @@ def main():
             if not it or 'metrics' not in r or it['kind'] == 'tee':
                 continue
             it['reach'] = r.get('reach')
-            shots = [os.path.join(H, x) for x in r.get('shots', [])]
+            shots = [os.path.join(OUT, x) for x in r.get('shots', [])]
             cmp_ = None
             if r.get('pcsx2') and it.get('reach') != 'warp':
                 cmp_ = compare(iid, os.path.join(ROOT, r['pcsx2']), shots[:len(IDLE_CAPS)])
