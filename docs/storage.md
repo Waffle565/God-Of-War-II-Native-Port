@@ -143,3 +143,28 @@ Deleted with the coordinator's approval (regenerable PC build outputs, no proces
 New: worktree `ext/PS2Recomp-shuf` (ext branch gow2-shuf), its `out/build` seeded from ext/PS2Recomp-comb9 (~8 GB; delete when
 gow2-shuf is merged).
 WSL: `/root/src-rz` + `/root/rz-switch-build` (gow2-rz done) renamed to `/root/src-shuf` + `/root/shuf-switch-build` (coordinator-approved), gow2-shuf's Switch build pair.
+
+## disk-c4 pass (2026-12-23): C: 39 -> 167 GB free
+Checked first: running processes (Windows + WSL), mtimes, script / doc references; live agents' trees left alone (gow2-snd,
+gow2-pgo2, gow2-shuf incl. `/root/src-shuf` + `shuf-switch-build`, gow2-vifnat, gow2-pcq3 incl. `ext/PS2Recomp-comb8/out`
+(its `build_noirx` was rebuilt today), `-comb9/out`, `-gen/out`, `-ppart/out`, `-snd/out`, port/comb4/runs (the shared PC run
+folder, written today), port/fullcheck, the GoW1 `-g1pb` worktree). Deleted / moved:
+- WSL (ext4 used 152 -> 90 GB; the VHDX is sparse, `fstrim -v /` returned the blocks to C: at once, no compaction needed):
+  `/root/src-mile` + `mile-switch-build` (17 GB, comb4 / comb7 line, superseded as the seed base by `src-comb9` +
+  `comb9-switch-build`; the old build_bg.sh / seed.sh scripts that `cp -a` from mile need that base now),
+  `/root/src-gpu20` + `gpu20-switch-build` (15.5 GB, last used 2026-11-21; status.md's "Console default: build" recipe still
+  names them: recreate with `cp -a` of the comb9 pair), `/root/gow2-iop-build` (8 GB, gow2-iop idle since 2026-11-17,
+  rebuildable from `src-gow2-iop`), `/root/src-gpu13` (0.2 GB, gpu16 / gpu17 merged), and the ELFs of superseded packages
+  `elf_update_{tex2,rz4,rz5,c3c,pgc1,gpu25b,sh20,sh24,ppart2,pgouse}.elf` (10 x 1.1 GB; their small packages stay in
+  port/switch/out). Kept ELFs: comb3, comb7, comb8, comb9, iopnat3, pgow1, snd1, g1pb1, g1base.
+- `ext/PS2Recomp-iop/out/build-noirx` (4.7 GB, 2026-11-16, aggressive-log build, no script uses it); its runner exe archived as
+  `D:\Claude Archive\GoW-Archive\gow2\ext-bins\PS2Recomp-iop-build-noirx\` (+ README.txt). `-iop/out/build` (seed) kept.
+- `port/pcsx2cmp/runs`: the 120 run folders from before 2026-12-01 (4.4 GB). The five that docs name (`afa1`, `D_Pega50`,
+  `mcen_m`, `spr_m1`, `ZR_Pega50`, 1.8 GB) moved whole to `D:\...\gow2\port\pcsx2cmp\runs\`; from the other 115 the card
+  images went to `cards\gow2\<md5>.<ext>` (+ `index.txt` lines), `.p2s` / `.gs` / `.bin` dumps to the same relative path in
+  the archive, the rest (png / bmp / ppm / pgm / txt shots and logs, ~2.4 GB) deleted.
+- Windows TEMP: 2.4 GB, all recent (claude, RdClient traces): nothing deleted.
+The WSL listing in "Layout" above is out of date for the pairs removed here.
+Largest left: `port/switch/out` 9.7 GB (base NSP 8 GB + kept packages + lang_eu3), `ext/PS2Recomp-comb8/out` 12 GB and the
+other live `out/` trees (~8 GB each), WSL build pairs of live agents (pgo, shuf, comb9, snd: ~16 GB each), `/root/vu1h`
+(5.2 GB, harness outputs, gow2-vifnat builds into it), `/root/jarvis-piper` (11 GB, not GoW).
