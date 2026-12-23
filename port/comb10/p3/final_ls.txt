@@ -1,0 +1,4 @@
+-rw-rw-rw- 1 3DS 3DS 309028 Dec 24 2051 log_prev.txt
+-rw-rw-rw- 1 3DS 3DS 345995 Dec 24 2051 log.txt
+drwxrwxrwx 1 3DS 3DS 0 Jan  1 00:00 users
+drwxrwxrwx 1 3DS 3DS 0 Jan  1 00:00 lang

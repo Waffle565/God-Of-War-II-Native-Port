@@ -17,6 +17,11 @@
 cd "$(dirname "$0")/../.."
 export PATH="$PWD/port/comb4/shim:$PATH" GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 GOW_WINDOW_BACKGROUND=1
 export GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1
+# PC manager 2026-12-23: no game run starts while Windows free RAM < 5 GB (port/hw/pc_lock.sh PC_LOCK_MINRAM_GB), runs at
+# BelowNormal (lowprio.ps1 on ps2EntryRunner from a comb10 folder while this queue runs)
+export PC_LOCK_MINRAM_GB=5
+M=port/comb10/pcq.on; touch $M; trap 'rm -f $M' EXIT
+powershell -NoProfile -WindowStyle Hidden -File port/comb10/lowprio.ps1 -Marker "$(cygpath -m "$PWD/$M")" > /dev/null 2>&1 &
 F=port/fullcheck; O=port/comb10
 S=${ONLY:-1 2 3 4 5}
 [ -f $O/bin/ps2EntryRunner.exe ] || { echo "no $O/bin/ps2EntryRunner.exe: bash port/comb10/pcbuild.sh first"; exit 1; }

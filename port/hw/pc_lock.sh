@@ -16,6 +16,7 @@
 #        [PC_LOCK_EXCLUSIVE=1] pc_lock_wait "<agent> (<what>)" [timeout s, default 7200] || exit 1  # 0 = taken
 #        pc_lock_release                                                    # trap 'pc_lock_release' EXIT
 #        PC_LOCK_POLL=<s>: poll interval (default 20)
+#        PC_LOCK_MINRAM_GB=<n>: wait (no slot taken) while Windows free RAM < n GB
 # gow2-pcq3 (2026-12-23, user: game windows popped up in front of them): every script that sources this lock exports
 # GOW_WINDOW_BACKGROUND=1, so each PC game run it starts opens its window hidden + unfocused, then minimized without
 # activation (runner ps2_runtime.cpp; the picture is unchanged: run_port.sh / portrun.sh always set it). Never unset it.
@@ -49,11 +50,18 @@ pc_lock_clean() { # remove stale slot / intent files
 pc_lock_mine() { [ -n "${PC_LOCK_TOKEN:-}" ] && [ "$(cat "$1" 2>/dev/null)" = "$PC_LOCK_TOKEN" ]; }
 pc_lock_create() { ( set -o noclobber; printf '%s\n' "$PC_LOCK_TOKEN" > "$1" ) 2>/dev/null; }
 pc_lock_holders() { local f; for f in "$PC_LOCK_FILE" "$PC_LOCK_FILE".* "$(pc_lock_exclfile)"; do [ -f "$f" ] && echo "[$(basename "$f")] $(cat "$f" 2>/dev/null)"; done; }
+pc_lock_ram_ok() { local fr; fr=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" 2>/dev/null | tr -d '\r ')
+  [ -z "$fr" ] || [ "$fr" -ge "${PC_LOCK_MINRAM_GB:-0}" ]; }
 pc_lock_wait() {
   local who="$1" tmo="${2:-7200}" t0 n i f others r excl="${PC_LOCK_EXCLUSIVE:-0}"
   t0=$(date +%s); n=$(pc_lock_slots)
   while :; do
     pc_lock_clean
+    # gow2-comb10 (PC manager 2026-12-23): PC_LOCK_MINRAM_GB=<n>: take no slot while Windows free RAM < n GB (unset = no gate)
+    if [ -n "${PC_LOCK_MINRAM_GB:-}" ] && ! pc_lock_ram_ok; then
+      [ $(( $(date +%s) - t0 )) -ge "$tmo" ] && { echo "pc lock: timeout after ${tmo} s (free RAM < ${PC_LOCK_MINRAM_GB} GB)"; return 1; }
+      sleep "${PC_LOCK_POLL:-20}"; continue
+    fi
     if [ "$excl" = 1 ]; then
       f=$(pc_lock_exclfile)
       pc_lock_mine "$f" || PC_LOCK_TOKEN="$who $(date '+%F %T') pid $$ t $(date +%s)"
