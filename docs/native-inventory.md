@@ -310,5 +310,7 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
   native, data dump). Switch builds: update_vis1 (58c43a6), update_vis2 (c212cd6, NSO 39.04 MB) in port/switch/out; not the
   default. Merge candidates for the next combined build: all four commits (`cmake/Oracles.cmake` needs its one
   `include()` line in ps2xRuntime/CMakeLists.txt).
+- Merged into the comb8 candidate (ext gow2-comb8 fb1ab6b, update_comb8, 2026-12-23): console ATLAS235 Load 0 declined
+  (48 windows, 11.46 M runs), three fights / three more Loads 0 declined; pcchecks.sh is now part of port/comb8/pcq.sh.
 - Open: the PC checks above; PEGA35's declines (PC only: no console card for it); a typed (packet-path) form of 679e
   (nrun kind 36 runs on the family path now: native, not the fastest form) if it shows in a profile.

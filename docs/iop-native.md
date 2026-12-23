@@ -2364,6 +2364,9 @@ with an env switch that brings the old decline back):
   update_iopnat2 d1 Load RHOD50 + fight, d2 Load ZEUS10, d3 New Game + intro movie: all ok, irx_reached=0 /
   failsoft=0; none of the second batch's paths ran there (no fn 18 / 1b / missing-file `reached` names). Default
   update_comb3 read back (md5 c009ed51...) after every run; montages port/iopnat/{c1..c4,d1..d3}_montage.jpg.
+- **In the comb8 candidate** (ext gow2-comb8 fb1ab6b = comb7 + this branch + gow2-vu1vis, update_comb8, 2026-12-23):
+  console Loads RHOD50 / BOG80 / ZEUS10 / ATLAS235 and three fights irx_reached=0 / failsoft=0; the PC queue (this
+  branch's pcq.sh steps 1-5 + the NO_IRX test) is now part of port/comb8/pcq.sh (history/status-2026-11.md, gow2-comb8).
 
 **Fail-soft** (`iop_emulator.cpp`, PS2X_IOP_NO_IRX builds only, `GOW_IRX_FAILSOFT=0` = the old stop): when a frame
 has no native body (IRX code) or its body declines, `irxReachedAt` still counts and prints (`irx_reached=`, the
