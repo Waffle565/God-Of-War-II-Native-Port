@@ -2446,3 +2446,6 @@ error, callback, FNV-1a of the destination. Result: seeds 1, 7, 12345 x 4000 cal
 check 3970 bad 0, the independent file oracle (reads inside one file compared with the file read directly) 3342 bad 0.
 Negative control: without the disc-end guard the test found the 9 reads past the disc's end whose destination differed
 (old: unchanged, native: zeros), which is why the guard exists.
+**Console (update_snd1, 2026-12-23, port/snd s1-s5)**: check mode on the intro movie and Loads RHOD50 / BOG80 /
+ZEUS10: 7520 reads checked, 0 bad; worst single read 8.3 ms, host read time ~0.1-0.2 % of the EE thread; no audio gap;
+fights with GOW_CD_NATIVE=1 vs update_comb8 48.1 vs 47.5 fps (tie). Merge candidate (flag to 1 in a combined build).
