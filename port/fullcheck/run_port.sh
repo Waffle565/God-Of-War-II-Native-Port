@@ -12,8 +12,16 @@ BIN="${FCBIN:-$ROOT/port/fullcheck/bin}"
 free=$(df -BG /c | tail -1 | awk '{print $4}' | tr -d G); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 3; }
 ram=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -dc '0-9')
 [ "$ram" -lt 6 ] && { echo "free RAM ${ram} GB < 6, stop"; exit 4; }
-PSSEL='Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "*\fullcheck\bin*\ps2EntryRunner.exe" }'
-killmine() { powershell -NoProfile -c "$PSSEL | ForEach-Object { taskkill /PID \$_.ProcessId /T /F }" >/dev/null 2>&1; }
+# gow2-iopnat3 (2026-12-23): killmine kills only THIS run's exe tree, by its Windows pid (/proc/<pid>/winpid). The old
+# selector (every *\fullcheck\bin*\ps2EntryRunner.exe) killed the run in the other PC lock slot whenever a run ended:
+# "exit 1 at <s>" CRASH results (taskkill's exit code) since the 2-slot lock. Fallback without a winpid: the exe path of
+# this run's own FCBIN only.
+WP=""
+PSSEL='Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq "'"$(cygpath -w "$BIN")"'\ps2EntryRunner.exe" }'
+killmine() {
+  if [ -n "$WP" ]; then taskkill //PID "$WP" //T //F >/dev/null 2>&1
+  else powershell -NoProfile -c "$PSSEL | ForEach-Object { taskkill /PID \$_.ProcessId /T /F }" >/dev/null 2>&1; fi
+}
 [ -n "${CARD_FROM:-}" ] && CARD_FROM="$(cd "$(dirname "$CARD_FROM")" && pwd)/$(basename "$CARD_FROM")"
 rm -rf "$D"; mkdir -p "$D"; cd "$D"
 W="$(cygpath -w "$D")"
@@ -23,6 +31,7 @@ env GOW_PC_NOPAD=1 GOW_AUDIO_OUT=0 GOW_SILENT=1 GOW_WINDOW_BACKGROUND=1 GOW_PAD_
     GOW_PAD_GUION="$GUION" GOW_PAD_CAPTURAS="$CAPS" GOW_MC0="$W\\card.ps2" "$@" \
     "$BIN/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
 pid=$!
+WP=$(cat /proc/$pid/winpid 2>/dev/null || true)
 trap 'killmine; kill -9 $pid 2>/dev/null' EXIT INT TERM
 t0=$(date +%s); res=""
 while :; do
