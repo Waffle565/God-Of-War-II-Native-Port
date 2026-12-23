@@ -2073,6 +2073,39 @@ Both ran IRX code on the PC silently; on the Switch (no IRX code) the sound RPC 
 - Checks: the PC Loads / PEGA10 warp IRX 0; the 989snd shadow (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1`) 0 mismatches
   (port/comb4/fixchk.sh, g37chk.sh). fullcheck now judges `IRXCODE` on any IRX code ([fullcheck.md](fullcheck.md)).
 
+## The SMPD loader's error paths: PEGA10 / PEGA35 IRXCODE (agent gow2-iopnat3, ext gow2-iopnat3 071a72c)
+- **What the entries were**: the fullcheck warps to PEGA10 / PEGA35 (`GOW_WARP`, at 60 s, from the base card) load the
+  level's banks while the previous level's are still in SPU RAM. SMPD's loader thread 0x4718 (native) parses the bank
+  with 989snd #129 (native); on the first piece 0x99fc asks 989snd's SPU allocator 0xfc84 for 0x2f340 bytes and there
+  is no record that large: `989 ERROR 32 2f340` (0x20, inside 0xfc84), `989 ERROR 26 2f310` (0x1a, 0x99fc: no SPU
+  address), `989 ERROR 18` (0x12, #129: the upload failed), the bank's IOP memory back through the free hook, the context
+  cleared, #129 returns 0, the loader's abort #129(0), slot +0 = 0, status to the EE (the game retries: the same slot
+  loads later in the level). Each of these steps was an IRX call of the native loader (`IRX: 2 error reports 3 other`):
+  989NOMID 0xfc84 with 0xfba4 / 0xfbb4 / 0xfbd4 / 0xfbdc (SPU lock) and 0xfc00 / 0xfc24 / 0xfc74 (unlock), 0x2018 /
+  0x2090 (the error report) -> SMPD 0x3604 / 0x3638 (SMPD's error callback = printf), SMPD 0x3a40 (the free hook),
+  989NOMID 0x83bc (#129(0)). On the Switch each one hit the fail-soft (v0 = 0), which happens to be the error result
+  of most of them; still compiled IRX code, judged IRXCODE.
+- **Native now** (`iop_native_smpd_loader.cpp`, `iop_native_snd989_set.cpp`; `GOW_NATIVE_LOADER_ERR=0` = all of it as IRX
+  code again, the oracle): (1) `Engine::spuAllocBlock` with `spuNoRamReport` (only the loader's `iopSnd989SpuAlloc(..,
+  true)`; cmd 0x3b / fn 1e / SMPD's boot still decline there): unlock, `errReport(0x20, size)`, 0; (2) the loader's
+  `err()` reports through `iopSnd989ErrReport` (the Engine's 0x2018: SMPD's 0x3604 printf at once, no stores; a client
+  callback other than SMPD's still goes to the IRX code); (3) the free hook as `iopSmpdFreeHook` (the Engine's
+  0x3a40, only when [0x1e5f0] is SMPD's and ctx +0x2c / +0x30 are 0; FreeSysMemory still IRX); (4) the abort #129(0)
+  when the context state +4 is 0 (0x83fc -> 0x8c00, 0); (5) 0x4330 after the abort as `iopSmpdSpuFree`. A native call
+  is an `Op::Resume` (the thread goes on at once with v0 as on the IRX call's return). Stats: `[smpd-loader] ...
+  native error paths: <reports> reports <other> other`. Not covered: the abort in another state, 0x10044 failing
+  (error 0x1b), FreeSysMemory in the free hook, #15's missing reference (all still IRX calls, none seen).
+- **Check mode**: `GOW_SMPD_LOADER_LOG=1` prints per bank `st=` = FNV of 989snd's SPU block table + tree words, the parser
+  context + stash count, SMPD's pools 0x8c80 .. 0x8cb4 / 0xa1fc .. 0xa670 and the slot, besides the bank / SPU hashes:
+  native vs `GOW_NATIVE_LOADER_ERR=0` must print the same lines (port/iopnat3/pcq.sh steps 1 / 2).
+- **PC checks** (exe port/iopnat3/bin md5 7c6863e9..., runs port/comb4/runs/i3*): PEGA10 (i3nat2) and PEGA35 (i3nat) as
+  fullcheck runs them: **PASS** (0 compiled IRX entries, irx_reached 0 in every window, `native error paths: 2 reports
+  2 other`, the same three `989 ERROR` lines); their `[smpd-loader] bank` lines (incl. `st=`) equal the IRX oracle's
+  (i3irx, `GOW_NATIVE_LOADER_ERR=0`, still IRXCODE 187 / 87 as before) line for line (PEGA10 15, PEGA35 16). comb8
+  pcq step 3 (989snd shadow, 6 items, i3snd): every class 0 mismatches, fn declines 4c/7148:3 68/3050:1 as before, no
+  stops; step 4 (SMPD shadow, 5 items, i3smpd): 0 mismatches in every `[smpd-shadow]` line. Switch package
+  update_iopnat3 (main md5 d70fa329ed999f439b8cb57e6c9e6781, not run on the console yet).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by

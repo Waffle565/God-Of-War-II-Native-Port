@@ -41,6 +41,12 @@ default is 2. Runs that measure PC fps or depend on wall-clock timing take `PC_L
 to 2 and list here which runs need `PC_LOCK_EXCLUSIVE=1` (PC fps measurements at least). Any false diff or route failure
 -> keep 1. Take it once in the outermost script of a run sequence (checks / tee
 stages), not per stage, so another agent cannot slip in between two stages of a paired measurement.
+**Two slots and fullcheck's runner kill (gow2-iopnat3, 2026-12-23)**: until 34164d1, `port/fullcheck/run_port.sh` ended
+each run by killing every `*\fullcheck\bin*\ps2EntryRunner.exe` on the machine, so with two slots the end of one
+fullcheck / shchk run killed the run in the other slot: it shows as `CRASH exit 1 at <s>` (taskkill's exit code),
+e.g. comb8's suite BOG80 / BOG85 and the pq2fix3 PEGA10 at 13 s. Now it kills only its own exe tree (Windows pid from
+`/proc/<pid>/winpid`). A `CRASH exit 1` from a run that overlapped another fullcheck-type run before that commit is
+not a result: rerun it.
 
 ## Verified (combat tutorial, 2026-11-08/09)
 - **Player control**: stick up walks Kratos (camera follows him from the balcony into the arched hall), square gives

@@ -6,7 +6,7 @@
 # namespace) over gow2-comb9's /root/src-comb9 + /root/comb9-switch-build (read-only lower layers, never written; comb9 =
 # comb8 + gow2-rz, the nearest build state); only changed files land in /root/iopnat3-ov. ELF kept as /root/elf_<name>.elf.
 # usage (Git Bash): MSYS_NO_PATHCONV=1 wsl.exe -u root -- bash "/mnt/c/Users/lovas/Claude/God Of War II/port/iopnat3/build_bg.sh" <update name>
-# cleanup: rm -rf /root/iopnat3-ov /root/src-iopnat3 /root/iopnat3-switch-build (empty mount points outside the build)
+# cleanup: rm -rf /root/iopnat3-ov; rmdir /root/src-iopnat3 /root/iopnat3-switch-build (mount points outside the build)
 G2="/mnt/c/Users/lovas/Claude/God Of War II"
 LOG="$G2/port/iopnat3/build_$1.log"
 cd /root

@@ -41,7 +41,9 @@ those WADs were never read; 59 more levels have one.
 ## What is checked per item (fullcheck.py, runs/<item>/)
 - Port run (`run_port.sh`, runner `port/fullcheck/bin` = ext gow2-full = gow2-sh 24ceed4 + the hook, the Switch
   default's mesh mask 0x3FFF35, silent, background window, scripted pad only): load flow, 8 idle captures 62-76 s,
-  then scripted walking / attacks and 5 more captures. Process watched every 2 s.
+  then scripted walking / attacks and 5 more captures. Process watched every 2 s. At the end only that run's own exe tree is
+  killed (by Windows pid; before gow2-iopnat3's fix every fullcheck-bin runner was, which killed the other PC lock slot's
+  run: `CRASH exit 1 at <s>`, see [play.md](play.md) "Two slots and fullcheck's runner kill").
 - CRASH: early exit or a crash line in the log (unhandled exception, missing branch target, assert, abort). HANG:
   the fps log (GOW_FPS_LOG=5) stops > 25 s before the end, fps < 1, or every capture identical. UNREACHED: gameplay
   state 0xB never reached, or the warp never arrived. DIFF: PCSX2 best-frame mad > 9 (median over its 6 frames, each
