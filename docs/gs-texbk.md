@@ -74,8 +74,30 @@ was meant for (decode-heavy scenes: menus, streaming zones with real decodes), s
   matched prefix -> 1054 fails in 1500 steps (the test sees a wrong record).
 - Console check mode: session t1 below. PC oracle checks: queued (PC game runs paused by the user), see "Queued".
 
-## Console (handheld, max clocks)
-(filled in by the session results below)
+## Console (handheld, max clocks; package update_tex2, main 8e10f83d = ext 945110f; session 2026-12-23 05:32-06:49)
+Every run ACCEPT ok, default read back c009ed51, SD left with logs / users / lang. Montage `port/tex/t2_montage.jpg`
+(left TEXBK=0, right TEXBK=1): pictures correct; run1b's fight ended in a death ("SEI MORTO": its 43.1 fps is an outlier).
+- **t1 check** (`GOW_GS_TEXBK=2`, port/tex/t1/run1b): 9278 uploads the new path finds unchanged verified (44572 blocks)
+  **0 bad**, 1.24 M CLUT undo logs **0 bad**, no `[gs-texbk-chk]` line (valid-texture list complete).
+- **t2 fps** (same package, 1b = TEXBK 0, 1x = TEXBK 1, fight gssum / texsum):
+
+| run | fps | GSThread ms/f | clut ms/f | tex_ms / 5 s | uploads / unchanged / diverged per 5 s |
+|---|---|---|---|---|---|
+| 0 (1b, 1b_2, 1b_3) | 43.1 (death) / 51.1 / 51.5 = 48.6 | 20.96 / 15.58 / 16.31 | 0.87 / 0.93 / 0.93 | 223 / 288 / 287 | |
+| 1 (1x, 1x_2, 1x_3) | 51.5 / 47.3 / 50.8 = 49.9 | 16.14 / 19.04 / 16.65 | 1.18 / 1.21 / 1.18 | 300 / 289 / 295 | 4388 / 258 / 2579 (and alike) |
+
+**Result: no gain; TEXBK stays off.** Only ~6 % of the fight's uploads repeat the newest record byte for byte; ~60 % have
+the same rectangle but other bytes (the game streams different textures through the same slots: the content cycles,
+which is why revalidation finds earlier / parked copies), so the compare costs a memcmp + prefix copy for nothing. The
+CLUT undo log is **slower** (+0.25-0.3 ms/f clut time: ~80 % of the ~170 loads / frame change the CLUT, and the
+per-entry logged writes cost more than the old two 1 KB copies + memcmp). fps a tie (noise ±3).
+
+## What would pay instead (not built)
+- The revalidation cost is hashing slot contents that cycle among a few textures: hash each upload record **once while
+  it is copied** (streaming hash in UploadAligned, already sequential) instead of lazily per revalidation, and key the
+  texture cache by (shape, record hash) directly, skipping BlockHash / cellOf per block for single-record blocks.
+- CLUT loads: keep the old copies; skip the work for loads whose source words and destination are equal to a recent
+  load (cache keyed by the CLUT source's per-block write generation, not the global m_gen that every upload bumps).
 
 ## Not done / next
 - The GPU form of item 5 (raw upload records in a GPU buffer, decode / CLUT expansion in a compute or fragment stage)
