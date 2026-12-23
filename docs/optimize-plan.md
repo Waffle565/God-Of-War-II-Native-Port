@@ -387,6 +387,22 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   update_comb7's sizes (2 extra worker-side clones of gsmesh helpers inlined into the vu1 core; update_pgouse differs
   from comb7 in 495 of those lines). Console session m2: `port/pgo/con5.sh` (1b = update_pgow1, 1c = update_comb7,
   `1b 1c 1c 1b 1b 1c 1y`, 1y = KCHECK), summary `bash port/pgo/m2sum.sh`.
+- **Session m2** (2026-12-23 06:52-08:05, one lock, ACCEPT ok on all 7 runs, default read back c009ed51, SD: log_prev,
+  log, users, lang; fight window 44-45 s, gssum):
+
+  | run | fight fps (3 rounds) | mean | worker ms/f | GSThread ms/f | gameplay fps | gameplay worker / GSThread |
+  |---|---|---|---|---|---|---|
+  | worker-only PGO (1b, update_pgow1) | 50.3 / 45.5 / 51.1 | **49.0** | 17.25 / 18.83 / 16.12 = **17.40** | 17.08 / 19.09 / 18.57 = 18.25 | 52.4 / 53.2 / 53.2 | 11.61 / 12.88 |
+  | comb7 (1c) | 42.1 / 44.3 / 50.7 | 45.7 | 18.01 / 19.68 / 18.02 = 18.57 | 17.64 / 21.22 / 16.42 = 18.43 | 52.8 / 53.6 / 53.2 | 13.23 / 12.25 |
+
+  Kratos died in comb7's first fight (1c: "SEI MORTO" in fight_end, 6002 vertices / f vs ~8000): without it comb7 is
+  47.5, so the fps gain is +1.5..+3.3, still about the noise. The worker gains -1.2 ms/f in the fight and **-1.6 ms/f
+  in gameplay** (the same -1.5 as the whole-runtime PGO); the GS thread does **not** lose in the fight (18.25 vs 18.43)
+  but is again +0.6 ms/f in gameplay with its code identical to comb7's: so m1's GS-thread +1.0 was not (only) the GS
+  objects' compilation, rather the faster worker handing it work sooner / run-to-run noise. KCHECK (1y): only the base's
+  6 skin + 6 lit `(named)` lines, no `part differs`. Montages port/pgo/m2_montage.jpg (1b left / 1c right: correct, the
+  1c death screen last) and m2_montage_y.jpg (1y left = KCHECK, pictures wrong as always under KCHECK: the oracle's
+  result is kept; 1c_2 right). Tie-break m3 (`port/pgo/con6.sh`, BAABBA, ~65 min) prepared, run on a console turn.
 
 ## 8. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
 User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
