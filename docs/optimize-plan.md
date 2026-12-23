@@ -298,6 +298,25 @@ differing, every sample (64 / 64 per run) family 9 colour r g b only, as in the 
 vertices compared over 2 fights and 6 levels; no sampled position / STQ difference. Open: the A/A control and the exact
 family masks (update_rz5) to show the family 9 colour differences are the harness's, not the native stages'.
 
+**Sessions S1 / S2 (update_rz5, main 1403a563 = ext 9e6abd0; `port/rz/sess.sh`: one console lock per session, default
+read back c009ed51 after each, every run ACCEPT ok).** Check q1 (fights, max clocks, `python -I port/rz/chksum.py`):
+| run | compared | differing | families with position / STQ differences | colour-only |
+|---|---|---|---|---|
+| 1b native vs emulated | 789.7 M | 27358 | 00000000 (none) | 00200201 (0, 9, 21) |
+| 1x **A/A**: emulated vs emulated | 719.2 M | 24201 | 00000000 (none) | 00200201 (0, 9, 21) |
+The A/A control, whose comparing stage is the plain emulated text (no `MESH_NATIVE_RZ`, not post-passed), shows the same
+colour-only differences at the same rate (35 vs 34 per M) with the same c vs c >> 4 pattern both ways round (samples
+57 / 5 vs 50 / 13): they come from the check harness (the two check draws seeing different colour inputs that the
+fingerprint does not cover), not from the native stages. **Verdict: exact**: over ~790 M vertices no family has any
+position / STQ (float output) difference, and the colour path is integer-only and shows only the harness's own differences.
+Fps pairs (fight, gssum; 1b = `GOW_GPU_MESH_NATRZ=0`, 1x = `=1`; montages port/rz/q1 / p1a / p1c / p2a_montage.jpg:
+pictures correct, differences only fight timing):
+| clocks | NATRZ=0 | NATRZ=1 | GSThread ms/f 0 vs 1 |
+|---|---|---|---|
+| max (p1a 2 rounds + p1c) | 42.6 / 42.5 / 51.9 (45.7) | 49.5 / 50.8 / 52.4 (50.9) | 15.1-19.3 vs 13.8-14.9 |
+| GPU 307.2 MHz (p2a 2 rounds) | 36.8 / 38.8 (37.8) | 40.0 / 40.2 (40.1) | 25.5-26.9 vs 22.7-24.8 |
+NATRZ=1 won every pair; the GS thread is 1-5 ms/f cheaper (the stages are ~4x smaller).
+
 ## 7. #3 built: profile-guided optimization of the runtime (agent gow2-pgo)
 Ext branch **`gow2-pgo`** (worktree `ext/PS2Recomp-pgo`, off gow2-comb4 e0079f4 = update_comb7's sources): f12f423, fc2ec57.
 Scripts `port/pgo/` (build_sw.sh / build_bg.sh with the private WSL copies `/root/src-pgo` + `/root/pgo-switch-build`,
