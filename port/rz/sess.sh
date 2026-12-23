@@ -18,7 +18,7 @@ if [ -n "${AFTER_AGENT:-}" ]; then
   done
   echo "after $AFTER_AGENT: seen $seen at $(date '+%H:%M')"
 fi
-until lock_take "$L" "gow2-rz $(date '+%Y-%m-%d %H:%M') (session S$S)" >/dev/null; do sleep 5; done
+until lock_take "$L" "gow2-rz $(date '+%Y-%m-%d %H:%M') (session S$S)" >/dev/null; do sleep ${POLL:-5}; done
 export SESS_TOKEN="$LOCK_TOKEN"
 trap 'lock_release "$L"' EXIT
 trap 'exit 1' TERM INT
