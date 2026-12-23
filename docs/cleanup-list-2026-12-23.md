@@ -76,4 +76,5 @@ Totale Dubbio: ~44 GB + le voci da misurare.
   Liberati: C: +15.0 GB (misura disturbata dalla build comb10), D: +0.76 GB. `ext/PS2Recomp-comb9/out` cancellato dopo i controlli
   PC di comb10 (C: +7.9 GB). Non fatti: worktree `-shuf` (modifica non committata) e `-cmp` (WT di default di
   port/fullcheck/pcbuild.sh).
-- Fase 2 (WSL "Cancello", poi "Sposto su D" come copia + hash + cancellazione): aspetta il via del coordinatore.
+- Fase 2: WSL "Cancello" fatto (WSL -16.1 GB insieme ai tar), pacchetti e tar WSL spostati su D con md5 verificato
+  ([storage.md](storage.md) "disk-list phase 2"); in attesa: port/mile, port/pgo, GoW1 update_dips40 / dips41.

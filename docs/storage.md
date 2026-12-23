@@ -229,3 +229,21 @@ the coordinator's go). Deleted:
 - D: `gow2\ext-bins\PS2Recomp-{cmp, gpu17, iop-build-noirx, part, wk}` (runner exes of merged branches; `-part2` kept).
 Then, after comb10 passed its PC checks (coordinator's go): `ext/PS2Recomp-comb9/out` deleted (no build running; only
 port/comb10/seed.sh and the stopped port/shuf/seed.sh seed from it), C: 214.7 -> 222.6 GB free (+7.9). `port/comb9/bin` kept.
+
+## disk-list phase 2 (2026-12-23, coordinator's go): WSL part of docs/cleanup-list-2026-12-23.md
+Re-checked first: no build running in WSL, `/root/src-gow2` / `gow2-switch-build` not mounted. Kept as told: `/root/jarvis-*`,
+`.cache`, `trim-ov`, the comb9 / pgo pairs, `pgo-data`, `pgo-data-c7`, ELFs of update_comb8 / comb10 / comb10a / comb10gen /
+trim1, g1pb1, g1base. WSL ext4 used 104.0 -> 87.9 GB (-16.1 GB; the VHDX is sparse).
+- Deleted: `/root/elf_update_{comb3,comb7,pgow1,comb9,iopnat3,snd1}.elf`; the 165 top-level files > 20 MB in `/root/vu1h`
+  (harness binaries; `tools/vu1/harness/build.sh` / `tools/vu1/pkt/build.sh` rebuild them; logs / txt kept); the CONTENTS of
+  `/root/src-gow2` and `/root/gow2-switch-build` (the empty dirs stay: they are the bind-mount targets of
+  tools/switch/build_private.sh, and comb10's PGO .gcda names carry that path; a build without BASE_SRC / BASE_BUILD copies
+  needs `cp -a` of the comb9 pair first); `/root/src-gow2-iop` (tools/switch/build_iop_sw.sh needs it re-created);
+  `/root/g2sw/stage.nLJzhO`.
+- Moved (copy, md5 checked, then deleted): `port/switch/out/update_{comb3,comb7,comb9,iopnat3,pgow1,snd1}` ->
+  `D:\Claude Archive\GoW-Archive\gow2\port\switch\out\` (per-file md5 equal); `/root/g2sw/inputs-nat{26,30,31,33,34,35}` ->
+  `wsl\gow2\g2sw-inputs-nat-20261223.tar.gz` (107 MB, md5 5764a2c5..., `tar -d` against the originals clean) and `/root/g2rec`
+  -> `wsl\gow2\root-g2rec-20261109.tar.gz` (153 MB, md5 ebbd1976..., `tar -d` clean).
+- On hold (coordinator, WSL needed off for a GTA session): `port/mile`, `port/pgo` untracked run folders and GoW1's
+  update_dips40 / dips41 to D:.
+C: free 214.0 -> 225.6 GB over this phase (noisy, other agents write to C:), D: free 73.0 -> 72.5 GB.
