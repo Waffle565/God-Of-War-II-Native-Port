@@ -554,3 +554,8 @@ there rebuilds every generated unity file on both platforms), so the builds stay
   samples the callers (`GOW_PC_SAMPLE_LR` on memcpy and __aarch64_read_tp, `port/sh6/lrsym.py`) before B is designed.
 - Checks / results: PC queue `port/trim/pcq.sh` (comb10's steps 1-2 + comb4 checks stage 1), console `port/trim/sess.sh`
   (3 pairs update_trim1 vs update_comb10a at max clocks, KCHECK run, LR-sampled run, tie-break): see below when done.
+- **Switch build update_trim1** (gow2-trim2, 2026-12-23 20:32-20:38, `port/trim/build_bg.sh`, WSL -j1 nice 19, PGO off,
+  inputs-ee2 + lang patch, PS2X_DK_DEBUG unset, ORACLES=OFF): 37 ninja steps (33 C++ objects), EXIT 0, exefs/main md5
+  **9ee047260bf03d177c79f0ea30c756a0** (compare update_comb10a a6170cd8, also no PGO); ELF text 69644505 / bss 18565240;
+  WSL used RAM peak 3.64 GB (20 s samples), Windows free >= 9.2 GB, no pause; overlay upper /root/trim-ov 1.4 GB (kept
+  for trim2); ELF /root/elf_update_trim1.elf, syms port/trim/syms_update_trim1.txt.gz. Not run yet (PC / console next).
