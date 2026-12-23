@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><title>GoW II full check</title><style>body{font:13px sans-serif;background:#111;color:#ddd}img{width:100%;max-width:1540px}.DIFF{color:#fc4}.CRASH,.HANG{color:#f55}.UNREACHED{color:#999}.PASS{color:#6d6}</style>
+<!doctype html><meta charset="utf-8"><title>GoW II full check</title><style>body{font:13px sans-serif;background:#111;color:#ddd}img{width:100%;max-width:1540px}.DIFF{color:#fc4}.CRASH,.HANG,.IRXCODE,.VU1DECL{color:#f55}.UNREACHED{color:#999}.PASS{color:#6d6}</style>
 <h1>GoW II full check: PCSX2 | port | diff x4</h1>
 <h3 class="PASS">level:ATLAS210 PASS mad 1.92</h3><p></p>
 <img loading="lazy" src="shots/level_ATLAS210.jpg">
@@ -6,7 +6,7 @@
 <img loading="lazy" src="shots/level_ATLAS220.jpg">
 <h3 class="PASS">level:ATLAS230 PASS mad 7.12</h3><p></p>
 <img loading="lazy" src="shots/level_ATLAS230.jpg">
-<h3 class="PASS">level:ATLAS235 PASS mad 2.62</h3><p></p>
+<h3 class="PASS">level:ATLAS235 PASS mad 1.74</h3><p></p>
 <img loading="lazy" src="shots/level_ATLAS235.jpg">
 <h3 class="PASS">level:ATLAS240 PASS mad 2.56</h3><p></p>
 <img loading="lazy" src="shots/level_ATLAS240.jpg">
@@ -172,11 +172,11 @@
 <img loading="lazy" src="shots/level_PAL95.jpg">
 <h3 class="PASS">level:PAL97 PASS mad 7.37</h3><p></p>
 <img loading="lazy" src="shots/level_PAL97.jpg">
-<h3 class="PASS">level:PEGA10 PASS </h3><p></p>
+<h3 class="IRXCODE">level:PEGA10 IRXCODE </h3><p>IOP IRX code ran: {'989nomid_irx': 187, 'smpd_irx': 87}; 989snd batch stops [] (the Switch hangs here)</p>
 <img loading="lazy" style="width:24%" src="runs/level_PEGA10/gow_pad_test_11.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA10/gow_pad_test_12.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA10/gow_pad_test_13.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA10/gow_pad_test_14.jpg">
 <h3 class="PASS">level:PEGA30 PASS </h3><p></p>
 <img loading="lazy" style="width:24%" src="runs/level_PEGA30/gow_pad_test_11.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA30/gow_pad_test_12.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA30/gow_pad_test_13.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA30/gow_pad_test_14.jpg">
-<h3 class="PASS">level:PEGA35 PASS </h3><p></p>
+<h3 class="IRXCODE">level:PEGA35 IRXCODE </h3><p>IOP IRX code ran: {'989nomid_irx': 187, 'smpd_irx': 87}; 989snd batch stops [] (the Switch hangs here)</p>
 <img loading="lazy" style="width:24%" src="runs/level_PEGA35/gow_pad_test_11.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA35/gow_pad_test_12.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA35/gow_pad_test_13.jpg"><img loading="lazy" style="width:24%" src="runs/level_PEGA35/gow_pad_test_14.jpg">
 <h3 class="CRASH">level:PEGA40 CRASH </h3><p>killed at 125; [guest-branch:missing-target] kind=IndirectCall op=JALR source=0x1859c8 target=0xf604fc07 pc=0xf604fc07 ra=0x1859d0 sp=0x1fffcd0 gp=0x303df0 a0=0x30c a1=0x32f758 a2=0x0 a3=0x0 s0=0x360000 s1=0x32f778 </p>
 <h3 class="PASS">level:PEGA42 PASS mad 1.99</h3><p></p>
@@ -185,7 +185,7 @@
 <img loading="lazy" src="shots/level_PEGA45.jpg">
 <h3 class="PASS">level:PEGA47 PASS mad 2.09</h3><p></p>
 <img loading="lazy" src="shots/level_PEGA47.jpg">
-<h3 class="PASS">level:PEGA50 PASS mad 5.45</h3><p></p>
+<h3 class="PASS">level:PEGA50 PASS mad 2.96</h3><p></p>
 <img loading="lazy" src="shots/level_PEGA50.jpg">
 <h3 class="PASS">level:PEGA52 PASS mad 3.14</h3><p></p>
 <img loading="lazy" src="shots/level_PEGA52.jpg">
@@ -217,7 +217,7 @@
 <img loading="lazy" src="shots/level_RHOD40.jpg">
 <h3 class="DIFF">level:RHOD45 DIFF mad 13.28</h3><p>PCSX2 best-pair mad 13.3 (of 6 refs), PSNR 21.4</p>
 <img loading="lazy" src="shots/level_RHOD45.jpg">
-<h3 class="DIFF">level:RHOD50 DIFF mad 10.04</h3><p>PCSX2 best-pair mad 10.0 (of 6 refs), PSNR 24.4</p>
+<h3 class="DIFF">level:RHOD50 DIFF mad 12.03</h3><p>PCSX2 best-pair mad 12.0 (of 6 refs), PSNR 23.3</p>
 <img loading="lazy" src="shots/level_RHOD50.jpg">
 <h3 class="PASS">level:RHOD55 PASS mad 5.67</h3><p></p>
 <img loading="lazy" src="shots/level_RHOD55.jpg">
@@ -243,7 +243,7 @@
 <img loading="lazy" src="shots/level_SPIR50.jpg">
 <h3 class="PASS">level:ZEUS10 PASS mad 7.51</h3><p></p>
 <img loading="lazy" src="shots/level_ZEUS10.jpg">
-<h3 class="PASS">boss:Colossus_of_Rhodes PASS mad 3.08</h3><p>Kratos died (game state 0xE, the death screen)</p>
+<h3 class="PASS">boss:Colossus_of_Rhodes PASS mad 7.2</h3><p></p>
 <img loading="lazy" src="shots/boss_Colossus_of_Rhodes.jpg">
 <h3 class="PASS">boss:Dark_Rider PASS </h3><p></p>
 <img loading="lazy" style="width:24%" src="runs/boss_Dark_Rider/gow_pad_test_14.jpg"><img loading="lazy" style="width:24%" src="runs/boss_Dark_Rider/gow_pad_test_15.jpg"><img loading="lazy" style="width:24%" src="runs/boss_Dark_Rider/gow_pad_test_16.jpg"><img loading="lazy" style="width:24%" src="runs/boss_Dark_Rider/gow_pad_test_17.jpg">
@@ -273,7 +273,7 @@
 <img loading="lazy" src="shots/boss_Zeus.jpg">
 <h3 class="PASS">boss:Zeus_giant PASS mad 4.19</h3><p></p>
 <img loading="lazy" src="shots/boss_Zeus_giant.jpg">
-<h3 class="DIFF">boss:Zeus_Blade_of_Olympus DIFF mad 10.5</h3><p>fps log paused from 115.1 s (captures still change: movie / scene); PCSX2 best-pair mad 10.5 (of 6 refs), PSNR 24.0</p>
+<h3 class="DIFF">boss:Zeus_Blade_of_Olympus DIFF mad 9.57</h3><p>fps log paused from 117.6 s (captures still change: movie / scene); PCSX2 best-pair mad 9.6 (of 6 refs), PSNR 25.7</p>
 <img loading="lazy" src="shots/boss_Zeus_Blade_of_Olympus.jpg">
 <h3 class="PASS">boss:Cerberus_Breeder PASS mad 4.61</h3><p></p>
 <img loading="lazy" src="shots/boss_Cerberus_Breeder.jpg">
