@@ -131,7 +131,7 @@ def main(a):
     print('\n## stages (first rule in priority order matching any frame of the inline chain)')
     print('| stage | ms/f | % busy | top functions (ms/f) |\n|---|---|---|---|')
     for g, v in bystage.most_common():
-        tops = ', '.join('%s %.2f' % (k[:48], x) for k, x in stagesym[g].most_common(5))
+        tops = ', '.join('%s %.2f' % (k[:48], x) for k, x in stagesym[g].most_common(int(opt('--stagetop', '5'))))
         print('| %s | %.2f | %s | %s |' % (g, v, '-' if g.startswith('wait') else '%.1f' % (100 * v / (msTot - wait)), tops))
     print('\n## top %d symbols (function containing the PC)' % top)
     for k, v in bysym.most_common(top):
