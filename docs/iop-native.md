@@ -2377,3 +2377,39 @@ One `[IOP] IRX FAILSOFT at 0x.. (caller 0x.., thread n, depth d, IOP clock c): r
 (256 at most), `failsoft=<n>` in the `[IOP:native]` line. A thread's bottom frame returning still ends the thread
 (the tick thread declining as a whole would stop the sound, not the game). The IRX=ON oracle (PC) runs the IRX code
 as before.
+
+## IOP-side CDVD as native file reads (agent gow2-snd, ext gow2-snd, inventory #13)
+**What it was** (ext gow2-comb8 fb1ab6b): no drive model was left. SMPD's reader / CD thread and its boot code call
+`sceCdRead` / `sceCdSync` / `sceCdDiskReady` / `sceCdGetError` / `sceCdStatus` as C++ functions (`IopImports`,
+iop_emulator.cpp -> `IopCdvd`, ps2xIOP/src/emulator/imports/iop_cdvd.cpp). `sceCdStatus` is always 0xa (pause),
+`sceCdSync` 0, `sceCdDiskReady` 2; `sceCdRead` reads synchronously through `DiscSource` (`ExtractedDisc`: the
+`.disc_layout` maps the LSN the game took from its own TOC to a file + offset, `.disc_meta` holds the ISO 9660
+volume descriptor / directory sectors SMPD's boot walks, the language overlay and the read-ahead thread for streams;
+on the Switch `romfs:/disc-usa` + `sdmc:/switch/gow2/lang`) into a heap buffer, then copies it into IOP RAM
+(`writeRam`). The completion callback (SMPD 0x5540) is scheduled 128 IOP cycles later (`kCdvdCompletionCycles`). The
+cdvdman ordinal dispatcher and the virtual ISO (a folder without a layout) are reached only by IRX code / without a
+layout (PC). The LSNs, the CD thread's polling (alarm 0xf50 -> WaitSema -> sceCdStatus -> the six streams) and the
+boot's directory walk are SMPD's own logic (transcribed, item #11), not a drive.
+**Cost on the Switch** (existing logs, no new run): CD work is not visible in any frame number. comb8 c5 fights: SMPD
+reader 447 CD reads per 2000 reader calls at the menu, a handful per 5 s in fights; `[IOP:native]` total 76 ms / 5 s
+of which the reads are a part; no `[audio-low]` / audible gap in the comb8 c1-c5 logs. The known risk is a stream's
+first read (not predictable by the read-ahead) on the EE thread under the IOP lock: 45-120 ms SD reads stopped the
+audio clock before gow2-nat29 ("Disc read-ahead"); the logs never measured it per read since.
+**Native read** (`GOW_CD_NATIVE=1`, default 0 in update_snd1): `IopCdvd::Impl::readNative` reads the sectors from the
+host files straight into the destination in IOP RAM (`IopMemory::ramForWrite`, new), no bounce buffer, no second copy;
+the same answers as the old path (error 0x30 for a range outside IOP RAM / not written yet or a failed host read, the
+callback scheduled as before). A read past the disc's end (`DiscSource::sectorCount`, new: the layout's sector count)
+or on a disc of unknown size (an .iso image) takes the old path, which fails without writing. The one difference
+left: a short host read (a disc file shorter than its layout entry = a broken install) leaves the sectors read so far
+in the destination. `[cd-native] window=.. reads= sectors= host_ms= max_ms= slow8= errors= old_path= | check n bad m`
+every ~5 s with reads (and at exit): the CD's cost on the calling thread, per read and its worst case.
+**Check mode** `GOW_CD_NATIVE=2`: every native read is redone by the old path from the destination's previous bytes and
+compared (return value, error, bytes); `[cd-native-chk] DIFF ...` (16 at most), totals in the `[cd-native]` line.
+**Host test** `sh tools/iop/cdnative_test.sh <ext worktree> disc <ops> <seed> [out]` (WSL g++, the real IopCdvd /
+IopMemory / DiscSource on the extracted disc; tools/iop/cdnative_test.cpp): a seeded sequence of reads (stream runs of
+16-sector refills that hit the read-ahead, random LSNs / counts up to 64, metadata sectors 16-300, file ends, the
+disc's end, destinations outside IOP RAM / not written yet, zero counts) with GOW_CD_NATIVE=0 / 1 / 2; per call ret,
+error, callback, FNV-1a of the destination. Result: seeds 1, 7, 12345 x 4000 calls: the three outputs identical,
+check 3970 bad 0, the independent file oracle (reads inside one file compared with the file read directly) 3342 bad 0.
+Negative control: without the disc-end guard the test found the 9 reads past the disc's end whose destination differed
+(old: unchanged, native: zeros), which is why the guard exists.

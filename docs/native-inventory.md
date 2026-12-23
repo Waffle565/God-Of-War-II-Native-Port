@@ -205,6 +205,16 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
   (core 0), the front lane's control steps on the EE thread (10-18 ms per 5 s). A native mixer would take voice
   start / stop / pitch / envelope events from the native LIBSD and decode VAG once per bank. No frame value, no hang.
   Keep unless the sound work is reopened.
+- **Measured (gow2-snd, 2026-12-23, existing logs of update_comb8 c5, 6 fights x 65 windows)**: the SoundMix worker
+  mixes 137-138 ms per 5 s on average (max 249) = ~2.8 % of core 0, ~0.55 ms per 50 fps frame, beside GSThread (the
+  60 fps limiter on core 0); the front lane on the EE thread is `sound=1-2 ms` per 5 s. `SoundEngine` already has no
+  SPU2 registers / IOP DMA (typed voice state driven by the native LIBSD). What a native mixer would still change:
+  (a) ADPCM decode at play time per 28 samples -> a decoded-PCM cache keyed by (block address, hist1, hist2),
+  invalidated by sample-RAM writes (exact by construction, saves only the decode share of the 0.55 ms); (b) the two
+  lanes (front control lane + back mix lane, sound_engine.h "Mixer lanes") -> one native voice list with events;
+  (c) SDL2 output -> libnx audren / audout directly. Exactness check: the mixed sample buffers of a recorded LIBSD
+  call stream (both engines from the same commands, compared sample by sample). Not started: the gain is < 0.55 ms/f
+  on core 0 and only (a) is low risk.
 
 ### 13. IOP-side CDVD
 - **What**: the EE's `sceCd*` already read the extracted files (`Kernel/Stubs/CD.cpp`), but SMPD's / 989snd's streams
@@ -212,6 +222,14 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
   thread polling `sceCdStatus` / `DelayThread` (c17: 8000 calls, 4000 blocked per window) and the 0x230 recovery /
   missing-file declines of #1. Native form: a stream reader on host files with the same completion order. Last in
   GoW1's order; its error paths belong to #1.
+- **State (gow2-snd, 2026-12-23, ext gow2-snd)**: measured, no drive model was left: the reads were already host file
+  reads (`ExtractedDisc` on romfs + read-ahead), the status answers constants, the polling / LSNs / directory walk are
+  SMPD's own transcribed logic (#11). Made native: `GOW_CD_NATIVE=1` reads the host files straight into IOP RAM (no
+  bounce buffer / copy), `=2` checks every read against the old path, `[cd-native]` measures the reads' cost on the
+  calling thread (host_ms, max_ms, slow8 = reads >= 8 ms). Host test exact (tools/iop/cdnative_test.sh). Package
+  update_snd1 (flag off by default). Details and evidence: [iop-native.md](iop-native.md) "IOP-side CDVD as native
+  file reads". Left: the first read of a stream under the IOP lock (measure with `[cd-native]` max_ms on the console
+  first; an asynchronous read would change the IOP's completion timing).
 
 ## 2. GoW1's planned order, checked for GoW II
 pad / MC **done**; VIF / GIF / DMA register models **done** (the data path is native; what remains is the VIF1 stream
