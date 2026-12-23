@@ -317,7 +317,10 @@ def programs(ext, keys):
     ] + ([
         # stencil shadow volumes (GOW_GS_HW_STENCILVOL): constant bit draws, depth copy into a stencil format
         ('svol', [('vert', k['kPresentVs']), ('frag', k['kStencilOneFs']), ('frag', k['kZCopyFs'])]),
-    ] if 'kStencilOneFs' in k else [])
+    ] if 'kStencilOneFs' in k else []) + ([
+        # gow2-shuf: the native shuffle chain pass (GOW_GS_SHUFNAT)
+        ('shufnat', [('vert', k['kShufNatVs']), ('frag', k['kShufNatFs'])]),
+    ] if 'kShufNatFs' in k else [])
 
 
 def wsl_path(path):
