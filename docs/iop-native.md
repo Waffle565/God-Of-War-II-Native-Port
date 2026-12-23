@@ -2105,6 +2105,14 @@ Both ran IRX code on the PC silently; on the Switch (no IRX code) the sound RPC 
   pcq step 3 (989snd shadow, 6 items, i3snd): every class 0 mismatches, fn declines 4c/7148:3 68/3050:1 as before, no
   stops; step 4 (SMPD shadow, 5 items, i3smpd): 0 mismatches in every `[smpd-shadow]` line. Switch package
   update_iopnat3 (main md5 d70fa329ed999f439b8cb57e6c9e6781, not run on the console yet).
+- **ATLAS250 (gow2-iopnat4, 2026-12-23)**: comb8's suite judged level:ATLAS250 IRXCODE (989nomid 131, smpd 34): the
+  same class through the loader's other no-SPU-RAM path, 0x8208 (a bank with no SPU data left at its end, flag 4:
+  0xfc84(0x30d40) fails -> `989 ERROR 32 30d40` + `989 ERROR 26 30d40` (0x1a from 0x8208, its result unused), no 0x12,
+  no abort; comb8 counts `IRX: 1 error reports 1 other`). iopnat3's fix covers it (the same `spuAlloc` / `err()`):
+  exe port/iopnat3/bin (md5 7c6863e9) through port/comb4/shchk.py (`port/iopnat4/chk0.sh`, run
+  port/comb4/runs/i4a_level_ATLAS250): **PASS**, irx_reached 0 in all 25 windows, the same two `989 ERROR` lines,
+  `native error paths: 1 reports 0 other` (the 0x20 report is inside the native 0xfc84 and not counted there), bank
+  slot 2 logged normally after it. No new code, no gow2-iopnat4 branch.
 
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
