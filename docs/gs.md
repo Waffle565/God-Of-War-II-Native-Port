@@ -283,6 +283,43 @@ combat tutorial + fight, S debug save menu; shots and logs in port/gstex/, not i
 ## Mipmapping (gow2-cmp5)
 `GSHwBackend::draw` picks one mip level per draw from TEX1 / MIPTBP1-2 and the draw's vertex Q (`mipLevel()`, `[gs-hw-mip]` counters, `GOW_GS_HW_MIP=0` = level 0 only); per-pixel level changes and MTBA = 1 are not handled. Details and the case that needed it: [pcsx2-compare.md](pcsx2-compare.md) "Pega50".
 
+## Native shuffle chains (gow2-shuf, `GOW_GS_SHUFNAT`, off: no gain)
+The page path draws every channel-shuffle pass as GoW II sends it: one quad list per (source halfword, destination
+halfword) of the CT16 view. Ext branch gow2-shuf (1b28e63, not merged, in no package) adds a native form behind
+`GOW_GS_SHUFNAT=1`:
+- **Chain**: the shuffle passes queued between two operations that are not shuffles. A TEXFLUSH, a CLUT load from memory
+  that no target holds and a sprite the renderer skips anyway (a CT16 view of a CT32 target) close the pass but not the
+  chain.
+- **Composition** (CPU, `composeShuffleChain`, cached by a hash of the chain): per destination target and 8x8 owner
+  block, every channel becomes one byte of a pre-chain target (colour channel or Z-word byte, owner offset, composed
+  TEXA bit-7 map) or "kept". Blocks with the same sources are merged into rectangles. Outputs are ordered so a target is
+  written after every output that reads it. AEM on, self-overlapping reads, cycles and moved targets fall back to the
+  page path.
+- **Native pass** (`kShufNatFs`, deko3d family `shufnat`): one draw per region, all channels of a fragment at once, the
+  same arithmetic as `kShuffleFs`.
+
+**Result: no saving in GoW II.** Every chain's passes write disjoint target / channel / pixel sets, so the composition
+draws exactly the page path's fragments (PC fight census: 18 distinct chains, 100 % composed, 1.15 M owner-pixel
+fragments and the same draw count per frame on both paths). The fight frame has three kinds:
+- A <- Z[15:8], full frame (fog alpha);
+- A <- G in place, full frame;
+- the shadow pass's 8 columns of 64 px, each G -> temp.A (fbp 344), A -> G in place, then temp.A -> A.
+
+The shadow columns are the only multi-pass effect. A real draw sits between their steps (a blended sprite writing G
+that needs the moved alpha), so they cannot become one pass.
+
+Tools:
+- `GOW_GS_SHUFNAT=2` is check mode: page path and native from the same snapshot, every written target compared byte
+  for byte (`check chains / bad`, `[gs-shufnat-chk] BAD` with the pre-chain pixel and source byte);
+- `GOW_GS_SHUFNAT_TEE=1`, with `GOW_GPU_MESH_TEE`, keeps the tee's second renderer on the page path;
+- `GOW_GS_SHUFNAT_LOG=<n>` logs the first n distinct chains and the primitive that ended a chain;
+- every 10 s, `[gs-shufnat]` gives coverage, fragments, fallbacks and what ended the chains, and `[gs-shufnat-sig]` the
+  largest chains.
+
+The mode-1 tee showed 0 of 121 shots differing, but that route reached only one chain shape. The fight BAD lines were a
+harness bug (incomplete snapshot textures), fixed in 1b28e63, and no fight check has been run since. Scripts:
+`port/shuf/`. Inventory state: [native-inventory.md](native-inventory.md) #6.
+
 ## Diagnostics
 - `GOW_GS_HW_DUMPAT=<s> GOW_GS_HW_DUMPALL=1 GOW_GS_HW_DUMPMAX=20000`: every draw of three frames (`[gs-hw-dump]`),
   rejected shuffles / skipped draws as `[gs-hw-skip] ... why=<n>` (tryShuffle's reject reason).

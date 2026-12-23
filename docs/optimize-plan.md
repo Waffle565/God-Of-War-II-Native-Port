@@ -130,7 +130,9 @@ Gains are ms per fight frame on the named resource; fps moves only when the larg
 | 9 | **EE: frame-gap code** (the chain walk 0.39 ms before the main kick, the FINISH handler) and **EE throughput for the clock sweep** (top functions 0x170DB8 0.76, dispatchResolvedCall 0.44 + DirectCall 0.23) | GameThread | fps: <= 0.3 ms of the gap; throughput: -1 .. -2 ms of 12.5 | per function check mode (ee-native.md) | M per item | the EE has ~7-10 ms/f of slack in fights; rank it up only when the clock sweep makes GameThread the limit (at 1224 MHz it would be ~18 ms/f) |
 | 10 | **Memory / cache**: the worker's KeyTab (256 KB), the unpack expansion (~8 MB of qwords per frame) and the GS thread's copies share the A57's 2 MB L2; huge-page / TLB behaviour of the 32 MB guest RAM mapping unknown | worker | unknown | none | S to measure (a run with the GS thread's copies cut, e.g. `GOW_GS_HW_...` off, is not exact; a synthetic L2-thrash thread on core 3 would show the sensitivity) | no PMU access from user mode on Horizon: only indirect A/B |
 
-**Not recommended (evidence against, or already ruled out):** fragment / barrier reduction, SEGSUBMIT, a second VU1
+**Not recommended (evidence against, or already ruled out):** composing GS shuffle chains into native passes
+(gow2-shuf, [native-inventory.md](native-inventory.md) #6: GoW II's chains write disjoint channels, no fragment saving),
+fragment / barrier reduction, SEGSUBMIT, a second VU1
 run executor on core 3 (`GOW_VU1_PAR2SIM`), core-3 prefetch / VIF pre-decode, deeper EE / worker pipelining, GOW_VU1_LAZY
 (and any variant that keys static streams by address / write generation instead of content: it needs the same
 "materialize before any reader" bookkeeping that made LAZY slower), clip cull on the GPU, whole-draw caching across

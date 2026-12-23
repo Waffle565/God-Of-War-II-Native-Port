@@ -143,6 +143,9 @@ Deleted with the coordinator's approval (regenerable PC build outputs, no proces
 New: worktree `ext/PS2Recomp-shuf` (ext branch gow2-shuf), its `out/build` seeded from ext/PS2Recomp-comb9 (~8 GB; delete when
 gow2-shuf is merged).
 WSL: `/root/src-rz` + `/root/rz-switch-build` (gow2-rz done) renamed to `/root/src-shuf` + `/root/shuf-switch-build` (coordinator-approved), gow2-shuf's Switch build pair.
+Cleaned at the end (gow2-shuf stopped, no gain): `/root/src-shuf`, `/root/shuf-switch-build` (16 GB), `/root/elf_update_shuf1.elf`,
+`ext/PS2Recomp-shuf/out` (17 GB), `port/switch/out/update_shuf1`, the runner copies `port/shuf/bin`, `port/pcsx2cmp/bin_shuf`,
+`port/fullcheck/bin_shuf`. Kept: the worktree sources `ext/PS2Recomp-shuf` (176 MB, branch gow2-shuf) and the small run logs.
 
 ## disk-c4 pass (2026-12-23): C: 39 -> 167 GB free
 Checked first: running processes (Windows + WSL), mtimes, script / doc references; live agents' trees left alone (gow2-snd,

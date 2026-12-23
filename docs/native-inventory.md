@@ -158,6 +158,23 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
 - **Where**: the shuffle / reinterpreting-fetch code in `gs_hw_backend.cpp`, shaders in the deko3d table.
 - **Verify**: fight / menu / level tees 0 differing; GPU spans (`GOW_DK_GPU_TIME=1`) on the console.
 - **Dependencies**: same files as gow2-rz: after it merges. Value rises if the GPU stays the limit after #2 RZ.
+- **State (gow2-shuf, 2026-12-23): done as far as it pays; no GPU gain possible, flag off.** Ext branch gow2-shuf (from
+  gow2-comb9 6dde917, last 1b28e63) has the native form behind `GOW_GS_SHUFNAT=1` (off by default, not in any package):
+  shuffle passes are queued into chains and composed on the CPU into one byte source per destination channel and 8x8
+  block, drawn as one pass per region ([gs.md](gs.md) "Native shuffle chains"). It covers 100 % of GoW II's shuffle passes
+  (18 distinct chains in a fight, none falls back). But the PC census shows that composing saves **nothing**: every chain's
+  passes write disjoint target / channel / pixel sets (A <- Z[15:8] full frame, A <- G in place full frame, and the
+  shadow pass's 8 column steps G -> temp.A, A -> G, temp.A -> A), and the only multi-pass effect (the shadow columns) has a
+  real draw between its steps (a blended sprite writing G, which needs the moved alpha), so it cannot be one pass. Native
+  = page path: 1.15 M owner-pixel fragments and the same number of draws per frame. The page path's cost is the
+  fragments themselves (one read + one masked write per pixel at the output scale), not the pass structure. Exactness: the
+  `GOW_GS_SHUFNAT=1` tee (with `GOW_GS_SHUFNAT_TEE=1`) 121 shots 0 differing (that route reached one chain shape only); the
+  check mode's first fight BAD lines were the harness's own fault (incomplete snapshot textures, CopyImageSubData
+  refused them, fixed in 1b28e63), and the debug line showed the native composition reads the right pre-chain byte; a
+  fight check run with the fixed harness was not done (coordinator: no gain, stop). No console session, no package.
+  Ways that could still reduce the 2.1 ms (not started): fold a shuffle into the draw that consumes it (sample Z / G
+  directly where the next draw reads destination alpha), or run the full-frame passes only over the region a consumer
+  reads; both change the draw pipeline, not the shuffle code.
 
 ### 7. VU1 runs that need the polygon clipper, on the CPU
 - **What**: runs whose triangles cross the guard band run the VU1 clipper natively on the CPU and send CPU vertices to the
