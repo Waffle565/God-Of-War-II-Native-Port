@@ -67,3 +67,4 @@ port/fc10/run.on
 port/fc10/paused.txt
 port/fc10/stop.req
 port/fc10/*.err
+port/fc10/hold.req

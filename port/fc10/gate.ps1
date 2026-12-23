@@ -4,6 +4,8 @@
 # no port/hw/pc_run.lock* file naming trim; (2) the disk cleanups finished: no python running d2tool.py, no disk-list /
 # disk-d2 command, no robocopy / xcopy, no cp / rsync / mv to D:; (3) Windows free RAM >= 8 GB.
 $why = @()
+# coordinator 2026-12-23 22:0x: port/fc10/hold.req = hold the auto-start (the user's GPU use) until the coordinator lifts it
+if (Test-Path "$PSScriptRoot\hold.req") { $why += "hold.req" }
 $all = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -notmatch 'gate\.ps1' })
 $t = @($all | Where-Object { $_.CommandLine -match 'port[/\\]trim[/\\]|PS2Recomp-trim' -and $_.CommandLine -notmatch 'claude[/\\]shell-snapshots' })
 if ($t.Count) { $why += "trim procs " + (($t | ForEach-Object { $_.ProcessId }) -join ',') }
