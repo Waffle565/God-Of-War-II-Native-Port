@@ -425,6 +425,18 @@ console_hw_pgo.sh, con1-3.sh, merge.sh, fetchlog.sh, synchk.sh).
   sources move far from gow2-comb4's (a changed function's counters no longer match: GCC's -Wcoverage-mismatch, on by default and an error, stops the
   build).
 
+- **Layering on comb10 (agent gow2-comb10, 2026-12-23)**: the USE build of ext gow2-comb10 (comb9 + iopnat3 + snd +
+  ppart + gow2-pgo) on the old profile stopped with **123 coverage-mismatch errors**, all in ps2_vu1_core.cpp's TU
+  (ps2_vu1_pkt.inl 71, nat_misc 33, nat_wind 11, pkt_part 7, nat 2: comb8's gow2-vu1vis and gow2-ppart moved the hot
+  vu1pktGameRun / GameWalk / runFamily / tpart::run); ps2_vif1_interpreter.cpp still matched. `-Wno-error=coverage-mismatch`
+  would have dropped the profile of exactly the hot functions, so the profile was **generated again on comb10**:
+  update_comb10gen (cc590994, GEN on the whole ps2_runtime as before), console session 1 = the same p1 / p2 / p3 at max
+  clocks (`port/comb10/sess1.sh`, 57 / 57 .gcda per run, all ACCEPT / LOADCHK ok), merged with port/pgo/merge.sh into
+  /root/pgo-data (the comb7 profile kept as /root/pgo-data-c7 until comb10 is judged). Rule for later layerings: any
+  change in the VU1 core's TU (ps2_vu1_core.cpp and every .inl it includes) or the VIF walk needs a new GEN session
+  (~80 min on the console incl. the FTP pulls, plus a ~1 h -j1 GEN build). Results of the USE build: the comb10 handoff
+  in docs/history/status-2026-11.md.
+
 ## 8. Clocks shipped by default (agent gow2-comb4, ext gow2-comb4 e0079f4, update_comb7)
 User decision 2026-12-22: ship the handheld maximum memory / GPU rates now (candidate #1), lower them later in the
 clock sweep. `ps2_switch_runtime.cpp` `startClocks`: without env.txt the runtime sets **CPU 1785, EMC 1600 and GPU the

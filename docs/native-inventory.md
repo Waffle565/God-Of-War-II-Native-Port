@@ -265,6 +265,8 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
   update_snd1 (flag off by default). Details and evidence: [iop-native.md](iop-native.md) "IOP-side CDVD as native
   file reads". Left: the first read of a stream under the IOP lock (measure with `[cd-native]` max_ms on the console
   first; an asynchronous read would change the IOP's completion timing).
+  **gow2-comb10 (2026-12-23)**: merged into ext gow2-comb10 with `GOW_CD_NATIVE` defaulting to 1 on the Switch (`=0` the
+  old path; PC default still 0); checks: comb10 pcq step 5 with `=2`, console session 2 c1 with `=2` (docs/history/status-2026-11.md).
 
 ## 2. GoW1's planned order, checked for GoW II
 pad / MC **done**; VIF / GIF / DMA register models **done** (the data path is native; what remains is the VIF1 stream
