@@ -188,6 +188,9 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
   left is the mesh key itself (hits hash compacted expanded vertices in `meshu::tag` / `mesh::tag`); a source key there needs
   this same bookkeeping, so it can win only if the console's compact + hash share of those tag functions alone is well above
   ~1.5 ms/f: split it with the sampler before anyone builds it (it is LAZY's `lazyTag` lever, which measured no gain).
+  **Measured (gow2-wprof, optimize-plan.md section 9, console update_comb9 fights)**: the tag functions' key loops cost
+  1.27-1.32 ms/f (0.15 of it the per-vertex particle-quad test, not hashing), the miss compaction `packAll` 0.16, the
+  `KeyTab` lookups ~0.5 more: hash + compact ~1.3 ms/f, not well above 1.5, so this lever stays closed too.
 
 ### 9. GS frontend as a GS register model
 - **What**: GSStage parses the worker's GIF packets (A+D register writes, PRIM / RGBAQ / XYZ kicks) into draw state
