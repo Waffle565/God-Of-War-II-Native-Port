@@ -508,3 +508,35 @@ entries (~0.1-0.2 of 0.48). Not proposed again (ruled out above or elsewhere): s
 source-byte key, UNPACK skipping, particles (#5 in progress), clip cull on the GPU. Even A + B + C (~1.2-1.9 ms/f) leave
 the worker at ~16 ms/f in these fights: 60 fps needs a step of a different kind (fewer runs, e.g. the native object
 renderer of native-render.md), not more trims.
+
+## 10. Proposal A + the two small trims built (agent gow2-trim, ext gow2-trim, 2026-12-23)
+Ext branch `gow2-trim` from gow2-comb10 a09a0fe (the no-PGO merge = update_comb10a's source), commit dcee3f8. All
+changes are exact by construction (same values, same code paths); none touches a header the generated game code
+includes (`ps2_runtime.h` -> `gs_frontend.h` -> `gs_backend.h` -> `gs_mesh.h` -> `ps2_perf.h` -> `ps2_inline.h`: a change
+there rebuilds every generated unity file on both platforms), so the builds stay incremental.
+- **Env switches without guards** (`runtime/ps2_envonce.h`, `PS2X_ENV_ONCE(T, init)`): a function-local
+  `static const T v = [] {...}();` is a guard check on every call (LDAR on the A57). The macro keeps the same init
+  lambda's value in one constant-initialized `std::atomic<int64_t>` (unset = INT64_MIN, outside every <= 4-byte T): a
+  relaxed load and a compare. `port/trim/envonce.py` rewrote the function-local bool / int / uint32_t switches of the
+  VU1 TU (`ps2_vu1_core.cpp` and its .inl files), `ps2_vif1_interpreter.cpp`, `ps2_memory.cpp` and `gow_mesh_census.h`
+  (meshcensus::on); a few `static const T v = expr;` ones on the worker path by hand; processVIF1Data's six statics
+  (per chain segment) are one bit set read once. Not converted: the GS backend files (not the worker), types > 4 bytes.
+- **gsmf:: mesh accessors** (`src/lib/vu/ps2_vu1_meshflags.h`, used by the VU1 .inl files instead of gsmesh::):
+  check / tailMode / vstate / timeOn read with PS2X_ENV_ONCE (same variables, same parsing as gs_mesh.h: keep both in
+  step); `on(family)` reads the thread_local `g_suppress` only when GOW_GPU_MESH_VSTATE=1 (the only mode that sets it:
+  meshVstate / partVstate), so no `__aarch64_read_tp` call per on(); `store()` = gsmesh::store()'s object through a
+  pointer published once (release) and read relaxed (address dependency), not the guarded static per call (KeyTab::find,
+  setupRows, the finishes).
+- **Particle-quad test once per tag** (`meshu::quadList`): the two vector key loops of meshu::tag built the list of
+  vertices whose first / last qword lies in q565..571 / q795..801 by two table tests per vertex; now by interval
+  arithmetic once per tag (same list, same order). Exhaustive host check `port/trim/quadlist_test.sh` (the function's
+  text extracted from the .inl): a0 < 1024, S 1..32, n 0..256 = 8.4 M cases, 0 differing.
+- **KeyTab**: no slot-layout change (the lookup is a memory latency; the hint prefetch is already there); its guarded
+  `store()` per find is gone with gsmf::store.
+- **Proposal B not built yet**: the profile's `memmove` 0.87 ms/f is not only output copies: in the Switch ELF `memcpy`
+  and `memmove` are one function (same address, newlib's aarch64 memcpy.S), so the symbol counts every out-of-line
+  memcpy on the worker. The XGKICK copy (VU memory -> GS stage buffer, `nrun::kick`, `kickHeader`) cannot be handed over
+  by reference (VU memory is rewritten by the next UNPACKs long before the stage reads it). The trim1 console session
+  samples the callers (`GOW_PC_SAMPLE_LR` on memcpy and __aarch64_read_tp, `port/sh6/lrsym.py`) before B is designed.
+- Checks / results: PC queue `port/trim/pcq.sh` (comb10's steps 1-2 + comb4 checks stage 1), console `port/trim/sess.sh`
+  (3 pairs update_trim1 vs update_comb10a at max clocks, KCHECK run, LR-sampled run, tie-break): see below when done.
