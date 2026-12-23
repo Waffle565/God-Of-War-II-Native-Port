@@ -209,3 +209,22 @@ port/comb4/checks.sh uses `port/pcsx2cmp/bin_c4`, port/mile/checks.sh `port/gen/
   | `gow2\port\switch\out\update_*` (old packages) | 0.6 GB | superseded | small; console A/B against old builds |
   | `D:\wsl-backup\ubuntu-20261023.tar` | 9.2 GB | old (2026-10-23) | the only distro backup (= the newest) |
   Not GoW, not touched: `D:\Claude Archive\gta6`, `D:\Games`, `D:\3uTools9`.
+
+## disk-list phase 1 (2026-12-23): C: / D: part of docs/cleanup-list-2026-12-23.md (manager-approved)
+Re-checked first (grep of port/comb10, port/trim, port/fullcheck, port/pcq3, port/snd, port/comb9, tools): no live, queued or
+suspended script uses what was deleted; the comb10 MSVC build was running meanwhile. Measured free space: C: 207.5 -> 222.5 GB
+(+15.0, noisy: the comb10 build writes at the same time), D: 72.3 -> 73.0 GB (+0.76), WSL untouched (off; phase 2 waits for
+the coordinator's go). Deleted:
+- `ext/PS2Recomp-gen/out` (seed of the comb4 / comb8 line; only port/comb4, port/gen and port/comb8 seed / pcbuild scripts name
+  it, all done), `ext/PS2Recomp-comb8/out/build_noirx` (exe copy in port/comb8/bin_noirx; `out/build` kept for the suspended
+  fullcheck).
+- Tee shots of finished checks: `port/gen/shots/{shuf_tee, shuf_tee1, tee_c4c83, tee_c4c86, tee_c4c93, tee_c4c96, tee_c4pp3,
+  tee_c4pp6, tee_pq2a, tee_pq2b}` and every `port/pcsx2cmp/shots/tee_mc_bin_*` (menucheck.sh output; `af/`, `more/`, the png
+  and scores.md kept).
+- Exe copies: `port/pcsx2cmp/bin_c4a`, `bin_c4c8`, `bin_c4c9` (kept: `bin`), `port/ppart/bin`, `port/iopnat3/bin` (both in
+  comb10; rebuild with their seed.sh + pcbuild.sh after `git worktree add`).
+- Worktrees (`git worktree remove`, no --force, all clean, branches kept): `ext/PS2Recomp-{c3, rz, tex, part, wk, iopnat,
+  iopnat3, vu1vis, pgo, ppart, pg, af}`. Not removed: `-shuf` (1 uncommitted change), `-cmp` (port/fullcheck/pcbuild.sh's
+  default WT).
+- D: `gow2\ext-bins\PS2Recomp-{cmp, gpu17, iop-build-noirx, part, wk}` (runner exes of merged branches; `-part2` kept).
+Kept until the coordinator says so: `ext/PS2Recomp-comb9/out` (until comb10 is built and tested).

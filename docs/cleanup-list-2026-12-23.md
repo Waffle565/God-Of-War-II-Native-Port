@@ -70,3 +70,10 @@ Totale Sposto su D: ~2.6 GB liberati su C: / WSL (su D occupano ~1.5 GB, i tar c
 | D: `gow1\ext\PS2Recomp-kl-*` (30 worktree archiviati il 2026-11-21), `gow1\repo`, `gow1\scratchpad` | da misurare | copie di worktree / repo GoW1 di ottobre-novembre: controllare se i branch sono tutti nel repo ext |
 
 Totale Dubbio: ~44 GB + le voci da misurare.
+
+## Stato
+- Fase 1 (C: / D:, approvata dal gestore) fatta il 2026-12-23: dettaglio in [storage.md](storage.md) "disk-list phase 1".
+  Liberati: C: +15.0 GB (misura disturbata dalla build comb10), D: +0.76 GB. Non fatti: `ext/PS2Recomp-comb9/out` (finché
+  comb10 non è costruito e provato), worktree `-shuf` (modifica non committata) e `-cmp` (WT di default di
+  port/fullcheck/pcbuild.sh).
+- Fase 2 (WSL "Cancello", poi "Sposto su D" come copia + hash + cancellazione): aspetta il via del coordinatore.
