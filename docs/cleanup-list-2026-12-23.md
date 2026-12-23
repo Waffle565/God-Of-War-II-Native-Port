@@ -73,7 +73,7 @@ Totale Dubbio: ~44 GB + le voci da misurare.
 
 ## Stato
 - Fase 1 (C: / D:, approvata dal gestore) fatta il 2026-12-23: dettaglio in [storage.md](storage.md) "disk-list phase 1".
-  Liberati: C: +15.0 GB (misura disturbata dalla build comb10), D: +0.76 GB. Non fatti: `ext/PS2Recomp-comb9/out` (finché
-  comb10 non è costruito e provato), worktree `-shuf` (modifica non committata) e `-cmp` (WT di default di
+  Liberati: C: +15.0 GB (misura disturbata dalla build comb10), D: +0.76 GB. `ext/PS2Recomp-comb9/out` cancellato dopo i controlli
+  PC di comb10 (C: +7.9 GB). Non fatti: worktree `-shuf` (modifica non committata) e `-cmp` (WT di default di
   port/fullcheck/pcbuild.sh).
 - Fase 2 (WSL "Cancello", poi "Sposto su D" come copia + hash + cancellazione): aspetta il via del coordinatore.

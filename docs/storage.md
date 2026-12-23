@@ -227,4 +227,5 @@ the coordinator's go). Deleted:
   iopnat3, vu1vis, pgo, ppart, pg, af}`. Not removed: `-shuf` (1 uncommitted change), `-cmp` (port/fullcheck/pcbuild.sh's
   default WT).
 - D: `gow2\ext-bins\PS2Recomp-{cmp, gpu17, iop-build-noirx, part, wk}` (runner exes of merged branches; `-part2` kept).
-Kept until the coordinator says so: `ext/PS2Recomp-comb9/out` (until comb10 is built and tested).
+Then, after comb10 passed its PC checks (coordinator's go): `ext/PS2Recomp-comb9/out` deleted (no build running; only
+port/comb10/seed.sh and the stopped port/shuf/seed.sh seed from it), C: 214.7 -> 222.6 GB free (+7.9). `port/comb9/bin` kept.
