@@ -47,6 +47,15 @@ fullcheck / shchk run killed the run in the other slot: it shows as `CRASH exit 
 e.g. comb8's suite BOG80 / BOG85 and the pq2fix3 PEGA10 at 13 s. Now it kills only its own exe tree (Windows pid from
 `/proc/<pid>/winpid`). A `CRASH exit 1` from a run that overlapped another fullcheck-type run before that commit is
 not a result: rerun it.
+**No focus stealing (gow2-pcq3, 2026-12-23; user: game windows popped up in front of them)**: every PC game run must
+open its window hidden + unfocused and then minimized without activation: env `GOW_WINDOW_BACKGROUND=1` (runner
+`ps2_runtime.cpp`: raylib FLAG_WINDOW_HIDDEN | UNFOCUSED | ALWAYS_RUN, then ShowWindow SW_SHOWMINNOACTIVE; the picture is
+unchanged, fullcheck / tees always ran with it). `port/fullcheck/run_port.sh`, `port/pcsx2cmp/portrun.sh` and
+`tools/vu1/run_quiet.sh` set it; since this commit `port/hw/pc_lock.sh` also exports it to every script that sources it,
+so any launcher run under the lock inherits it. The offender was GoW1's gow1-pb PC runner (GoW1's trees had no
+`GOW_WINDOW_BACKGROUND`; ported to ext gow1-pb, GoW1 docs/gow2-port-back.md s.7) started from a plain bash script. A new
+launcher: take the lock (or set the env itself); a runner without the option: start it with SW_SHOWMINNOACTIVE
+(Python `STARTUPINFO.wShowWindow = 7`, as GoW1 tools/zones.py).
 
 ## Verified (combat tutorial, 2026-11-08/09)
 - **Player control**: stick up walks Kratos (camera follows him from the balcony into the arched hall), square gives

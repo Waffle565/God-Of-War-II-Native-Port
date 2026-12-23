@@ -16,6 +16,10 @@
 #        [PC_LOCK_EXCLUSIVE=1] pc_lock_wait "<agent> (<what>)" [timeout s, default 7200] || exit 1  # 0 = taken
 #        pc_lock_release                                                    # trap 'pc_lock_release' EXIT
 #        PC_LOCK_POLL=<s>: poll interval (default 20)
+# gow2-pcq3 (2026-12-23, user: game windows popped up in front of them): every script that sources this lock exports
+# GOW_WINDOW_BACKGROUND=1, so each PC game run it starts opens its window hidden + unfocused, then minimized without
+# activation (runner ps2_runtime.cpp; the picture is unchanged: run_port.sh / portrun.sh always set it). Never unset it.
+export GOW_WINDOW_BACKGROUND=1
 PC_LOCK_FILE="${PC_LOCK_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pc_run.lock}"
 pc_runner_count() {
   powershell -NoProfile -c "@(Get-CimInstance Win32_Process -Filter \"Name='ps2EntryRunner.exe'\").Count" 2>/dev/null | tr -d '\r '
