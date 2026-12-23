@@ -78,3 +78,5 @@ Totale Dubbio: ~44 GB + le voci da misurare.
   port/fullcheck/pcbuild.sh).
 - Fase 2 fatta: WSL "Cancello" + src-pgo / pgo-switch-build / pgo-data-c7 / comb10gen (secondo via), tutto "Sposto su D"
   con md5 verificato ([storage.md](storage.md) "disk-list phase 2"). WSL -35.2 GB, C: +23.0 GB, D: -1.3 GB.
+- Fase 3 (approvata dal gestore per l'utente): cancellati `ext/PS2Recomp-comb8/out/build`, `-iop/out`, `-gstex/out`
+  (run_pc.sh ora usa port/comb10/bin), GoW1 `ext/PS2Recomp-kl/out/build-pc` spostato su D (md5 ok). C: +18.0 GB, D: -3.4 GB.

@@ -256,3 +256,17 @@ trim1, g1pb1, g1base. WSL ext4 used 104.0 -> 87.9 GB (-16.1 GB; the VHDX is spar
   -> `gow1\port\switch\nsp\out\`. 0 mismatches. Tracked files and `.sh .py .ps1 .md .toml` stay.
 Phase 2 total: WSL -35.2 GB (104.0 -> 68.9 GB used).
 C: free 214.0 -> 237.0 GB over the whole phase (+23.0, noisy: other agents write to C:), D: free 73.0 -> 71.7 GB (-1.3).
+
+## disk-list phase 3 (2026-12-23, manager-approved for the user, coordinator's start)
+Checked first per item: branch exists, `git status` clean (gow2-comb8, gow2-iop, gow2-hw, GoW1 gow-usa-kl), no runner / compiler
+process running, no live script reads it (tools/texts/run_pc.sh, port/comb10, port/trim, port/trim2, port/fc10: fc10 copies its
+runner from port/comb10/bin). Measured C: free 236.9 -> 254.8 GB (+18.0), D: 71.7 -> 68.4 GB (-3.4, the kl move).
+- Deleted: `ext/PS2Recomp-comb8/out/build` (7.4 GB; the fullcheck / pcq exes are copies in port/fullcheck and port/comb8/bin),
+  `ext/PS2Recomp-iop/out` (3.6 GB; only comments still name it as a seed), `ext/PS2Recomp-gstex/out` (3.6 GB) after pointing
+  `tools/texts/run_pc.sh`'s fallback runner at `port/comb10/bin/ps2EntryRunner.exe` (has the GOW_AUDIO_OUT mute it checks).
+  The status.md note "every PC build is seeded from ext/PS2Recomp-iop/out/build" is history now: PC builds seed from the
+  previous comb worktree (port/<agent>/seed.sh).
+- GoW1 `ext/PS2Recomp-kl/out/build-pc` (3.4 GB, 2120 files) -> `D:\Claude Archive\GoW-Archive\gow1\ext\PS2Recomp-kl\out\build-pc`
+  (per-file copy, md5 + size checked, then deleted; GoW1's docs/storage.md has the line). Its runner is also in
+  `God Of War/port/g1pb/bin_kl` (port/g1pb/pcrun_kl.sh copies from build-pc: copy it back from D: if that is rerun).
+Untouched: the rest of the Dubbio list, update_comb8, everything else on D:.

@@ -23,7 +23,7 @@ cp "$ov"/* "$DISC/lang/"
 L=${NXLANG:-en}
 if [ "$L" = en ]; then cp "$ov/GODOFWAR_nx.toc" "$DISC/GODOFWAR.TOC"; else cp "$ov/GODOFWAR_${L}_nx.toc" "$DISC/GODOFWAR.TOC"; fi
 EXE="${RUNNER:-$(dirname "$D")/ps2EntryRunner.exe}"
-[ -f "$EXE" ] || cp "$ROOT/ext/PS2Recomp-gstex/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe" "$EXE"
+[ -f "$EXE" ] || cp "$ROOT/port/comb10/bin/ps2EntryRunner.exe" "$EXE"  # was ext/PS2Recomp-gstex/out (deleted 2026-12-23, disk-list phase 3)
 grep -aq GOW_AUDIO_OUT "$EXE" || { echo "runner without the GOW_AUDIO_OUT mute: no PC run"; exit 1; }
 rm -rf "$D"; mkdir -p "$D"; W=$(cygpath -w "$D")
 SK=(GOW_PNACH="$(cygpath -w "$ROOT/port/vu1rec/skip.pnach")" "GOW_PNACH_SECTIONS=Skip Cutscenes")
