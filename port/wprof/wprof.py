@@ -94,7 +94,7 @@ def main(a):
         i = bisect.bisect_right(ad, addr) - 1
         return syms[i][1] if i >= 0 else '?'
     rx = [(n, re.compile(r)) for n, r in STAGES]
-    bysym = collections.Counter(); byin = collections.Counter(); bystage = collections.Counter()
+    bysym = collections.Counter(); byfull = collections.Counter(); byin = collections.Counter(); bystage = collections.Counter()
     stagesym = collections.defaultdict(collections.Counter)
     msTot = 0.0; totAll = 0
     for fi, pf in enumerate(files):
@@ -116,6 +116,7 @@ def main(a):
         for pc, n in h.items():
             s = short(sym(pc)); c = ch.get(pc) or []
             bysym[s] += n * w
+            full = sym(pc); byfull[re.sub(r'\)( const)?( \[clone [^]]*\])*$', ')', full).split('(')[0] if '(' in full else full] += n * w
             inn = next((f for f, loc in c if not INTRIN.search(loc) and not INTRIN.search(f)), s)
             byin[inn] += n * w
             fr_ = [f for f, _ in c] + [s]
@@ -134,6 +135,9 @@ def main(a):
         print('| %s | %.2f | %s | %s |' % (g, v, '-' if g.startswith('wait') else '%.1f' % (100 * v / (msTot - wait)), tops))
     print('\n## top %d symbols (function containing the PC)' % top)
     for k, v in bysym.most_common(top):
+        print('  %6.3f ms/f %5.1f%%  %s' % (v, 100 * v / msTot, k[:130]))
+    print('\n## top %d symbols with template arguments' % top)
+    for k, v in byfull.most_common(top):
         print('  %6.3f ms/f %5.1f%%  %s' % (v, 100 * v / msTot, k[:130]))
     print('\n## top %d inline-aware functions (innermost non-intrinsic frame)' % top)
     for k, v in byin.most_common(top):

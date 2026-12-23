@@ -1,0 +1,289 @@
+samples 213105 in 45 windows, frames 10642: 0.0001 ms per sample-per-frame
+### 0.799 ms/f  vu1pkt::tv::meshu::tag(unsigned int, vu1pkt::d3::VtxSetup const&, std::array<unsigned int, 4ul>*, unsigned int, unsigned int, std::array<unsigned int,
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.134 ms/f  16.8%  ps2_vu1_pkt_mesh_unlit.inl:451 -> vu1pkt::tv::meshu::quadHit
+     0.090 ms/f  11.3%  ps2_vu1_pkt_mesh_unlit.inl:443 -> _mm_loadu_si128
+     0.050 ms/f   6.3%  ps2_vu1_pkt_mesh_unlit.inl:464 -> vu1pkt::tv::meshu::packV
+     0.049 ms/f   6.2%  ps2_vu1_pkt_mesh_unlit.inl:440 -> (own code)
+     0.041 ms/f   5.1%  ps2_vu1_pkt_mesh_unlit.inl:444 -> _mm_loadu_si128
+     0.038 ms/f   4.7%  ps2_vu1_pkt_mesh_unlit.inl:442 -> (own code)
+     0.037 ms/f   4.6%  ps2_vu1_pkt_mesh_unlit.inl:370 -> gsmesh::kinds::rowsPlain
+     0.035 ms/f   4.4%  ps2_vu1_pkt_mesh_unlit.inl:445 -> _mm_loadu_si128
+     0.025 ms/f   3.1%  ps2_vu1_pkt_mesh_unlit.inl:451 -> (own code)
+     0.022 ms/f   2.8%  ps2_vu1_pkt_mesh_unlit.inl:446 -> vu1pkt::tv::mesh::aabs
+     0.020 ms/f   2.5%  ps2_vu1_pkt_mesh_unlit.inl:420 -> (own code)
+     0.020 ms/f   2.5%  ps2_vu1_pkt_mesh_unlit.inl:450 -> (own code)
+     0.174 ms/f  21.8%  vld1q_s32 @ arm_neon.h:12348
+     0.134 ms/f  16.8%  vu1pkt::tv::meshu::quadHit @ ps2_vu1_pkt_mesh_unlit.inl:221
+     0.049 ms/f   6.2%  vu1pkt::tv::meshu::tag @ ps2_vu1_pkt_mesh_unlit.inl:440
+     0.038 ms/f   4.7%  vu1pkt::tv::meshu::tag @ ps2_vu1_pkt_mesh_unlit.inl:442
+     0.027 ms/f   3.4%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:47
+     0.025 ms/f   3.1%  vu1pkt::tv::meshu::tag @ ps2_vu1_pkt_mesh_unlit.inl:451
+     0.022 ms/f   2.8%  vandq_s32 @ arm_neon.h:1069
+     0.022 ms/f   2.8%  vu1pkt::tv::mesh::aabs @ ps2_vu1_pkt_mesh.inl:170
+     0.022 ms/f   2.8%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:46
+     0.020 ms/f   2.5%  vu1pkt::tv::meshu::tag @ ps2_vu1_pkt_mesh_unlit.inl:420
+     0.020 ms/f   2.5%  vu1pkt::tv::meshu::tag @ ps2_vu1_pkt_mesh_unlit.inl:450
+     0.019 ms/f   2.4%  vu1pkt::tv::meshu::tag @ ps2_vu1_pkt_mesh_unlit.inl:354
+### 0.493 ms/f  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.069 ms/f  13.9%  ps2_vu1_pkt_mesh.inl:613 -> _mm_loadu_si128
+     0.065 ms/f  13.1%  ps2_vu1_pkt_mesh.inl:548 -> vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>
+     0.032 ms/f   6.6%  ps2_vu1_pkt_mesh.inl:627 -> (own code)
+     0.032 ms/f   6.4%  ps2_vu1_pkt_mesh.inl:611 -> vu1hle::qa
+     0.021 ms/f   4.3%  ps2_vu1_pkt_mesh.inl:619 -> vu1pkt::tv::mesh::fits
+     0.021 ms/f   4.3%  ps2_vu1_pkt_mesh.inl:522 -> vu1pkt::tv::mesh::Run::cT
+     0.020 ms/f   4.0%  ps2_vu1_pkt_mesh.inl:611 -> _mm_loadu_si128
+     0.019 ms/f   3.9%  ps2_vu1_pkt_mesh.inl:730 -> (own code)
+     0.014 ms/f   2.9%  ps2_vu1_pkt_mesh.inl:600 -> (own code)
+     0.011 ms/f   2.3%  ps2_vu1_pkt_mesh.inl:511 -> (own code)
+     0.011 ms/f   2.3%  ps2_vu1_pkt_mesh.inl:607 -> (own code)
+     0.010 ms/f   2.1%  ps2_vu1_pkt_mesh.inl:610 -> _mm_loadu_si128
+     0.108 ms/f  21.9%  vld1q_s32 @ arm_neon.h:12348
+     0.085 ms/f  17.3%  vst1q_f32 @ arm_neon.h:21864
+     0.032 ms/f   6.6%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:627
+     0.032 ms/f   6.5%  vu1hle::qa @ ps2_vu1_hle.inl:52
+     0.021 ms/f   4.3%  vu1pkt::tv::mesh::Run::cT @ ps2_vu1_pkt_mesh.inl:53
+     0.019 ms/f   3.9%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:730
+     0.014 ms/f   2.9%  vceqq_s32 @ arm_neon.h:7613
+     0.014 ms/f   2.9%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:600
+     0.011 ms/f   2.3%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:511
+     0.011 ms/f   2.3%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:607
+     0.009 ms/f   1.9%  vu1pkt::tv::mesh::aabs @ ps2_vu1_pkt_mesh.inl:170
+     0.008 ms/f   1.7%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:601
+### 0.371 ms/f  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool) [clone .isra.0]
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.081 ms/f  21.8%  ps2_vu1_pkt_mesh.inl:613 -> _mm_loadu_si128
+     0.043 ms/f  11.7%  ps2_vu1_pkt_mesh.inl:611 -> vu1hle::qa
+     0.024 ms/f   6.4%  ps2_vu1_pkt_mesh.inl:611 -> _mm_loadu_si128
+     0.021 ms/f   5.7%  ps2_vu1_pkt_mesh.inl:548 -> vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>
+     0.015 ms/f   4.2%  ps2_vu1_pkt_mesh.inl:610 -> _mm_loadu_si128
+     0.014 ms/f   3.9%  ps2_vu1_pkt_mesh.inl:612 -> _mm_loadu_si128
+     0.013 ms/f   3.6%  ps2_vu1_pkt_mesh.inl:600 -> (own code)
+     0.013 ms/f   3.6%  ps2_vu1_pkt_mesh.inl:607 -> (own code)
+     0.012 ms/f   3.2%  ps2_vu1_pkt_mesh.inl:617 -> vu1pkt::tv::mesh::aabs
+     0.011 ms/f   2.9%  ps2_vu1_pkt_mesh.inl:767 -> (own code)
+     0.010 ms/f   2.8%  ps2_vu1_pkt_mesh.inl:766 -> (own code)
+     0.010 ms/f   2.6%  ps2_vu1_pkt_mesh.inl:619 -> vu1pkt::tv::mesh::fits
+     0.135 ms/f  36.5%  vld1q_s32 @ arm_neon.h:12348
+     0.044 ms/f  11.9%  vu1hle::qa @ ps2_vu1_hle.inl:52
+     0.022 ms/f   5.8%  vst1q_f32 @ arm_neon.h:21864
+     0.013 ms/f   3.6%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:600
+     0.013 ms/f   3.6%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:607
+     0.012 ms/f   3.2%  vu1pkt::tv::mesh::aabs @ ps2_vu1_pkt_mesh.inl:170
+     0.011 ms/f   2.9%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:767
+     0.010 ms/f   2.8%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:766
+     0.008 ms/f   2.3%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:627
+     0.008 ms/f   2.2%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:496
+     0.008 ms/f   2.1%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:512
+     0.008 ms/f   2.1%  vu1pkt::tv::mesh::coversQuad @ ps2_vu1_pkt_mesh.inl:463
+### 0.202 ms/f  bool vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.042 ms/f  20.6%  ps2_vu1_pkt_mesh_strip.inl:100 -> ::Setup vu1pkt::tv::kSetup<vu1pkt::tv::Skin28, vu1pkt::tv::tset::SetA>
+     0.036 ms/f  17.6%  ps2_vu1_pkt_mesh_strip.inl:93 -> vu1pkt::tv::mesh::PackSse::run
+     0.022 ms/f  10.7%  ps2_vu1_pkt_mesh_strip.inl:95 -> _mm_storeu_si128
+     0.014 ms/f   6.9%  ps2_vu1_pkt_mesh_strip.inl:146 -> _mm_store_ps
+     0.013 ms/f   6.4%  ps2_vu1_pkt_mesh_strip.inl:102 -> gsmesh::check
+     0.008 ms/f   4.2%  ps2_vu1_pkt_mesh_strip.inl:147 -> (own code)
+     0.007 ms/f   3.3%  ps2_vu1_pkt_mesh_strip.inl:151 -> (own code)
+     0.006 ms/f   3.2%  ps2_vu1_pkt_mesh_strip.inl:152 -> (own code)
+     0.005 ms/f   2.4%  ps2_vu1_pkt_mesh_strip.inl:94 -> _mm_and_si128
+     0.004 ms/f   2.1%  ps2_vu1_pkt_mesh_strip.inl:97 -> vu1pkt::tv::mesh::fits
+     0.004 ms/f   1.8%  ps2_vu1_pkt_mesh_strip.inl:157 -> vu1pkt::tv::mesh::Run::setPackedRange
+     0.003 ms/f   1.7%  ps2_vu1_pkt_mesh_strip.inl:129 -> vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA>
+     0.030 ms/f  14.6%  vst1q_f32 @ arm_neon.h:21864
+     0.022 ms/f  10.7%  vst1q_s32 @ arm_neon.h:21913
+     0.018 ms/f   9.0%  vld1q_s32 @ arm_neon.h:12348
+     0.013 ms/f   6.4%  gsmesh::check @ gs_mesh.h:96
+     0.011 ms/f   5.3%  vu1n::nrm @ ps2_vu1_native.h:889
+     0.008 ms/f   4.2%  bool vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_strip.inl:147
+     0.007 ms/f   3.3%  bool vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_strip.inl:151
+     0.007 ms/f   3.2%  vqtbl1q_s8 @ arm_neon.h:6329
+     0.006 ms/f   3.2%  bool vu1pkt::tv::meshs::tag<vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_strip.inl:152
+     0.005 ms/f   2.6%  vminq_u32 @ arm_neon.h:16149
+     0.005 ms/f   2.5%  vandq_s32 @ arm_neon.h:1069
+     0.005 ms/f   2.4%  vbicq_u32 @ arm_neon.h:1433
+### 0.180 ms/f  bool vu1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.038 ms/f  20.9%  ps2_vu1_pkt_mesh_gen.inl:164 -> up vu1pkt::tv::kSetup<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>
+     0.022 ms/f  11.9%  ps2_vu1_pkt_mesh_gen.inl:175 -> 1pkt::tv::meshg::rows<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>
+     0.016 ms/f   9.1%  ps2_vu1_pkt_mesh_gen.inl:146 -> (own code)
+     0.015 ms/f   8.6%  ps2_vu1_pkt_mesh_gen.inl:165 -> gsmesh::check
+     0.012 ms/f   6.4%  ps2_vu1_pkt_mesh_gen.inl:148 -> (own code)
+     0.009 ms/f   5.0%  ps2_vu1_pkt_mesh_gen.inl:200 -> vu1pkt::tv::mesh::Run::setPacked
+     0.009 ms/f   4.9%  ps2_vu1_pkt_mesh_gen.inl:198 -> (own code)
+     0.008 ms/f   4.7%  ps2_vu1_pkt_mesh_gen.inl:158 -> (own code)
+     0.008 ms/f   4.2%  ps2_vu1_pkt_mesh_gen.inl:199 -> (own code)
+     0.005 ms/f   2.9%  ps2_vu1_pkt_mesh_gen.inl:203 -> (own code)
+     0.005 ms/f   2.8%  ps2_vu1_pkt_mesh_gen.inl:145 -> (own code)
+     0.003 ms/f   1.9%  ps2_vu1_pkt_mesh_gen.inl:160 -> (own code)
+     0.020 ms/f  11.2%  vst1q_f32 @ arm_neon.h:21864
+     0.016 ms/f   9.1%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:146
+     0.015 ms/f   8.6%  gsmesh::check @ gs_mesh.h:96
+     0.012 ms/f   6.4%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:148
+     0.011 ms/f   6.2%  vu1n::nrm @ ps2_vu1_native.h:889
+     0.009 ms/f   5.0%  vu1pkt::tv::mesh::Run::setPacked @ ps2_vu1_pkt_mesh.inl:31
+     0.009 ms/f   4.9%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:198
+     0.008 ms/f   4.7%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:158
+     0.008 ms/f   4.2%  vu1pkt::tv::OnA<vu1pkt::tv::Ad23T<true> >::setup @ ps2_vu1_pkt_setup.inl:2250
+     0.008 ms/f   4.2%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:199
+     0.005 ms/f   2.9%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:203
+     0.005 ms/f   2.8%  u1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:145
+### 0.112 ms/f  bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.026 ms/f  23.3%  ps2_vu1_pkt_mesh_stripa.inl:142 -> p vu1pkt::tv::kSetup<vu1pkt::tv::Ad23T<false>, vu1pkt::tv::tset::SetA>
+     0.014 ms/f  12.6%  ps2_vu1_pkt_mesh_stripa.inl:154 -> void vu1pkt::tv::meshsa::rows<vu1pkt::tv::tset::SetA>
+     0.013 ms/f  11.4%  ps2_vu1_pkt_mesh_stripa.inl:135 -> vu1pkt::tv::mesh::PackSse::run
+     0.009 ms/f   8.4%  ps2_vu1_pkt_mesh_stripa.inl:144 -> gsmesh::check
+     0.009 ms/f   7.7%  ps2_vu1_pkt_mesh_stripa.inl:136 -> _mm_storeu_si128
+     0.006 ms/f   5.3%  ps2_vu1_pkt_mesh_stripa.inl:181 -> _mm_store_ps
+     0.004 ms/f   3.7%  ps2_vu1_pkt_mesh_stripa.inl:186 -> (own code)
+     0.003 ms/f   2.9%  ps2_vu1_pkt_mesh_stripa.inl:137 -> _mm_and_si128
+     0.003 ms/f   2.9%  ps2_vu1_pkt_mesh_stripa.inl:182 -> (own code)
+     0.003 ms/f   2.6%  ps2_vu1_pkt_mesh_stripa.inl:187 -> (own code)
+     0.002 ms/f   2.2%  ps2_vu1_pkt_mesh_stripa.inl:192 -> vu1pkt::tv::mesh::Run::setPackedRange
+     0.002 ms/f   1.9%  ps2_vu1_pkt_mesh_stripa.inl:139 -> vu1pkt::tv::mesh::fits
+     0.020 ms/f  17.5%  vst1q_f32 @ arm_neon.h:21864
+     0.009 ms/f   8.4%  gsmesh::check @ gs_mesh.h:96
+     0.009 ms/f   7.7%  vst1q_s32 @ arm_neon.h:21913
+     0.008 ms/f   7.4%  vld1q_s32 @ arm_neon.h:12348
+     0.007 ms/f   6.5%  vu1n::nrm @ ps2_vu1_native.h:889
+     0.004 ms/f   3.7%  bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_stripa.inl:186
+     0.004 ms/f   3.5%  vu1pkt::tv::OnA<vu1pkt::tv::Ad23T<false> >::setup @ ps2_vu1_pkt_setup.inl:2250
+     0.004 ms/f   3.4%  vbicq_u32 @ arm_neon.h:1433
+     0.004 ms/f   3.4%  vandq_s32 @ arm_neon.h:1069
+     0.003 ms/f   2.9%  bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_stripa.inl:182
+     0.003 ms/f   2.7%  vorrq_s32 @ arm_neon.h:1181
+     0.003 ms/f   2.6%  bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_stripa.inl:187
+### 0.089 ms/f  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, std::array<unsigned int, 4ul>*, int, int, int, un
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.033 ms/f  37.2%  ps2_vu1_pkt_mesh_wind.inl:136 -> (own code)
+     0.025 ms/f  28.3%  ps2_vu1_pkt_mesh_wind.inl:148 -> vu1pkt::tv::meshu::rotl4
+     0.012 ms/f  14.0%  ps2_vu1_pkt_mesh_wind.inl:133 -> (own code)
+     0.006 ms/f   7.3%  ps2_vu1_pkt_mesh_wind.inl:131 -> vu1pkt::tv::meshu::quadHit
+     0.004 ms/f   4.0%  ps2_vu1_pkt_mesh_wind.inl:168 -> (own code)
+     0.002 ms/f   2.7%  ps2_vu1_pkt_mesh_wind.inl:168 -> vu1pkt::tv::meshu::quadHit
+     0.001 ms/f   1.7%  ps2_vu1_pkt_mesh_wind.inl:121 -> gsmesh::kinds::rowsPlain
+     0.001 ms/f   0.8%  ps2_vu1_pkt_mesh_wind.inl:178 -> (own code)
+     0.001 ms/f   0.7%  ps2_vu1_pkt_mesh_wind.inl:129 -> (own code)
+     0.000 ms/f   0.6%  ps2_vu1_pkt_mesh_wind.inl:127 -> (own code)
+     0.000 ms/f   0.4%  ps2_vu1_pkt_mesh_wind.inl:155 -> (own code)
+     0.000 ms/f   0.3%  ps2_vu1_pkt_mesh_wind.inl:112 -> (own code)
+     0.033 ms/f  37.2%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:136
+     0.022 ms/f  24.6%  vu1pkt::tv::meshu::rotl4 @ ps2_vu1_pkt_mesh_unlit.inl:231
+     0.012 ms/f  14.0%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:133
+     0.009 ms/f  10.0%  vu1pkt::tv::meshu::quadHit @ ps2_vu1_pkt_mesh_unlit.inl:221
+     0.004 ms/f   4.0%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:168
+     0.003 ms/f   3.2%  vu1pkt::tv::meshu::rotl4 @ ps2_vu1_pkt_mesh_unlit.inl:232
+     0.001 ms/f   0.8%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:178
+     0.001 ms/f   0.7%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:129
+     0.000 ms/f   0.6%  bool vu1pkt::tv::meshw::loopT<true, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:127
+     0.000 ms/f   0.6%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:47
+     0.000 ms/f   0.6%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:46
+     0.000 ms/f   0.6%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:48
+### 0.084 ms/f  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, std::array<unsigned int, 4ul>*, int, int, int, u
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.030 ms/f  35.4%  ps2_vu1_pkt_mesh_wind.inl:136 -> (own code)
+     0.024 ms/f  28.2%  ps2_vu1_pkt_mesh_wind.inl:148 -> vu1pkt::tv::meshu::rotl4
+     0.010 ms/f  11.8%  ps2_vu1_pkt_mesh_wind.inl:133 -> (own code)
+     0.005 ms/f   6.3%  ps2_vu1_pkt_mesh_wind.inl:131 -> vu1pkt::tv::meshu::quadHit
+     0.004 ms/f   5.3%  ps2_vu1_pkt_mesh_wind.inl:168 -> (own code)
+     0.003 ms/f   3.3%  ps2_vu1_pkt_mesh_wind.inl:168 -> vu1pkt::tv::meshu::quadHit
+     0.002 ms/f   1.9%  ps2_vu1_pkt_mesh_wind.inl:121 -> gsmesh::kinds::rowsPlain
+     0.001 ms/f   1.3%  ps2_vu1_pkt_mesh_wind.inl:129 -> (own code)
+     0.001 ms/f   0.9%  ps2_vu1_pkt_mesh_wind.inl:178 -> (own code)
+     0.001 ms/f   0.7%  ps2_vu1_pkt_mesh_wind.inl:125 -> (own code)
+     0.000 ms/f   0.6%  ps2_vu1_pkt_mesh_wind.inl:127 -> (own code)
+     0.000 ms/f   0.5%  ps2_vu1_pkt_mesh_wind.inl:160 -> (own code)
+     0.030 ms/f  35.4%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:136
+     0.020 ms/f  24.4%  vu1pkt::tv::meshu::rotl4 @ ps2_vu1_pkt_mesh_unlit.inl:231
+     0.010 ms/f  11.8%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:133
+     0.008 ms/f   9.6%  vu1pkt::tv::meshu::quadHit @ ps2_vu1_pkt_mesh_unlit.inl:221
+     0.004 ms/f   5.3%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:168
+     0.003 ms/f   3.4%  vu1pkt::tv::meshu::rotl4 @ ps2_vu1_pkt_mesh_unlit.inl:232
+     0.001 ms/f   1.3%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:129
+     0.001 ms/f   0.9%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:178
+     0.001 ms/f   0.7%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:48
+     0.001 ms/f   0.7%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:125
+     0.000 ms/f   0.6%  bool vu1pkt::tv::meshw::loopT<false, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_wind.inl:127
+     0.000 ms/f   0.6%  gsmesh::kinds::rowsPlain @ gs_mesh_kinds.h:47
+### 0.036 ms/f  vu1pkt::tv::meshsa::finish(unsigned char*, int, std::vector<unsigned char, std::allocator<unsigned char> >&)
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.006 ms/f  17.5%  ps2_vu1_pkt_mesh_stripa.inl:271 -> vu1pkt::tv::mesh::coversQuad
+     0.006 ms/f  15.3%  ps2_vu1_pkt_mesh_stripa.inl:256 -> (own code)
+     0.004 ms/f  10.9%  ps2_vu1_pkt_mesh_stripa.inl:268 -> (own code)
+     0.003 ms/f   8.7%  ps2_vu1_pkt_mesh_stripa.inl:270 -> (own code)
+     0.003 ms/f   7.1%  ps2_vu1_pkt_mesh_stripa.inl:255 -> (own code)
+     0.002 ms/f   6.0%  ps2_vu1_pkt_mesh_stripa.inl:267 -> (own code)
+     0.002 ms/f   5.7%  ps2_vu1_pkt_mesh_stripa.inl:265 -> gsmesh::check
+     0.001 ms/f   4.1%  ps2_vu1_pkt_mesh_stripa.inl:253 -> vu1hle::qa
+     0.001 ms/f   3.8%  ps2_vu1_pkt_mesh_stripa.inl:250 -> (own code)
+     0.001 ms/f   3.8%  ps2_vu1_pkt_mesh_stripa.inl:254 -> (own code)
+     0.001 ms/f   3.6%  ps2_vu1_pkt_mesh_stripa.inl:300 -> (own code)
+     0.001 ms/f   2.2%  ps2_vu1_pkt_mesh_stripa.inl:259 -> (own code)
+     0.006 ms/f  17.5%  vu1pkt::tv::mesh::coversQuad @ ps2_vu1_pkt_mesh.inl:463
+     0.006 ms/f  15.3%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:256
+     0.004 ms/f  10.9%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:268
+     0.003 ms/f   8.7%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:270
+     0.003 ms/f   7.1%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:255
+     0.002 ms/f   6.0%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:267
+     0.001 ms/f   4.1%  gsmesh::check @ gs_mesh.h:96
+     0.001 ms/f   4.1%  vu1hle::qa @ ps2_vu1_hle.inl:52
+     0.001 ms/f   3.8%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:250
+     0.001 ms/f   3.8%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:254
+     0.001 ms/f   3.6%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:300
+     0.001 ms/f   2.2%  vu1pkt::tv::meshsa::finish @ ps2_vu1_pkt_mesh_stripa.inl:259
+### 0.012 ms/f  vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)::{lambda(int)#1}::operator()(i
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.006 ms/f  52.4%  ps2_vu1_pkt_mesh.inl:701 -> vu1pkt::tv::mesh::pack
+     0.004 ms/f  32.3%  ps2_vu1_pkt_mesh.inl:702 -> vu1pkt::tv::mesh::Run::setPacked
+     0.002 ms/f  12.9%  ps2_vu1_pkt_mesh.inl:701 -> (own code)
+     0.000 ms/f   2.4%  ps2_vu1_pkt_mesh.inl:702 -> (own code)
+     0.004 ms/f  32.3%  vu1pkt::tv::mesh::Run::setPacked @ ps2_vu1_pkt_mesh.inl:31
+     0.003 ms/f  21.0%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:119
+     0.002 ms/f  13.7%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:118
+     0.002 ms/f  12.9%  vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:701
+     0.001 ms/f  11.3%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:120
+     0.000 ms/f   4.0%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:123
+     0.000 ms/f   2.4%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:122
+     0.000 ms/f   2.4%  vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:702
+### 0.009 ms/f  vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)::{lambda(int)#1}::operator()(
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.004 ms/f  45.7%  ps2_vu1_pkt_mesh.inl:701 -> vu1pkt::tv::mesh::pack
+     0.003 ms/f  31.9%  ps2_vu1_pkt_mesh.inl:701 -> (own code)
+     0.002 ms/f  19.1%  ps2_vu1_pkt_mesh.inl:702 -> vu1pkt::tv::mesh::Run::setPacked
+     0.000 ms/f   3.2%  ps2_vu1_pkt_mesh.inl:702 -> (own code)
+     0.003 ms/f  31.9%  vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:701
+     0.002 ms/f  19.1%  vu1pkt::tv::mesh::Run::setPacked @ ps2_vu1_pkt_mesh.inl:31
+     0.002 ms/f  18.1%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:119
+     0.001 ms/f  10.6%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:118
+     0.001 ms/f   7.4%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:123
+     0.001 ms/f   6.4%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:120
+     0.000 ms/f   3.2%  vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh.inl:702
+     0.000 ms/f   3.2%  vu1pkt::tv::mesh::pack @ ps2_vu1_pkt_mesh.inl:122
+### 0.007 ms/f  bool vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA>(vu1pkt::tv::tset::SetA&, unsigned char*, int, int, bool)
+  (a) by statement of the symbol (outermost line -> first inlined callee):
+     0.001 ms/f  11.6%  ps2_vu1_pkt_mesh_gen.inl:158 -> (own code)
+     0.001 ms/f  10.1%  ps2_vu1_pkt_mesh_gen.inl:140 -> (own code)
+     0.001 ms/f  10.1%  ps2_vu1_pkt_mesh_gen.inl:199 -> (own code)
+     0.000 ms/f   5.8%  ps2_vu1_pkt_mesh_gen.inl:145 -> (own code)
+     0.000 ms/f   5.8%  ps2_vu1_pkt_mesh_gen.inl:149 -> (own code)
+     0.000 ms/f   4.3%  ps2_vu1_pkt_mesh_gen.inl:126 -> (own code)
+     0.000 ms/f   4.3%  ps2_vu1_pkt_mesh_gen.inl:203 -> (own code)
+     0.000 ms/f   4.3%  ps2_vu1_pkt_mesh_gen.inl:148 -> (own code)
+     0.000 ms/f   4.3%  ps2_vu1_pkt_mesh_gen.inl:200 -> vu1pkt::tv::mesh::Run::setPacked
+     0.000 ms/f   2.9%  ps2_vu1_pkt_mesh_gen.inl:160 -> (own code)
+     0.000 ms/f   2.9%  ps2_vu1_pkt_mesh_gen.inl:162 -> (own code)
+     0.000 ms/f   2.9%  ps2_vu1_pkt_mesh_gen.inl:146 -> (own code)
+     0.001 ms/f  11.6%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:158
+     0.001 ms/f  10.1%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:140
+     0.001 ms/f  10.1%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:199
+     0.000 ms/f   5.8%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:145
+     0.000 ms/f   5.8%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:149
+     0.000 ms/f   4.3%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:126
+     0.000 ms/f   4.3%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:203
+     0.000 ms/f   4.3%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:148
+     0.000 ms/f   4.3%  vu1pkt::tv::mesh::Run::setPacked @ ps2_vu1_pkt_mesh.inl:31
+     0.000 ms/f   2.9%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:160
+     0.000 ms/f   2.9%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:162
+     0.000 ms/f   2.9%  vu1pkt::tv::meshg::tag<vu1pkt::tv::Ee4T<true>, vu1pkt::tv::tset::SetA> @ ps2_vu1_pkt_mesh_gen.inl:146

@@ -1,0 +1,94 @@
+# port/wprof/w1/run1x/pcs_GSWorker.txt.gz: 213105 samples, 45 windows, 10642 frames, 21.14 ms/f sampled
+
+sampled 21.14 ms/f, busy 19.68 ms/f (runs averaged: 1)
+
+## stages (first rule in priority order matching any frame of the inline chain)
+| stage | ms/f | % busy | top functions (ms/f) |
+|---|---|---|---|
+| mesh tag rest (constants, rows, checks, finish, lookups) | 3.76 | 19.1 | bool vu1pkt::tv::mesh::tag<> 0.22, vu1nat::nlit::x::FastOps::u 0.17, vu1pkt::tv::mesh::finish 0.17, vu1pkt::tv::meshu::finish 0.16, vu1pkt::tv::tset::tagDefer 0.16 |
+| packet decode / set-up per run & tag (tset, pathA, pro, OnA::setup) | 2.83 | 14.4 | vu1n::nrm 0.31, __Float32x4_t vu1hle::bl<> 0.26, vu1pkt::tv::tset::pathA 0.19, vu1n::clampv 0.15, bool vu1nat::nlit::x::within<> 0.14 |
+| UNPACK expansion | 1.92 | 9.7 | vu1pkt::unpackFastT<> 0.72, __Int64x2_t vu1pkt::pktVec<> 0.42, void vu1pkt::unpackFastT<> 0.28, vu1pkt::pktPrefetch 0.19, vu1pkt::unpackFastFnT 0.18 |
+| clip (cull, classify, strip clip, polyClip) | 1.82 | 9.2 | bool vu1pkt::tv::cull::strip<> 0.41, vu1pkt::tv::cullc::eval 0.29, vu1pkt::tv::cull::classify 0.13, bool vu1pkt::tv::tclip::sClassify<> 0.10, vu1nat::nrun::Undo::log 0.09 |
+| runUnlit<K> bodies (own code) | 1.74 | 8.8 | bool vu1pkt::runUnlit<> 1.14, vu1pkt::runUnlit<> 0.38, vu1pkt::lazy::touch 0.06, vu1pkt::tv::tvOn 0.03, vu1pkt::lazy::flushAll 0.03 |
+| mesh key: compact + hash (key rounds, packV / packAll, KeyTab) | 1.71 | 8.7 | vu1pkt::tv::meshu::tag 0.38, bool vu1pkt::tv::mesh::tag<> 0.35, vu1pkt::tv::meshu::packV 0.21, vu1pkt::tv::mesh::KeyTab::hint 0.20, vu1pkt::tv::meshu::quadHit 0.15 |
+| wait (condvar / mutex / svc) | 1.47 | - | svcWaitProcessWideKeyAtomic 1.24, svcArbitrateLock 0.15, svcArbitrateUnlock 0.04, svcSignalProcessWideKey 0.02, PS2Memory::vu1AsyncWait 0.01 |
+| GIF emit / output copies | 1.43 | 7.3 | memmove 0.89, void std::vector<>::_M_range_insert<> 0.12, memset 0.09, ps2_zva::prepareAppend 0.07, vu1pkt::kickHeader 0.05 |
+| classify / per-run glue | 1.22 | 6.2 | vu1pktGameRun 0.32, vu1pkt::runKind 0.13, vu1nat::npart::isProgram 0.11, vu1nat::nrun::kindOf 0.06, vu1nat::nrun::codeInfoFor 0.05 |
+| VIF walk / parse | 1.20 | 6.1 | walk<VIFRegisters, vu1pktGameWalk 0.55, PS2Memory::processVIF1Data 0.36, vu1pktGameWalk 0.05, runVif1SegsT< 0.04, operator 0.04 |
+| particles (tpart) | 1.01 | 5.1 | vu1n::nrm 0.22, __Float32x4_t vu1n::maddc<> 0.13, vu1pkt::tv::tpart::TRun::snippet 0.08, vu1pkt::tv::meshp::gpuStrip1 0.06, vu1n::ldm 0.06 |
+| CPU vertex kernels (tagT<>, d3::, nlit, vu1n, Skin28) | 0.82 | 4.2 | bool vu1pkt::tv::tagT<> 0.10, vu1nat::nlit::x::mag 0.08, vu1n::rcpv 0.04, vu1nat::nlit::x::FastOps::u 0.03, __Float32x4_t vu1n::bc<> 0.03 |
+| other | 0.23 | 1.2 | __aarch64_read_tp 0.14, memcmp 0.05, PS2Memory::syncGsWorkerIfOtherThread 0.02, GifArbiter::drain 0.00, GifArbiter::submitAndDrain 0.00 |
+
+## top 35 symbols (function containing the PC)
+   1.584 ms/f   7.5%  void vu1pkt::unpackFastT<>
+   1.572 ms/f   7.4%  bool vu1pkt::runUnlit<>
+   1.243 ms/f   5.9%  svcWaitProcessWideKeyAtomic
+   0.945 ms/f   4.5%  vu1pkt::tv::tpart::run
+   0.894 ms/f   4.2%  memmove
+   0.882 ms/f   4.2%  vu1pkt::tv::tset::pathA
+   0.863 ms/f   4.1%  bool vu1pkt::tv::mesh::tag<>
+   0.799 ms/f   3.8%  vu1pkt::tv::meshu::tag
+   0.660 ms/f   3.1%  vu1pktGameWalk
+   0.584 ms/f   2.8%  vu1pkt::tv::tset::pro
+   0.576 ms/f   2.7%  vu1pktGameRun
+   0.565 ms/f   2.7%  vu1pkt::tv::cull::run
+   0.554 ms/f   2.6%  vu1pkt::tv::tset::tagT
+   0.508 ms/f   2.4%  bool vu1pkt::tv::tagT<>
+   0.465 ms/f   2.2%  PS2Memory::processVIF1Data
+   0.398 ms/f   1.9%  vu1pkt::tv::cull::classify
+   0.388 ms/f   1.8%  vu1pkt::runUnlit<>
+   0.370 ms/f   1.7%  void vu1pkt::tv::mesh::stripPos<>
+   0.299 ms/f   1.4%  vu1pkt::unpackInto
+   0.293 ms/f   1.4%  vu1pkt::tv::mesh::KeyTab::find
+   0.266 ms/f   1.3%  vu1pkt::tv::tset::tagDefer
+   0.228 ms/f   1.1%  vu1pkt::tv::meshu::finish
+   0.205 ms/f   1.0%  bool vu1pkt::tv::tclip::sClassify<>
+   0.202 ms/f   1.0%  bool vu1pkt::tv::meshs::tag<>
+   0.202 ms/f   1.0%  vu1pkt::runKind
+   0.201 ms/f   0.9%  vu1pkt::tv::mesh::finish
+   0.187 ms/f   0.9%  bool vu1pkt::tv::meshg::tag<>
+   0.182 ms/f   0.9%  vu1pkt::tv::OnA<>::setup
+   0.172 ms/f   0.8%  bool vu1pkt::tv::meshw::loopT<>
+   0.162 ms/f   0.8%  vu1pkt::tv::meshu::packAll
+   0.157 ms/f   0.7%  gsmesh::setupRows
+   0.154 ms/f   0.7%  bool vu1pkt::tv::clipTagsT<>
+   0.154 ms/f   0.7%  unsigned int vu1pkt::tv::tclip::strip<>
+   0.150 ms/f   0.7%  svcArbitrateLock
+   0.139 ms/f   0.7%  __aarch64_read_tp
+
+## top 35 inline-aware functions (innermost non-intrinsic frame)
+   1.243 ms/f   5.9%  svcWaitProcessWideKeyAtomic
+   1.142 ms/f   5.4%  bool vu1pkt::runUnlit<>
+   0.894 ms/f   4.2%  memmove
+   0.722 ms/f   3.4%  vu1pkt::unpackFastT<>
+   0.695 ms/f   3.3%  vu1n::nrm
+   0.569 ms/f   2.7%  bool vu1pkt::tv::mesh::tag<>
+   0.551 ms/f   2.6%  walk<VIFRegisters, vu1pktGameWalk
+   0.504 ms/f   2.4%  vu1pkt::tv::meshu::tag
+   0.418 ms/f   2.0%  __Int64x2_t vu1pkt::pktVec<>
+   0.409 ms/f   1.9%  vu1pkt::runUnlit<>
+   0.408 ms/f   1.9%  bool vu1pkt::tv::cull::strip<>
+   0.363 ms/f   1.7%  PS2Memory::processVIF1Data
+   0.324 ms/f   1.5%  vu1pktGameRun
+   0.301 ms/f   1.4%  __Float32x4_t vu1hle::bl<>
+   0.292 ms/f   1.4%  vu1pkt::tv::cullc::eval
+   0.283 ms/f   1.3%  __Float32x4_t vu1n::maddc<>
+   0.282 ms/f   1.3%  void vu1pkt::unpackFastT<>
+   0.229 ms/f   1.1%  vu1n::clampv
+   0.210 ms/f   1.0%  vu1nat::nlit::x::FastOps::u
+   0.208 ms/f   1.0%  vu1pkt::tv::meshu::packV
+   0.197 ms/f   0.9%  vu1pkt::pktPrefetch
+   0.196 ms/f   0.9%  vu1pkt::tv::mesh::KeyTab::hint
+   0.194 ms/f   0.9%  vu1pkt::tv::tset::pathA
+   0.176 ms/f   0.8%  vu1pkt::unpackFastFnT
+   0.173 ms/f   0.8%  vu1pkt::tv::mesh::finish
+   0.161 ms/f   0.8%  vu1pkt::tv::meshu::finish
+   0.158 ms/f   0.7%  vu1pkt::tv::tset::tagDefer
+   0.151 ms/f   0.7%  vu1pkt::tv::meshu::quadHit
+   0.150 ms/f   0.7%  svcArbitrateLock
+   0.150 ms/f   0.7%  gsmesh::setupRows
+   0.141 ms/f   0.7%  vu1nat::nlit::x::mag
+   0.140 ms/f   0.7%  bool vu1nat::nlit::x::within<>
+   0.140 ms/f   0.7%  __Float32x4_t vu1n::maddcM<>
+   0.139 ms/f   0.7%  __aarch64_read_tp
+   0.136 ms/f   0.6%  gsmesh::check
