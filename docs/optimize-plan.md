@@ -319,6 +319,13 @@ pictures correct, differences only fight timing):
 NATRZ=1 won all 8 pairs (+4.6 fps at max clocks, +3.4 at GPU 307.2 MHz, beyond the ~3 fps noise of a mean of three); the GS
 thread is 1-5 ms/f cheaper (the stages are ~4x smaller). Recommendation: NATRZ=1 into the default (coordinator's call).
 
+**In the comb9 candidate (agent gow2-comb9, 2026-12-23).** Ext `gow2-comb9` (worktree ext/PS2Recomp-comb9) = gow2-comb8
+fb1ab6b + merge of gow2-rz 9e6abd0 (ee3caaa, no conflict: comb8 touches no gs file) + 6dde917: `meshNatRzOn()` is **on
+by default on deko3d** (`#if defined(PS2X_DK)`: on unless `GOW_GPU_MESH_NATRZ=0`), still off by default on GL (the PC
+cannot run the RZ code; `=1` there only for experiments, not exact), and prints `[gs-natrz] native RZ mesh stages on|off`
+once. Package update_comb9 (main 5cd0ba7e2cb0b0a3d58904a28a63057e, `port/comb9/build_bg.sh`); console session and PC
+queue: the gow2-comb9 handoff in [history/status-2026-11.md](history/status-2026-11.md).
+
 ## 7. #3 built: profile-guided optimization of the runtime (agent gow2-pgo)
 Ext branch **`gow2-pgo`** (worktree `ext/PS2Recomp-pgo`, off gow2-comb4 e0079f4 = update_comb7's sources): f12f423, fc2ec57.
 Scripts `port/pgo/` (build_sw.sh / build_bg.sh with the private WSL copies `/root/src-pgo` + `/root/pgo-switch-build`,
