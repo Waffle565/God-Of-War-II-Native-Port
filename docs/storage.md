@@ -244,6 +244,15 @@ trim1, g1pb1, g1base. WSL ext4 used 104.0 -> 87.9 GB (-16.1 GB; the VHDX is spar
   `D:\Claude Archive\GoW-Archive\gow2\port\switch\out\` (per-file md5 equal); `/root/g2sw/inputs-nat{26,30,31,33,34,35}` ->
   `wsl\gow2\g2sw-inputs-nat-20261223.tar.gz` (107 MB, md5 5764a2c5..., `tar -d` against the originals clean) and `/root/g2rec`
   -> `wsl\gow2\root-g2rec-20261109.tar.gz` (153 MB, md5 ebbd1976..., `tar -d` clean).
-- On hold (coordinator, WSL needed off for a GTA session): `port/mile`, `port/pgo` untracked run folders and GoW1's
-  update_dips40 / dips41 to D:.
-C: free 214.0 -> 225.6 GB over this phase (noisy, other agents write to C:), D: free 73.0 -> 72.5 GB.
+- Second go (coordinator, after comb10 shipped): deleted `/root/src-pgo` + `/root/pgo-switch-build` (comb10 and trim build
+  on overlays over the comb9 pair), `/root/pgo-data-c7` (comb7 profile), `/root/elf_update_comb10gen.elf`, `/root/comb10g-ov` +
+  its empty mount points `/root/src-comb10g`, `/root/comb10g-switch-build` (gow2-comb10 handoff's leftover list); no mount or
+  process used them. Kept: `/root/pgo-data` (comb10's profile), `comb10-ov`, `trim-ov`, the comb9 pair, the empty
+  `src-gow2` / `gow2-switch-build` mount points, ELFs comb8 / comb10 / comb10a / trim1 / g1pb1 / g1base. WSL ext4 used
+  87.9 -> 68.9 GB (-19.1 GB); `fstrim -v /` run after.
+- Moved to D: (per-file copy, md5 + size checked, then deleted; script in the agent's scratchpad): the 1457 untracked
+  non-script files of `port/mile` and `port/pgo` (0.74 GB: run folders, console save stores, logs) -> same relative path
+  under `D:\Claude Archive\GoW-Archive\gow2\port\`; GoW1 `port/switch/nsp/out/update_dips40`, `update_dips41` (0.06 GB)
+  -> `gow1\port\switch\nsp\out\`. 0 mismatches. Tracked files and `.sh .py .ps1 .md .toml` stay.
+Phase 2 total: WSL -35.2 GB (104.0 -> 68.9 GB used).
+C: free 214.0 -> 237.0 GB over the whole phase (+23.0, noisy: other agents write to C:), D: free 73.0 -> 71.7 GB (-1.3).
