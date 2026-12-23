@@ -56,3 +56,9 @@ port/fullcheck/cards/
 port/fullcheck/*.out
 port/fullcheck/pc_*.log
 port/fullcheck/state.json.tmp
+port/fullcheck/results_comb8_partial/runs/
+port/fullcheck/results_comb8_partial/shots/
+port/fullcheck/results_comb8_partial/state.json
+port/fc10/*.out
+port/fc10/*.log
+port/fc10/fc/

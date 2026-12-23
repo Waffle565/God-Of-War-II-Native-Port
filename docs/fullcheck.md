@@ -216,3 +216,28 @@ takes the larger of the last `[vu1-decl]` total and the highest `#<n>` (`vu1decl
 above 0. The report's coverage table has IRXCODE / VU1DECL columns. The state.json of the 190-item run (2026-11-28,
 before the judge) has two such items in its suspect lines: level:ATLAS235 (kind 1 reason 30 in the run.log of
 port/mipmesh/runs/mc_ATLAS235) and level:PEGA35 (its run.log is gone: kind / reason unknown).
+
+## comb8 partial suite 2026-12-23 (retired; gow2-fc10)
+The full suite on comb8 (`ONLY="5 6" bash port/comb8/pcq.sh`, exe port/comb8/bin 3200207a copied to
+port/fullcheck/bin_comb8, shared port/fullcheck/state.json + runs/) ran 09:24-13:54, was suspended by the coordinator at
+item 51 of step 6 (level:ISLE08 in its lock wait, no result) and was then retired with the PC manager's agreement: the
+full suite runs on comb10 instead (port/fc10/, below). gow2-fc10 killed its process tree (pcq.sh wrapper, nice, python
+fullcheck.py, the ISLE08 lock bash; the runner had already gone) and gow2-pcq3's two waiters port/pcq3/chain.sh /
+chain2.sh (whose BOG / UNREACHED reruns therefore never ran). pcq.sh never reached its end; gow2-pcq2 then saved the
+whole state as port/comb8/full_state_partial.json and restored port/fullcheck/state.json from port/comb8/state_before.json
+(the 2026-11-28 / 12-22 results again).
+Saved in **port/fullcheck/results_comb8_partial/**: `comb8_items.json` (the 58 records with t >= 2026-12-23 09:23: 8 of step 5 + 50 of
+step 6; tracked; the comparison base of the comb10 watcher); git-ignored: `pcq_6.out` / `pcq_b.out`, `state.json` (the
+whole state at the kill, = port/comb8/full_state_partial.json),
+`runs/<item>/` (run.log, exit.txt, shots; also the partial level_ISLE08), `shots/<item>.jpg` montages.
+
+Step 6 alone (50 items): 34 PASS, 4 DIFF, 1 IRXCODE, 3 CRASH, 8 UNREACHED.
+
+| result | items |
+|---|---|
+| PASS (38) | step 5: ATLAS235, PEGA50, Colossus_of_Rhodes, tee:SPIR40; step 6: ATLAS210 / 220 / 230 / 240, BOG05 / 10 / 20 / 210 / 215 / 220 / 245 / 250 / 30 / 35 / 40 / 45 / 70 / 75 / 90, CMBT11 / 12 / 13 / 21 / 22 / 23 / 31 / 32 / 33 / 41 / 42 / 51 / 52, FREE11 / 12 |
+| DIFF (6) | RHOD50 mad 12.0, Zeus_Blade_of_Olympus 9.6 (known animation phase), ATLAS247 12.5, BOG225 14.4, CMBT43 14.4, CMBT63 10.0 (all in the DIFF range before too) |
+| IRXCODE (3) | PEGA10 / PEGA35 (989nomid 187, smpd 87), ATLAS250 (131 / 34): the SMPD loader error paths, native since gow2-iopnat3 (PEGA10 / 35 PASS on comb10; ATLAS250 per gow2-iopnat4) |
+| CRASH (3) | BOG80 / 85 / 87 `exit 1 at 64-74`: the old run_port.sh cross-kill (fixed by gow2-iopnat3), not a game crash |
+| UNREACHED (8) | CMBT53 / 61 / 62 / 71 / 72 / 73, FREE13, ISLE06 (states [0, 8, 1, 3]): load-induced (11:50-13:50 the PC ran 2-3 game runs + MSVC builds, free RAM 1-5 GB), all reached gameplay in earlier runs: unconfirmed, as the CRASHes |
+| not run (132 of 190) | ISLE08 onwards in item order (ISLE*, PAL*, PEGA* other than 10 / 35 / 50, RHOD* other than 50, SPIR*, ZEUS10, the other bosses, movies, the other tees) |
