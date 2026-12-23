@@ -173,6 +173,21 @@ Effort: S <= 1 agent-day, M 2-4, H a week or more. Rank = correctness / hang ris
   keys, pre-decoder, core-3 prefetch, second executor). No package proposed until a new idea beats LAZY's bookkeeping;
   candidates are per-kind source-byte keys that skip the UNPACK only where the kind's footprint is proven static.
 - **Where**: `ps2_vif1_interpreter.cpp`, `vu/ps2_vu1_pkt_stream.inl`, `ps2_vu1_pkt_lazy.inl`.
+- **Gate measured, dropped (gow2-vifnat, 2026-12-23; no runtime code)**: `tools/vu1/pkt/vifnatcost.cpp` (build / run:
+  `port/vifnat/hbuild.sh`, results `port/vifnat/cost_{f1,g1,g2}.txt`) replays the recorded VIF1 streams (`port/vu1rec/vif_*.vifr`,
+  6000 runs each) with the runtime's own `vu1pktGameUnpack` and models the most favourable skip scheme: per input slot an
+  ordered list of pending UNPACK records (exact by replay in order; a later record that rewrites every qword / lane of an
+  older one with the same stride pattern drops it), every GPU-mesh kind run assumed a key hit that reads nothing, its
+  records hashed (CRC32C over the source bytes = the source-byte key), any other typed run replaying its own slot, kinds 3 /
+  31 / 254 / 255 everything. Fight f1 (x86, min of 15): 220 qw / 5.9 UNPACKs per run, 69 % recordable, **47 % of the
+  qwords never read**, but those are the cheap ones: skipping them with **zero** bookkeeping saves only **18.7-24.6 % of the
+  UNPACK time** (gameplay g1 / g2: 16 / 34 %); the source-byte key alone costs **2x that ceiling** (80 vs ~39 ns per run);
+  the cheapest bookkeeping tried (a per-slot table "newest record starting at this qword", dead flags, no scans) is already
+  **13-30 % slower than expanding everything, before the key** (replays re-read the sources later; per-record cost ~ the
+  UNPACK's own). On the console that ceiling is <= ~0.4-0.5 ms/f (2.04 ms/f x 1/4 x the ~3/4 REF share). The only lever
+  left is the mesh key itself (hits hash compacted expanded vertices in `meshu::tag` / `mesh::tag`); a source key there needs
+  this same bookkeeping, so it can win only if the console's compact + hash share of those tag functions alone is well above
+  ~1.5 ms/f: split it with the sampler before anyone builds it (it is LAZY's `lazyTag` lever, which measured no gain).
 
 ### 9. GS frontend as a GS register model
 - **What**: GSStage parses the worker's GIF packets (A+D register writes, PRIM / RGBAQ / XYZ kicks) into draw state

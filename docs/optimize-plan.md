@@ -135,7 +135,9 @@ run executor on core 3 (`GOW_VU1_PAR2SIM`), core-3 prefetch / VIF pre-decode, de
 (and any variant that keys static streams by address / write generation instead of content: it needs the same
 "materialize before any reader" bookkeeping that made LAZY slower), clip cull on the GPU, whole-draw caching across
 frames, GPU sprite expansion (SPRPULL), MESHGRP, GOW_GS_HW_SPRRUN, per-line polishing of single kernels, set-up memos
-(tagT memo exact but slower on the A57, profile.md s. 13).
+(tagT memo exact but slower on the A57, profile.md s. 13), skipping UNPACKs nobody reads by per-slot record lists with
+source-byte keys (gow2-vifnat offline gate: ceiling 16-34 % of the UNPACK time, key alone ~2x that, cheapest bookkeeping
+already slower than expanding; native-inventory.md #8).
 
 ### Order for the optimization phase
 1. #1 decided with the user (battery / heat): every later A/B then runs at the rates that ship.

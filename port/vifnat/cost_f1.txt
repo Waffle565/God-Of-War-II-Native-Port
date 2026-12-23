@@ -1,0 +1,26 @@
+runs 5999 unpacks 35182 stream bytes 10502888
+qwords 1322239 (220 per run), in-slot recordable 68.8 %, source bytes 37.2 % of the expanded bytes
+  kind   2 gpu runs   1467 qw   304887 (23.1 %)
+  kind   3     runs    270 qw    49968 ( 3.8 %)
+  kind   4 gpu runs   1215 qw   272355 (20.6 %)
+  kind   5 gpu runs    375 qw    87342 ( 6.6 %)
+  kind   6 gpu runs    552 qw   130716 ( 9.9 %)
+  kind  10 gpu runs     60 qw    14589 ( 1.1 %)
+  kind  11     runs   1089 qw   246126 (18.6 %)
+  kind  12     runs    132 qw    25896 ( 2.0 %)
+  kind  13 gpu runs     72 qw    16917 ( 1.3 %)
+  kind  14 gpu runs     72 qw    16905 ( 1.3 %)
+  kind  18 gpu runs    254 qw    60107 ( 4.5 %)
+  kind  33 gpu runs    270 qw    64877 ( 4.9 %)
+  fmt V1-32 qw 144
+  fmt V2-32 qw 1311
+  fmt V2-16 qw 350408
+  fmt V3-8 qw 150873
+  fmt V4-32 qw 108857
+  fmt V4-16 qw 355323
+  fmt V4-8 qw 355323
+model: eager qw 412953, recorded 909286, dropped 624685 (47.2 % of all), materialized 284601, hashed bytes 3972612, max list 46
+materialized by: eager write 326, list full 0, own-slot typed run 198441, whole-block run / end 85834
+ns per run (min of 15): base 176.7 | ideal (no dropped expansion, no bookkeeping) 143.7 | model w/o key 326.6 | model + source key 352.5 | key alone 80.2 | crc of every source byte 129.0   [sink 2659503964]
+ceiling saving 18.7 % of base; bookkeeping 183.0 ns/run; key 25.9 ns/run; net (with key) -99.5 %
+model2 (same-start cover only): dropped 32.6 % of all qwords, ns per run w/o key 200.1, with key 208.6, net -18.1 %
