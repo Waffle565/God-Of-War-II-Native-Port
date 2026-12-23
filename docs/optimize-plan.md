@@ -309,13 +309,15 @@ colour-only differences at the same rate (35 vs 34 per M) with the same c vs c >
 57 / 5 vs 50 / 13): they come from the check harness (the two check draws seeing different colour inputs that the
 fingerprint does not cover), not from the native stages. **Verdict: exact**: over ~790 M vertices no family has any
 position / STQ (float output) difference, and the colour path is integer-only and shows only the harness's own differences.
-Fps pairs (fight, gssum; 1b = `GOW_GPU_MESH_NATRZ=0`, 1x = `=1`; montages port/rz/q1 / p1a / p1c / p2a_montage.jpg:
+Fps pairs (fight, gssum; 1b = `GOW_GPU_MESH_NATRZ=0`, 1x = `=1`; S3 = tie-breaks p1d + p2c; montages port/rz/q1 / p1a /
+p1c / p1d / p2a / p2c_montage.jpg:
 pictures correct, differences only fight timing):
 | clocks | NATRZ=0 | NATRZ=1 | GSThread ms/f 0 vs 1 |
 |---|---|---|---|
-| max (p1a 2 rounds + p1c) | 42.6 / 42.5 / 51.9 (45.7) | 49.5 / 50.8 / 52.4 (50.9) | 15.1-19.3 vs 13.8-14.9 |
-| GPU 307.2 MHz (p2a 2 rounds) | 36.8 / 38.8 (37.8) | 40.0 / 40.2 (40.1) | 25.5-26.9 vs 22.7-24.8 |
-NATRZ=1 won every pair; the GS thread is 1-5 ms/f cheaper (the stages are ~4x smaller).
+| max (p1a 2 rounds + p1c + p1d) | 42.6 / 42.5 / 51.9 / 44.4 (45.4) | 49.5 / 50.8 / 52.4 / 47.4 (50.0) | 15.1-19.3 vs 13.8-15.4 |
+| GPU 307.2 MHz (p2a + p2c, 4 rounds) | 36.8 / 38.8 / 40.1 / 35.8 (37.9) | 40.0 / 40.2 / 42.1 / 42.9 (41.3) | 24.6-27.8 vs 22.2-24.8 |
+NATRZ=1 won all 8 pairs (+4.6 fps at max clocks, +3.4 at GPU 307.2 MHz, beyond the ~3 fps noise of a mean of three); the GS
+thread is 1-5 ms/f cheaper (the stages are ~4x smaller). Recommendation: NATRZ=1 into the default (coordinator's call).
 
 ## 7. #3 built: profile-guided optimization of the runtime (agent gow2-pgo)
 Ext branch **`gow2-pgo`** (worktree `ext/PS2Recomp-pgo`, off gow2-comb4 e0079f4 = update_comb7's sources): f12f423, fc2ec57.
