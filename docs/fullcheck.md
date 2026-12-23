@@ -268,3 +268,8 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   comb10 <status> comb8 <status> | notes | run.log`); an item that PASSED in the comb8 partial suite
   (results_comb8_partial/comb8_items.json) and is not PASS on comb10 -> an ALERT line in port/fc10/alerts.txt and on
   stdout at once; ends after FC10_DONE / FC10_STOPPED.
+- Start gate (coordinator 2026-12-23, conditional go): `port/fc10/gate.sh` (started detached 21:53, 10 h cap) runs
+  `gate.ps1` every 5 min and starts the suite + the detached watcher (port/fc10/watch.out) after two CLEAR checks in a
+  row: gow2-trim2's PC work over (no port/trim / PS2Recomp-trim process, no trim runner, no cl / MSBuild / link / cmake,
+  no trim pc lock), no disk cleanup (d2tool.py, disk-list / disk-d2, robocopy / xcopy, cp / rsync / mv to D:), Windows
+  free RAM >= 8 GB. Log port/fc10/gate.out (GATE_STARTED / GATE_TIMEOUT).
