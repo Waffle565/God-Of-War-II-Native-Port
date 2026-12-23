@@ -10,6 +10,8 @@
 # Rules: every game run through port/hw/pc_lock.sh (taken by checks.sh / lrun.py), GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1
 # GOW_WINDOW_BACKGROUND=1 (no focus stealing), low priority (nice 19). Outputs port/trim/pcq_<step>.out; ONLY="1 2".
 cd "$(dirname "$0")/../.."
+# gow2-trim2: coordinator hold (PC GPU needed elsewhere): wait while port/trim/pcq.hold exists
+while [ -f port/trim/pcq.hold ]; do sleep 30; done
 export PATH="$PWD/port/comb4/shim:$PATH" GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 GOW_WINDOW_BACKGROUND=1
 export GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1
 O=port/trim
