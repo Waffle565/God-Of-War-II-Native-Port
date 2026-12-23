@@ -42,7 +42,10 @@ diskpart on a ~190 GB disk takes from several minutes to an hour (SSD).
 ## Measured (2026-11-28, agent disk-c2)
 - VHDX 189.9 GB on C:, ext4 used inside 102 GB -> 78 GB after the cleanup (GoW1 repo docs/storage.md "disk-c2 pass"; C: free 58 -> 81 GB before compaction).
   Compaction should return about 110 GB to C: (C: had 58-60 GB free).
-- Biggest `/root` entries left: `mile-switch-build` 17 GB (the default's builder, port/mile/build_sw.sh, also used by
+- Biggest `/root` entries left (as of 2026-11-28; the `src-mile` + `mile-switch-build`, `src-gpu20` + `gpu20-switch-build`
+  pairs and `gow2-iop-build` were deleted in the disk-c4 pass 2026-12-23, docs/storage.md: the `src-comb9` +
+  `comb9-switch-build` pair is the seed base now, `cp -a` it where an old script names the mile / gpu20 pair):
+  `mile-switch-build` 17 GB (then the default's builder, port/mile/build_sw.sh, also used by
   the meshcpu agent), `gpu20-switch-build` 17 GB (status.md's build recipe), `gow2-iop-build` 9 GB
   (tools/switch/build_iop_sw.sh), `vu1h` ~6 GB (harness binaries), `piper-train` 9 GB + `.cache/uv` 6 GB (the
   user's, not GoW), `g2sw` 7 GB (build inputs), `gow2-switch-build` 5.5 GB (build_private.sh base), 4 ELFs ~1.1 GB

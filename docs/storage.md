@@ -168,3 +168,41 @@ The WSL listing in "Layout" above is out of date for the pairs removed here.
 Largest left: `port/switch/out` 9.7 GB (base NSP 8 GB + kept packages + lang_eu3), `ext/PS2Recomp-comb8/out` 12 GB and the
 other live `out/` trees (~8 GB each), WSL build pairs of live agents (pgo, shuf, comb9, snd: ~16 GB each), `/root/vu1h`
 (5.2 GB, harness outputs, gow2-vifnat builds into it), `/root/jarvis-piper` (11 GB, not GoW).
+
+## disk-d1 pass (2026-12-23): finished agents' run material to D:, D: archive review
+C: free 164 -> 171 GB, D: free 78 -> 71 GB (other agents were building / running at the same time, so the C: figure is
+noisy; 10.5 GB left C:). Checked first: running processes (gow2-pgo2's console m3 on update_pgow1, the GoW1 g1pb MSVC
+build), mtimes (nothing moved was written in the last 6 hours), script references (no live script names a moved exe:
+port/comb4/checks.sh uses `port/pcsx2cmp/bin_c4`, port/mile/checks.sh `port/gen/bin`, both kept).
+- **Moved to D:** (17,319 files, untracked only, same relative path under `D:\Claude Archive\GoW-Archive\gow2\port\`,
+  size-checked, md5-checked for files > 20 MB; git-tracked files and untracked `.sh .py .ps1 .md .toml` left in place):
+  every untracked file of the finished agents' folders `port/{cmp, cmp2, cmp3, cmp5, sh, sh6, sh7, sh8, sh9, sh10, sh11,
+  sh14, sh16, sh17, sh18, sh23, sh24, mipmesh, spr, spr2, spr3, gpu16, gpu17, gpu21, gpu25, comb, wk, meshcpu, part, part2,
+  glow, af, fam, ram}` (Nov.) and of the December agents that are done: `port/c3` (gow2-c3), `port/rz` (gow2-rz),
+  `port/iopnat` (gow2-iopnat, merged into comb8), `port/tex` (gow2-tex, tie), `port/partgpu`. Also the PC exes
+  `port/pcsx2cmp/bin_c3a`, `bin_pgce` (kept: `bin`, `bin_c4`, `bin_c4a`, `bin_c4c8`, `bin_c4c9`), the tee shots
+  `port/gen/shots/tee_{c4a3,c4a6,c3a3,c3a6,c4f3,c4f6,pgce3,pgce6}` (2026-12-22; the 12-23 ones kept), and the superseded
+  Switch packages `port/switch/out/update_{c3c, gpu25b, pgc1, pgouse, ppart2, rz4, rz5, sh20, sh24}` (their ELFs went in
+  disk-c4) -> `gow2\port\switch\out\`. So a doc path like `port/comb/d1_montage.jpg` or `port/sh24/crop_text*.png` is now
+  `D:\Claude Archive\GoW-Archive\gow2\port\comb\d1_montage.jpg` etc. The 409 card images among them went to
+  `cards\gow2\<md5>.<ext>` (31 distinct images; `index.txt` lines appended, original path -> md5).
+- Kept on C: the packages update_comb8 (CURRENT_DEFAULT), comb3, comb7, comb9, pgow1, snd1, iopnat3, shuf1, the base /
+  control NSPs, lang_eu3; port/{comb4, comb8, comb9, pgo, wprof, shuf, snd, iopnat3, ppart, pcq3, fullcheck, mile, gen
+  (bin = seed / checks), hw, texts, vu1rec, vu1vis, opt, lang3, output}; every ext `out/` (all live or oracle / seed:
+  -shuf 16 GB, -comb8 12, -snd 8, -comb9 8, -ppart 7.4, -gen 6.8, main 5.8, -iop 3.6, -gstex 3.6).
+- GoW1 repo: nothing moved. `iso-usa/` (8 GB) is read by tools/zones.py and perf_run.sh (g1pb is live), `dist/` and
+  `port/switch/nsp/romfs` are hard-link views of `disc-usa/`, `port/switch/sweep` is mostly git-tracked, the four
+  packages in `port/switch/nsp/out` are small (dips40s = GoW1 default, g1pb1 / g1base live).
+- **D: review** (`D:\Claude Archive\GoW-Archive`, files > 30 MB; game data 133 GB, gow1 work 19 GB, gow2 work 5 GB, wsl
+  tars 2 GB; `D:\wsl-backup\ubuntu-20261023.tar` 9.2 GB). Done: `gow2\port\part2\bin\ps2EntryRunner.exe` was a byte copy
+  (md5 035e52b1) of `gow2\ext-bins\PS2Recomp-part2\ps2EntryRunner.exe`: now a hard link of it (-152 MB). The other
+  same-size exe groups differ (md5). Listed, left (might be useful, or not clearly reproducible):
+  | What | Size | Why it could go | Why left |
+  |---|---|---|---|
+  | `gow1\port\switch\nsp\...\base_20261018_v0.nsp` | 8.2 GB | GoW1's first base NSP, superseded | install image; not reproducible without the build of that day |
+  | `gow1\port\natiop2..9\*` (gate runs, `zone_slot*/mix.raw` audio captures) | ~5 GB | GoW1 native-IOP gates of 2026-10-24/26, finished | gate evidence; GoW1 paused, its docs cite natiop runs |
+  | `gow1\natvu1-2026-10-24\`, `natvu1-2026-10-25\` (`nat-vu1k/q/rec` VU1 recordings) | 2.7 GB | old VU1 recordings | recordings are game data for replays |
+  | `gow2\ext-bins\*` runner exes | 0.9 GB | rebuildable from their branches | the cheapest way to rerun an old branch |
+  | `gow2\port\switch\out\update_*` (old packages) | 0.6 GB | superseded | small; console A/B against old builds |
+  | `D:\wsl-backup\ubuntu-20261023.tar` | 9.2 GB | old (2026-10-23) | the only distro backup (= the newest) |
+  Not GoW, not touched: `D:\Claude Archive\gta6`, `D:\Games`, `D:\3uTools9`.
