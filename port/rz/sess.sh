@@ -5,7 +5,7 @@
 # usage: S=<1|2|3> [AFTER_AGENT=gow2-pgo] bash port/rz/sess.sh
 #   S=1: q1 (check 1b native vs emulated + 1x A/A control) + p1a = max-clock fps pairs NATRZ=0/1, 2 rounds
 #   S=2: p1c = max-clock round 3 + p2a = GPU 307.2 MHz pairs, 2 rounds
-#   S=3: p2c = GPU 307.2 MHz round 3 (+ PH3 tie-break phases if set)
+#   S=3: [p1d = max-clock tie-break phases PH3MAX] + p2c = GPU 307.2 MHz round 3 (+ PH3 tie-break phases if set)
 cd "$(dirname "$0")/../.."
 source port/hw/console_lock.sh
 L=port/switch/console.lock
@@ -33,6 +33,7 @@ case "$S" in
      run p1a "1b 1x 1x 1b" "$N0" "$N1" ;;
   2) run p1c "1b 1x" "$N0" "$N1"; echo "p1c done $(date '+%H:%M')"
      export CLOCK_ENV="$LOW"; run p2a "1b 1x 1x 1b" "$N0" "$N1" ;;
-  3) export CLOCK_ENV="$LOW"; run p2c "1b 1x${PH3:+ $PH3}" "$N0" "$N1" ;;
+  3) [ -n "${PH3MAX:-}" ] && { run p1d "$PH3MAX" "$N0" "$N1"; echo "p1d done $(date '+%H:%M')"; }
+     export CLOCK_ENV="$LOW"; run p2c "1b 1x${PH3:+ $PH3}" "$N0" "$N1" ;;
 esac
 echo "session S$S done $(date '+%H:%M')"
