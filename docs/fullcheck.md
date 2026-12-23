@@ -273,3 +273,7 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   row: gow2-trim2's PC work over (no port/trim / PS2Recomp-trim process, no trim runner, no cl / MSBuild / link / cmake,
   no trim pc lock), no disk cleanup (d2tool.py, disk-list / disk-d2, robocopy / xcopy, cp / rsync / mv to D:), Windows
   free RAM >= 8 GB. Log port/fc10/gate.out (GATE_STARTED / GATE_TIMEOUT).
+- larp.exe rule (coordinator 2026-12-23): gate.ps1 is BUSY while the user's game larp.exe runs (and while
+  port/fc10/hold.req exists); `port/fc10/larpguard.ps1` (started detached 23:43) pauses a running suite at once
+  (pause.ps1) when larp.exe appears and resumes it (resume.ps1) after larp.exe has been gone for 5 min, only if it paused
+  it itself (guard_paused.txt); log port/fc10/larpguard.log. Tested on a dummy tree with a fake larp.exe.
