@@ -133,6 +133,8 @@ def convert(path, addr):
             raise SystemExit(f'eegen: {path}: runtime contact left (no env member for it; INTERFACE.md s. 3): {st}')
         res.append(t)
         prev = ln
+    if res and re.match(r'\s*ctx->pc = 0x[0-9A-Fa-f]+u;$', res[-1]):
+        res.append('    sync();')  # the plain code falls off its end (fall-through exit after a delay-slot resume): locals back
     regs = sorted(c.used)
     decl = ('    uint64_t ' + ', '.join(NAMES[n] for n in regs) + ';') if regs else ''
     rl = '    auto reload = [&] { ' + ' '.join(f'{NAMES[n]} = GPR_U64(ctx, {n});' for n in regs) + ' };'
