@@ -1,6 +1,6 @@
 # gow2-fc10: the coordinator's start conditions for the comb10 suite (2026-12-23). Prints "CLEAR" when all hold, else
 # "BUSY <reasons>": (1) gow2-trim2's PC work finished: no process whose command line names port/trim/ or PS2Recomp-trim
-# (seed / chain2 / pcbuild / pcq / lowprio), no ps2EntryRunner from a trim folder, no cl / MSBuild / link / cmake at all,
+# (seed / chain2 / pcbuild / pcq / lowprio), no ps2EntryRunner from a trim folder (console-session tools and builds do not count),
 # no port/hw/pc_run.lock* file naming trim; (2) the disk cleanups finished: no python running d2tool.py, no disk-list /
 # disk-d2 command, no robocopy / xcopy, no cp / rsync / mv to D:; (3) Windows free RAM >= 8 GB.
 $why = @()
@@ -9,12 +9,13 @@ if (Test-Path "$PSScriptRoot\hold.req") { $why += "hold.req" }
 # coordinator: never start while the user's game larp.exe runs (larpguard.ps1 pauses a running suite for it)
 if (Get-Process -Name larp -ErrorAction SilentlyContinue) { $why += "larp.exe running" }
 $all = @(Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -notmatch 'gate\.ps1' })
-$t = @($all | Where-Object { $_.CommandLine -match 'port[/\\]trim[/\\]|PS2Recomp-trim' -and $_.CommandLine -notmatch 'claude[/\\]shell-snapshots' })
+# coordinator 2026-12-24: trim's console-session tools (light on the PC) do not count
+$con = 'sess\d*\.sh|runcon\.sh|console_hw|switch_bot|switch_mtp|switch_log|ftp|redact_run'
+$t = @($all | Where-Object { $_.CommandLine -match 'port[/\\]trim[/\\]|PS2Recomp-trim' -and $_.CommandLine -notmatch 'claude[/\\]shell-snapshots' -and $_.CommandLine -notmatch $con })
 if ($t.Count) { $why += "trim procs " + (($t | ForEach-Object { $_.ProcessId }) -join ',') }
 $r = @($all | Where-Object { $_.Name -eq 'ps2EntryRunner.exe' -and $_.ExecutablePath -match 'trim' })
 if ($r.Count) { $why += "trim runner" }
-$b = @($all | Where-Object { $_.Name -match '^(cl|MSBuild|link|cmake)\.exe$' })
-if ($b.Count) { $why += "build procs " + (($b | ForEach-Object { $_.Name }) | Sort-Object -Unique) -join ',' }
+# coordinator 2026-12-24: builds (EE lots through build_lock at BelowNormal) do not count: free RAM >= 8 GB decides
 $l = @(Get-ChildItem "$PSScriptRoot\..\hw\pc_run.*" -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -ErrorAction SilentlyContinue) -match 'trim' })
 if ($l.Count) { $why += "trim lock" }
 $d = @($all | Where-Object { ($_.CommandLine -match 'd2tool\.py|disk-list|disk-d2' -and $_.CommandLine -notmatch 'claude[/\\]shell-snapshots') -or $_.Name -match '^(robocopy|xcopy)\.exe$' -or

@@ -307,3 +307,10 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   port/fc10/unchecked.txt for a rerun when the user is away from the PC. Log port/fc10/after_trim.out; it also starts a
   new gate.sh when the first one (10 h cap from 21:53) has ended. larpguard.ps1 now lives until FC10_DONE / FC10_STOPPED
   (start.sh starts it when missing).
+- Gate changes 2026-12-24 03:22 (coordinator): trim's console-session tools (sess*.sh, runcon.sh, console_hw*, switch_bot
+  / mtp / log, ftp, redact_run) and builds (EE lots via build_lock at BelowNormal) no longer block the start; free RAM >= 8 GB
+  decides. hold.req had vanished between 01:56 and 02:33 (not removed by these scripts); recreated 03:23 before a second
+  CLEAR could start the suite without the PCSX2 test. Every game user takes pc_lock (PCSX2 test, eenat-L00's C0 capture
+  between items via pause.ps1 / resume.ps1, the suite). The suite compares pictures and judges crash / hang / unreached /
+  IRX / VU1 counters; it measures no timing except fps as a hang sign: every fps number of this run is **dirty** (other
+  jobs run on the PC), so results.txt prints it as `fps <n> (dirty)`.

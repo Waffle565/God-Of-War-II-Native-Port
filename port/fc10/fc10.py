@@ -69,7 +69,10 @@ def watch():
             rd = os.path.join(os.path.dirname(STATE), 'runs')
             logs = sorted(glob.glob(os.path.join(rd, slug(iid), 'run.log')) + glob.glob(os.path.join(rd, slug(iid) + '_*', 'run.log')))
             log = ' '.join(l.replace('\\', '/') for l in logs) or os.path.join(rd, slug(iid)).replace('\\', '/') + ' (no run.log)'
-            line = '%s comb10 %s comb8 %s | %s | %s' % (iid, r['status'], old, notes, log)
+            # the suite judges pictures (+ crash / hang / unreached / IRX / VU1 counters); fps is only a hang sign and is
+            # measured while other jobs run on the PC: marked dirty (coordinator 2026-12-24)
+            fps = (r.get('metrics') or {}).get('fps_mean')
+            line = '%s comb10 %s comb8 %s | %s | fps %s (dirty) | %s' % (iid, r['status'], old, notes, fps, log)
             with open(res, 'a') as f:
                 f.write(line + '\n')
             if old == 'PASS' and r['status'] not in ('PASS', 'UNCHECKED'):
