@@ -247,7 +247,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 |---|---|---|---|
 | L00 | todo | - | lot contract + gen_all.py + dry.h + scratchpad overlay + capture + harness + pcbuild.sh + build_lock.sh; pilot 0x2813A8 / 0x13BEF8 |
 | C0 | todo | - | capture run after L00 (coordinator's go, pc_lock slot, after the comb10 fullcheck) |
-| L01 | todo | - | 0x143F28 |
+| L01 | wip | eenat-L01 | semantics in port/eenat/lots/L01.md (branch eenat/L01); next: l01.inc leaves 0x2813A8, 0x13BEF8, 0x1810F8, 0x13C408, 0x18B200 |
 | L02 | todo | - | 0x170460 (leaf, warm-up), then 0x170DB8 in parts (resume PCs first) |
 | L03 | todo | - | 0x1759C0 |
 | L04 | todo | - | 0x179C50 |
