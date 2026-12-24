@@ -566,3 +566,14 @@ there rebuilds every generated unity file on both platforms), so the builds stay
   0 / 121; tee without RAWCPU 1 / 121 (max diff 1, 0.0004 % of one shot) then 0 / 121 on the rerun (s6r): run-to-run noise;
   VCHK=3 + SETCHK and VCHK=4 bad 0; menu CHECK / KEYCHK / VCHK 0, menu tee 0 / 6; level tees PEGA50 66 shots / BOG80 69
   shots 0 differing. Outputs port/trim/pcqu/*.out, port/trim/pcq_2.out. Console session (sess.sh) next.
+- **Console session t1** (gow2-trim2, 2026-12-24 02:18-03:52, `port/trim/sess.sh`, handheld, runtime default clocks, ABBAAB):
+  fight fps update_trim1 47.1 / 47.5 / 47.0 (mean **47.2**) vs update_comb10a 51.6 / 46.5 / 50.9 (mean **49.7**); worker
+  20.00 / 19.82 / 20.11 (**19.98 ms/f**) vs 18.10 / 20.25 / 18.42 (**18.92**); gameplay 53.5 / 51.7 / 53.9 vs 53.8 / 54.0 /
+  53.6. Pairs -4.5 / +1.0 / -3.9 fps: no gain, if anything slower (no tie-break: the session was over its time cap).
+  8 / 8 ACCEPT ok, KCHECK (1y) = the base's 6 skin + 6 lit `(named)` lines, identical to comb10's c5; montages
+  port/trim/t1_pair_*_montage.jpg correct; default update_comb10 restored + read back d3e05ae0. **Verdict: the trims
+  (env switches without guards, gsmf accessors, quadList) are not adopted**; the guard / TLS loads were not the cost.
+  LR sampling (1x, `port/sh6/lrsym.py t1/run1x/pcs_GSWorker.txt.gz`): of the samples in memcpy / __aarch64_read_tp,
+  77.8 % come from __syscall_cond_wait (idle wait, read_tp), then KeyTab::rehome 5.3 %, ps2_gs_stage::push 4.8 %,
+  pthread_mutex_lock 3.2 %, runUnlit<6> 1.2 %, meshw::finish / kickHeader 0.8 % each: the out-of-line memcpy is mostly
+  KeyTab::rehome (record moves when a slot fills) and the stage push copy - proposal B's candidates.
