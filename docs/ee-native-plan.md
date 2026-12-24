@@ -349,6 +349,21 @@ The bench's dispatcher is a fake (calls return at once), so the direct calls' ga
 current captures + fuzz 20000: L08 with (a) alone, (c) alone and (a) + (c): PASS. All 10 INT lots regenerated with
 the default: port/eenat/perf/regen_int.sh (see "een2 with the new eegen" below). Bench scripts: port/eenat/perf/.
 
+#### een2 with the new eegen (recipe; one grouped Switch build, not built by eenat-PERF)
+1. **Base**: in gow2-wt/INT `git merge --no-ff master` (6811159 or later): eegen.py, dry.h, port/ee1/gow2_ee_native.cpp
+   (RealEnv: checkpointq, callf, rdsp / wrsp, slow path clears in_delay_slot), tools/eenat/replay.cpp (branch_pc). Take
+   these from master, never from a lot branch.
+2. **Lots**, from the main checkout: `bash port/eenat/perf/regen_int.sh /c/Users/lovas/Claude/gow2-wt/INT/port/eenat/lots
+   /c/Users/lovas/Claude/gow2-wt/INT/port/eenat/lots 13BEF8,183330,11F608,1789A8` rewrites the 10 een1 lots in place
+   (L01 L03 L05 L07 L08 L09 L13 L16 L17 L18; table = the lot's EENAT_FN list minus COV's low-coverage four; Switch
+   default on). The same files, from INT's tables of 2026-12-24 (L03 with 174E68): port/eenat/build/regen4 (git-ignored).
+   Harness on c4-c8 + c10-c26 + fuzz 20000: every lot 0 mismatches / 0 uncovered; with the four out, L01 / L03 PASS
+   too (with them in, only their body coverage failed: 0/1, 1/7 points).
+3. **Switch**: in INT `bash port/eenat/build_sw_int_lock.sh update_een2` (heavy lock, WSL -j1). Console A/B in fights
+   against update_comb10; `GOW_EENAT_ALL=0` in env.txt = all lots off in the same binary.
+The other een2 items of s. 8.1 (COV heads of L02 L04 L06 L10 L11 L12 L14 L15, tail lots) are separate: they are
+old-eegen code; regenerate them the same way (regen_int.sh's lot list) before they go in, or they keep the slowdown.
+
 ## 6. First milestone (M1)
 - **Lots: L00, then L01 + L02 + L03 + L08** = 60 functions, 3.21 ms/f of the 9.19 ms/f recompiled code (35 %), the
   four largest lots. L01 is also the most-called set (0x13C010 125 direct callers, 0x143D48 76, 0x13C408 65) and the
