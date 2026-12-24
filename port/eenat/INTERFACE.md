@@ -142,4 +142,5 @@ Builds only under `port/hw/build_lock.sh`. Harness builds use the **light** clas
 build_lock_wait "<agent> (<what>)" 14400 || exit 1; trap build_lock_release EXIT` (one light build at a time, at most 2
 threads, may run beside one heavy build; RAM >= 6 GB, C: >= 60 GB, no larp.exe); harness.sh does it for you. Full PC /
 Switch builds use the default heavy class (one at a time); copies / seeding never hold the heavy lock (take it only
-around configure + compile). PC game runs only INT / C0 under pc_lock.sh.
+around configure + compile). While a game runner (ps2EntryRunner.exe: fc10 / pc_lock) is alive, builds run Idle with at most 4 threads
+(heavy) / 1 (light); use `$BUILD_JOBS` / `$BUILD_CL_MP`, never a fixed thread count. PC game runs only INT / C0 under pc_lock.sh.

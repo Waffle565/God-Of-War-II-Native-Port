@@ -26,7 +26,7 @@ if [ ! -f $X ] || [ "$(cat $X.key 2>/dev/null)" != "$KEY" ]; then
     build_lock_check_dir $B || exit 1
     H="$(cygpath -m "${TEMP:-/tmp}")/gow2_msvc_builtin.h"; printf '#pragma once\n#ifdef _MSC_VER\n#define __builtin_expect(e, v) (e)\n#endif\n' > "$(cygpath -u "$H")"
     t0=$(date +%s)
-    MSYS2_ENV_CONV_EXCL=CL CL="-FI$H" "$CMK" --build $B --config Release -- -m:1 -p:CL_MPCount=2 > port/eenat/build/$LOT/build.log 2>&1 || { grep -E " error |error C|error LNK" port/eenat/build/$LOT/build.log | head -30; echo HARNESS_BUILD_FAILED; exit 1; }
+    MSYS2_ENV_CONV_EXCL=CL CL="-FI$H" "$CMK" --build $B --config Release -- -m:1 -p:CL_MPCount=$BUILD_JOBS > port/eenat/build/$LOT/build.log 2>&1 || { grep -E " error |error C|error LNK" port/eenat/build/$LOT/build.log | head -30; echo HARNESS_BUILD_FAILED; exit 1; }
     echo "harness build $LOT: $(( $(date +%s) - t0 )) s"
   ) || exit 1
   cp $B/Release/replay.exe $X; echo "$KEY" > $X.key
