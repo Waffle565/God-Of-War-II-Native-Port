@@ -638,6 +638,9 @@ Not proposed again: lot 1a / 1b (GSStage set-up rows, slot records in the mapped
 trims of s. 10, the closed list in gs-worker-lots.md s. 1 (UNPACK skipping, address keys / LAZY, shuffle chains,
 TEXBK, second executor, fail-draw fragment skip, barrier-count reduction).
 
+Items #0 and #1 built 2026-12-24 (agent pwr-dyn, ext gow2-pwr, package update_pwr1, env GOW_PWR_LOG=1 / GOW_DYNCLK=1,
+both off by default): performance.md "Power". #1 became a two-axis governor that also lowers the fight clocks while
+the top-rate fps holds (scope 2026-12-24: 50-60 fps in fights at stock clocks; no battery tests).
 ### 11.3 Order
 1. #0 (1 day) and the env-only tests #7 / #8 in one console session: they need no build and give the first mW figures.
 2. #1 governor (largest gain for normal play, no picture risk) and, if the user wants it, #2 as a menu / env.txt option.
