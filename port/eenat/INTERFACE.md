@@ -59,7 +59,7 @@ EENAT_FN(2813A8)
 | `env.rdram`, `env.ctx` | guest RAM base, the context (same as the `ctx` argument) |
 | `T env.template rd<T>(addr, pc, sync)` | READn: T = `uint8_t` / `uint16_t` / `uint32_t` / `uint64_t` / `__m128i`. RAM below its end directly; else `sync()` then the special path (scratchpad / runtime->LoadN with `ctx->pc = pc` published) or the mirrored fast path. `pc` = the guest address of the load instruction (the generated `ps2_gen_pc`), or `ee1::kNoPc` (= 0) where the generated code has no `ps2_gen_pc` (delay slots after a branch set `ctx->pc` by hand) |
 | `void env.template wr<T>(addr, v, pc, sync)` | WRITEn, same rules |
-| `__m128i env.lq(addr, pc, sync)` / `void env.sq(addr, v, pc, sync)` | LQ / SQ: the low 4 address bits cleared, as READ128 / WRITE128 (never mask by hand) |
+| `__m128i env.lq(addr, pc, sync)` / `void env.sq(addr, v, pc, sync)` | LQ / SQ: the low 4 address bits cleared, as READ128 / WRITE128. **Rule: every 128-bit guest load / store (LQ, SQ, LQC2, SQC2) uses env.lq / env.sq.** (Since L16's report `rd<__m128i>` / `wr<__m128i>` mask too, so an old call is no longer wrong, but write lq / sq.) |
 | `bool env.checkpoint(cycles)` | `runtime->eeCheckpointDue(cycles)`. Before it: `ctx->pc` = the resume PC the generated code stores, all locals written back. `true` = due: **return at once** (the dispatcher re-enters at that resume PC) |
 | `bool env.call(target, source, fall)` | JAL: `dispatchGuestBranch(..., DirectCall, "JAL")`. Before it: `ra` set, delay slot done, `ctx->pc = target`, all locals written back. `false` = return at once. `true`: `ctx->pc = fall`, reload every local (the callee may change anything) |
 | `bool env.callr(target, source, fall)` | JALR: the same with `IndirectCall, "JALR"` |
@@ -77,6 +77,17 @@ context (all 32 GPRs + pc are compared at every call), every resume PC. Anything
 has no member for (syscall, exception, VU0 microprogram, LL/SC): leave that function to INT / L00 (tell main)
 and do not write it.
 
+## 3a. The converter: port/eenat/eegen.py (canonical; no private copies)
+`python -I port/eenat/eegen.py --lot <lot> --out port/eenat/lots/<lot>.inc <ADDR> ...` writes a whole lot file from the
+plain generated functions (port/output, or EENAT_GEN): guest GPRs as uint64_t locals, memory through `EENAT_RD / WR /
+LQ / SQ` (READ128 / WRITE128 / FAST_*128 -> lq / sq; FAST_READn / FAST_WRITEn -> rd / wr with pc 0), 128-bit producers
+through `EENAT_SETQ`, `sync()` before every call / checkpoint / break / return and `reload()` after a call / break,
+`handleBreak` -> `env.brk()`. `python -I port/eenat/eegen.py <plain.cpp> <ADDR>` prints one template.
+The helpers it uses (`s32`, `setLo`, `q128`, `lo64`, `fbits`, `bitsf` in namespace eenat, and the EENAT_* macros) are in
+dry.h, so a lot file needs no copy of them (a lot's own helper of the same name still wins). `--selftest` converts all
+190 lots.csv functions and fails on any runtime / rdram contact or guest macro left. Fixes to the converter go into
+this file (one commit, tell main), not into lot copies. Its output is an exact translation; the harness still decides.
+
 ## 4. Calls between lots
 Only through the dispatcher: `env.call` / `env.callr` / `env.dispatch` with the guest target address, never a C++
 call of another `nat_` (not even inside the own lot) and never `dispatchDirectCall` (exactness first; phase 2 of the
@@ -89,13 +100,13 @@ plan is not decided). So lots have no build dependency on each other.
 | `GOW_EENAT_ALL=1` | every lot on (INT / A/B convenience; an explicit `GOW_EENAT_<LOT>=0` still wins) |
 | `GOW_EENAT_OFF=0x143F28,0x13C010` | drop single functions (bisecting) |
 | `GOW_EE_NATIVE=0` | no native at all (ee1's and every lot's); `2` = check mode: every enabled native checked on dry runs against its plain function at every fresh entry, `[ee-native] eenat <LOT> 0x<fn> calls= checked= mismatches= skipped=` every 5 s, first 10 mismatches in detail |
-| `GOW_EENAT_CAPTURE=<file>` | capture (section 6); `GOW_EENAT_CAPTURE_N` (default 200) entries per function |
+| `GOW_EENAT_CAPTURE=<file>` | capture (section 6); `GOW_EENAT_CAPTURE_N` (default 600) entries per function, `GOW_EENAT_CAPTURE_MS` (default 400) |
 
 ## 6. Capture (C0, one PC run)
 With `GOW_EENAT_CAPTURE`, every function of `lots.csv` gets a wrapper at its entry slot: on a fresh entry (ctx->pc ==
 entry) its plain function runs dry once with a read observer, and the record is appended; then the function that was
-in the slot runs for real. Which calls: the first 25, then every 4th, 16th, ... (the interval x4 after each 25) up to
-N per function. Dry runs that skip (special address, overflow) are not written.
+in the slot runs for real. Which calls: the first 25 fresh entries, then at most one per `GOW_EENAT_CAPTURE_MS` ms (every 64th call is
+looked at), up to N per function: spread over the whole run. Dry runs that skip (special address, overflow) are not written.
 Record (little endian): `u32 magic 'ENC1'`, `u32 entry`, `u32 sizeof(R5900Context)`, `u32 nreads`, `u64 call index`,
 `u32 read bytes`, `u32 0`, the raw `R5900Context`, then `nreads` x {`u32 addr`, `u32 size`, `size` bytes as read from RAM / scratchpad before
 the call}. Files under `port/eenat/cap/` (git-ignored), 2 GB cap per file.
@@ -110,8 +121,14 @@ compared as check mode does (write sequence, call records, checkpoint cycles, fi
 Resume test: for every call / checkpoint record k of the plain run, both are stopped at k and re-entered at its
 resume PC with the same context and overlay, then compared to the end. A native read of a byte not in the capture
 = `uncovered` (fails, unlike skipped). `--fuzz N`: random contexts (GPRs: RAM / scratchpad pointers, small and raw values; random FPRs incl. specials;
-every 8th case enters at a resume PC), memory = a fixed hash of the address (half the words RAM pointers); skipped =
-a dry run that left RAM. `--selfcap <file> N`: writes N fuzz entries per function in the capture format (with the
+every 8th case enters at a resume PC; VU0 vf1-31 / ACC / Q / P / I / vi fuzzed too), memory = a fixed hash of the
+address (half the words RAM pointers); skipped = a dry run that left RAM. Floats and memory words never hold NaN / Inf
+bit patterns (exponent 0xFF) unless `--fuzz-nan`: two NaNs meeting in one SSE op give the payload of the first
+operand, and MSVC may commute `_mm_mul_ps` / `_mm_add_ps` differently in the plain and the native build (L02: 36 of
+300k cases on 0x170460, none without NaN inputs). **The C0 replay of real data is the authority**; real RAM does hold
+exponent-0xFF words (C0 menu capture: 13 665 of 8.9 M aligned words read, mostly small negative integers such as
+0xFFFFFF34, e.g. 0x153668 / 0x16C3E8 / 0x123C60): so write every FPU / VU0 operation with the same helper and the same
+operand order as the generated line (`FPU_MUL_S(a, b)`, the same `_mm_*_ps(x, y)` argument order). `--selfcap <file> N`: writes N fuzz entries per function in the capture format (with the
 bytes the plain run read), to test replay / resume before C0 (`--selfcap f 300 --replay f`).
 Pilot: `bash port/eenat/harness.sh l01 --lots tools/eenat/pilot --selfcap port/eenat/cap/p.bin 300 --replay
 port/eenat/cap/p.bin --fuzz 50000` (0x2813A8, 0x13BEF8, 0x14C610: PASS; a changed offset or a dropped resume PC FAILs).
@@ -121,5 +138,8 @@ Output, one line per function and a verdict (exit 0 only on PASS):
 (else name the uncovered paths in the lot header).
 
 ## 8. Builds and runs
-Builds only under `port/hw/build_lock.sh` (`source port/hw/build_lock.sh; build_lock_wait "<agent> (<what>)" 14400 ||
-exit 1; trap build_lock_release EXIT`), harness.sh does it for you. PC game runs only INT / C0 under pc_lock.sh.
+Builds only under `port/hw/build_lock.sh`. Harness builds use the **light** class: `source port/hw/build_lock.sh --light;
+build_lock_wait "<agent> (<what>)" 14400 || exit 1; trap build_lock_release EXIT` (one light build at a time, at most 2
+threads, may run beside one heavy build; RAM >= 6 GB, C: >= 60 GB, no larp.exe); harness.sh does it for you. Full PC /
+Switch builds use the default heavy class (one at a time); copies / seeding never hold the heavy lock (take it only
+around configure + compile). PC game runs only INT / C0 under pc_lock.sh.

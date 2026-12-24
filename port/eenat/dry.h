@@ -14,6 +14,7 @@
 #pragma once
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 
 // the high 64 bits of a GPR stay in the context (only 128-bit operations use them) (gow2-ee1)
 static PS2_FORCEINLINE uint64_t ee1Hi(const R5900Context *c, int r) { uint64_t v; std::memcpy(&v, reinterpret_cast<const unsigned char *>(&c->r[r]) + 8, 8); return v; }
@@ -137,8 +138,11 @@ namespace ee1
     struct DryEnv
     {
         uint8_t *rdram; R5900Context *ctx;
-        template <typename T, typename S> T rd(uint32_t addr, uint32_t, S &&) { return dryLoad<T>(rdram, addr); }
-        template <typename T, typename S> void wr(uint32_t addr, T v, uint32_t, S &&) { dryStore<T>(addr, v); }
+        // a 128-bit access is LQ / SQ: the low 4 address bits cleared (as READ128 / WRITE128 and RealEnv)
+        template <typename T, typename S> T rd(uint32_t addr, uint32_t, S &&)
+        { if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu; return dryLoad<T>(rdram, addr); }
+        template <typename T, typename S> void wr(uint32_t addr, T v, uint32_t, S &&)
+        { if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu; dryStore<T>(addr, v); }
         template <typename S> __m128i lq(uint32_t addr, uint32_t pc, S &&s) { return rd<__m128i>(addr & ~0xFu, pc, s); }
         template <typename S> void sq(uint32_t addr, __m128i v, uint32_t pc, S &&s) { wr<__m128i>(addr & ~0xFu, v, pc, s); }
         bool checkpoint(uint32_t cycles) { return dryCheckpoint(cycles); }
@@ -154,3 +158,24 @@ namespace ee1
     static inline uint64_t s32(uint32_t v) { return (uint64_t)(int64_t)(int32_t)v; }
     static inline void setLo(R5900Context *ctx, int r, uint64_t v) { Ps2SetGprLow64Bits(ctx, r, v); }
 } // namespace ee1
+
+// ---- the helpers of port/eenat/eegen.py's output (canonical converter; lots may also write by hand with them) ---------
+// In namespace eenat: lot code (inside eenat::<lot>) finds them unqualified; a lot's own helper of the same name wins.
+namespace eenat
+{
+    static PS2_FORCEINLINE uint64_t s32(uint32_t v) { return (uint64_t)(int64_t)(int32_t)v; }
+    static PS2_FORCEINLINE void setLo(R5900Context *c, int r, uint64_t v) { Ps2SetGprLow64Bits(c, r, v); }
+    // the 128-bit value of GPR r whose low half is the local `lo` (high half from ctx)
+    static PS2_FORCEINLINE __m128i q128(const R5900Context *c, int r, uint64_t lo) { __m128i v = c->r[r]; std::memcpy(&v, &lo, 8); return v; }
+    static PS2_FORCEINLINE uint64_t lo64(__m128i v) { uint64_t x; std::memcpy(&x, &v, 8); return x; }
+    static PS2_FORCEINLINE uint32_t fbits(float f) { uint32_t b; std::memcpy(&b, &f, 4); return b; }
+    static PS2_FORCEINLINE float bitsf(uint32_t b) { float f; std::memcpy(&f, &b, 4); return f; }
+} // namespace eenat
+// memory through env with the generated macros' semantics (a 128-bit access = LQ / SQ, low 4 address bits cleared);
+// need `env` and `sync` in scope
+#define EENAT_RD(T, a, pc) env.template rd<T>((uint32_t)(a), (pc), sync)
+#define EENAT_WR(T, a, v, pc) env.template wr<T>((uint32_t)(a), (T)(v), (pc), sync)
+#define EENAT_LQ(a, pc) env.lq((uint32_t)(a), (pc), sync)
+#define EENAT_SQ(a, v, pc) env.sq((uint32_t)(a), (v), (pc), sync)
+// a 128-bit producer: the whole register into ctx at once, its low half into the local
+#define EENAT_SETQ(ri, l, val) do { const __m128i _q = (val); ctx->r[ri] = _q; l = ::eenat::lo64(_q); } while (0)

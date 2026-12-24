@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <chrono>
+#include <type_traits>
 #include "ps2_runtime_macros.h"
 #include "ps2_runtime.h"
 #include "runtime/ee_scheduler.h"
@@ -143,12 +144,14 @@ namespace ee1
         uint8_t *rdram; R5900Context *ctx; PS2Runtime *runtime;
         template <typename T, typename S> T rd(uint32_t addr, uint32_t pc, S &&sync)
         {
+            if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu; // eenat: a 128-bit access is LQ / SQ (READ128 masks)
             if (PS2_RAM_DIRECT(addr, T)) { T v; std::memcpy(&v, rdram + addr, sizeof(T)); return v; }
             sync();
             return slowRd<T>(addr, pc);
         }
         template <typename T, typename S> void wr(uint32_t addr, T v, uint32_t pc, S &&sync)
         {
+            if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu;
             if (PS2_RAM_DIRECT(addr, T)) { std::memcpy(rdram + addr, &v, sizeof(T)); return; }
             sync();
             slowWr<T>(addr, v, pc);

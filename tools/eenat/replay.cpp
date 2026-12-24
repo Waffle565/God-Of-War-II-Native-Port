@@ -1,7 +1,8 @@
 // eenat-L00 (2026-12-24): the CPU-only check harness of one lot (port/eenat/INTERFACE.md s. 7). Built by
 // port/eenat/harness.sh from the lot file, port/eenat/dry.h and the lot's plain generated functions (gen_all.py's
 // eenat_all.inc, sections REAL / DRY / HARNESS). No runtime, no window, no GPU.
-// usage: replay_<lot>.exe [--replay <cap file>...] [--fuzz N] [--fn 13BEF8] [--min 50] [--resume-max 64] [--seed S]
+// usage: replay_<lot>.exe [--replay <cap file>...] [--fuzz N] [--fuzz-nan] [--fn 13BEF8] [--min 50] [--resume-max 64] [--seed S]
+//        [--selfcap <file> N]
 #define EENAT_HARNESS 1
 #include <cstdint>
 #include <cstdio>
@@ -193,17 +194,39 @@ namespace
     }
 
     uint64_t g_rng = 0x9E3779B97F4A7C15ull;
+    bool g_fuzzNan = false; // --fuzz-nan: NaN / Inf bit patterns allowed in fuzzed floats and memory (default: excluded)
     uint64_t rnd() { g_rng ^= g_rng << 13; g_rng ^= g_rng >> 7; g_rng ^= g_rng << 17; return g_rng; }
+    float rndFloat()
+    {
+        static const float sp[] = {0.0f, -0.0f, 1.0f, -1.0f, 0.5f, 1e-38f, 3.4e38f, -3.4e38f, 1e-20f};
+        float v;
+        if (rnd() % 4 == 0) v = sp[rnd() % (sizeof(sp) / sizeof(sp[0]))];
+        else
+        {
+            uint32_t b = (uint32_t)rnd();
+            if (rnd() % 2) b = (b & 0x807FFFFFu) | ((uint32_t)(100 + rnd() % 56) << 23); // |v| ~ 1e-8 .. 1e8
+            if (!g_fuzzNan && ((b >> 23) & 0xFFu) == 0xFFu) b ^= 0x00800000u;
+            std::memcpy(&v, &b, 4);
+        }
+        return v;
+    }
     void fuzzFill()
     {
         // words: half of them RAM addresses (16-byte aligned), so pointer chains stay inside RAM; the rest raw hash bits
         for (uint32_t i = 0; i < kRam; i += 4)
         {
             uint64_t h = (uint64_t)(i + 1) * 0x9E3779B97F4A7C15ull; h ^= h >> 29; h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 32;
-            const uint32_t w = (h & 1) ? (uint32_t)((h >> 8) % (kRam - 0x10000)) & ~0xFu : (uint32_t)(h >> 16);
+            uint32_t w = (h & 1) ? (uint32_t)((h >> 8) % (kRam - 0x10000)) & ~0xFu : (uint32_t)(h >> 16);
+            if (!g_fuzzNan && ((w >> 23) & 0xFFu) == 0xFFu) w ^= 0x00800000u; // no NaN / Inf bit patterns (default)
             std::memcpy(g_ram + i, &w, 4);
         }
-        for (uint32_t i = 0; i < PS2_SCRATCHPAD_SIZE; i += 8) { uint64_t h = (uint64_t)(i + kRam) * 0x9E3779B97F4A7C15ull; h ^= h >> 31; std::memcpy(g_spr + i, &h, 8); }
+        for (uint32_t i = 0; i < PS2_SCRATCHPAD_SIZE; i += 4)
+        {
+            uint64_t h = (uint64_t)(i + kRam) * 0x9E3779B97F4A7C15ull; h ^= h >> 31;
+            uint32_t w = (uint32_t)(h >> 16);
+            if (!g_fuzzNan && ((w >> 23) & 0xFFu) == 0xFFu) w ^= 0x00800000u;
+            std::memcpy(g_spr + i, &w, 4);
+        }
     }
     void fuzzCtx(R5900Context &c, const R5900Context &tmpl, uint32_t entry)
     {
@@ -211,7 +234,8 @@ namespace
         for (int r = 1; r < 32; ++r)
         {
             uint64_t v; const uint64_t k = rnd() % 8;
-            if (k < 4) v = (uint64_t)(int64_t)(int32_t)((rnd() % (kRam - 0x10000)) & ~0xFull);           // a RAM pointer
+            static const uint64_t am[3] = {~0xFull, ~0x7ull, ~0x3ull}; // RAM pointers 16-, 8- or 4-byte aligned
+            if (k < 4) v = (uint64_t)(int64_t)(int32_t)((rnd() % (kRam - 0x10000)) & am[rnd() % 3]);
             else if (k < 5) v = (uint64_t)(int64_t)(int32_t)(PS2_SCRATCHPAD_BASE + ((rnd() % PS2_SCRATCHPAD_SIZE) & ~0xFull));
             else if (k < 7) v = (uint64_t)(int64_t)(int32_t)(int16_t)rnd();                                // small
             else v = rnd();
@@ -220,14 +244,17 @@ namespace
             std::memcpy(reinterpret_cast<unsigned char *>(&c.r[r]) + 8, &hi, 8);
         }
         { uint64_t sp = (uint64_t)(int64_t)(int32_t)(0x01F00000u + ((rnd() % 0xF0000u) & ~0xFu)); std::memcpy(&c.r[29], &sp, 8); }
-        static const float sp[] = {0.0f, -0.0f, 1.0f, -1.0f, 0.5f, 1e-38f, 3.4e38f, -3.4e38f, 1e-20f};
+        for (int i = 0; i < 32; ++i) c.f[i] = rndFloat();
+        // VU0: vf1..vf31 (vf0 = 0,0,0,1 as on the PS2), ACC, Q / P / I, R
         for (int i = 0; i < 32; ++i)
         {
-            float v;
-            if (rnd() % 4 == 0) v = sp[rnd() % (sizeof(sp) / sizeof(sp[0]))];
-            else { const uint32_t b = (uint32_t)rnd(); std::memcpy(&v, &b, 4); }
-            c.f[i] = v;
+            float v[4] = {rndFloat(), rndFloat(), rndFloat(), rndFloat()};
+            if (i == 0) { v[0] = v[1] = v[2] = 0.0f; v[3] = 1.0f; }
+            std::memcpy(&c.vu0_vf[i], v, 16);
         }
+        { float v[4] = {rndFloat(), rndFloat(), rndFloat(), rndFloat()}; std::memcpy(&c.vu0_acc, v, 16); }
+        c.vu0_q = rndFloat(); c.vu0_p = rndFloat(); c.vu0_i = rndFloat();
+        for (int i = 1; i < 16; ++i) c.vi[i] = (uint16_t)rnd();
         c.pc = entry;
     }
 
@@ -244,6 +271,8 @@ int main(int argc, char **argv)
         if (a == "--replay") { while (i + 1 < argc && argv[i + 1][0] != '-') caps.push_back(argv[++i]); }
         else if (a == "--fuzz" && i + 1 < argc) fuzzN = std::strtoull(argv[++i], nullptr, 10);
         else if (a == "--fn" && i + 1 < argc) only = (uint32_t)std::strtoul(argv[++i], nullptr, 16);
+        else if (a == "--fuzz-nan") g_fuzzNan = true;
+        else if (a == "--fuzz-nonan") g_fuzzNan = false;
         else if (a == "--min" && i + 1 < argc) minRep = std::strtoull(argv[++i], nullptr, 10);
         else if (a == "--resume-max" && i + 1 < argc) resumeMax = std::atoi(argv[++i]);
         else if (a == "--seed" && i + 1 < argc) g_rng = std::strtoull(argv[++i], nullptr, 10) | 1u;
