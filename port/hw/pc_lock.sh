@@ -25,7 +25,8 @@ export GOW_WINDOW_BACKGROUND=1
 # gow2-comb10 3bffa1f or later creates its window hidden, moves it onto \\.\DISPLAY2 and shows it there without
 # activation (stays hidden without DISPLAY2); older runners ignore it and use GOW_WINDOW_BACKGROUND. Never unset it.
 export GOW_WINDOW_DISPLAY2=1
-PC_LOCK_FILE="${PC_LOCK_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pc_run.lock}"
+# fixed path (the master repo's port/hw) whatever copy of this script is sourced: worktree copies share the slots
+PC_LOCK_FILE="${PC_LOCK_FILE:-/c/Users/lovas/Claude/God Of War II/port/hw/pc_run.lock}"
 pc_runner_count() {
   powershell -NoProfile -c "@(Get-CimInstance Win32_Process -Filter \"Name='ps2EntryRunner.exe'\").Count" 2>/dev/null | tr -d '\r '
 }

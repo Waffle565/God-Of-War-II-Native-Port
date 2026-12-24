@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""eenat-L00 (2026-12-24): the canonical converter of a plain generated function (port/output/sub_*.cpp) into an eenat
+lot template (port/eenat/INTERFACE.md s. 2-3). From L09's l09gen.py (= L08's l08gen.py + BREAK -> env.brk + LQ / SQ
+for 128-bit + FAST_READ8 / 16 and FAST_WRITE8 / 16 / 64); lots use this one instead of private copies.
+
+What it does: guest GPRs become host locals (low 64 bits; the high halves stay in ctx; a 128-bit producer writes the
+whole register into ctx at once and its low half into the local, EENAT_SETQ); memory goes through env (EENAT_RD / WR /
+LQ / SQ, dry.h: env.rd / wr / lq / sq with the guest pc of the instruction, `ps2_gen_pc`, or kNoPc = 0 where the plain
+code has none); before every dispatched call / checkpoint / break / return the locals are written back (`sync()`), and
+reloaded after a call / break (`reload()`); FPU, VU0, pc / delay-slot bookkeeping stay verbatim on ctx. FAST_READn /
+FAST_WRITEn (the plain code's statically-RAM accesses, no special-address check) become env.rd / wr with pc 0: the
+same bytes for every RAM address; a special address would take the runtime path there (never seen; the dry check
+treats FAST_* as READ / WRITE anyway).
+The output is plain C++ text of the same shape as the generated function: an exact translation, not an optimisation.
+Hand edits on top are allowed (the harness decides).
+
+usage:
+  python -I port/eenat/eegen.py <plain .cpp> <ADDR>                       one nat_<ADDR> template to stdout
+  python -I port/eenat/eegen.py --lot l09 --out <file.inc> <ADDR> ...     a whole lot file (header, kDefaultOn = false,
+                                                                          the templates, the EENAT_TABLE lines)
+  python -I port/eenat/eegen.py --selftest                                every lots.csv function converts and no
+                                                                          `runtime` / `rdram` / guest macro is left
+  (EENAT_GEN = the plain generated code, default port/output)
+Check what it wrote: bash port/eenat/harness.sh <lot> [--lots <dir>] --fuzz 100000 --replay <C0 captures> (cap.md)."""
+import csv, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GEN = os.environ.get('EENAT_GEN', os.path.join(HERE, '..', 'output'))
+NAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
+         's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 't8', 't9', 'k0', 'k1', 'gp', 'sp', 'fp', 'ra']
+MACROS = {'GPR_U32', 'GPR_S32', 'GPR_U64', 'GPR_S64', 'GPR_VEC', 'SET_GPR_S32', 'SET_GPR_U32', 'SET_GPR_ZE32',
+          'SET_GPR_U64', 'SET_GPR_S64', 'SET_GPR_VEC', 'READ8', 'READ16', 'READ32', 'READ64', 'READ128', 'WRITE8',
+          'WRITE16', 'WRITE32', 'WRITE64', 'WRITE128', 'FAST_READ8', 'FAST_READ16', 'FAST_READ32', 'FAST_READ64',
+          'FAST_READ128', 'FAST_WRITE8', 'FAST_WRITE16', 'FAST_WRITE32', 'FAST_WRITE64', 'FAST_WRITE128',
+          'ps2TraceGuestWrite'}
+TY = {'8': 'uint8_t', '16': 'uint16_t', '32': 'uint32_t', '64': 'uint64_t', '128': '__m128i'}
+PAT = re.compile(r'\b(' + '|'.join(sorted(MACROS, key=len, reverse=True)) + r')\s*\(')
+
+
+class Conv:
+    def __init__(self):
+        self.used, self.written = set(), set()
+
+    @staticmethod
+    def split_args(s, i):
+        """s[i] == '(' -> (list of arg strings, index after ')')"""
+        depth, args, cur, j = 0, [], '', i
+        while True:
+            c = s[j]
+            if c == '"':
+                k = s.index('"', j + 1)
+                cur += s[j:k + 1]; j = k + 1; continue
+            if c == '(':
+                depth += 1
+                if depth == 1: j += 1; continue
+            elif c == ')':
+                depth -= 1
+                if depth == 0: args.append(cur); return args, j + 1
+            elif c == ',' and depth == 1:
+                args.append(cur); cur = ''; j += 1; continue
+            cur += c; j += 1
+
+    def xf(self, s):
+        out, i = '', 0
+        while True:
+            m = PAT.search(s, i)
+            if not m: return out + s[i:]
+            out += s[i:m.start()]
+            args, j = self.split_args(s, m.end() - 1)
+            i = j
+            out += self.expand(m.group(1), [a.strip() for a in args])
+
+    def expand(self, name, a):
+        if name.startswith('GPR_'):
+            n = int(a[1])
+            if n: self.used.add(n)
+            v = NAMES[n]
+            return {'GPR_U32': f'((uint32_t){v})' if n else '0u', 'GPR_S32': f'((int32_t)(uint32_t){v})' if n else '0',
+                    'GPR_U64': v if n else '0ull', 'GPR_S64': f'((int64_t){v})' if n else '0ll',
+                    'GPR_VEC': f'q128(ctx, {n}, {v})' if n else '_mm_setzero_si128()'}[name]
+        if name.startswith('SET_GPR_'):
+            n = int(a[1]); e = self.xf(a[2])
+            if n == 0: return f'(void)({e})'
+            self.used.add(n); self.written.add(n); v = NAMES[n]
+            if name in ('SET_GPR_S32', 'SET_GPR_U32'): return f'{v} = s32((uint32_t)({e}))'
+            if name == 'SET_GPR_ZE32': return f'{v} = (uint64_t)(uint32_t)({e})'
+            if name in ('SET_GPR_U64', 'SET_GPR_S64'): return f'{v} = (uint64_t)(int64_t)({e})'
+            return f'EENAT_SETQ({n}, {v}, {e})'
+        if name == 'ps2TraceGuestWrite': return '(void)0'
+        if name == 'FAST_READ128': return f'EENAT_LQ({self.xf(a[0])}, 0u)'
+        if name == 'FAST_WRITE128': return f'EENAT_SQ({self.xf(a[0])}, {self.xf(a[1])}, 0u)'
+        if name.startswith('FAST_READ'): return f'EENAT_RD({TY[name[9:]]}, {self.xf(a[0])}, 0u)'
+        if name.startswith('FAST_WRITE'): return f'EENAT_WR({TY[name[10:]]}, {self.xf(a[0])}, {self.xf(a[1])}, 0u)'
+        if name == 'READ128': return f'EENAT_LQ({self.xf(a[0])}, ps2_gen_pc)'  # READ128 clears the low 4 bits: lq does
+        if name == 'WRITE128': return f'EENAT_SQ({self.xf(a[0])}, {self.xf(a[1])}, ps2_gen_pc)'
+        if name.startswith('READ'): return f'EENAT_RD({TY[name[4:]]}, {self.xf(a[0])}, ps2_gen_pc)'
+        if name.startswith('WRITE'): return f'EENAT_WR({TY[name[5:]]}, {self.xf(a[0])}, {self.xf(a[1])}, ps2_gen_pc)'
+        raise SystemExit('eegen: unhandled ' + name)
+
+
+def convert(path, addr):
+    """the nat_<addr> template (text) of one plain generated file"""
+    c = Conv()
+    src = open(path, encoding='utf-8').read()
+    src = re.sub(r'#ifdef PS2_FUNCTION_LOG_TRACKER.*?#endif\n', '', src, flags=re.S)
+    src = re.sub(r'#if defined\(PS2X_STRICT_RETURN_DIAGNOSTICS\).*?#else\n(.*?)#endif\n', r'\1', src, flags=re.S)
+    body = src[src.index('{', src.index('void sub_')) + 1:src.rindex('}')]
+    res, pend_reload, prev = [], False, ''
+    for ln in body.split('\n'):
+        st = ln.strip()
+        if st in ('// NOP', ''): continue
+        t = c.xf(ln)
+        ind = re.match(r'\s*', t).group(0)
+        if 'runtime->dispatchGuestBranch' in t:
+            m = re.search(r'runtime->dispatchGuestBranch\(rdram, ctx, (\w+), (\w+), (\w+), PS2Runtime::GuestBranchKind::(\w+), "([^"]*)"\)', t)
+            if not m: raise SystemExit(f'eegen: {path}: unparsed dispatch: {st}')
+            kind = m.group(4)
+            if kind == 'DirectCall': call = f'env.call({m.group(1)}, {m.group(2)}, {m.group(3)})'
+            elif kind == 'IndirectCall': call = f'env.callr({m.group(1)}, {m.group(2)}, {m.group(3)})'
+            else: call = f'env.dispatch({m.group(1)}, {m.group(2)}, {m.group(3)}, PS2Runtime::GuestBranchKind::{kind}, "{m.group(5)}")'
+            t = ind + 'sync();\n' + t[:m.start()] + call + t[m.end():]
+            pend_reload = True
+        elif 'runtime->handleBreak(rdram, ctx);' in t:
+            t = ind + 'sync(); env.brk(); reload();'
+        elif 'runtime->eeCheckpointDue' in t:
+            t = ind + 'sync();\n' + t.replace('runtime->eeCheckpointDue', 'env.checkpoint')
+        elif pend_reload and re.match(r'\s*ctx->pc = 0x[0-9A-Fa-f]+u;$', t):
+            t = t + '\n' + ind + 'reload();'
+            pend_reload = False
+        elif st == 'return;' and prev.strip() == 'ctx->pc = jumpTarget;':
+            t = t.replace('return;', 'sync(); return;')
+        if not st.startswith('//') and ('runtime' in t or 'rdram' in t):
+            raise SystemExit(f'eegen: {path}: runtime contact left (no env member for it; INTERFACE.md s. 3): {st}')
+        res.append(t)
+        prev = ln
+    regs = sorted(c.used)
+    decl = ('    uint64_t ' + ', '.join(NAMES[n] for n in regs) + ';') if regs else ''
+    rl = '    auto reload = [&] { ' + ' '.join(f'{NAMES[n]} = GPR_U64(ctx, {n});' for n in regs) + ' };'
+    sy = '    auto sync = [&] { ' + ' '.join(f'setLo(ctx, {n}, {NAMES[n]});' for n in sorted(c.written)) + ' };'
+    hdr = [f'// ---- 0x{addr} (port/eenat/eegen.py from {os.path.basename(path)})',
+           f'template <class Env> static void nat_{addr}(Env &env, R5900Context *ctx)', '{', decl, rl, sy,
+           '    constexpr uint32_t ps2_gen_pc = 0u; // kNoPc where the plain code has no ps2_gen_pc', '    reload();']
+    out = '\n'.join(l for l in hdr if l) + '\n' + '\n'.join(res) + '\n}\n'
+    for mname in MACROS:
+        if re.search(r'\b' + mname + r'\s*\(', out.split('\n', 3)[3].replace('GPR_U64(ctx,', '')):
+            raise SystemExit(f'eegen: {path}: macro {mname} left')
+    return out
+
+
+def plain_file(addr):
+    p = [f for f in os.listdir(GEN) if re.fullmatch(rf'sub_00{addr}_0x[0-9a-f]+\.cpp', f)]
+    if len(p) != 1: raise SystemExit(f'eegen: no plain file for {addr} in {GEN}')
+    return os.path.join(GEN, p[0])
+
+
+def main():
+    av = sys.argv[1:]
+    if av and av[0] == '--selftest':
+        rows = list(csv.DictReader(open(os.path.join(HERE, 'lots.csv'))))
+        n = 0
+        for r in rows:
+            convert(plain_file(r['entry'][2:].upper()), r['entry'][2:].upper()); n += 1
+        print(f'eegen selftest: {n} of {len(rows)} lots.csv functions converted, no runtime contact / macro left')
+        print('  build check (one lot, needs the build lock): python -I port/eenat/eegen.py --lot l01 --out '
+              'port/eenat/build/eegen_st/l01.inc 2813A8 13BEF8 14C610 && bash port/eenat/harness.sh l01 --lots '
+              'port/eenat/build/eegen_st --fuzz 100000 --replay <C0 captures>')
+        return
+    if av and av[0] == '--lot':
+        lot, out, addrs = av[1].lower(), av[3], [x.upper().replace('0X', '') for x in av[4:]]
+        assert av[2] == '--out'
+        parts = [f'// {lot}.inc - lot {lot.upper()}: generated by port/eenat/eegen.py --lot {lot} (exact translation of the plain',
+                 '// generated functions; hand edits allowed, the harness decides). Notes / gaps: here.',
+                 '#if defined(EENAT_CODE)', 'static constexpr bool kDefaultOn = false; // true only after INT + console check (plan s. 4.6)', '']
+        parts += [convert(plain_file(a), a) for a in addrs]
+        parts += ['#elif defined(EENAT_TABLE)'] + [f'EENAT_FN({a})' for a in addrs] + ['#endif']
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        open(out, 'w', encoding='utf-8', newline='\n').write('\n'.join(parts) + '\n')
+        print(f'eegen: {len(addrs)} functions -> {out}')
+        return
+    if len(av) == 2:
+        sys.stdout.write(convert(av[0], av[1].upper()))
+        return
+    print(__doc__); sys.exit(2)
+
+
+if __name__ == '__main__':
+    main()

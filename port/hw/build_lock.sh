@@ -1,6 +1,6 @@
 #!/bin/bash
 # The machine-wide PC build lock (eenat-L00, 2026-12-24; docs/ee-native-plan.md s. 4.4): ONE build at a time across all
-# agents, modelled on port/hw/pc_lock.sh. Slot file port/hw/build.lock, taken by one atomic noclobber create holding
+# agents, modelled on port/hw/pc_lock.sh. Slot file port/hw/build.lock of the master repo (fixed path, BUILD_LOCK_HOME), taken by one atomic noclobber create holding
 # "<owner> <date> pid <bash pid> t <epoch>"; stale (removed) when that pid is gone or older than BUILD_LOCK_MAX_S
 # (default 4 h). The slot is taken only while
 #   - no cl.exe / link.exe / MSBuild.exe / ninja.exe runs (a build that ignores the lock still blocks us),
@@ -29,7 +29,11 @@
 # cl.exe beyond the cap (oldest kept; cap = threads + 1 driver per build: 5 heavy, 2 light, 7 both), resuming them when
 # the runner is gone. The heavy guard owns the cap while the heavy slot is held, else the light guard.
 # Copies / seeding are not builds: take the heavy lock only around the compile (configure + build), never around a copy.
-BUILD_LOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Lock files, guard markers and peak logs live in ONE fixed directory (the master repo's port/hw), whatever copy of this
+# script is sourced: a worktree copy used its own dir before and so never blocked the others (L12, 2026-12-24).
+BUILD_LOCK_HOME="${BUILD_LOCK_HOME:-/c/Users/lovas/Claude/God Of War II/port/hw}"
+BUILD_LOCK_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # where build_guard.ps1 is
+BUILD_LOCK_DIR="$BUILD_LOCK_HOME"
 [ "${1:-}" = --light ] && BUILD_LOCK_CLASS=light
 if [ "${BUILD_LOCK_CLASS:-heavy}" = light ]; then
   BUILD_LOCK_FILE="${BUILD_LOCK_FILE:-$BUILD_LOCK_DIR/build.light.lock}"
@@ -83,7 +87,7 @@ build_lock_wait() {
         fi
         BUILD_LOCK_MARKER="$BUILD_LOCK_DIR/build.guard.${BUILD_LOCK_CLASS:-heavy}.$$"; BUILD_LOCK_PEAK="$BUILD_LOCK_DIR/build_peak_${BUILD_LOCK_CLASS:-heavy}_$$.log"
         : > "$BUILD_LOCK_MARKER"; rm -f "$BUILD_LOCK_PEAK" "$BUILD_LOCK_PEAK.susp"
-        powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$(cygpath -w "$BUILD_LOCK_DIR/build_guard.ps1")" \
+        powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$(cygpath -w "$BUILD_LOCK_SRC/build_guard.ps1")" \
           -Marker "$(cygpath -w "$BUILD_LOCK_MARKER")" -PeakLog "$(cygpath -w "$BUILD_LOCK_PEAK")" -Class "${BUILD_LOCK_CLASS:-heavy}" -LockDir "$(cygpath -w "$BUILD_LOCK_DIR")" </dev/null >/dev/null 2>&1 &
         BUILD_LOCK_GUARD_PID=$!
         echo "build lock (${BUILD_LOCK_CLASS:-heavy}): taken by $who (RAM ${r} GB free, C: ${c} GB free)"
