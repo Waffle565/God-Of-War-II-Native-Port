@@ -110,6 +110,12 @@ looked at), up to N per function: spread over the whole run. Dry runs that skip 
 Record (little endian): `u32 magic 'ENC1'`, `u32 entry`, `u32 sizeof(R5900Context)`, `u32 nreads`, `u64 call index`,
 `u32 read bytes`, `u32 0`, the raw `R5900Context`, then `nreads` x {`u32 addr`, `u32 size`, `size` bytes as read from RAM / scratchpad before
 the call}. Files under `port/eenat/cap/` (git-ignored), 2 GB cap per file.
+C1+ (eenat-CAP): the exe `port/eenat/bin_cap2` (`CAPTURE_TAIL=1 GEN_ALL_ARGS=--capture-all OUTBIN=bin_cap2 bash
+port/eenat/pcbuild.sh`) also wraps the tail lots' functions (rank/rank.csv T01-T12, 6211 of 6307; the 96 whose generated
+code calls a function or the runtime directly are listed in the runner's `eenat_tail_skipped.txt` and cannot be captured).
+Their plain oracles sit in 63 own TUs (`eenat_tail_NN.cpp`, each its own dry.h copy under `namespace eenatT<NN>`,
+unoptimized; `Cap::ext` runs them); same record format. Runs: `bash port/eenat/capn.sh <name> <fullcheck item | save:<L>>
+[secs]`, N 100 per function, >= 1000 ms apart (port/eenat/cap.md).
 
 ## 7. Harness (CPU only, no window, no GPU)
 `bash port/eenat/harness.sh <lot> [--lots <dir>] [--replay <cap files...>] [--fuzz N] [--fn 13BEF8] [--min 50]
