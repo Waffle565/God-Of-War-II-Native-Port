@@ -4,6 +4,7 @@ usage (FC_OUT must point at port/fc10/fc, as run.sh sets it):
   python port/fc10/fc10.py rx <id>           the --only regex that matches exactly that item
   python port/fc10/fc10.py status <id>       its status in the comb10 state ('-' = none)
   python port/fc10/fc10.py drop <id>         remove its record (run.sh: the item ran across a pause -> redo it)
+  python port/fc10/fc10.py slowmenu <id>     1 when it is UNREACHED and its menu ran < 40 fps (load artefact: redo)
   python port/fc10/fc10.py giveup <id> <n>   record UNREACHED 'fc10: no result after <n> attempts' (no endless loop)
   python port/fc10/fc10.py needp2 <id>       1 when the item would need a NEW PCSX2 reference run (level / boss with a
       start locator = card reach, no 6 frames in port/pcsx2cmp/runs/FC_<run>), else 0 (warp items have no PCSX2 side)
@@ -118,6 +119,16 @@ def main():
         save(st)
         with open(os.path.join(H, 'unchecked.txt'), 'a') as f:
             f.write(a[1] + '\n')
+    elif cmd == 'slowmenu':  # 1: the item is UNREACHED and its menu (fps lines up to 55 s) ran below 40 fps on average
+        r = st.get(a[1], {})
+        lg = os.path.join(os.path.dirname(STATE), 'runs', slug(a[1]), 'run.log')
+        v = []
+        if os.path.exists(lg):
+            for l in open(lg, errors='replace'):
+                m = re.search(r'\[gow2-fps\] t=([0-9.]+) fps=([0-9.]+)', l)
+                if m and float(m.group(1)) <= 55:
+                    v.append(float(m.group(2)))
+        print(1 if r.get('status') == 'UNREACHED' and v and sum(v) / len(v) < 40 else 0)
     elif cmd == 'giveup':
         st[a[1]] = {'id': a[1], 'kind': a[1].split(':')[0], 'status': 'UNREACHED',
                     'notes': ['fc10: no result after %s attempts (harness)' % a[2]], 't': time.strftime('%Y-%m-%d %H:%M')}

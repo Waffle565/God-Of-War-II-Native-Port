@@ -11,8 +11,9 @@
 #    state after every item, so a stopped suite resumes at the first item without a result (just start it again).
 #  - Before each item: wait while Windows free RAM < FC10_MINRAM_GB (default 6: run_port.sh itself refuses below 6 GB,
 #    so the 5 GB rule always holds) or C: < 12 GB; port/fc10/stop.req -> stop between items.
-#  - Priority: start.sh starts this at BelowNormal (children inherit it); lowprio.ps1 re-applies BelowNormal to the
-#    runner (port/fullcheck/bin_fc10) and PCSX2 every 10 s while port/fc10/run.on exists.
+#  - Priority: start.sh starts this at BelowNormal (children inherit it); lowprio.ps1 sets the runner
+#    (port/fullcheck/bin_fc10) to FC10_RUNNER_PRIO every 10 s while port/fc10/run.on exists: default Normal since
+#    2026-12-24 04:2x (coordinator: user asleep, builds BelowNormal / Idle, the game first), BelowNormal before.
 #  - pause.ps1 logs "pause <epoch>" in port/fc10/pause.log: an item whose run spanned a pause is dropped and redone (its
 #    wall-clock timings and fps log are broken), at most 3 attempts per item, then fc10.py giveup.
 #  - FC_P2REUSE=1: the PCSX2 frames of port/pcsx2cmp/runs/FC_<run> are reused when present (PCSX2 is the same).
@@ -38,7 +39,7 @@ fi
 mkdir -p "$FC_OUT"; rm -f $O/stop.req
 echo $$ > $O/run.pid; touch $O/run.on
 trap 'rm -f $O/run.on' EXIT
-powershell -NoProfile -WindowStyle Hidden -File $O/lowprio.ps1 -Marker "$(cygpath -m "$PWD/$O/run.on")" > /dev/null 2>&1 &
+powershell -NoProfile -WindowStyle Hidden -File $O/lowprio.ps1 -Marker "$(cygpath -m "$PWD/$O/run.on")" -Runner "${FC10_RUNNER_PRIO:-Normal}" > /dev/null 2>&1 &
 ram() { powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" 2>/dev/null | tr -dc '0-9'; }
 cfree() { df -BG /c | tail -1 | awk '{print $4}' | tr -dc '0-9'; }
 log "suite start (pid $$, FC_OUT=$FC_OUT, FCBIN=$FCBIN)"
@@ -69,6 +70,12 @@ while :; do
   st=$(python $O/fc10.py status "$it" | tr -d '\r')
   if [ -f $O/pause.log ] && awk -v t=$t0 '$1=="pause" && $2+0 >= t {f=1} END {exit !f}' $O/pause.log; then
     python $O/fc10.py drop "$it"; log "REDO $it: paused during its run (was $st)"; continue
+  fi
+  # coordinator 2026-12-24 04:2x: an UNREACHED item whose menu ran < 40 fps (PC busy) is a load artefact: redone (max 3
+  # attempts in all) instead of failed; still UNREACHED after that -> kept, listed in rerun.txt
+  if [ "$st" = UNREACHED ] && [ "$(python $O/fc10.py slowmenu "$it" | tr -d '\r')" = 1 ]; then
+    if [ $n -lt 3 ]; then python $O/fc10.py drop "$it"; log "REDO $it: UNREACHED with a menu < 40 fps (attempt $n)"; continue; fi
+    echo "$it UNREACHED after 3 attempts with a slow menu: rerun when the PC is quiet" >> $O/rerun.txt
   fi
   log "END $it $st ($(( $(date +%s) - t0 )) s)"
 done

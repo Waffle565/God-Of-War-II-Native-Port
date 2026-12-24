@@ -314,3 +314,10 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   between items via pause.ps1 / resume.ps1, the suite). The suite compares pictures and judges crash / hang / unreached /
   IRX / VU1 counters; it measures no timing except fps as a hang sign: every fps number of this run is **dirty** (other
   jobs run on the PC), so results.txt prints it as `fps <n> (dirty)`.
+- Run log 2026-12-24: PCSX2 DISPLAY2 check P2TEST_PASS 03:35 (75 s: 0 focus changes, 0 windows outside DISPLAY2, 0
+  consoles, F8 shot written) -> hold.req removed; first start 03:42 stopped at once (unquoted FCBIN with the spaces of
+  the path; fixed e5e6fdc), suite running since 03:43 (progress_stop1.txt). 04:11 level:BOG215 UNREACHED (comb8 PASS):
+  menu 3-27 fps while EE-lot builds compiled, load started at 74.7 s instead of 48.8 s = load artefact. From 04:17
+  (coordinator, user asleep): the runner runs at **Normal** (lowprio.ps1 -Runner, FC10_RUNNER_PRIO; builds stay
+  BelowNormal / Idle), and an UNREACHED item whose menu ran < 40 fps (`fc10.py slowmenu`) is redone (max 3 attempts),
+  then listed in port/fc10/rerun.txt; BOG215 dropped and redone first (progress_stop2.txt = the run before the restart).
