@@ -292,3 +292,19 @@ Kept: all ISOs; the GoW II Asia / Korea / Japan / demo zips and the GoW1 prototy
 GoW1 memory-card.md cites); the natvu1 scripts / logs and 34 small dumps not in the tar; 19 archived worktrees with
 uncommitted edits (16 change only the generated-looking `register_functions.cpp`, natiop-pc / natpc / swee real source
 edits); `wsl-backup`, `cards\`, `gow1\ext\PS2Recomp-kl\out\build-pc` (phase 3). Details: GoW1 docs/storage.md "disk-d2 pass".
+
+## gow2-disk (2026-12-24 ~09:15)
+- Deleted: `port/eenat/cap/c0.bin`, `c0menu.bin`, `c1.bin` (441 MB; cap.md marks them superseded by c0b / c1b; no
+  running process (capture batch c17..c25 writes c2x.bin only) or script reads them; `port/eenat/c0.sh` / capn.sh
+  recreate them). C: free 213 GB before and after (rounded; the running capture batch writes new cap files meanwhile).
+- Kept (checked, NOT deleted): WSL `/root/comb9-switch-build` (16 GB). It is only regenerable build output (ninja / CMake
+  dir of source `/root/src-comb9`: .o, unity .cxx, pch, libps2_runtime.a, ps2EntryRunner.elf / .nro; no hand-written
+  source), no process or cwd uses it, and the package is on `D:\Claude Archive\GoW-Archive\gow2\port\switch\out\update_comb9`;
+  but it is the read-only overlay lower layer of `/root/comb10-ov` (the default comb10's incremental build,
+  port/comb10/build_bg.sh), `gsl1-ov` (port/gsl1/build_sw.sh), trim (port/trim/build_bg.sh) and the `cp -a` seed of
+  port/snd / port/iopnat3 builds: deleting it breaks those upper layers. Drop it only together with them (or after
+  comb10's tree is flattened into a new base).
+- Reported only: `ext/PS2Recomp-snd` (7.9 GB `out/` + 173 MB tree): branch gow2-snd (8a2d5ea), clean, no commit missing
+  from other branches (contained in gow2-comb10 / trim / switch / gsw/lot1), merged into the default comb10; PC exe copied
+  to port/snd/bin; only port/snd/{seed,pcbuild,pcq}.sh name it; no process uses it. `out/` is safe to drop (regenerable
+  via port/snd/seed.sh + pcbuild.sh); the worktree itself can go with `git worktree remove` (branch stays).
