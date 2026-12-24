@@ -112,7 +112,7 @@ fuzz code before C0; replay needs it.
 | L03 | wip | eenat-L03 | 15/18 written on eenat/L03 34d4998 (unchecked, not compiled: no harness yet); next: harness fuzz l03; 0x178180 / 0x173B28 / 0x1759C0 blocked: break 0,7 needs an env member (asked L00); hand-off port/eenat/lots/L03.md |
 | L08 | 0x165960-0x1680A0 group | 10 | **0.602** | 1992 | 2 | medium | L01, L04 |
 | L10 | 0x144198-0x149938 group (VU0) | 12 | **0.491** | 2917 | 1 | medium | L01 |
-| L07 | wip | eenat-L07 | worktree gow2-wt/L07 (branch eenat/L07): l07.inc draft of all 8, waiting for the L00 harness to verify; semantics in port/eenat/lots/L07.md |
+| L07 | replay-ok | eenat-L07 | 8/8 in l07.inc (branch eenat/L07 caaeac9): C0 replay PASS, 0 mismatches / 0 uncovered (3657 entries, 140k resume runs); next: INT (in-game GOW_EE_NATIVE=2 with GOW_EENAT_L07=1) |
 | L04 | collision leaves 0x179C50 / 0x179E08 + 0x176-0x17D | 9 | 0.416 | 1811 | 5 | medium | L01 |
 | L18 | 0x1175F0-0x140FF8 group | 14 | 0.408 | 4112 | 1 | high | L01 |
 | L16 | engine core 0x277200-0x2A81C8 + the 9-indirect-call family (0x11EF90 / 0x27EFD0 / 0x2819B8 / 0x283510) | 12 | 0.326 | 1550 | 3 | medium | L01 |
