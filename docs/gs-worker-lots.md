@@ -115,3 +115,38 @@ Expected after trim1 + lots 1-3, if M0 puts the GPU at <= ~14 ms/f: worker ~16.1
 53.9), with 60 reached only if the gap above the busy time also shrinks. If M0 shows the GPU at ~16-18 ms/f, the fight
 stays at ~54-56 until lot 1(c) cuts the GPU. Beyond ~60 fps no lot here is enough: the next step is removing whole runs
 (lot 5), which needs a way to prove a batch unchanged without hashing it.
+
+## 5. Lot 1 status (agent gsw-lot1, 2026-12-24)
+Ext branch **`gsw/lot1`** (worktree `ext/PS2Recomp-lot1`, off gow2-comb10 3bffa1f). Everything is behind env switches,
+**off by default**: with neither set, the build does what update_comb10 does.
+- **1a `GOW_GS_SETUP_STAGE=1`** (=2 check mode): gow2-c3's #4a (cc7245d, 127dd2d, aeedcd2) cherry-picked without #4b
+  (52e8611, setLast on GSStage: not a lot-1 item, not better on the console). No conflicts. Its mode / check map moved
+  from `inc/gs/gs_mesh.h` into a new `inc/gs/gs_setstage.h` (gs_mesh.h is in the generated code's include chain: a change
+  there rebuilds everything, and it is lot 3's file). Lot 1a touches `gs/gs_frontend.cpp` (GS::meshDraw), not in the s. 3
+  file list: no other lot names it.
+- **1b `GOW_GS_LOT1_RING=1`** (`gpu/gs_hw_backend.cpp` submitMesh): each tag's slot record is written straight into the
+  mapped storage ring (deko3d `meshCpu`, write-combined) in ascending word order, every word once and never read back
+  (a deferred tag's rows computed first and stored in place of the ring rows; the set-up record's flag word and the
+  sprite words 96-99 fixed in a local copy before the store), then one `BufferFlush`; no `meshSlotStage` + memcpy. Without
+  `meshCpu` (PC GL) the same writer fills `meshSlotStage`, then BufferSubData, so the PC runs the new writer. `=2`: the
+  default writer into meshSlotStage and the lot-1 writer into a scratch copy, compared word for word (`[gs-lot1-ring]`),
+  default bytes uploaded. `=1` skips the `GOW_GS_SETUP_STAGE=2` comparison (it reads the slot back). Pool vertices are
+  **not** written in place: the worker builds them in `gsmesh::Store` (VU1 core TU / PGO, lot 3's `gs_mesh.h`); the GS
+  thread's pool upload stays one memcpy per new range.
+- Not done: 1(c) (waits for M0).
+- Scripts: `port/gsl1/pcbuild.sh` (PC exe, tree seeded from comb10's; port/gsl1/bin), `port/gsl1/checks.sh` (stages a-d,
+  see below), `port/gsl1/build_sw.sh` + `sw.sh` (Switch, overlay on comb10's state, PGO=1 profile unchanged: lot 1 does
+  not touch the two PGO sources).
+- **PC exactness** (exe port/gsl1/bin md5 a89190b5..., ext cbc6d54; `port/gsl1/checks.sh`, port/gsl1/checks.out, runs
+  port/gen/runs/gsl1a / gsl1b / tee_gsl1c / tee_gsl1d; each run under pc_lock with GOW_WINDOW_DISPLAY2=1, audio off,
+  the fc10 suite paused around it): **all PASS**.
+  a (=2 both, VCHK=3 + SETCHK): setstage 655 k tags 0 differing; lot1-ring 1.18 M batches / 2.83 M tags 0 differing
+  words; VCHK 4.67 M vertices 0 bad (sprites / lines 0 bad); SETCHK 0 bad. b (=2 both, VCHK=4): setstage 1.18 M tags 0
+  differing; lot1-ring 2.36 M batches / 5.88 M tags 0 differing; VCHK4 36.6 M vertices 0 bad. c (=1 both, the shipping
+  form) fight tee RAWCPU 0 / 121; d (=1 both) tee without RAWCPU 0 / 121.
+- **Switch package update_gl1a** (port/switch/out/update_gl1a, main **700122482fe7ffafe10aecc02b98dbba**, ELF
+  /root/elf_update_gl1a.elf; update_comb10's recipe, PGO=1 with the same profile, no coverage warning; only
+  gs_frontend / gs_hw_backend recompiled): **not installed, CURRENT_DEFAULT unchanged**. Same code as update_comb10
+  unless the env switches are set; a console A/B needs env `GOW_GS_SETUP_STAGE=1 GOW_GS_LOT1_RING=1` vs update_comb10
+  (paired ABBAAB, GSThread ms/f). Expected GS thread -1.2 (1a, c3 measured) and -0.x (1b; on the console the slot bytes
+  still cross the write-combined bus once, only the staging write + read go away). User's decision.
