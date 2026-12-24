@@ -3,3 +3,10 @@ bin/
 build/
 rank/*
 !rank/rank.csv
+bin_*/
+c0run/
+c0menurun/
+c0run.done
+*.out
+*.log
+c0_montage.jpg
