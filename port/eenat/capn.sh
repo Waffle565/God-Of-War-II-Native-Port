@@ -42,6 +42,16 @@ elif route == 'menu':
     card = fc.BASECARD
     cyc = ['ldown*0.3', 'x', 'ldown*0.3', 'x', 'lright*0.3', 'circle*0.3', 'ldown*0.3', 'x', 'lup*0.3', 'x', 'circle*0.3', 'circle*0.3']
     pad = ','.join('%d:%s' % (t, cyc[(t - 48) // 3 % len(cyc)]) for t in range(48, secs - 10, 3))
+elif route == 'menu2':
+    # eenat-CAP2: menus only, never an X inside the load list. Main menu (cursor on New Game at 48 s): New Game / Load /
+    # Options / Treasures. Per cycle: Load list (look, back), Options with X on 4 sub items (each backed out),
+    # Treasures (one X, back), New Game difficulty screen (back). '-' = 1 s pause.
+    card = fc.BASECARD
+    cyc = (['ldown*0.3', 'x', '-', 'lright*0.3', 'lright*0.3', 'lleft*0.3', 'circle*0.3', '-',
+            'ldown*0.3', 'x', '-'] + ['x', '-', 'ldown*0.3', 'lright*0.3', 'circle*0.3', '-', 'ldown*0.3'] * 4 +
+           ['circle*0.3', '-', 'ldown*0.3', 'x', '-', 'ldown*0.3', 'x', '-', 'circle*0.3', '-', 'circle*0.3', '-',
+            'lup*0.3', 'lup*0.3', 'lup*0.3', 'x', '-', 'ldown*0.3', 'lup*0.3', 'circle*0.3', '-', '-'])
+    pad = ','.join('%d:%s' % (t, cyc[(t - 48) % len(cyc)]) for t in range(48, secs - 10) if cyc[(t - 48) % len(cyc)] != '-')
 else:
     it = [i for i in fc.items() if i['id'] == route]
     if not it: sys.exit('no fullcheck item ' + route)
