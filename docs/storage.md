@@ -308,3 +308,7 @@ edits); `wsl-backup`, `cards\`, `gow1\ext\PS2Recomp-kl\out\build-pc` (phase 3). 
   from other branches (contained in gow2-comb10 / trim / switch / gsw/lot1), merged into the default comb10; PC exe copied
   to port/snd/bin; only port/snd/{seed,pcbuild,pcq}.sh name it; no process uses it. `out/` is safe to drop (regenerable
   via port/snd/seed.sh + pcbuild.sh); the worktree itself can go with `git worktree remove` (branch stays).
+- PS2Recomp-snd worktree removal (approved by the PC manager) STOPPED at step 1: `git status --porcelain --ignored` lists
+  7051 ignored paths outside `out/` (6588 in ps2xRuntime/src/runner = generated recompiler output, 452 in
+  ps2xRuntime/src/lib/gs/gpu/dk_work, 9 in ps2xIOP/src/native = iopn_sync.sh copies, 2 in ps2xRuntime/include). Most
+  likely all regenerable, but nothing removed; needs a decision on these before `git worktree remove`.
