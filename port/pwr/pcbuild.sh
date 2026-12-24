@@ -2,6 +2,8 @@
 # gow2-pwr: copy of port/comb10/pcbuild.sh for ext/PS2Recomp-pwr (seeded by port/pwr/seed.sh), exe -> port/pwr/bin; under the
 # master build lock (port/hw/build_lock.sh, heavy class). PC code is the same as comb10 (the power code is Switch-only).
 set -e
+# port/pwr/hold present (coordinator deploy window): no build
+[ -f "/c/Users/lovas/Claude/God Of War II/port/pwr/hold" ] && { echo "HELD: port/pwr/hold present, no build"; exit 2; }
 source "/c/Users/lovas/Claude/God Of War II/port/hw/build_lock.sh"
 build_lock_wait "pwr-dyn (PC build gow2-pwr)" 14400 || exit 1
 trap build_lock_release EXIT
