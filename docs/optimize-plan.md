@@ -785,3 +785,202 @@ Paths (figures at 1020 MHz; "known" = measured or estimated in sections 3-11):
 not through the vertex rounding, which is already native. Stage B to 1020 at 50 fps fails on the GS worker with every
 known item (credible floor ~1224-1428 MHz); 1020 needs the native object renderer. 60 fps at stock clocks: no credible
 path for any of GPU, worker, GS thread or GameThread with the work identified so far.
+
+## 13. Native object renderer: study (agent nor-study, 2026-12-24)
+Desk study, read-only: nothing built, run or changed. Question: s. 12.4 found no credible path for the GS worker at CPU 1020
+(~28.4 ms/f) with the known items; is a native object renderer (fewer VU1 runs per frame) that path, what would it cost,
+and how would we know early? Sources: s. 1, 9, 11, 12 above, [gs-worker-lots.md](gs-worker-lots.md) s. 0-4 (the kind view,
+lot 5 "run skip by batch identity", closed as written), [native-render.md](native-render.md) s. 1-8 (gow2-gpu15's design:
+run skip on the worker, keyed by in-place REF segment address) and s. 29-30 (per-run cost of the converted kinds),
+[gpu-mesh.md](gpu-mesh.md) s. 11 (gpu13's console per-kind table), s. 26 (LAZY), [threads.md](threads.md) (the
+in-place slot hazard); code in ext `PS2Recomp-comb10/ps2xRuntime` (3bffa1f): `include/runtime/gs/gs_mesh.h` (`gsmesh::Cmd`
+~156), `src/lib/vu/ps2_vu1_pkt.inl` (vu1pktGameWalk), `ps2_vu1_pkt_mesh.inl` (KeyTab), `ps2_vu1_pkt_lazy.inl`,
+`src/lib/gs/gpu/gs_hw_backend.cpp` (submitMesh ~5151), `include/ps2_runtime_macros.h` (`Ps2FastWrite*` ~500-602: every
+guest store of the generated code), `src/lib/ee_watch.cpp` (PC write watch by VirtualProtect + vectored handler),
+`src/lib/ps2_switch_runtime.cpp` (~50: `__libnx_exception_handler`, today a crash dump), `src/lib/ps2_memory.cpp` ~391
+(EE RAM = `new uint8_t[32 MB]`, i.e. newlib heap). Figures are ms per fight frame; "at 1785" = r01 (s. 12.0), "at 1020" =
+x1.75 (an upper bound, as s. 12.4).
+
+### 13.0 What is different from what was already tried
+Since gpu15's study every large kind already **draws** on the GPU mesh path (compact vertices in a GPU pool, per-tag
+constant records, one `gsmesh::Cmd` at the run's XGKICK position, the family's vertex stage does skin / light / project
+with RZ rounding, native RZ on deko3d). What is left on the worker is everything needed to *find out* that a run is the
+same batch as before: the VIF walk, the UNPACKs of the static streams into VU memory, the content key (AES rounds over
+the raw input + KeyTab), the per-run glue, the set-up and the CPU clip tests (s. 9, gs-worker-lots s. 2). Every cut of
+that list so far was a trim (s. 9a / 10, lots 1-2: 0 .. -0.8 ms/f). The one structural item, gs-worker-lots lot 5 (skip
+the run by batch identity), is closed for one reason: **identity by address is unsafe because EE stores into the REF
+ranges are not tracked**, and identity by content is what costs. The object renderer below is lot 5 made safe by
+tracking those stores, plus W1 (set-up on the GPU) and persistent GPU residency. Nothing in it needs a new GPU draw
+path: it feeds the existing families' stages.
+
+### 13.1 What it replaces, per converted batch (and what stays)
+| step today (per VU1 run of a converted kind) | object renderer | stays because |
+|---|---|---|
+| EE: the game's draw methods build the VIF1 chain (header A+D, matrices, REF / CALL tags to the mesh lists) | **stays** (game code) | it carries GS state, layer passes and draw order; rewriting ~15 draw methods + helpers natively (native-render s. 1) would save only the builders' share of GameThread (~0.5-1 ms/f at 1785) |
+| worker: VIF walk of every chain segment, per-code dispatch | walk of the **per-frame** segments only; a REF / CALL to a cached clean batch block is consumed as one step (its recorded effect: CYCLE / ROW / MASK it leaves, MSCAL address) | the header windows (ITOP + 0..85) are per frame and always unpacked |
+| worker: UNPACK of the static streams (XYZW / UV / normal / RGBA / VertexMeta / Boundaries) into the input slot | **skipped**; materialised only when an emulated run may read the slot (13.2 c) | - |
+| worker: VU1 microprogram run (runUnlit<K> bodies, typed kernels, mesh::tag / meshu::tag key loops, packing on a miss, finish) | **skipped**: no per-vertex and no per-tag work | - |
+| worker: content key + KeyTab lookup | replaced by {REF address, qwc, page generation} -> batch record (one hash of 2 words) | content hash only on the first sighting and after a page went dirty |
+| worker: set-up (pathA / pro / tagT: ERLENG, second matrix, light rows, sphere test) | stage 1: kept on the CPU (exact today); stage 2: matrix / light arithmetic in the vertex stage (W1, 11.2 #4); **the sphere test stays on the CPU** (it decides drawn / culled / clipped) | the cull decision and the integer header words (0.x, 69, 79-85) are read by later runs |
+| worker: CPU clip tests (cull::run / classify for kCullClip 11, tclip strip test for 6 / 33) | 11: per-triangle reject (ADC 0x8001) in the vertex stage by vertex pulling (the same decision from the same bits, native-render s. 5); 6 / 33: batches the sphere test marks "maybe clipped" fall back whole | the polygon clipper kinds 3 / 31 are not exact on the GPU by construction (native-inventory #7): emulated |
+| worker: GIF output (header A+D, kick header, Cmd + per-tag constants into the ring) | header A+D + one Cmd per batch, constants = the per-frame rows only | GS state goes through the GS as now |
+| GSStage: GIF packet decode | the header A+D packets only (as today since the mesh path) | core 3 has ~13 ms/f free |
+| GS thread: submitMesh (slot records per tag, ring / pool bookkeeping), setupRows, pool uploads on misses | slot records only for per-frame rows; vertices / index lists **resident** per batch for the level's life (no pool-half recycling); setupRows gone in stage 2 | Impl::draw / programs / textures / CLUT (per GS draw, unchanged) |
+| GPU: family vertex stage + draw fragment stage | the same stages; + first-tag set-up (stage 2), + kind 11 triangle reject | - |
+Not converted (emulated as today): particles 255 (per-frame records, tpart; its own GPU work in gow2-partgpu), wind
+kinds 8 / 13 (per-frame V4-32 input), polygon clipper 3 / 31, kind 3's per-frame STROW batches, the generic kX loops,
+anything a census does not show as static, every batch on a page that keeps going dirty.
+
+### 13.2 How it works
+a. **Batch identity without hashing: write tracking of EE RAM pages.** A batch = the REF blocks between two MSCALs
+(native-render s. 2: 99.91 % of the vertex-stream bytes never change while a level is loaded; 60 % of the REF tags sit in
+the per-frame chain, 40 % in CALLed lists). A batch record is valid while no byte of its source pages was written. Three
+ways to know that, in order of preference:
+   1. **Page trap** (no generated-code change). The host pages under every cached batch are made read-only; the first
+      write faults, the handler bumps that page's generation, makes it writable again and returns; the next lookup sees
+      the new generation, re-hashes the batch's content (today's key) and re-protects. PC: `ee_watch.cpp`'s
+      VirtualProtect + vectored handler, extended from one page to a set. Switch: `svcSetMemoryPermission` (EE RAM is
+      newlib heap = reprotectable memory) and `__libnx_exception_handler` returning instead of exiting. **Unverified on
+      Horizon**: that an application thread resumes after a handled data abort, and the cost per fault (tens of us
+      expected). Cost when nothing writes: zero. Every writer is caught: EE code, the native disc / SIF / IOP copies.
+   2. **Dirty bitmap in the store path** (fallback): `Ps2FastWrite8..128` (ps2_runtime_macros.h) also store one byte into
+      a page-dirty map, the native writers call the same mark. Exact by construction, no OS dependence; costs one extra
+      store per guest store (estimate +2-5 % GameThread, ~0.3-0.6 ms/f at 1785) and a rebuild of all generated code on
+      both platforms (the header is in its include chain).
+   3. Sampled re-hash only (every Nth sighting): probabilistic, **not exact**: only with a user decision.
+   Pages that fault more than a few times per second (dynamic data sharing a 4 KB page with a mesh list) are taken off
+   the protected set; their batches use today's content key. The census (13.6 P0) says how many there are.
+b. **The batch record** (built at the first clean sighting by the existing path, which runs unchanged): kind / family,
+   the effect summary of its VIF codes, the compact vertices + index list already built by the family's tag code
+   (uploaded once into a **resident** GPU region per level, released on a level change or when its pages go dirty), the
+   static ADC strip bits, the tag shape (exit registers vi1 / vi2 / vi3 / vi5 as TAIL, gpu10), the bounding sphere.
+c. **Coexistence with the emulated path.** The decision is per batch at the walk: converted kind + clean record + sphere
+   test "drawn, not maybe-clipped" -> skip; anything else -> today's path (VIF / VU1 / mesh family or CPU), same order in
+   the same GS stage queue (the Cmd sits where the XGKICK was). VU memory: a skipped batch leaves its input slot
+   unfilled. The emulated runs that read slot data a previous run left (2.5-4.5 % of runs at object boundaries,
+   threads.md) must see it, so before any emulated run the last skipped batch of each of the three input slots
+   ([0,246), [341,587), [682,928)) is materialised (its UNPACKs replayed from the cached REF source: ~1 us per slot) - a
+   coarse rule, cheap because emulated runs come in groups. Outputs of a skipped run are dead (OUTPOISON) except the
+   particle quad (q565..571 / q795..801) and kind 3's q930: materialised from the record when a particle / kind 3 run
+   follows (native-render s. 3 item 4). Header bookkeeping words: the CPU set-up writes them (stage 1); stage 2 needs a
+   native store of exactly those words.
+d. **Per frame, per skipped batch**: the worker reads the per-frame rows it needs (matrices / palette REF V4-32 blocks,
+   camera / light rows), runs the sphere test, writes one Cmd (resident vertex base, index range, per-frame constants),
+   kicks the header A+D. The GS thread binds and draws as now. Ideally the worker (which then has room) writes the ring
+   record directly, as lot 1b did, so the GS thread only records the draw.
+
+### 13.3 Estimated cost after conversion (kinds 5, 4, 2, 12, 28, strip families 13 / 14, 11), ms per fight frame
+Worker, by the s. 9 groups (wprof, comb9 scale: 19.4 sampled; comb10 ~16.2 with PGO, so x~0.83; the new code has no
+PGO profile until a GEN session):
+| group (s. 9) | now | stage 1 (set-up on the CPU) | stage 2 (set-up on the GPU) |
+|---|---|---|---|
+| VIF walk / parse | 1.18 | 0.5 | 0.5 |
+| per-run glue / classify | 1.21 | 0.6 | 0.6 |
+| UNPACK | 1.88 | 0.5 (header windows, unconverted kinds, materialisation) | 0.5 |
+| mesh key + KeyTab | 1.69 | 0.1 (misses only) | 0.1 |
+| GPU-mesh tag side (constants, finish, stripPos, tagDefer) | 3.71 | 0.8 (one Cmd + per-frame rows) | 0.8 |
+| set-up | 2.78 | 2.8 | 0.4 (sphere test, header words) |
+| runUnlit bodies + CPU vertex kernels | 2.53 | 0.5 | 0.5 |
+| clip tests | 1.79 | 0.6 (fallback batches, 3 / 31) | 0.6 |
+| output copies | 1.40 | 0.6 | 0.6 |
+| particles + other | 1.23 | 1.2 | 1.2 |
+| **sum (wprof scale)** | **19.4** | **~8.2** | **~5.8** |
+| **worker at 1785** (x0.83 .. x1.0: PGO or not) | **16.2** | **6.8-8.2** | **4.8-5.8** |
+| **worker at 1020** (x1.75) | **28.4** | **11.9-14.4** | **8.4-10.2** |
+Plus the identity cost: page trap ~0; bitmap +0.3-0.6 GameThread at 1785. The "now" column's cross-check: native-render
+s. 7's per-kind model (kept ~1.2 us per skipped run + set-up) gives the same order: ~9.9 (stage 1) / 11.5 (stage 2) of
+18.4 saved for the seven largest kinds. Uncertainty: +-30 % (no console per-kind split since gpu13; M0's
+`GOW_VU1PKT_KINDTIME=1` run fixes the weights).
+
+| unit | at comb10 clocks (1785 / 460.8 / 1600) now -> after | at 1020 / 307.2 / 1331 now -> after | needs at 1020 (50 / 60 fps) |
+|---|---|---|---|
+| GS worker | 16.2 -> 4.8-8.2 | 28.4 -> **8.4-14.4** | <= 18.5 / 15.2: **met in both stages** |
+| GS thread (CPU part) | 14.1 -> ~11.6-12.6 (submitMesh 1.54 -> ~0.5, setupRows 0.96 -> 0 in stage 2, pool / slot memmove -0.5..-1.0) | 24.7 -> **~20.3-22**; with s. 12.4's GS-thread items (texture bookkeeping on core 3, draw-state delta cache, no PERF_DIAG timers: -4.5..-6.8) **~14-17.5** | 50 met with those items; 60 borderline |
+| GSStage (core 3) | 2.8 -> ~2 (fewer kick bytes) | 4.9 -> ~3.5 | fits; room for the GS thread's moved work |
+| GPU | 15.6 -> 15.8-16.3 | stage A 21.9 -> 22.2-23.2 (+0.2-0.5 stage-2 set-up, +0.2-0.6 kind 11 vertex pulling at 3 corner reads; resident buffers neutral) | <= 17 / 14.2: **not helped**: the s. 12.3 GPU plan (A0 -> A1, A2, A5) must carry it, and absorb +0.3..1.3 |
+| GameThread | 12.8 unchanged (+0.3-0.6 with the bitmap) | 22.4 | needs its own items (s. 12.4: -2.6..-4.1 -> 18.3-19.8: borderline 50) |
+So the object renderer **removes the worker as the limiter at 1020** (the only unit s. 12.4 found hopeless), with
+margin in both stages; it does not make 1020 reachable alone: at stock clocks the frame is then capped by the GPU
+(stage A plan), the GS thread and the GameThread, in that order. 60 fps at stock clocks still fails on the GPU.
+
+### 13.4 Which kinds first (share of worker time)
+Today's per-kind console split is not measured (gs-worker-lots s. 2); the ranking uses gpu13's console table (gpu-mesh
+s. 11: share of the worker before the mesh path) and wprof's function attribution (s. 9) for what is left per kind:
+| order | kind -> family | share (gpu13) | runs / f | left on the worker per run today | why this place |
+|---|---|---|---|---|---|
+| 1 | **5 Skin -> 0** | 23.6 % | ~330 | the heaviest per run: set-up (pathA / pro / tagT ~2.0 ms/f with Lit), mesh::tag<Skin>, finish, palette rows | largest share; mesh model, CHECK / VCHK / VSTATE / TAIL all exist |
+| 2 | 4 Lit -> 0 | 15.0 % | ~390 | as Skin, no palette | same family and record as Skin: nearly free after 1 |
+| 3 | 2 unlit (+ 10 / 15, 16 / 17, 12) -> 8 / 9 / 10 / 12 | 11.1 + 4.8 % | ~740 | key loops (meshu::tag 0.78), runUnlit bodies 1.06, packing, no set-up | many cheap runs: the per-run glue / walk saving is the gain; family 8 is the GPU's largest mesh key |
+| 4 | 28, 6 / 33 strips -> 17 / 13 / 14 | 7.1 + 4.8 % | ~150 | stripPos, tagT<Skin28> / <Ad23>, strip test | needs the "maybe clipped" share from P0 |
+| 5 | 11 kCullClip -> clip path | 9.6 % | ~220 | cull::run 0.56, classify 0.39, cullc::eval 0.29 | new GPU work (triangle reject by vertex pulling): last of the big ones |
+| later | stage 2 set-up for 0 / 13 / 14 (W1) | | | | after the skip works; GPU cost at 307.2 to weigh against stage A |
+| not | 255 particles, 3 / 31, wind 8 / 13, kX | 7.1 % + rest | | | per-frame data or not exact on the GPU |
+
+### 13.5 Exactness: how to check, and what cannot be bit-exact
+Checks (all exist except the two new ones; PC first, console last):
+- **VSTATE-skip** (new, PC): in check mode every skipped batch is also run by the emulated path on a copy of VU memory;
+  compared: VU data outside the dead regions, exit registers, header words, the GIF packets, and the Cmd (pool vertices +
+  index list) against what the mesh path would have queued. Must be 0 except the known k4 / k5 qwords 931 / 933 / 934.
+- **CACHECHK** (new, PC + console): every hit also re-hashes the batch's source bytes; a stale hit = a write the identity
+  layer missed. Must be 0 over the PC suite (fight, levels PEGA50 / BOG80, menus, movies, level loads and reloads, a
+  death / restart).
+- Existing: CHECK / KEYCHK / VCHK=3 / 4 (vertex stage vs CPU bit for bit), SETCHK (stage 2 set-up), the chain-stream
+  check, **the tee harness** (same-frame mesh renderer vs CPU shadow: fight tee RAWCPU 0 / 121 and without RAWCPU, menu
+  tee 0 / 6, level tees 0), then the console: RZCHK-style check draws with A/A control for any new native RZ text (the PC
+  GL build runs the emulated RZ text, so a PC pass does not cover the console's native RZ shaders), montages, KCHECK.
+Exactness is by construction for: skip + resident vertices (the same compact vertices, index lists and constants as
+today's hit path), materialisation (replayed UNPACKs), the kind 11 reject (same decision from the same bits), the
+stage 2 set-up (if ERSQRT / ERLENG / DIV match under RZ, as gow2-gpu23 did for the later tags).
+**Cannot be bit-exact (user decision needed if wanted)**:
+1. identity by sampled re-hash instead of a write trap / bitmap (13.2 a.3): a missed EE write draws a stale mesh until
+   the next sampled check;
+2. doing the clipping of "maybe clipped" / polygon-clipper batches on the GPU (clip-space clipping instead of the VU
+   clipper's guard band): different triangle splits and vertex rounding at the screen edge;
+3. dropping the VU rounding for the moved set-up (plain IEEE: s. 12.1 b): 1-ulp vertex / Z / colour differences;
+4. merging consecutive batches into fewer GPU draws only where the GS state is identical is exact; merging across a
+   state change is not (not proposed).
+Without a user decision the renderer stays exact: such batches take the emulated path.
+
+### 13.6 Risk, effort, and the minimal prototype
+Risks, largest first: (1) the identity layer: Horizon may not resume after a handled abort (then the bitmap: a full
+regeneration of the game code, +0.3-0.6 GameThread); pages shared between mesh lists and per-frame data could keep
+batches off the fast path; (2) the materialisation rule may be too coarse (if emulated runs interleave with skipped
+ones run by run, it costs back part of the gain); (3) coverage: the share of runs that are skippable (clean, converted,
+not maybe-clipped) is unmeasured; below ~70 % the estimate halves; (4) stage 2's GPU cost lands on the unit that is
+already the stock-clock limiter; (5) PGO staleness (every change in the VU1 core TU needs a GEN session) and the usual
+run-to-run fight noise (worker 15.9-17.6 ms/f in one hold) make small console A/Bs inconclusive: measure per run
+(KINDTIME), not per frame.
+Effort (agent weeks, one agent; checks and console sessions included): P0 census 0.5; identity layer 1-1.5; batch
+cache + walk skip + materialisation + VSTATE-skip / CACHECHK 2; Skin stage 1 end to end 1-1.5; Lit + unlit families +
+strips 3-4; kind 11 on the GPU 1.5-2; stage 2 set-up 1.5-2; resident pool + slim submitMesh 1; PGO GEN + console A/Bs ~1:
+**~12-16 agent weeks**, ~7-9 calendar weeks with two agents on disjoint files (identity + walk / cache vs GS-thread
+residency), not counting the GS-thread and GPU items 13.3 also needs for 1020.
+
+**Minimal prototype: Skin (kind 5), stage 1, end to end.**
+- **P0, census, PC only (2-3 days, no runtime behaviour change):** (a) a page-write census over every page holding a
+  Skin batch's REF blocks for the whole PC suite (ee_watch extended to a page set, writes counted per page and per EE
+  function, with and without level loads); (b) per Skin run: all static streams from REF blocks (no per-frame ROW /
+  inline CNT data), sphere test result, repeat count of its {address, qwc}; (c) on the console, a 20-line test build
+  (not the game) that protects one heap page, writes it, and resumes from `__libnx_exception_handler`, timing the fault.
+  **Go** if >= 85 % of Skin runs are skippable, protected pages see < 1 write per second in fights after a load, and
+  either the Horizon resume works or the bitmap's cost is accepted. **Stop** otherwise (and lot 5 stays closed with a
+  reason that is measured, not assumed).
+- **P1, PC (1-1.5 weeks):** the identity layer (trap on PC), batch records for kind 5, the walk skip, materialisation,
+  set-up kept on the CPU, resident vertices for Skin batches; checks VSTATE-skip, CACHECHK, CHECK / KEYCHK / VCHK=4,
+  fight / menu / level tees 0.
+- **P2, console (1 session, ~1.5 h hold):** Switch build without PGO, against update_comb10a (no PGO) so no GEN is
+  needed; one KINDTIME run per build + 2 ABBA pairs.
+- **Success criterion:** console us per Skin run (KINDTIME) **<= 45 %** of comb10a's in the same hold, with >= 85 %
+  of Skin runs skipped; projected worker saving (runs x saving per run) >= 1.2 ms/f at 1785 (>= 2.1 at 1020); CACHECHK /
+  VSTATE-skip / tees 0; GameThread unchanged within 0.2 ms/f (trap) or the bitmap's measured cost <= 0.4. That extrapolates
+  to 13.3's table; a smaller saving per skipped run means the kept per-batch cost is higher than modelled and the full
+  renderer would not reach the 1020 budget.
+- **Cost: ~2-2.5 agent weeks and one console hold.** Files: `vu/ps2_vu1_pkt.inl` (walk), `vu/ps2_vu1_pkt_mesh.inl`
+  (record / Cmd), a new `vu/ps2_vu1_pkt_objcache.inl`, `ee_watch.cpp` / `ps2_switch_runtime.cpp` (trap), `gpu/gs_hw_backend.cpp`
+  (resident range): the VU1 core TU (PGO) and the backend - not in parallel with lots 2 / 3 / W1 (same files).
+
+**Verdict.** The native object renderer is the only item found that brings the GS worker under the 1020 budget
+(28.4 -> ~8.4-14.4 ms/f); it is ~3-4 months of agent work at high risk, and at stock clocks the GPU (stage A), the GS
+thread and the GameThread still need their own work for 50 fps; 60 fps at stock clocks stays out of reach on the GPU.
+Its open question is not the drawing (the families exist) but the batch identity; the prototype's P0 (2-3 days) answers
+that before anything is built.
