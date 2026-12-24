@@ -328,3 +328,36 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   (coordinator, user asleep): the runner runs at **Normal** (lowprio.ps1 -Runner, FC10_RUNNER_PRIO; builds stay
   BelowNormal / Idle), and an UNREACHED item whose menu ran < 40 fps (`fc10.py slowmenu`) is redone (max 3 attempts),
   then listed in port/fc10/rerun.txt; BOG215 dropped and redone first (progress_stop2.txt = the run before the restart).
+
+## comb10 full suite result 2026-12-24 (gow2-fc10 / gow2-fc10b)
+Suite 03:43-19:44 (FC10_DONE; all 190 items, exe bin_fc10 138e34cf = comb10 + DISPLAY2 window), then the rerun queue
+port/fc10/rerun.txt one item at a time by `port/fc10/rerun.sh` (20:07-20:15; waits for no cl / MSBuild / link / larp.exe /
+WSL cc1plus, at most 20 min, never while a cc1plus runs with < 10 GB free). Suite-end state kept as
+port/fc10/fc/state_suite_end.json (git-ignored), final state port/fc10/fc/state.json, report port/fc10/fc/report.md,
+per-item lines port/fc10/results.txt. fps numbers are dirty (other jobs on the PC).
+- **Boundary hold** (PC manager 2026-12-24 05:3x): `fc10.py next` (called by run.sh only between items) holds while a
+  WSL cc1plus runs or port/fc10/hold.req exists and releases only with no cc1plus and free RAM >= 10 GB (HOLD / RELEASE
+  in progress.txt); pause.ps1 cuts the running item (it is redone), so other agents use hold.req. A 3-attempt giveup
+  goes to rerun.txt.
+- **Final: 180 PASS, 5 DIFF, 5 IRXCODE, 1 CRASH, 0 HANG, 0 UNREACHED, 0 UNCHECKED** (no item needed a new PCSX2
+  reference: nop2.req was never set). Suite end before the reruns: 177 PASS, 1 HANG (Atropos), 1 UNREACHED (CMBT11).
+- **vs the comb8 partial suite (58 items)**: comb8 38 PASS / 6 DIFF / 3 IRXCODE / 3 CRASH / 8 UNREACHED; comb10 55 PASS /
+  2 DIFF (ATLAS247 mad 17.7 vs 12.5, BOG225 13.9 vs 14.4: both DIFF on comb8 too) / 1 IRXCODE (Zeus_Blade). No item that
+  passed on comb8 fails on comb10 after the reruns.
+- **vs the full 190-item run of 2026-11-28 (port/fullcheck/state.json; no IRX check then)**: 169 PASS / 17 DIFF / 3 HANG /
+  1 CRASH then. Passed then, not now: PEGA30, SPIR37, SPIR38, Dark_Rider_Griffin (IRXCODE: never measured then).
+| item | comb10 | before | cause |
+|---|---|---|---|
+| CMBT11 | PASS (rerun 20:13) | comb8 PASS | suite: UNREACHED = harness giveup, all 3 attempts PASSED but were cut by external pause.ps1 calls (04:46-05:35) |
+| BOG215 | PASS (suite 04:19, rerun 20:11) | comb8 PASS | first attempt 04:11 UNREACHED = load (menu 3-27 fps while EE-lot builds compiled) |
+| boss:Atropos | PASS (rerun 20:07, fps min 2.7, 2 cl / MSBuild running) | 11-28 PASS | suite 12:39 HANG: no frames t 64-140 s then 60 fps, IOP alive, a light build running: load stall, not a game hang |
+| Zeus_Blade_of_Olympus | IRXCODE (989nomid 41488, smpd 18733) | comb8 DIFF, 0 IRX | **new**: SMPD fn 0a 0x2ea0 declines at "smpdFn00 stream evict" (STREAMER KILL, iop_native_snd989_set.cpp:6930), 13 batch stops w1410/2ea0 |
+| PEGA30, Dark_Rider_Griffin (450 / 856), SPIR37, SPIR38 (663 / 1284) | IRXCODE | 11-28 PASS (no IRX metric) | the 0x4c bank unload SMPD 0x4ac8: unloadBank11 declines on bank 0 / -1 (error 0x14 path, :5588) |
+| PEGA40 | CRASH | 11-28 CRASH | known warp-context artifact (JALR 0x1859c8 -> 0xf604fc07 when warped from the Rhodes card, section above) |
+| ATLAS247, BOG225, ISLE15, RHOD15, Icarus | DIFF | DIFF before | known animation / camera / sea phase (Icarus: Kratos died, as 11-28) |
+- **Switch risk of the IRXCODE sites**: the Switch build has no IRX code (PS2X_IOP_IRX=OFF, iop-native.md "No IRX code in
+  the shipped build"): there the call returns and the thread goes dormant, no crash, but the result is missing (sound
+  lost / stuck, or a hang if the EE waits on the reply, as update_comb3's Load). Open: native handling of the two decline
+  paths (0x4ac8 with bank 0 / -1, 0x2ea0 stream evict).
+- Also seen in the comb10 logs (ISLE15, Atropos): `[gs-hw] mesh program (stage family N) link failed` after a cgc
+  "vertex shader ... too many instructions" (gp5vp); not judged by the suite, not in the comb8 ISLE15 record: open.
