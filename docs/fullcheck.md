@@ -176,6 +176,12 @@ Reviews of every non-PASS item are the `review` fields in state.json (raw notes:
 - Timing noise (same scene, animation / random phase): BOG225, Icarus (QTE poses), ISLE15 (sea / clouds), RHOD15
   (caustics, bubbles), RHOD45 (scrolling energy texture), RHOD50 / Zeus_Blade (opening scene camera), CMBT43 (per-run
   fog / light state).
+  ISLE15's comb10 run.log line "[gs-hw] mesh program (stage family 31) link failed ... too many instructions" (gow2-isle15,
+  2026-12-24) is not new and not ISLE15's: every comb10 log (68/68) and 59/60 comb8 logs have it (comb8 has no ISLE15 record:
+  results.txt "comb8 -"). meshReady() first links the all-kinds mesh stage (kMeshFamAll = 31), which NVIDIA GL cannot assemble
+  since gow2-sh (docs/gpu-mesh.md s.12, ext 0c7ef12, 2026-11-22), then uses family 0's stage for kMeshUber ("GPU mesh path
+  ready" follows): nothing is lost on PC (all-kinds is only GOW_GPU_MESH_FAMVS=0's). deko3d: uam builds the all-kinds stage
+  (502 KB, tools/switch/dk_shaders.py), no such limit. Possible cleanup: skip the all-kinds attempt when meshFamVsOn().
 - Fixed on gow2-full (see above): the CMBT / FREE sea-arena bloom (As > 128 + edge stripe) and the global bloom
   darkening (FIX > 128, PAL95 and most levels).
 
