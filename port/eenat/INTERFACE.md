@@ -1,0 +1,117 @@
+# eenat lot interface (L00, 2026-12-24)
+
+The contract every lot (L01-L18, T01-T12) codes against. Plan: [docs/ee-native-plan.md](../../docs/ee-native-plan.md);
+rules of an exact rewrite: [docs/ee-native.md](../../docs/ee-native.md) ("Rules for a rewrite", "Check mode"). This
+file changes only by L00 / INT; a change that breaks lot code is announced to every lot first.
+
+## 1. Files
+| file | owner | what |
+|---|---|---|
+| `port/eenat/lots/<lot>.inc` (lower case: `l01.inc`) | the lot | the lot's native code + its table; nothing else of the lot lives anywhere |
+| `port/eenat/lots.csv` | L00 (rank.py) | `lot,entry,f_ms,function`: which lot owns which guest function (190 hot ones today) |
+| `port/eenat/dry.h` | L00 | dry environment: overlay, write / call / checkpoint records, `DryEnv`, `DryRuntime`, scratchpad overlay, read observer |
+| `port/eenat/gen_all.py` | L00 | writes `eenat_all.inc` + `eeplain_<function>.inc` into the build's runner dir (generated, not in git) |
+| `port/eenat/harness.sh`, `tools/eenat/replay.cpp` | L00 | the CPU-only check harness (section 5) |
+| `port/ee1/gow2_ee_native.cpp` | L00 (one edit) | includes `eenat_all.inc` (if present) in its REAL / DRY / GLUE sections, calls `eenat::applyLots` |
+
+Branch per lot: `eenat-<lot>` in this repo, worktree `C:\Users\lovas\Claude\gow2-wt\<lot>`. The generated code is not
+tracked: scripts read it from `EENAT_GEN` (default: the main checkout's `port/output`, read only).
+
+## 2. The lot file
+A lot file is included by the aggregator twice and must not `#include` anything (all runtime headers are already in
+scope: `ps2_runtime.h`, `ps2_runtime_macros.h`, `<cstring>`, SSE / NEON via the macros header).
+
+```cpp
+// l01.inc - lot L01 (owner eenat-L01). Notes, gaps, uncovered paths: here in the header comment.
+#if defined(EENAT_CODE)
+// included inside `namespace eenat { namespace l01 { ... } }`: helpers may be static / any name, no clash across lots
+static constexpr bool kDefaultOn = false;     // true only after INT + console check (plan s. 4.6)
+
+template <class Env> static void nat_13BEF8(Env &env, R5900Context *ctx)
+{
+    // guest registers as host locals; resume PCs first (every `case 0x...: goto label_` of the plain file)
+    ...
+}
+#elif defined(EENAT_TABLE)
+EENAT_FN(13BEF8)   // one line per native function: the 6 hex digits of the entry, upper case
+EENAT_FN(2813A8)
+#endif
+```
+
+- Name: `nat_<ADDR>`, `<ADDR>` = 6 upper-case hex digits of the entry (`nat_13BEF8`). One template per guest function;
+  near-identical bodies may share a helper template called by each `nat_`.
+- Signature: exactly `template <class Env> static void nat_<ADDR>(Env &env, R5900Context *ctx)`. The same body runs
+  for real (`RealEnv`), dry in check mode and dry in the harness (`DryEnv`). Never touch `PS2Runtime` directly: all
+  runtime contact goes through `env` (below), or the dry runs cannot record it.
+- The table lists only functions the lot has written. A function is in a lot's table only if `lots.csv` gives it to
+  that lot (gen_all.py stops otherwise). Resume PCs are **not** listed: gen_all.py takes them from the plain file
+  (`case 0x...: goto label_` before `ctx->pc = <entry>`) and registers the native at the entry and at every one of
+  them, so the native must accept each (`switch (ctx->pc)` at the top, entering with the context as the generated
+  code left it there). The harness tests every resume PC (section 5).
+- On entry at the entry PC the function sets `ctx->pc = <entry>` as the generated code does (first statement after
+  the resume switch).
+
+## 3. `env` (the only runtime interface)
+`Env` is `ee1::RealEnv` (real run) or `ee1::DryEnv` (check mode, harness). Members:
+
+| member | meaning (exactly the generated macros' semantics) |
+|---|---|
+| `env.rdram`, `env.ctx` | guest RAM base, the context (same as the `ctx` argument) |
+| `T env.template rd<T>(addr, pc, sync)` | READn: T = `uint8_t` / `uint16_t` / `uint32_t` / `uint64_t` / `__m128i`. RAM below its end directly; else `sync()` then the special path (scratchpad / runtime->LoadN with `ctx->pc = pc` published) or the mirrored fast path. `pc` = the guest address of the load instruction (the generated `ps2_gen_pc`), or `ee1::kNoPc` (= 0) where the generated code has no `ps2_gen_pc` (delay slots after a branch set `ctx->pc` by hand) |
+| `void env.template wr<T>(addr, v, pc, sync)` | WRITEn, same rules |
+| `__m128i env.lq(addr, pc, sync)` / `void env.sq(addr, v, pc, sync)` | LQ / SQ: the low 4 address bits cleared, as READ128 / WRITE128 (never mask by hand) |
+| `bool env.checkpoint(cycles)` | `runtime->eeCheckpointDue(cycles)`. Before it: `ctx->pc` = the resume PC the generated code stores, all locals written back. `true` = due: **return at once** (the dispatcher re-enters at that resume PC) |
+| `bool env.call(target, source, fall)` | JAL: `dispatchGuestBranch(..., DirectCall, "JAL")`. Before it: `ra` set, delay slot done, `ctx->pc = target`, all locals written back. `false` = return at once. `true`: `ctx->pc = fall`, reload every local (the callee may change anything) |
+| `bool env.callr(target, source, fall)` | JALR: the same with `IndirectCall, "JALR"` |
+| `bool env.dispatch(target, source, fall, kind, name)` | any other dispatched branch (`PS2Runtime::GuestBranchKind`, as the generated line) |
+
+`sync` is a callable (usually a lambda) that writes the host locals back into `ctx`; RealEnv calls it only on the slow
+path. Values: use `GPR_U64 / GPR_U32 / GPR_VEC`, `Ps2SetGprLow64Bits` (`ee1::setLo`), `ee1::s32`, `ee1Hi / ee1SetHi`
+(high 64 bits stay in ctx), `ctx->f[]`, the VU0 fields of `R5900Context` (as the generated code names them), the FPU / VU0 helper functions the generated code calls
+(`FPU_MUL_S`, `ps2FpuDivide`, ...): they are pure functions of their arguments and the context.
+
+Rules (ee-native.md): the same GPRs / FPRs / VU0 / flags / `pc` / `in_delay_slot` / `branch_pc`, the same guest writes
+in the same order and sizes, the same checkpoint cycles at the same points, the same dispatched calls with the same
+context (all 32 GPRs + pc are compared at every call), every resume PC. Anything the generated code does that `env`
+has no member for (syscall, break, exception, VU0 microprogram, LL/SC): leave that function to INT / L00 (tell main)
+and do not write it.
+
+## 4. Calls between lots
+Only through the dispatcher: `env.call` / `env.callr` / `env.dispatch` with the guest target address, never a C++
+call of another `nat_` (not even inside the own lot) and never `dispatchDirectCall` (exactness first; phase 2 of the
+plan is not decided). So lots have no build dependency on each other.
+
+## 5. Switches (environment, read once at start)
+| variable | effect |
+|---|---|
+| `GOW_EENAT_<LOT>=1` / `=0` (`GOW_EENAT_L01`) | lot on / off; unset = the lot's `kDefaultOn` (false until INT) |
+| `GOW_EENAT_ALL=1` | every lot on (INT / A/B convenience; an explicit `GOW_EENAT_<LOT>=0` still wins) |
+| `GOW_EENAT_OFF=0x143F28,0x13C010` | drop single functions (bisecting) |
+| `GOW_EE_NATIVE=0` | no native at all (ee1's and every lot's); `2` = check mode: every enabled native checked on dry runs against its plain function at every fresh entry, `[eenat] <LOT> 0x<fn> calls= checked= mismatches= skipped=` every 5 s, first 10 mismatches in detail |
+| `GOW_EENAT_CAPTURE=<file>` | capture (section 6); `GOW_EENAT_CAPTURE_N` (default 200) entries per function |
+
+## 6. Capture (C0, one PC run)
+With `GOW_EENAT_CAPTURE`, every function of `lots.csv` gets a wrapper at its entry slot: on a fresh entry (ctx->pc ==
+entry) its plain function runs dry once with a read observer, and the record is appended; then the function that was
+in the slot runs for real. Which calls: the first 25, then every 4th, 16th, ... (the interval x4 after each 25) up to
+N per function. Dry runs that skip (special address, overflow) are not written.
+Record (little endian): `u32 magic 'ENC1'`, `u32 entry`, `u32 sizeof(R5900Context)`, `u32 nreads`, `u64 call index`,
+the raw `R5900Context`, then `nreads` x {`u32 addr`, `u32 size`, `size` bytes as read from RAM / scratchpad before
+the call}. Files under `port/eenat/cap/` (git-ignored), 2 GB cap per file.
+
+## 7. Harness (CPU only, no window, no GPU)
+`bash port/eenat/harness.sh <lot> [--replay <cap files...>] [--fuzz N] [--fn 13BEF8]` (takes build_lock itself;
+builds `port/eenat/bin/replay_<lot>.exe` from the lot file, dry.h and the lot's plain functions, MSVC -O2, no /Zi).
+For every captured entry of the lot's functions: memory = only the captured bytes; plain-dry and native-dry are
+compared as check mode does (write sequence, call records, checkpoint cycles, final `R5900Context` memcmp).
+Resume test: for every call / checkpoint record k of the plain run, both are stopped at k and re-entered at its
+resume PC with the same context and overlay, then compared to the end. A native read of a byte not in the capture
+= `uncovered` (fails, unlike skipped). `--fuzz N`: random contexts, memory = a fixed hash of the address (leaves).
+Output, one line per function and a verdict (exit 0 only on PASS):
+`[eenat] l01 0x13BEF8 entries=200 replayed=200 resumes=0 mismatches=0 uncovered=0 skipped=0 fuzz=100000/0`
+`HARNESS PASS l01` / `HARNESS FAIL l01 <reason>`. Pass = 0 mismatches, 0 uncovered, every function >= 50 replayed
+(else name the uncovered paths in the lot header).
+
+## 8. Builds and runs
+Builds only under `port/hw/build_lock.sh` (`source port/hw/build_lock.sh; build_lock_wait "<agent> (<what>)" 14400 ||
+exit 1; trap build_lock_release EXIT`), harness.sh does it for you. PC game runs only INT / C0 under pc_lock.sh.
