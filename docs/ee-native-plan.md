@@ -256,7 +256,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L07 | todo | - | 0x1034C8 |
 | L08 | wip | eenat-L08 | semantics study + native drafts in worktree gow2-wt/L08 (branch eenat/L08); first 0x168050 / 0x1658F0 / 0x166D50 |
 | L09 | todo | - | 0x16A578 |
-| L10 | todo | - | 0x146818 |
+| L10 | wip | eenat-L10 | all 12 drafted in l10.inc (worktree gow2-wt/L10, branch eenat/L10); waiting for the harness to verify |
 | L11 | todo | - | 0x1549A0 |
 | L12 | todo | - | 0x15F178 |
 | L13 | todo | - | 0x21B7D8 (small ones first), 0x228F90 last |
