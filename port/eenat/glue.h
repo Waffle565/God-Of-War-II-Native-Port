@@ -9,6 +9,8 @@
 #include <vector>
 #include <string>
 #include <chrono>
+#include <atomic>
+#include <thread>
 
 namespace eenat
 {
@@ -103,9 +105,28 @@ namespace eenat
         std::memcpy(&g_capf.reads[o + 8], base, size);
         ++g_capf.nreads;
     }
+    // eenat-CAP: watchdog of the dry runs (a stuck one stops the game: no vsync handler, no frames): the running entry
+    // and its start; a thread prints `[eenat] capture: dry run of 0x... running N s` every 5 s while one lasts > 2 s.
+    // GOW_EENAT_CAPTURE_SKIP=<hex>,<hex>,...: functions never captured (the ones the watchdog named).
+    static std::atomic<uint32_t> g_capCur{0};
+    static std::atomic<int64_t> g_capT0{0};
+    static std::vector<uint32_t> g_capSkip;
+    static int64_t capNowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+    static void capWatchdog()
+    {
+        for (;;)
+        {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            const uint32_t e = g_capCur.load(); const int64_t t0 = g_capT0.load(), d = capNowMs() - t0;
+            if (e && d > 2000 && (d / 1000) % 5 == 2)
+                std::fprintf(stderr, "[eenat] capture: dry run of 0x%06X running %lld s (%llu reads so far)\n", e, (long long)(d / 1000), (unsigned long long)g_capf.nreads);
+        }
+    }
     PS2_NOINLINE static void capture(Cap &c, uint8_t *rdram, const R5900Context *ctx)
     {
         if (ctx->pc != c.entry) return;
+        if (!g_capSkip.empty() && c.n == 0 && c.calls == 0)
+            for (uint32_t s : g_capSkip) if (s == c.entry) { c.n = 1 << 30; std::fprintf(stderr, "[eenat] capture: 0x%06X skipped (GOW_EENAT_CAPTURE_SKIP)\n", s); }
         const uint64_t k = c.calls++;
         if (c.n >= (c.ext && g_capf.tailPerFn >= 0 ? g_capf.tailPerFn : g_capf.perFn) || g_capf.full) return;
         // the first 25 fresh entries, then at most one per spacingMs (looked at every 64th call): spread over the run
@@ -122,6 +143,7 @@ namespace eenat
         b = *ctx;
         g_capf.reads.clear(); g_capf.nreads = 0; g_capf.overflow = false;
         bool skip;
+        g_capT0.store(capNowMs()); g_capCur.store(c.entry);
         if (c.ext) skip = c.ext(c.extIdx, rdram, &b, capObserve);
         else
         {
@@ -130,6 +152,7 @@ namespace eenat
             ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;
             skip = ee1::g_dryB.skip;
         }
+        g_capCur.store(0);
         if (skip || g_capf.overflow) { ++g_capf.skipped; return; }
         const uint32_t hdr[4] = {0x31434E45u, c.entry, (uint32_t)sizeof(R5900Context), (uint32_t)g_capf.nreads};
         const uint32_t rb[2] = {(uint32_t)g_capf.reads.size(), 0u};
@@ -151,6 +174,9 @@ namespace eenat
         if (const char *n = std::getenv("GOW_EENAT_CAPTURE_N")) g_capf.perFn = std::atoi(n);
         if (const char *n = std::getenv("GOW_EENAT_CAPTURE_MS")) g_capf.spacingMs = std::atoi(n);
         if (const char *n = std::getenv("GOW_EENAT_CAPTURE_TAIL_N")) g_capf.tailPerFn = std::atoi(n);
+        if (const char *s = std::getenv("GOW_EENAT_CAPTURE_SKIP"))
+            for (const char *q = s; *q;) { char *end; const unsigned long v = std::strtoul(q, &end, 16); if (end == q) break; g_capSkip.push_back((uint32_t)v); q = *end ? end + 1 : end; }
+        std::thread(capWatchdog).detach();
         g_capf.f = std::fopen(p, "wb");
         if (!g_capf.f) { std::fprintf(stderr, "[eenat] capture: cannot open %s\n", p); return false; }
         std::setvbuf(g_capf.f, nullptr, _IOFBF, 1 << 20);
