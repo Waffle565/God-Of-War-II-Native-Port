@@ -109,7 +109,7 @@ fuzz code before C0; replay needs it.
 |---|---|---|---|---|---|---|---|
 | L01 | most-called shared helpers (VU0 / FPU math, small utilities) | 29 | **1.044** | 2489 | 11 | medium | L03 |
 | L02 | wip | eenat-L02 (branch eenat/L02) | 0x170460 written, waiting for the L00 harness; next 0x1706E0, then 0x170DB8 in section templates |
-| L03 | 0x1759C0 / 0x173B28 group (0x15A-0x178) | 18 | **0.771** | 2482 | 8 | medium | - |
+| L03 | wip | eenat-L03 | 15/18 written on eenat/L03 34d4998 (unchecked, not compiled: no harness yet); next: harness fuzz l03; 0x178180 / 0x173B28 / 0x1759C0 blocked: break 0,7 needs an env member (asked L00); hand-off port/eenat/lots/L03.md |
 | L08 | 0x165960-0x1680A0 group | 10 | **0.602** | 1992 | 2 | medium | L01, L04 |
 | L10 | 0x144198-0x149938 group (VU0) | 12 | **0.491** | 2917 | 1 | medium | L01 |
 | L07 | wip | eenat-L07 | worktree gow2-wt/L07 (branch eenat/L07): l07.inc draft of all 8, waiting for the L00 harness to verify; semantics in port/eenat/lots/L07.md |
