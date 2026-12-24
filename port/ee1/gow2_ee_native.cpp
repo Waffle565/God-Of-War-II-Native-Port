@@ -31,9 +31,10 @@
 #define EE1_SET_S32(l, v) do { l = (uint64_t)(int64_t)(int32_t)(v); } while (0)
 #define EE1_SET_ZE32(l, v) do { l = (uint64_t)(uint32_t)(v); } while (0)
 #define EE1_SET_U64(l, v) do { l = (uint64_t)(v); } while (0)
-// the high 64 bits of a GPR stay in the context (only 128-bit operations use them)
-static PS2_FORCEINLINE uint64_t ee1Hi(const R5900Context *c, int r) { uint64_t v; std::memcpy(&v, reinterpret_cast<const unsigned char *>(&c->r[r]) + 8, 8); return v; }
-static PS2_FORCEINLINE void ee1SetHi(R5900Context *c, int r, uint64_t v) { std::memcpy(reinterpret_cast<unsigned char *>(&c->r[r]) + 8, &v, 8); }
+// eenat-L00: ee1Hi / ee1SetHi (the high 64 bits of a GPR stay in the context) and the dry-run environment (overlay,
+// records, DryRuntime, DryEnv, s32 / setLo) live in port/eenat/dry.h, copied next to the runner files as eenat_dry.h
+// (shared with the harness tools/eenat/replay.cpp)
+#include "eenat_dry.h"
 #define EE1_HI(r) ee1Hi(ctx, (r))
 // The checkpoint's quiet fast path inline (PS2Runtime::eeCheckpointDue = !m_eeClock.advanceQuiet(c) && full): a failed
 // advanceQuiet changes nothing, so eeCheckpointDue after it runs the same full checkpoint. m_eeClock is private: the
@@ -75,86 +76,6 @@ static PS2_FORCEINLINE bool ee1Quiet(PS2Runtime *rt, uint32_t cycles) { return (
 
 namespace ee1
 {
-    // ---- dry-run environment -------------------------------------------------------------------------------------
-    struct DryWrite { uint32_t addr; uint32_t size; uint8_t data[16]; };
-    struct DryCall { uint32_t target, source, fall, kind; uint64_t lo[32]; uint32_t pc; };
-    struct DryLog
-    {
-        static constexpr int kWrites = 1024, kCalls = 512, kChecks = 8192;
-        DryWrite w[kWrites]; int nw = 0;
-        DryCall c[kCalls]; int nc = 0;
-        uint32_t chk[kChecks]; int nchk = 0;
-        bool skip = false; // special address, mirror access or overflow: not comparable
-        void reset() { nw = nc = nchk = 0; skip = false; }
-    };
-    static DryLog g_dryA, g_dryB;
-    static DryLog *g_dry = nullptr; // the log the running dry function uses
-
-    static inline void dryRead(const uint8_t *rdram, uint32_t addr, uint32_t size, void *out)
-    {
-        uint8_t *o = static_cast<uint8_t *>(out);
-        if (addr > PS2_RAM_SIZE - size) { g_dry->skip = true; std::memset(o, 0, size); return; }
-        std::memcpy(o, rdram + addr, size);
-        for (int i = 0; i < g_dry->nw; ++i) // oldest to newest: the newest write of a byte wins
-        {
-            const DryWrite &w = g_dry->w[i];
-            for (uint32_t b = 0; b < size; ++b)
-                if (addr + b >= w.addr && addr + b < w.addr + w.size) o[b] = w.data[addr + b - w.addr];
-        }
-    }
-    static inline void dryWrite(uint32_t addr, uint32_t size, const void *in)
-    {
-        if (addr > PS2_RAM_SIZE - size || g_dry->nw >= DryLog::kWrites) { g_dry->skip = true; return; }
-        DryWrite &w = g_dry->w[g_dry->nw++];
-        w.addr = addr; w.size = size; std::memset(w.data, 0, sizeof(w.data)); std::memcpy(w.data, in, size);
-    }
-    template <typename T> static inline T dryLoad(const uint8_t *rdram, uint32_t addr) { T v; dryRead(rdram, addr, sizeof(T), &v); return v; }
-    template <typename T> static inline void dryStore(uint32_t addr, T v) { dryWrite(addr, sizeof(T), &v); }
-    static inline bool dryCheckpoint(uint32_t cycles)
-    {
-        if (g_dry->nchk < DryLog::kChecks) { g_dry->chk[g_dry->nchk++] = cycles; return false; }
-        g_dry->skip = true; // e.g. a poll loop: end the dry run ("due")
-        return true;
-    }
-    static inline bool dryDispatch(R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall, uint32_t kind)
-    {
-        if (g_dry->nc >= DryLog::kCalls) { g_dry->skip = true; ctx->pc = 0u; return false; } // stop the dry loop
-        DryCall &c = g_dry->c[g_dry->nc++];
-        std::memset(&c, 0, sizeof(c));
-        c.target = target; c.source = source; c.fall = fall; c.kind = kind; c.pc = ctx->pc;
-        for (int r = 0; r < 32; ++r) c.lo[r] = GPR_U64(ctx, r);
-        ctx->pc = fall; // the called function as a no-op
-        return true;
-    }
-
-    // The recompiled function's context for its dry run: only what the generated code calls on `runtime`.
-    struct DryRuntime
-    {
-        using GuestBranchKind = ::PS2Runtime::GuestBranchKind;
-        static bool isSpecialAddress(uint32_t a) { return ::PS2Runtime::isSpecialAddress(a); }
-        bool dispatchGuestBranch(uint8_t *, R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall,
-                                 GuestBranchKind kind, const char *) { return dryDispatch(ctx, target, source, fall, (uint32_t)kind); }
-        // gow2-ee2: direct_calls (PS2Runtime::dispatchDirectCall): recorded as the DirectCall dispatchGuestBranch it replaces
-        template <class F> bool dispatchDirectCall(uint8_t *, R5900Context *ctx, F, uint32_t target, uint32_t source, uint32_t fall)
-        { return dryDispatch(ctx, target, source, fall, (uint32_t)GuestBranchKind::DirectCall); }
-        bool eeCheckpointDue(uint32_t cycles = 32u) { return dryCheckpoint(cycles); }
-        bool isStopRequested() const { return false; }
-
-        // anything else that leaves the function's own work: not comparable on a dry run
-        template <class... A> void handleBreak(A &&...) { g_dry->skip = true; }
-        template <class... A> void handleSyscall(A &&...) { g_dry->skip = true; }
-        template <class... A> void SignalException(A &&...) { g_dry->skip = true; }
-        template <class... A> void clearLLBit(A &&...) { g_dry->skip = true; }
-        template <class... A> void executeVU0Microprogram(A &&...) { g_dry->skip = true; }
-#define EE1_DRY_LS(N, T) \
-        T Load##N(uint8_t *, R5900Context *, uint32_t) { g_dry->skip = true; return T{}; } \
-        void Store##N(uint8_t *, R5900Context *, uint32_t, T) { g_dry->skip = true; }
-        EE1_DRY_LS(8, uint8_t) EE1_DRY_LS(16, uint16_t) EE1_DRY_LS(32, uint32_t) EE1_DRY_LS(64, uint64_t) EE1_DRY_LS(128, __m128i)
-#undef EE1_DRY_LS
-    };
-    // dry runs: never quiet, so every checkpoint is the full (recorded) one (found by ADL for a DryRuntime *)
-    static inline bool ee1Quiet(DryRuntime *, uint32_t) { return false; }
-    static inline bool ps2RlQuiet(DryRuntime *, uint32_t) { return false; } // the recompiler's register-locals functions (gow2-ee2)
 
     // ---- statistics ------------------------------------------------------------------------------------------------
     struct Stats { const char *name; uint64_t calls = 0, checked = 0, mismatches = 0, skipped = 0; std::chrono::steady_clock::time_point last{}; };
@@ -199,7 +120,6 @@ namespace ee1
                          (unsigned)GPR_U32((&in), 4), (unsigned)GPR_U32((&in), 5), (unsigned)GPR_U32((&in), 29));
     }
 
-    using DryFn = void (*)(uint8_t *, R5900Context *, DryRuntime *);
     // Both recompiled forms of one function (the original and its register-locals version) on dry copies.
     PS2_NOINLINE static void checkPair(Stats &s, uint8_t *rdram, R5900Context *ctx, DryFn orig, DryFn xf)
     {
@@ -236,6 +156,15 @@ namespace ee1
         bool checkpoint(uint32_t cycles) { return runtime->eeCheckpointDue(cycles); }
         bool dispatch(uint32_t target, uint32_t source, uint32_t fall, PS2Runtime::GuestBranchKind kind, const char *name)
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, kind, name); }
+        // eenat (port/eenat/INTERFACE.md s. 3): LQ / SQ (low 4 address bits cleared), JAL / JALR through the dispatcher
+        template <typename S> __m128i lq(uint32_t addr, uint32_t pc, S &&s) { return rd<__m128i>(addr & ~0xFu, pc, s); }
+        template <typename S> void sq(uint32_t addr, __m128i v, uint32_t pc, S &&s) { wr<__m128i>(addr & ~0xFu, v, pc, s); }
+        bool call(uint32_t target, uint32_t source, uint32_t fall)
+        { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::DirectCall, "JAL"); }
+        bool callr(uint32_t target, uint32_t source, uint32_t fall)
+        { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::IndirectCall, "JALR"); }
+        // BREAK (the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`): as the generated runtime->handleBreak
+        void brk() { runtime->handleBreak(rdram, ctx); }
         template <typename T> T slowRd(uint32_t addr, uint32_t pc);
         template <typename T> void slowWr(uint32_t addr, T v, uint32_t pc);
     };
@@ -262,23 +191,18 @@ namespace ee1
     EE1_SLOW(8, uint8_t) EE1_SLOW(16, uint16_t) EE1_SLOW(32, uint32_t) EE1_SLOW(64, uint64_t) EE1_SLOW(128, __m128i)
 #undef EE1_SLOW
 
-    struct DryEnv
-    {
-        uint8_t *rdram; R5900Context *ctx;
-        template <typename T, typename S> T rd(uint32_t addr, uint32_t, S &&) { return dryLoad<T>(rdram, addr); }
-        template <typename T, typename S> void wr(uint32_t addr, T v, uint32_t, S &&) { dryStore<T>(addr, v); }
-        bool checkpoint(uint32_t cycles) { return dryCheckpoint(cycles); }
-        bool dispatch(uint32_t target, uint32_t source, uint32_t fall, PS2Runtime::GuestBranchKind kind, const char *)
-        { return dryDispatch(ctx, target, source, fall, (uint32_t)kind); }
-    };
-
-    static inline uint64_t s32(uint32_t v) { return (uint64_t)(int64_t)(int32_t)v; }
-    static inline void setLo(R5900Context *ctx, int r, uint64_t v) { Ps2SetGprLow64Bits(ctx, r, v); }
 } // namespace ee1
 
 #define EE1_XF_REAL
 #include "ee1xf_all.inc"
 #undef EE1_XF_REAL
+// eenat (port/eenat/gen_all.py, docs/ee-native-plan.md): the lots' native code, their plain oracles (dry) and glue
+#if __has_include("eenat_all.inc")
+#define EENAT_HAVE_LOTS 1
+#define EENAT_ALL_REAL
+#include "eenat_all.inc"
+#undef EENAT_ALL_REAL
+#endif
 
 // ---- the recompiled originals, compiled a second time against the dry environment ---------------------------------
 #pragma push_macro("READ8")
@@ -356,6 +280,11 @@ namespace ee1
 #undef PS2_RL_DRY
 #undef EE1_DRY_MACROS
 #undef EE1_XF_DRY
+#ifdef EENAT_HAVE_LOTS
+#define EENAT_ALL_DRY
+#include "eenat_all.inc"
+#undef EENAT_ALL_DRY
+#endif
 #pragma pop_macro("PS2Runtime")
 #pragma pop_macro("FAST_WRITE128")
 #pragma pop_macro("FAST_WRITE64")
@@ -735,6 +664,11 @@ namespace ee1
 #define EE1_XF_GLUE
 #include "ee1xf_all.inc"
 #undef EE1_XF_GLUE
+#ifdef EENAT_HAVE_LOTS
+#define EENAT_ALL_GLUE
+#include "eenat_all.inc"
+#undef EENAT_ALL_GLUE
+#endif
 namespace ee1
 {
     static void applyEe1(PS2Runtime &runtime)
@@ -742,6 +676,9 @@ namespace ee1
         const char *v = std::getenv("GOW_EE_NATIVE");
         const int m = g_mode = v ? std::atoi(v) : 1;
         std::fprintf(stderr, "[ee-native] GOW_EE_NATIVE=%d (0 recompiled, 1 native, 2 check)\n", m);
+#ifdef EENAT_HAVE_LOTS
+        eenat::applyLots(runtime, m); // the lots' natives (not with m == 0) and the capture wrappers (GOW_EENAT_CAPTURE)
+#endif
         if (m == 0) return;
         if ((g_orig27CB48 = runtime.lookupFunction(0x0027CB48u)) != nullptr)
             for (const uint32_t a : {0x0027CB48u, 0x0027CB90u, 0x0027CBD4u}) runtime.replaceFunction(a, native27CB48);

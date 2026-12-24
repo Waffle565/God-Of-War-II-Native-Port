@@ -64,6 +64,7 @@ EENAT_FN(2813A8)
 | `bool env.call(target, source, fall)` | JAL: `dispatchGuestBranch(..., DirectCall, "JAL")`. Before it: `ra` set, delay slot done, `ctx->pc = target`, all locals written back. `false` = return at once. `true`: `ctx->pc = fall`, reload every local (the callee may change anything) |
 | `bool env.callr(target, source, fall)` | JALR: the same with `IndirectCall, "JALR"` |
 | `bool env.dispatch(target, source, fall, kind, name)` | any other dispatched branch (`PS2Runtime::GuestBranchKind`, as the generated line) |
+| `void env.brk()` | BREAK (`runtime->handleBreak(rdram, ctx)`; the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`). Before it: all locals written back, `ctx->pc` / `in_delay_slot` / `branch_pc` as the generated code sets them; after it: reload every local (and clear `in_delay_slot` as the generated code does). Dry runs (check mode, harness): the run is counted as skipped, as for the plain function |
 
 `sync` is a callable (usually a lambda) that writes the host locals back into `ctx`; RealEnv calls it only on the slow
 path. Values: use `GPR_U64 / GPR_U32 / GPR_VEC`, `Ps2SetGprLow64Bits` (`ee1::setLo`), `ee1::s32`, `ee1Hi / ee1SetHi`
@@ -73,7 +74,7 @@ path. Values: use `GPR_U64 / GPR_U32 / GPR_VEC`, `Ps2SetGprLow64Bits` (`ee1::set
 Rules (ee-native.md): the same GPRs / FPRs / VU0 / flags / `pc` / `in_delay_slot` / `branch_pc`, the same guest writes
 in the same order and sizes, the same checkpoint cycles at the same points, the same dispatched calls with the same
 context (all 32 GPRs + pc are compared at every call), every resume PC. Anything the generated code does that `env`
-has no member for (syscall, break, exception, VU0 microprogram, LL/SC): leave that function to INT / L00 (tell main)
+has no member for (syscall, exception, VU0 microprogram, LL/SC): leave that function to INT / L00 (tell main)
 and do not write it.
 
 ## 4. Calls between lots
@@ -87,7 +88,7 @@ plan is not decided). So lots have no build dependency on each other.
 | `GOW_EENAT_<LOT>=1` / `=0` (`GOW_EENAT_L01`) | lot on / off; unset = the lot's `kDefaultOn` (false until INT) |
 | `GOW_EENAT_ALL=1` | every lot on (INT / A/B convenience; an explicit `GOW_EENAT_<LOT>=0` still wins) |
 | `GOW_EENAT_OFF=0x143F28,0x13C010` | drop single functions (bisecting) |
-| `GOW_EE_NATIVE=0` | no native at all (ee1's and every lot's); `2` = check mode: every enabled native checked on dry runs against its plain function at every fresh entry, `[eenat] <LOT> 0x<fn> calls= checked= mismatches= skipped=` every 5 s, first 10 mismatches in detail |
+| `GOW_EE_NATIVE=0` | no native at all (ee1's and every lot's); `2` = check mode: every enabled native checked on dry runs against its plain function at every fresh entry, `[ee-native] eenat <LOT> 0x<fn> calls= checked= mismatches= skipped=` every 5 s, first 10 mismatches in detail |
 | `GOW_EENAT_CAPTURE=<file>` | capture (section 6); `GOW_EENAT_CAPTURE_N` (default 200) entries per function |
 
 ## 6. Capture (C0, one PC run)
@@ -96,7 +97,7 @@ entry) its plain function runs dry once with a read observer, and the record is 
 in the slot runs for real. Which calls: the first 25, then every 4th, 16th, ... (the interval x4 after each 25) up to
 N per function. Dry runs that skip (special address, overflow) are not written.
 Record (little endian): `u32 magic 'ENC1'`, `u32 entry`, `u32 sizeof(R5900Context)`, `u32 nreads`, `u64 call index`,
-the raw `R5900Context`, then `nreads` x {`u32 addr`, `u32 size`, `size` bytes as read from RAM / scratchpad before
+`u32 read bytes`, `u32 0`, the raw `R5900Context`, then `nreads` x {`u32 addr`, `u32 size`, `size` bytes as read from RAM / scratchpad before
 the call}. Files under `port/eenat/cap/` (git-ignored), 2 GB cap per file.
 
 ## 7. Harness (CPU only, no window, no GPU)

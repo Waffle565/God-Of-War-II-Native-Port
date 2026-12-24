@@ -17,6 +17,7 @@ cp "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 diff -q "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 printf '\n// gow2-ee1: hand-written native EE functions (port/ee1/gow2_ee_native.cpp, docs/ee-native.md)\n#include "gow2_ee_native.inc"\n' >> $IN/runner/gow2_overrides.cpp
 cp "$G2/port/ee1/gow2_ee_native.cpp" $IN/runner/gow2_ee_native.inc
+cp "$G2/port/eenat/dry.h" $IN/runner/eenat_dry.h  # eenat-L00: the dry environment moved out of gow2_ee_native.cpp
 # register-locals versions (port/ee1/gen_xf.py from port/output): the generated files they came from must be the build's
 for f in "$G2"/port/ee1/xf/ee1xf_sub_*.inc; do
   g=$(basename "$f" .inc); g=${g#ee1xf_}

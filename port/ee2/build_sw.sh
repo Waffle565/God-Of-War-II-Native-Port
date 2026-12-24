@@ -24,6 +24,7 @@ cp "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 diff -q "$G2/port/overrides/gow2_overrides.cpp" $IN/runner/gow2_overrides.cpp
 printf '\n// gow2-ee1: hand-written native EE functions (port/ee1/gow2_ee_native.cpp, docs/ee-native.md)\n#include "gow2_ee_native.inc"\n' >> $IN/runner/gow2_overrides.cpp
 cp "$G2/port/ee1/gow2_ee_native.cpp" $IN/runner/gow2_ee_native.inc
+cp "$G2/port/eenat/dry.h" $IN/runner/eenat_dry.h  # eenat-L00: the dry environment moved out of gow2_ee_native.cpp
 rm -f $IN/runner/ee1xf_*.inc $IN/runner/ee2plain_*.inc
 python3 -I "$G2/port/ee2/gen_check.py" $PLAIN $OUT "$G2/port/ee2/check_fns.csv" ${CHECK_N:-60} $IN/runner
 KEEP=99 INPUTS=$IN JOBS=${JOBS:-1} bash "$G2/tools/switch/build_private.sh" ee2 ${BRANCH:-gow2-ee2}
