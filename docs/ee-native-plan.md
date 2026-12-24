@@ -245,8 +245,8 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 
 | lot | state | owner | next step |
 |---|---|---|---|
-| L00 | todo | - | lot contract + gen_all.py + dry.h + scratchpad overlay + capture + harness + pcbuild.sh + build_lock.sh; pilot 0x2813A8 / 0x13BEF8 |
-| C0 | todo | - | capture run after L00 (coordinator's go, pc_lock slot, after the comb10 fullcheck) |
+| L00 | wip | eenat-L00 | done: INTERFACE.md, build_lock.sh, dry.h (+ scratchpad overlay), glue.h, gen_all.py, pcbuild.sh (PC build OK), harness (replay.cpp, harness.sh, --fuzz / --selfcap / resume test), pilot 0x2813A8 / 0x13BEF8 / 0x14C610 PASS, rank.py; next: fuzz no-NaN default + VU0 fuzz commit, Switch recipe port/eenat/build_sw.sh |
+| C0 | done | eenat-L00 | done 2026-12-24: port/eenat/cap/c0.bin + c0menu.bin (cap.md), 174 / 190 functions; 16 uncaptured need extra routes (cap.md) |
 | L01 | wip | eenat-L01 | 9/29 written (l01.inc on eenat/L01), scratch fuzz 0 mismatches, L00 harness not yet run; next: harness on the 9, then 0x181190 (order in port/eenat/lots/L01.md hand-off) |
 | L02 | todo | - | 0x170460 (leaf, warm-up), then 0x170DB8 in parts (resume PCs first) |
 | L03 | wip | eenat-L03 | 14/18 written (unchecked); next 0x174E68, 0x178180, 0x173B28, 0x1759C0; then harness fuzz / replay |
