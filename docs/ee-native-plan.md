@@ -112,7 +112,7 @@ fuzz code before C0; replay needs it.
 | L03 | 0x1759C0 / 0x173B28 group (0x15A-0x178) | 18 | **0.771** | 2482 | 8 | medium | - |
 | L08 | 0x165960-0x1680A0 group | 10 | **0.602** | 1992 | 2 | medium | L01, L04 |
 | L10 | 0x144198-0x149938 group (VU0) | 12 | **0.491** | 2917 | 1 | medium | L01 |
-| L07 | VU0 leaves 0x1024A0-0x104580 (register-locals losers) | 8 | 0.432 | 3029 | 3 | high | L01 |
+| L07 | wip | eenat-L07 | worktree gow2-wt/L07 (branch eenat/L07): l07.inc draft of all 8, waiting for the L00 harness to verify; semantics in port/eenat/lots/L07.md |
 | L04 | collision leaves 0x179C50 / 0x179E08 + 0x176-0x17D | 9 | 0.416 | 1811 | 5 | medium | L01 |
 | L18 | 0x1175F0-0x140FF8 group | 14 | 0.408 | 4112 | 1 | high | L01 |
 | L16 | engine core 0x277200-0x2A81C8 + the 9-indirect-call family (0x11EF90 / 0x27EFD0 / 0x2819B8 / 0x283510) | 12 | 0.326 | 1550 | 3 | medium | L01 |
