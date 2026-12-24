@@ -64,27 +64,33 @@ EOF
 CARD=$(echo "$SPEC" | sed -n 's/^CARD //p'); G=$(echo "$SPEC" | sed -n 's/^PAD //p')
 mapfile -t XENV < <(echo "$SPEC" | sed -n 's/^ENV //p')
 echo "capn $NAME: route $ROUTE, $SECS s, card $CARD, env ${XENV[*]:-none}"
-export PC_LOCK_SLOTS=1 PC_LOCK_MINRAM_GB=6
+export PC_LOCK_SLOTS=1 PC_LOCK_MINRAM_GB=10
 export GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 GOW_WINDOW_DISPLAY2=1
 source port/hw/pc_lock.sh
 pc_lock_wait "eenat-CAP ($NAME capture)" 14400 || { echo CAP_LOCK_TIMEOUT; exit 1; }
 paused=0
 trap 'pc_lock_release; [ $paused = 1 ] && powershell -NoProfile -File port/fc10/resume.ps1' EXIT
-if powershell -NoProfile -File port/fc10/pause.ps1; then paused=1; fi
+# CAP_NOPAUSE=1: the caller (port/eenat/capbatch.sh) paused the suite at an item boundary and resumes it
+if [ "${CAP_NOPAUSE:-0}" != 1 ] && powershell -NoProfile -File port/fc10/pause.ps1; then paused=1; fi
 n=$(powershell -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.ExecutablePath -like '*\port\fullcheck\bin_fc10\ps2EntryRunner.exe' }).Count" | tr -dc '0-9')
 [ "$n" != 0 ] && { echo "CAP_ABORT: $n fc10 runner(s) alive"; exit 1; }
 rm -f "$CAP"
-( while sleep 10; do [ -f "$R.done" ] && exit 0; if [ "$(larp)" != 0 ]; then echo "$(date +%T) larp.exe: killing the capture run"; touch "$R.larp"
-    powershell -NoProfile -c "Get-CimInstance Win32_Process | Where-Object { \$_.ExecutablePath -like '*\port\fullcheck\bin_eenat\ps2EntryRunner.exe' } | ForEach-Object { taskkill /PID \$_.ProcessId /T /F }" >/dev/null 2>&1; exit 0; fi; done ) &
-rm -f "$R.done" "$R.larp"
+# watcher: larp.exe -> kill (CAPTURE_ABORTED_LARP); a dry run stuck >= 12 s (glue watchdog line) -> its entry into
+# $R.hang, kill (CAPTURE_HANG: the caller reruns with GOW_EENAT_CAPTURE_SKIP += that entry)
+killcap() { powershell -NoProfile -c "Get-CimInstance Win32_Process | Where-Object { \$_.ExecutablePath -like '*\port\fullcheck\bin_eenat\ps2EntryRunner.exe' } | ForEach-Object { taskkill /PID \$_.ProcessId /T /F }" >/dev/null 2>&1; }
+( while sleep 5; do [ -f "$R.done" ] && exit 0; if [ "$(larp)" != 0 ]; then echo "$(date +%T) larp.exe: killing the capture run"; touch "$R.larp"; killcap; exit 0; fi
+    h=$(grep -ao 'dry run of 0x[0-9A-F]* running [0-9]* s' "$R/run.log" 2>/dev/null | awk '$6 >= 12 {print substr($4, 3)}' | tail -1)
+    if [ -n "$h" ]; then echo "$(date +%T) dry run of 0x$h stuck: killing the capture run"; echo "$h" > "$R.hang"; killcap; exit 0; fi; done ) &
+rm -f "$R.done" "$R.larp" "$R.hang"
 t0=$(date +%s)
 CARD_FROM="$CARD" FCBIN="$PWD/port/fullcheck/bin_eenat" nice -n 19 bash port/fullcheck/run_port.sh "$R" "$SECS" "$G" "90,150,$((SECS - 20))" \
   GOW_EENAT_CAPTURE="$(cygpath -w "$CAP")" GOW_EENAT_CAPTURE_N=${GOW_EENAT_CAPTURE_N:-100} GOW_EENAT_CAPTURE_MS=${GOW_EENAT_CAPTURE_MS:-1000} \
   GOW_EENAT_CAPTURE_TAIL_N=${GOW_EENAT_CAPTURE_TAIL_N:--1} \
-  PS2X_IOP_NATIVE_STATS=1 "${XENV[@]}"
+  GOW_EENAT_CAPTURE_SKIP=${CAP_SKIP:-} PS2X_IOP_NATIVE_STATS=1 "${XENV[@]}"
 touch "$R.done"
 echo "run $(( $(date +%s) - t0 )) s; $(cat "$R/exit.txt" 2>/dev/null)"
 [ -f "$R.larp" ] && { echo CAPTURE_ABORTED_LARP; exit 1; }
+[ -f "$R.hang" ] && { echo "CAPTURE_HANG $(cat "$R.hang")"; exit 2; }
 grep -E "^\[eenat\]|^\[mc2\]|game state" "$R/run.log" | tail -8
 ls -l "$CAP"
 echo CAP_DONE $NAME
