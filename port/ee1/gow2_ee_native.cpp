@@ -153,7 +153,9 @@ namespace ee1
             if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu; // eenat: a 128-bit access is LQ / SQ (READ128 masks)
             if (PS2_RAM_DIRECT(addr, T)) { T v; std::memcpy(&v, rdram + addr, sizeof(T)); return v; }
             sync();
-            return realSlowRd<T>(rdram, ctx, runtime, addr, pc);
+            const T v = realSlowRd<T>(rdram, ctx, runtime, addr, pc);
+            ctx->in_delay_slot = false; // eenat-PERF rule (c): a delay-slot access sets it in its sync (outside one it is false)
+            return v;
         }
         template <typename T, typename S> PS2_FORCEINLINE void wr(uint32_t addr, T v, uint32_t pc, S &&sync)
         {
@@ -161,7 +163,11 @@ namespace ee1
             if (PS2_RAM_DIRECT(addr, T)) { std::memcpy(rdram + addr, &v, sizeof(T)); return; }
             sync();
             realSlowWr<T>(rdram, ctx, runtime, addr, v, pc);
+            ctx->in_delay_slot = false;
         }
+        // eenat-PERF rule (a): an sp-relative access eegen proved inside RAM (EENAT_RDSP / WRSP): no range check
+        template <typename T> PS2_FORCEINLINE T rdsp(uint32_t addr) { T v; std::memcpy(&v, rdram + addr, sizeof(T)); return v; }
+        template <typename T> PS2_FORCEINLINE void wrsp(uint32_t addr, T v) { std::memcpy(rdram + addr, &v, sizeof(T)); }
         PS2_FORCEINLINE bool checkpoint(uint32_t cycles) { return runtime->eeCheckpointDue(cycles); }
         // eenat-PERF: the checkpoint with the locals written back only when it is due (as the recompiler's register
         // locals, ps2RlQuiet): a failed quiet advance changes nothing, eeCheckpointDue then runs the full checkpoint

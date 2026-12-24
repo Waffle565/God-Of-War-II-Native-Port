@@ -13,6 +13,8 @@
 // Must be included after ps2_runtime.h / ps2_runtime_macros.h, at namespace scope.
 #pragma once
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <type_traits>
 #include <vector>
@@ -310,6 +312,14 @@ namespace ee1
         { if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu; dryStore<T>(addr, v); }
         template <typename S> __m128i lq(uint32_t addr, uint32_t pc, S &&s) { return rd<__m128i>(addr & ~0xFu, pc, s); }
         template <typename S> void sq(uint32_t addr, __m128i v, uint32_t pc, S &&s) { wr<__m128i>(addr & ~0xFu, v, pc, s); }
+        // eenat-PERF rule (a): eegen proved the address in RAM; checked here (dry runs only)
+        static void spCheck(uint32_t addr, uint32_t size)
+        {
+            if (addr <= PS2_RAM_SIZE - size) return;
+            std::fprintf(stderr, "[eenat] FATAL sp fast path outside RAM: 0x%08x\n", addr); std::abort();
+        }
+        template <typename T> T rdsp(uint32_t addr) { spCheck(addr, sizeof(T)); return dryLoad<T>(rdram, addr); }
+        template <typename T> void wrsp(uint32_t addr, T v) { spCheck(addr, sizeof(T)); dryStore<T>(addr, v); }
         bool checkpoint(uint32_t cycles) { return dryCheckpoint(cycles); }
         // eenat-PERF: RealEnv writes the locals back only when the checkpoint is due; a dry checkpoint may stop the run
         // (harness resume), so it always writes them back (the same records and context as `sync(); checkpoint()`)
@@ -351,5 +361,13 @@ namespace eenat
 #define EENAT_WR(T, a, v, pc) env.template wr<T>((uint32_t)(a), (T)(v), (pc), sync)
 #define EENAT_LQ(a, pc) env.lq((uint32_t)(a), (pc), sync)
 #define EENAT_SQ(a, v, pc) env.sq((uint32_t)(a), (v), (pc), sync)
+// eenat-PERF rule (a): an sp-relative access of a function whose sp range eegen proved (nat_X<Env, true>): RealEnv
+// without the RAM range check; DryEnv checks it (a violation aborts the harness)
+#define EENAT_RDSP(T, a, pc) (SPOK ? env.template rdsp<T>((uint32_t)(a)) : EENAT_RD(T, a, pc))
+#define EENAT_WRSP(T, a, v, pc) (SPOK ? env.template wrsp<T>((uint32_t)(a), (T)(v)) : EENAT_WR(T, a, v, pc))
+#define EENAT_LQSP(a, pc) (SPOK ? env.template rdsp<__m128i>((uint32_t)(a) & ~0xFu) : EENAT_LQ(a, pc))
+#define EENAT_SQSP(a, v, pc) (SPOK ? env.template wrsp<__m128i>((uint32_t)(a) & ~0xFu, (v)) : EENAT_SQ(a, v, pc))
+// sp (a local) leaves [lo, RAM - hi] for every access the function can make from here
+#define EENAT_SPIN(sp, lo, hi) ((uint32_t)(sp) - (lo) <= (uint32_t)PS2_RAM_SIZE - (lo) - (hi))
 // a 128-bit producer: the whole register into ctx at once, its low half into the local
 #define EENAT_SETQ(ri, l, val) do { const __m128i _q = (val); ctx->r[ri] = _q; l = ::eenat::lo64(_q); } while (0)

@@ -128,10 +128,14 @@ namespace
         else for (int i = 0; i < A.nc && !r.what; ++i)
             if (std::memcmp(&A.c[i], &B.c[i], sizeof(ee1::DryCall)) != 0) { r.what = "call state"; r.idx = i; }
         if (!r.what && (A.nchk != B.nchk || (A.nchk && std::memcmp(A.chk.data(), B.chk.data(), sizeof(uint32_t) * A.nchk) != 0))) r.what = "checkpoints";
-        if (!r.what && std::memcmp(&a, &b, sizeof(R5900Context)) != 0)
+        // eenat-PERF rule (c): branch_pc is read only while in_delay_slot is set (raiseCop0Exception); outside a delay
+        // slot it is dead state, which the lazy native code does not keep -> compared only when in_delay_slot is
+        R5900Context na = a;
+        if (!a.in_delay_slot && !b.in_delay_slot) na.branch_pc = b.branch_pc;
+        if (!r.what && std::memcmp(&na, &b, sizeof(R5900Context)) != 0)
         {
             r.what = "context";
-            const uint8_t *pa = reinterpret_cast<const uint8_t *>(&a), *pb = reinterpret_cast<const uint8_t *>(&b);
+            const uint8_t *pa = reinterpret_cast<const uint8_t *>(&na), *pb = reinterpret_cast<const uint8_t *>(&b);
             for (size_t i = 0; i < sizeof(R5900Context); ++i) if (pa[i] != pb[i]) { r.idx = (int)i; break; }
         }
         return r;

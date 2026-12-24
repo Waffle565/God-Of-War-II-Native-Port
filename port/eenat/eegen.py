@@ -107,9 +107,46 @@ HWREP = [('runtime->memory().eeTimerLoad(', 'env.hwread('), ('runtime->memory().
 OVF = 'runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW);'
 
 
+# local slots of the dataflow: GPR n = n, FPR fN = 32 + N, VU0 vfN = 64 + N, the VU0 ACC = 96 (eenat-PERF)
+def slot_name(r): return NAMES[r] if r < 32 else f'f{r - 32}' if r < 64 else f'vf{r - 64}' if r < 96 else 'vacc'
+def slot_store(r):
+    if r < 32: return f'setLo(ctx, {r}, {NAMES[r]});'
+    if r < 64: return f'ctx->f[{r - 32}] = f{r - 32};'
+    if r < 96: return f'ctx->vu0_vf[{r - 64}] = vf{r - 64};'
+    return 'ctx->vu0_acc = vacc;'
+def slot_load(r):
+    if r < 32: return f'{NAMES[r]} = GPR_U64(ctx, {r});'
+    if r < 64: return f'f{r - 32} = ctx->f[{r - 32}];'
+    if r < 96: return f'vf{r - 64} = ctx->vu0_vf[{r - 64}];'
+    return 'vacc = ctx->vu0_acc;'
 IDX = {n: i for i, n in enumerate(NAMES)}
-WR_RE = re.compile(r'(?<![\w.>])(' + '|'.join(NAMES[1:]) + r') = (?!=)')
+IDX.update({f'f{i}': 32 + i for i in range(32)}); IDX.update({f'vf{i}': 64 + i for i in range(32)}); IDX['vacc'] = 96
+WR_RE = re.compile(r'(?<![\w.>])(' + '|'.join(sorted(set(IDX) - {'zero'}, key=len, reverse=True)) + r') = (?!=)')
+MEMW_RE = re.compile(r'memcpy\(&(f\d+|vf\d+|vacc),')
 SETQ_RE = re.compile(r'EENAT_SETQ\(\d+, (\w+),')
+FPLOC = os.environ.get('EENAT_FPLOCALS', '1') != '0'  # eenat-PERF: FPU / VU0 registers as locals (0 = on ctx, as before)
+
+
+def fp_locals(res):
+    """eenat-PERF: ctx->f[N] / ctx->vu0_vf[N] / ctx->vu0_acc -> locals fN / vfN / vacc (as the recompiler's register
+    locals). Only with constant indices and no other function taking ctx; returns (lines, used slots, written slots)."""
+    code = [l for l in res if not l.strip().startswith('//')]
+    txt = '\n'.join(code)
+    if not FPLOC or re.search(r'ctx->(vu0_vf|f)\[(?!\d+\])', txt): return res, set(), set()
+    calls = {m for m in re.findall(r'\b(\w+)\s*\(\s*ctx\s*[,)]', txt)} - {'setLo', 'q128', 'GPR_U64', 'FPU_SET_ACC', 'ee1Hi', 'ee1SetHi'}
+    if calls: return res, set(), set()
+    used = set()
+    def sub(l):
+        if l.strip().startswith('//'): return l
+        def g(m, base): used.add(base + int(m.group(1))); return ('f' if base == 32 else 'vf') + m.group(1)
+        l = re.sub(r'ctx->f\[(\d+)\]', lambda m: g(m, 32), l)
+        l = re.sub(r'ctx->vu0_vf\[(\d+)\]', lambda m: g(m, 64), l)
+        if 'ctx->vu0_acc' in l: used.add(96); l = re.sub(r'ctx->vu0_acc\b', 'vacc', l)
+        return l
+    out = [sub(l) for l in res]
+    o2 = '\n'.join(l for l in out if not l.strip().startswith('//'))
+    written = {IDX[x] for x in WR_RE.findall(o2) if IDX[x] >= 32} | {IDX[x] for x in MEMW_RE.findall(o2)}
+    return out, used, written
 
 
 def direct_target(t):
@@ -150,7 +187,8 @@ def dirty_flush(res, written, path):
     for s in L:
         st = s.strip()
         code = '' if st.startswith('//') else s
-        w = {IDX[x] for x in WR_RE.findall(code)} | {IDX[x] for x in SETQ_RE.findall(code) if x in IDX}
+        w = {IDX[x] for x in WR_RE.findall(code)} | {IDX[x] for x in SETQ_RE.findall(code) if x in IDX} | \
+            {IDX[x] for x in MEMW_RE.findall(code)}
         wr.append(w)
         m = re.match(r'\s*label_(\w+):', code)
         lab.append(m.group(1) if m else None)
@@ -183,10 +221,129 @@ def dirty_flush(res, written, path):
     out = []
     for k, s in enumerate(L):
         if flush[k]:
-            st = ' '.join(f'setLo(ctx, {r}, {NAMES[r]});' for r in sorted(fl[k] & set(written))) or '/* clean */'
+            st = ' '.join(slot_store(r) for r in sorted(fl[k] & set(written))) or '/* clean */'
             s = s.replace('sync();', st).replace(', sync))', f', [&]() EENAT_INL {{ {st} }}))')
         out.append(s)
     return out
+
+
+SP_ACC_RE = re.compile(r'EENAT_(RD|WR|LQ|SQ)\((?:(\w+), )?ADD32\(\(\(uint32_t\)sp\), (\d+)\)')
+SP_SET_RE = re.compile(r'(?<![\w.>])sp = s32\(\(uint32_t\)\(\(int32_t\)ADD32\(\(\(uint32_t\)sp\), (\d+)\)\)\);')
+SP_MARGIN_MAX = 0x100000  # a stack frame bound beyond any real one: larger -> no sp fast path
+SPFAST = os.environ.get('EENAT_SPFAST', '1') != '0'
+
+
+def s32c(n): n = int(n); return n - (1 << 32) if n >= 1 << 31 else n
+
+
+def sp_fast(res, addr):
+    """eenat-PERF rule (a), exact: sp-relative accesses without the RAM range check. sp only moves by constants
+    (`sp = sp + imm`; anything else -> not eligible), so from any point every later sp lies in [sp - Dn, sp + Dp]
+    (Dn / Dp = the sums of the negative / positive moves) and every sp access in [sp - Dn + omin, sp + Dp + omax + 16].
+    The body is instantiated twice: nat_X<Env, true> checks that range at its start and after every call (where sp
+    comes back from ctx) and else continues in nat_X<Env, false> (all checked; noinline, resumed at ctx->pc = the
+    call's fall-through, a resume label). brk / ovf reload ctx at no resume label: such functions are not eligible.
+    Returns (lines, lo, hi) or None."""
+    if not SPFAST: return None
+    res = '\n'.join(res).split('\n')  # physical lines (a reload is appended to its `ctx->pc = ...;` entry)
+    code = [l for l in res if not l.strip().startswith('//')]
+    txt = '\n'.join(code)
+    if 'env.brk' in txt or 'env.ovf' in txt or re.search(r'EENAT_SETQ\(29,', txt): return None
+    moves = [s32c(m) for m in SP_SET_RE.findall(txt)]
+    if len(re.findall(r'(?<![\w.>])sp = ', txt)) != len(moves): return None
+    offs = [s32c(m.group(3)) for m in SP_ACC_RE.finditer(txt)]
+    if not offs: return None
+    dn = -sum(m for m in moves if m < 0); dp = sum(m for m in moves if m > 0)
+    lo = dn - min(0, min(offs)) + 16; hi = dp + max(0, max(offs)) + 16
+    if lo > SP_MARGIN_MAX or hi > SP_MARGIN_MAX: return None
+    resumes = set(re.findall(r'case (0x[0-9a-f]+)u: goto label_', txt))
+    out, prev = [], ''
+    for l in res:
+        if not l.strip().startswith('//'):
+            l = SP_ACC_RE.sub(lambda m: m.group(0).replace(f'EENAT_{m.group(1)}(', f'EENAT_{m.group(1)}SP(', 1), l)
+        if l.strip() == 'reload();':
+            m = re.match(r'\s*ctx->pc = (0x[0-9A-Fa-f]+)u;$', prev)
+            if not m or m.group(1).lower() not in resumes: return None  # a reload not at a resume label
+            ind = l[:len(l) - len(l.lstrip())]
+            l = l + '\n' + ind + f'if constexpr (SPOK) {{ if (!EENAT_SPIN(sp, {lo}u, {hi}u)) return nat_{addr}_c(env, ctx); }}'
+        out.append(l)
+        if l.strip(): prev = l.split('\n')[0]
+    return out, lo, hi
+
+
+LAZYPC = os.environ.get('EENAT_LAZYPC', '1') != '0'
+PCST_RE = re.compile(r'\s*ctx->pc = (0x[0-9A-Fa-f]+)u;$')
+OWNPC = 'constexpr uint32_t ps2_gen_pc = 0x'
+
+
+def lazy_pc(res):
+    """eenat-PERF rule (c): ctx->pc / in_delay_slot / branch_pc written only where something can read them.
+    Readers: a call / dispatch / return / exit (each has its own `ctx->pc =` before it), a due checkpoint, brk / ovf,
+    and a memory access's slow path (an access with its own ps2_gen_pc publishes that; one without, i.e. a delay-slot
+    access, reads ctx->pc). (1) a delay slot's `ctx->pc = X; in_delay_slot = true; branch_pc = B; <insn>;
+    in_delay_slot = false;` -> the three stores move into that access's sync (slow path only; RealEnv clears
+    in_delay_slot after it); (2) `ctx->pc = X;` right before a checkpoint -> into its write-back (only when due);
+    (3) a `ctx->pc =` store that straight-line code (no label / branch / block / reader) overwrites is dropped.
+    The only state that differs is branch_pc outside a delay slot (read only while in_delay_slot: dead; the harness
+    ignores it there). Not applied to a function with a reader of ctx->pc this does not know (an access without its
+    own pc outside a delay slot)."""
+    if not LAZYPC: return res
+    L = '\n'.join(res).split('\n')
+    out, wl, i, n = [], set(), 0, len(L)
+    while i < n:
+        m = PCST_RE.match(L[i])
+        if m and i + 2 < n and L[i + 1].strip() == 'ctx->in_delay_slot = true;' and re.match(r'\s*ctx->branch_pc = 0x[0-9A-Fa-f]+u;$', L[i + 2]):
+            k = next((j for j in range(i + 3, min(n, i + 40)) if L[j].strip() == 'ctx->in_delay_slot = false;'), None)
+            if k is None: return res
+            win = L[i + 3:k]
+            code = '\n'.join(x for x in win if not x.strip().startswith('//'))
+            if re.search(r'\benv\.|\bsync\(|\breload\(|\breturn\b|\bgoto\b|label_', code): return res
+            ind = L[i][:len(L[i]) - len(L[i].lstrip())]
+            if 'EENAT_' in code:
+                out.append(ind + '{ auto &sync0 = sync; auto sync = [&]() EENAT_INL { sync0(); ' + L[i].strip() + ' ' +
+                           L[i + 1].strip() + ' ' + L[i + 2].strip() + ' };')
+                wl.update(range(len(out), len(out) + len(win)))
+                out += win
+                out.append(ind + '}')
+            else:
+                out += win
+            i = k + 1
+            continue
+        out.append(L[i]); i += 1
+    # an access without its own pc outside a delay slot: a reader of ctx->pc this does not know -> unchanged
+    for j, x in enumerate(out):
+        if j not in wl and not x.strip().startswith('//') and OWNPC not in x and re.search(r'EENAT_(RD|WR|LQ|SQ)', x) \
+           and not const_ram(x):
+            return res
+    L, out = out, []
+    for i, l in enumerate(L):
+        m = PCST_RE.match(l)
+        if m:
+            nxt = next((j for j in range(i + 1, len(L)) if L[j].strip() and not L[j].strip().startswith('//')), None)
+            if nxt is not None and 'env.checkpointq(' in L[nxt] and '[&]() EENAT_INL { ' in L[nxt]:
+                L[nxt] = L[nxt].replace('[&]() EENAT_INL { ', '[&]() EENAT_INL { ' + l.strip() + ' ', 1)
+                continue
+            if overwritten(L, i): continue
+        out.append(l)
+    return out
+
+
+def const_ram(x):
+    """every access on the line has a constant RAM address (never the slow path, so it reads no ctx->pc)"""
+    acc = re.findall(r'EENAT_(?:RD|WR|LQ|SQ)\((?:\w+, )?([^,]+),', x)
+    return bool(acc) and all(re.fullmatch(r'0x[0-9A-Fa-f]+u', a) and int(a[2:-1], 16) < 0x2000000 - 16 for a in acc)
+
+
+def overwritten(L, i):
+    """the `ctx->pc =` store at line i is overwritten by straight-line code before anything can read it"""
+    for j in range(i + 1, len(L)):
+        x = L[j].strip()
+        if not x or x.startswith('//'): continue
+        if PCST_RE.match(L[j]): return True
+        if re.search(r'label_|\bgoto\b|\bif \(|\breturn\b|\benv\.|\bsync|\breload\(|ctx->in_delay_slot|ctx->pc|\bswitch\b', x): return False
+        if x in ('{', '}') or x.endswith('{'): return False
+        if 'EENAT_' in x and OWNPC not in x and re.search(r'EENAT_(RD|WR|LQ|SQ)', x) and not const_ram(x): return False
+    return False
 
 
 def convert(path, addr, src=None):
@@ -235,17 +392,35 @@ def convert(path, addr, src=None):
         prev = ln
     if res and re.match(r'\s*ctx->pc = 0x[0-9A-Fa-f]+u;$', res[-1]):
         res.append('    sync();')  # the plain code falls off its end (fall-through exit after a delay-slot resume): locals back
-    res = dirty_flush(res, c.written, path)
+    res, fused, fwritten = fp_locals(res)
+    written = set(c.written) | fwritten
+    res = dirty_flush(res, written, path)
     regs = sorted(c.used)
+    slots = regs + sorted(fused)
     decl = ('    uint64_t ' + ', '.join(NAMES[n] for n in regs) + ';') if regs else ''
-    rl = '    auto reload = [&]() EENAT_INL { ' + ' '.join(f'{NAMES[n]} = GPR_U64(ctx, {n});' for n in regs) + ' };'
-    sy = '    auto sync = [&]() EENAT_INL { ' + ' '.join(f'setLo(ctx, {n}, {NAMES[n]});' for n in sorted(c.written)) + ' };'
-    hdr = [f'// ---- 0x{addr} (port/eenat/eegen.py from {os.path.basename(path)})',
-           f'template <class Env> static PS2_FORCEINLINE void nat_{addr}(Env &env, R5900Context *ctx)', '{', decl, rl, sy,
-           '    constexpr uint32_t ps2_gen_pc = 0u; // kNoPc where the plain code has no ps2_gen_pc', '    reload();']
+    fl_ = [slot_name(r) for r in sorted(fused) if r < 64]; vl_ = [slot_name(r) for r in sorted(fused) if r >= 64]
+    if fl_: decl += ('\n' if decl else '') + '    float ' + ', '.join(fl_) + ';'
+    if vl_: decl += ('\n' if decl else '') + '    __m128 ' + ', '.join(vl_) + ';'
+    rl = '    auto reload = [&]() EENAT_INL { ' + ' '.join(slot_load(n) for n in slots) + ' };'
+    sy = '    auto sync = [&]() EENAT_INL { ' + ' '.join(slot_store(n) for n in sorted(written)) + ' };'
+    res = lazy_pc(res)
+    spf = sp_fast(res, addr)
+    head = [f'// ---- 0x{addr} (port/eenat/eegen.py from {os.path.basename(path)})']
+    entry = ['    reload();']
+    if spf:
+        res, lo, hi = spf
+        head += [f'// sp fast path (eenat-PERF rule a): sp in [{lo}, RAM - {hi}] at the start and after every call',
+                 f'template <class Env, bool SPOK = true> static PS2_FORCEINLINE void nat_{addr}(Env &env, R5900Context *ctx);',
+                 f'template <class Env> static PS2_NOINLINE void nat_{addr}_c(Env &env, R5900Context *ctx) {{ nat_{addr}<Env, false>(env, ctx); }}',
+                 f'template <class Env, bool SPOK> static PS2_FORCEINLINE void nat_{addr}(Env &env, R5900Context *ctx)']
+        entry.append(f'    if constexpr (SPOK) {{ if (!EENAT_SPIN(sp, {lo}u, {hi}u)) return nat_{addr}_c(env, ctx); }}')
+    else:
+        head.append(f'template <class Env> static PS2_FORCEINLINE void nat_{addr}(Env &env, R5900Context *ctx)')
+    hdr = head + ['{', decl, rl, sy, '    constexpr uint32_t ps2_gen_pc = 0u; // kNoPc where the plain code has no ps2_gen_pc'] + entry
     out = '\n'.join(l for l in hdr if l) + '\n' + '\n'.join(res) + '\n}\n'
+    body = out[out.index('\n{\n'):]
     for mname in MACROS:
-        if re.search(r'\b' + mname + r'\s*\(', out.split('\n', 3)[3].replace('GPR_U64(ctx,', '')):
+        if re.search(r'\b' + mname + r'\s*\(', body.replace('GPR_U64(ctx,', '')):
             raise SystemExit(f'eegen: {path}: macro {mname} left')
     return out
 
