@@ -293,3 +293,17 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   GOW_AUDIO_OUT=0 (volume 0, ps2_audio.cpp:306), not measured at the mixer. PCSX2 (port/pcsx2cmp/pcsx2drv.py:127-155)
   still opens its windows with SW_SHOWNOACTIVATE at their saved place and moves them to x -3000 afterwards (a short
   appearance on the main screen possible): not changed yet; FC_P2REUSE=1 avoids PCSX2 for the 60 items with frames.
+- **The fc10 exe 138e34cf differs from comb10's 5de768c2 only in the window creation** (GOW_WINDOW_DISPLAY2, ext
+  3bffa1f): the comb10 results stand for comb10's game code.
+- **PCSX2 on DISPLAY2** (`port/pcsx2cmp/pcsx2drv.py`, GOW_WINDOW_DISPLAY2=1 from pc_lock.sh): PCSX2 is created suspended
+  with wShowWindow SW_HIDE and STARTF_USEPOSITION on DISPLAY2; `Display2Hook` (out-of-context WinEvent hook on its pid,
+  installed before it runs: EVENT_OBJECT_CREATE / SHOW / LOCATIONCHANGE) moves each top-level window onto DISPLAY2 with
+  SWP_NOACTIVATE; minimize() shows a still hidden titled window there with SW_SHOWNOACTIVATE; `ini_display2()` writes
+  [UI] DisplayWindowGeometry (Qt saveGeometry v3) on DISPLAY2 into inis/PCSX2.ini. Live check: `port/fc10/after_trim.sh`
+  (detached, waits until gate.ps1 reports only hold.req twice = gow2-trim2's queue over, then alone under the lock:
+  winwatch + `pcsx2drv.py 25` with an F8 shot). P2TEST_PASS -> hold.req removed (suite with PCSX2); P2TEST_FAIL ->
+  `port/fc10/nop2.req`: run.sh records every item that needs a NEW PCSX2 reference (`fc10.py needp2`: 65 level / boss
+  items with a card and no FC_<run> frames on 2026-12-24) as **UNCHECKED** (never PASS, no alert) and queues it in
+  port/fc10/unchecked.txt for a rerun when the user is away from the PC. Log port/fc10/after_trim.out; it also starts a
+  new gate.sh when the first one (10 h cap from 21:53) has ended. larpguard.ps1 now lives until FC10_DONE / FC10_STOPPED
+  (start.sh starts it when missing).

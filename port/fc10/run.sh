@@ -16,6 +16,7 @@
 #  - pause.ps1 logs "pause <epoch>" in port/fc10/pause.log: an item whose run spanned a pause is dropped and redone (its
 #    wall-clock timings and fps log are broken), at most 3 attempts per item, then fc10.py giveup.
 #  - FC_P2REUSE=1: the PCSX2 frames of port/pcsx2cmp/runs/FC_<run> are reused when present (PCSX2 is the same).
+#  - The exe 138e34cf = comb10's 5de768c2 + only the window creation change GOW_WINDOW_DISPLAY2 (ext 3bffa1f).
 # Outputs: port/fc10/progress.txt (START / END lines, FC10_DONE / FC10_STOPPED), port/fc10/run.out (fullcheck output),
 # watcher port/fc10/results.txt + alerts.txt (python port/fc10/fc10.py watch).
 cd "$(dirname "$0")/../.."
@@ -46,6 +47,11 @@ while :; do
   [ -f $O/stop.req ] && { log "FC10_STOPPED (stop.req)"; exit 0; }
   it=$(python -u $O/fc10.py next 2>/dev/null | tr -d '\r')
   [ -z "$it" ] && break
+  # port/fc10/nop2.req (PCSX2 not usable while the user is at the PC): an item needing a NEW PCSX2 reference is not run but
+  # recorded UNCHECKED (never PASS) and queued in port/fc10/unchecked.txt for a rerun when the user is away
+  if [ -f $O/nop2.req ] && [ "$(python $O/fc10.py needp2 "$it" | tr -d '\r')" = 1 ]; then
+    python $O/fc10.py unchecked "$it"; log "END $it UNCHECKED (needs a new PCSX2 reference, nop2.req)"; continue
+  fi
   n=$(( ${tries[$it]:-0} + 1 )); tries[$it]=$n
   if [ $n -gt 3 ]; then python -u $O/fc10.py giveup "$it" 3; log "END $it UNREACHED (giveup after 3 attempts)"; continue; fi
   w=0

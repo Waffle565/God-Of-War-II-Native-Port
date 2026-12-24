@@ -70,3 +70,4 @@ port/fc10/*.err
 port/fc10/hold.req
 port/fc10/guard_paused.txt
 port/fc10/wt/
+port/fc10/nop2.req

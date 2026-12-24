@@ -116,6 +116,100 @@ class Pine:
         return ['running', 'paused', 'shutdown'][struct.unpack('<I', self._call(15))[0]]
 
 
+# gow2-fc10 (user 2026-12-24): GOW_WINDOW_DISPLAY2=1 (exported by port/hw/pc_lock.sh): PCSX2's windows only on the second
+# monitor \\.\DISPLAY2 (X -2560..-1, Y 0..1439), never on the main screen, never activated. PCSX2 is created suspended
+# with wShowWindow = SW_HIDE (Qt's first ShowWindow becomes a hide) and STARTF_USEPOSITION on DISPLAY2; an out-of-context
+# WinEvent hook on its pid (installed before it runs) moves every top-level window onto DISPLAY2 at creation / show /
+# move (SWP_NOACTIVATE); minimize() shows a window still hidden there with SW_SHOWNOACTIVATE. inis/PCSX2.ini [UI]
+# DisplayWindowGeometry (Qt saveGeometry v3) also points at DISPLAY2.
+D2 = (-2560, 0, 0, 1440)
+WinEventProc = ctypes.WINFUNCTYPE(None, wt.HANDLE, wt.DWORD, wt.HWND, wt.LONG, wt.LONG, wt.DWORD, wt.DWORD)
+user32.SetWinEventHook.restype = wt.HANDLE
+user32.SetWinEventHook.argtypes = [wt.DWORD, wt.DWORD, wt.HMODULE, WinEventProc, wt.DWORD, wt.DWORD, wt.DWORD]
+user32.GetAncestor.argtypes = [wt.HWND, wt.UINT]
+user32.GetAncestor.restype = wt.HWND
+user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+user32.GetWindow.argtypes = [wt.HWND, wt.UINT]
+user32.GetWindow.restype = wt.HWND
+
+
+def display2_on():
+    return os.environ.get('GOW_WINDOW_DISPLAY2') == '1'
+
+
+def qt_geometry(x, y, w, h):
+    """Qt QWidget::saveGeometry() v3 blob (base64): frame at x, y, client w x h (title bar ~31 px, border 8 px)."""
+    import base64
+
+    def rect(l, t, r, b):
+        return struct.pack('>iiii', l, t, r, b)
+    normal = rect(x + 8, y + 31, x + 8 + w - 1, y + 31 + h - 1)
+    frame = rect(x, y, x + w + 15, y + h + 38)
+    blob = struct.pack('>IHH', 0x1D9D0CB, 3, 0) + frame + normal + struct.pack('>iBBi', 1, 0, 0, D2[2] - D2[0]) + rect(D2[0], D2[1], D2[2] - 1, D2[3] - 1)
+    return base64.b64encode(blob).decode()
+
+
+def ini_display2(path=None):
+    """[UI] DisplayWindowGeometry on DISPLAY2 in PCSX2.ini (rewritten only when different)."""
+    path = path or os.path.join(PCSX2, 'inis', 'PCSX2.ini')
+    s = open(path, newline='').read()
+    nl = '\r\n' if '\r\n' in s else '\n'
+    g = 'DisplayWindowGeometry = ' + qt_geometry(D2[0] + 40, D2[1] + 40, 1280, 720)
+    if g in s:
+        return
+    lines = [l for l in s.split(nl) if not l.startswith('DisplayWindowGeometry =')]
+    lines.insert(lines.index('[UI]') + 1, g)
+    open(path, 'w', newline='').write(nl.join(lines))
+
+
+def in_d2(h):
+    r = wt.RECT()
+    user32.GetWindowRect(h, ctypes.byref(r))
+    return D2[0] <= r.left and r.right <= D2[2] and D2[1] <= r.top and r.bottom <= D2[3], r
+
+
+class Display2Hook:
+    """WinEvent hook thread on PCSX2's pid: its top-level windows onto DISPLAY2 at creation / show / move."""
+
+    def __init__(self, pid, log=print):
+        import threading
+        self.pid, self.log, self.moves = pid, log, 0
+        self.ready = threading.Event()
+        threading.Thread(target=self.run, daemon=True).start()
+        self.ready.wait(3)
+
+    def place(self, h):
+        ok, r = in_d2(h)
+        if ok:
+            return False
+        w, hh = min(r.right - r.left, D2[2] - D2[0] - 80), min(r.bottom - r.top, D2[3] - D2[1] - 80)
+        user32.SetWindowPos(h, 0, D2[0] + 40, D2[1] + 40, max(w, 1), max(hh, 1), 0x0004 | 0x0010 | 0x0200)
+        self.moves += 1
+        return True
+
+    def run(self):
+        def cb(hook, ev, h, obj, child, tid, t):
+            if obj == 0 and child == 0 and h and user32.GetAncestor(h, 2) == h:
+                self.place(h)
+        self.cbref = WinEventProc(cb)
+        # EVENT_OBJECT_CREATE 0x8000 .. SHOW 0x8002, LOCATIONCHANGE 0x800B; WINEVENT_OUTOFCONTEXT 0
+        self.h1 = user32.SetWinEventHook(0x8000, 0x8002, None, self.cbref, self.pid, 0, 0)
+        self.h2 = user32.SetWinEventHook(0x800B, 0x800B, None, self.cbref, self.pid, 0, 0)
+        self.ready.set()
+        msg = wt.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+
+    def show_hidden(self):
+        """Titled, unowned top-level windows still hidden by the SW_HIDE start: placed, then shown without activation."""
+        for h in windows(self.pid, top_only=True):
+            if (not user32.IsWindowVisible(h) and user32.GetWindowTextLengthW(h) > 0
+                    and not user32.GetWindow(h, 4)):  # GW_OWNER
+                self.place(h)
+                user32.ShowWindow(h, 4)  # SW_SHOWNOACTIVATE
+
+
 class Pcsx2:
     def __init__(self, log=print):
         self.proc = None
@@ -131,7 +225,20 @@ class Pcsx2:
         # visible top-level windows at the bottom of the z-order (never minimized, never activated)
         self.fg = user32.GetForegroundWindow()
         user32.LockSetForegroundWindow(1)
-        self.proc = subprocess.Popen([EXE, '-batch', '-nogui', *extra, '--', iso], cwd=PCSX2, startupinfo=si)
+        self.d2 = None
+        if display2_on():
+            si.wShowWindow = 0  # SW_HIDE (see Display2Hook)
+            si.dwFlags |= 0x4  # STARTF_USEPOSITION
+            si.dwX, si.dwY = D2[0] + 40, D2[1] + 40
+            try:
+                ini_display2()
+            except (OSError, ValueError) as e:
+                self.log(f'display2 ini: {e}')
+        self.proc = subprocess.Popen([EXE, '-batch', '-nogui', *extra, '--', iso], cwd=PCSX2, startupinfo=si,
+                                     creationflags=0x4 if display2_on() else 0)  # CREATE_SUSPENDED: hook before it runs
+        if display2_on():
+            self.d2 = Display2Hook(self.proc.pid, self.log)
+            ctypes.windll.ntdll.NtResumeProcess(ctypes.c_void_p(int(self.proc._handle)))
         self.t0 = time.time()
         self.log(f'pcsx2 pid {self.proc.pid}')
         # keep every top-level window minimized and not activated
@@ -143,11 +250,23 @@ class Pcsx2:
                 break
             except OSError:
                 pass
+        if self.d2:  # Qt may show its display window after PINE is up: keep placing / showing it for 10 s
+            for _ in range(20):
+                time.sleep(0.5)
+                self.minimize()
         return self.proc
 
     def minimize(self):
         """Move PCSX2's visible windows off screen without activating them (name kept from the first version)."""
         if not self.proc:
+            return
+        if getattr(self, 'd2', None):  # GOW_WINDOW_DISPLAY2=1: kept on DISPLAY2 instead of x -3000
+            self.d2.show_hidden()
+            for h in windows(self.proc.pid, top_only=True):
+                if user32.IsWindowVisible(h):
+                    self.d2.place(h)
+            if user32.GetForegroundWindow() in windows(self.proc.pid, top_only=True):
+                self.log('WARNING: PCSX2 took the foreground')
             return
         for h in windows(self.proc.pid, top_only=True):
             if user32.IsWindowVisible(h):

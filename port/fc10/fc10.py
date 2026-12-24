@@ -5,6 +5,10 @@ usage (FC_OUT must point at port/fc10/fc, as run.sh sets it):
   python port/fc10/fc10.py status <id>       its status in the comb10 state ('-' = none)
   python port/fc10/fc10.py drop <id>         remove its record (run.sh: the item ran across a pause -> redo it)
   python port/fc10/fc10.py giveup <id> <n>   record UNREACHED 'fc10: no result after <n> attempts' (no endless loop)
+  python port/fc10/fc10.py needp2 <id>       1 when the item would need a NEW PCSX2 reference run (level / boss with a
+      start locator = card reach, no 6 frames in port/pcsx2cmp/runs/FC_<run>), else 0 (warp items have no PCSX2 side)
+  python port/fc10/fc10.py unchecked <id>    record UNCHECKED (never PASS: run.sh with port/fc10/nop2.req, PCSX2 not
+      usable while the user is at the PC) + a line in port/fc10/unchecked.txt = the rerun queue for when the user is away
   python port/fc10/fc10.py watch             the watcher (docs/fullcheck.md "comb10 full suite"): every 30 s, each newly
       finished comb10 item -> port/fc10/results.txt; an item that PASSED in the comb8 partial suite
       (port/fullcheck/results_comb8_partial/comb8_items.json) and is not PASS now -> one ALERT line in port/fc10/alerts.txt
@@ -68,7 +72,7 @@ def watch():
             line = '%s comb10 %s comb8 %s | %s | %s' % (iid, r['status'], old, notes, log)
             with open(res, 'a') as f:
                 f.write(line + '\n')
-            if old == 'PASS' and r['status'] != 'PASS':
+            if old == 'PASS' and r['status'] not in ('PASS', 'UNCHECKED'):
                 a = 'ALERT %s %s' % (time.strftime('%Y-%m-%d %H:%M:%S'), line)
                 with open(al, 'a') as f:
                     f.write(a + '\n')
@@ -98,6 +102,19 @@ def main():
     elif cmd == 'drop':
         st.pop(a[1], None)
         save(st)
+    elif cmd == 'needp2':
+        sys.path.insert(0, FC)
+        import fullcheck  # noqa: E402
+        it = {i['id']: i for i in fullcheck.items()}[a[1]]
+        d = os.path.join(ROOT, 'port', 'pcsx2cmp', 'runs', 'FC_' + slug(a[1]))
+        print(1 if it['kind'] in ('level', 'boss') and it.get('start') and len(glob.glob(os.path.join(d, 'g_*.png'))) < 6 else 0)
+    elif cmd == 'unchecked':
+        st[a[1]] = {'id': a[1], 'kind': a[1].split(':')[0], 'status': 'UNCHECKED',
+                    'notes': ['fc10: not run, needs a new PCSX2 reference (PCSX2 off while the user is at the PC): rerun queue port/fc10/unchecked.txt'],
+                    't': time.strftime('%Y-%m-%d %H:%M')}
+        save(st)
+        with open(os.path.join(H, 'unchecked.txt'), 'a') as f:
+            f.write(a[1] + '\n')
     elif cmd == 'giveup':
         st[a[1]] = {'id': a[1], 'kind': a[1].split(':')[0], 'status': 'UNREACHED',
                     'notes': ['fc10: no result after %s attempts (harness)' % a[2]], 't': time.strftime('%Y-%m-%d %H:%M')}
