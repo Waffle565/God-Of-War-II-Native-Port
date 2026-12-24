@@ -250,7 +250,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L01 | wip | eenat-L01 | 9/29 written (l01.inc on eenat/L01), scratch fuzz 0 mismatches, L00 harness not yet run; next: harness on the 9, then 0x181190 (order in port/eenat/lots/L01.md hand-off) |
 | L02 | todo | - | 0x170460 (leaf, warm-up), then 0x170DB8 in parts (resume PCs first) |
 | L03 | wip | eenat-L03 | 14/18 written (unchecked); next 0x174E68, 0x178180, 0x173B28, 0x1759C0; then harness fuzz / replay |
-| L04 | todo | - | 0x179C50 |
+| L04 | wip | eenat-L04 | branch eenat/L04 8627726: 7/9 written; fuzz-ok 176FE8 1776B8 1770F8 177210; 179C50 2 fuzz mismatches (NaN suspect, rerun with no-NaN fuzz); 179948 / 179E08 not run; 17DE20 / 1777E8 todo; hand-off in port/eenat/lots/L04.md |
 | L05 | todo | - | 0x272B28 / 0x272730, then 0x112380 |
 | L06 | todo | - | 0x2A4468 template (also 0x2A2E48 / 0x2A3D18) |
 | L07 | todo | - | 0x1034C8 |
