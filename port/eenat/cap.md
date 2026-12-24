@@ -57,3 +57,15 @@ Tail (TAIL_N 60 per run): 3522 of 6307 captured, 2138 >= 50:
 | >= 50 | 185 | 315 | 358 | 70 | 39 | 117 | 80 | 175 | 177 | 390 | 145 | 87 |
 
 Replay set: `--replay port/eenat/cap/c0b.bin port/eenat/cap/c1b.bin port/eenat/cap/c3.bin ... port/eenat/cap/c8.bin`.
+
+## How to continue (eenat-CAP handoff)
+- Exe: `CAPTURE_TAIL=1 GEN_ALL_ARGS=--capture-all OUTBIN=bin_cap2 BL_WHO=<you> bash port/eenat/pcbuild.sh` (heavy lock;
+  ~11 min when dry.h changed, the tail TUs are parked in port/eenat/tailstash between builds). Never edit
+  pcbuild.sh / capn.sh / capbatch.sh while one of them runs (bash reads the script as it goes).
+- Runs: only `bash port/eenat/capbatch.sh <name>:<route>[:<secs>] ...` (one suite hold via port/fc10/hold.req for the whole
+  batch, waits for the HOLD line; never pause.ps1), then leave the suite alone >= 30 min. Env used for batch 1:
+  `GOW_EENAT_CAPTURE_N=300 GOW_EENAT_CAPTURE_MS=400 GOW_EENAT_CAPTURE_TAIL_N=60`.
+- Routes not yet captured: the other bosses (Theseus ISLE20, Kraken PAL17, Lakhesis SPIR20, Perseus ISLE47, Zeus
+  ZEUS10, Icarus BOG225), levels RHOD / SPIR / ISLE / PAL / FREE, CMBT21-73, more movies. boss:Barbarian_King needs
+  >= 400 s (gameplay only at 232 s).
+- After each batch: capstat for the new files (`--fns` with the open hot functions), md5 + size rows above, a note to main.
