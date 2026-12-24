@@ -108,7 +108,7 @@ fuzz code before C0; replay needs it.
 | lot | what | fns | F ms/f | guest instr | leaves | difficulty | calls into (soft) |
 |---|---|---|---|---|---|---|---|
 | L01 | most-called shared helpers (VU0 / FPU math, small utilities) | 29 | **1.044** | 2489 | 11 | medium | L03 |
-| L02 | 0x170DB8 (top function, VU0-heavy) + its region | 3 | **0.794** | 2941 | 1 | very high | L01 |
+| L02 | wip | eenat-L02 (branch eenat/L02) | 0x170460 written, waiting for the L00 harness; next 0x1706E0, then 0x170DB8 in section templates |
 | L03 | 0x1759C0 / 0x173B28 group (0x15A-0x178) | 18 | **0.771** | 2482 | 8 | medium | - |
 | L08 | 0x165960-0x1680A0 group | 10 | **0.602** | 1992 | 2 | medium | L01, L04 |
 | L10 | 0x144198-0x149938 group (VU0) | 12 | **0.491** | 2917 | 1 | medium | L01 |
