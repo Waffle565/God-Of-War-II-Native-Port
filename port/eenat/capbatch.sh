@@ -36,11 +36,12 @@ if [ -f port/fc10/run.on ]; then
   echo "$(date +%T) suite held at the boundary after: $last"
 fi
 for spec in "$@"; do
-  IFS=: read -r name route secs <<< "$spec"
+  name=${spec%%:*}; route=${spec#*:}; secs=240   # the route may hold ':' (boss:<slug>); a numeric last field = secs
+  case ${route##*:} in *[!0-9]*) ;; *) [ "$route" != "${route%:*}" ] && { secs=${route##*:}; route=${route%:*}; } ;; esac
   skip=${CAP_SKIP:-}
   for try in 1 2 3 4 5; do
     until ok_to_run; do sleep 60; done
-    out=$(CAP_NOPAUSE=1 CAP_SKIP="$skip" bash port/eenat/capn.sh "$name" "$route" "${secs:-240}" 2>&1 | tr -cd '\11\12\15\40-\176' | tee port/eenat/$name.out | grep -E '^CAP_|^CAPTURE_|^run [0-9]')
+    out=$(CAP_NOPAUSE=1 CAP_SKIP="$skip" bash port/eenat/capn.sh "$name" "$route" "$secs" 2>&1 | tr -cd '\11\12\15\40-\176' | tee port/eenat/$name.out | grep -E '^CAP_|^CAPTURE_|^run [0-9]')
     echo "$(date +%T) $name ($route, try $try, skip ${skip:-none}): $(echo "$out" | tr '\n' ' ')"
     h=$(echo "$out" | sed -n 's/^CAPTURE_HANG //p')
     [ -n "$h" ] && [ $try -lt 5 ] && { skip="${skip:+$skip,}$h"; continue; }
