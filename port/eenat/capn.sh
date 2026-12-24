@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # eenat-CAP (2026-12-24): the capture runs C1..Cn (port/eenat/cap.md), c0.sh generalised to any fullcheck item.
 # usage: bash port/eenat/capn.sh <name> <route> [secs, default 240]
-#   route = a fullcheck item id (port/fullcheck/fullcheck.py items(): level:<L>, boss:<slug>, movie:<M>) or
+#   route = a fullcheck item id (port/fullcheck/fullcheck.py items(): level:<L>, boss:<slug>, movie:<M>), menu (title
+#           menus only: a down / X / circle walk from 48 s, BASECARD) or
 #           save:<L> (that level's start card, native save store GOW_NATIVE_MC2=1, the debug save menu at 80 s ->
 #           Yes -> slot -> overwrite -> Save Complete, then the pause menu, then the fight pattern)
 # Exe port/eenat/<CAPBIN, default bin_cap2> (pcbuild.sh CAPTURE_TAIL=1: hot + tail functions wrapped) copied to
@@ -34,6 +35,11 @@ if route.startswith('save:'):
     env += ['GOW_NATIVE_MC2=1', 'GOW_DEBUG_SAVE=80']
     pad = (fc.LOAD + ',58:x,62:x,66:x,r1+12:x,r1+20:lright*0.3,r1+23:x,r1+33:x,r1+37:x,'
            '160:select*0.3,163:ldown*0.3,165:ldown*0.3,167:x,171:circle*0.3,174:lup*0.3,176:lup*0.3,178:x,' + fight(184))
+elif route == 'menu':
+    # title menus only: from 48 s a walk of down / X / circle presses (options, load list, back), no gameplay
+    card = fc.BASECARD
+    cyc = ['ldown*0.3', 'x', 'ldown*0.3', 'x', 'lright*0.3', 'circle*0.3', 'ldown*0.3', 'x', 'lup*0.3', 'x', 'circle*0.3', 'circle*0.3']
+    pad = ','.join('%d:%s' % (t, cyc[(t - 48) // 3 % len(cyc)]) for t in range(48, secs - 10, 3))
 else:
     it = [i for i in fc.items() if i['id'] == route]
     if not it: sys.exit('no fullcheck item ' + route)
@@ -74,6 +80,7 @@ rm -f "$R.done" "$R.larp"
 t0=$(date +%s)
 CARD_FROM="$CARD" FCBIN="$PWD/port/fullcheck/bin_eenat" nice -n 19 bash port/fullcheck/run_port.sh "$R" "$SECS" "$G" "90,150,$((SECS - 20))" \
   GOW_EENAT_CAPTURE="$(cygpath -w "$CAP")" GOW_EENAT_CAPTURE_N=${GOW_EENAT_CAPTURE_N:-100} GOW_EENAT_CAPTURE_MS=${GOW_EENAT_CAPTURE_MS:-1000} \
+  GOW_EENAT_CAPTURE_TAIL_N=${GOW_EENAT_CAPTURE_TAIL_N:--1} \
   PS2X_IOP_NATIVE_STATS=1 "${XENV[@]}"
 touch "$R.done"
 echo "run $(( $(date +%s) - t0 )) s; $(cat "$R/exit.txt" 2>/dev/null)"
