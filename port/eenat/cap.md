@@ -73,7 +73,7 @@ Replay set: `--replay port/eenat/cap/c0b.bin port/eenat/cap/c1b.bin port/eenat/c
 - Runs: only `bash port/eenat/capbatch.sh <name>:<route>[:<secs>] ...` (one suite hold via port/fc10/hold.req for the whole
   batch, waits for the HOLD line; never pause.ps1), then leave the suite alone >= 30 min. Env used for batch 1:
   `GOW_EENAT_CAPTURE_N=300 GOW_EENAT_CAPTURE_MS=400 GOW_EENAT_CAPTURE_TAIL_N=60`.
-- Next (batch 3, not before 08:35: 30 min after batch 2): the exe with the mirror fix (pcbuild_cap2f.out; md5 in
+- Next (batch 3, not before 08:35: 30 min after batch 2): the exe with the mirror fix (built 08:15, BUILD_OK, md5 73a59c4af42f8ae24118f23e23f5781c, also in
   port/eenat/bin_cap2/bin.md5), rerun the richest routes so 11FA40 / 227048 / 14EE38 and the kind-1 tail functions get
   records: `c17:level:CMBT11:300 c18:boss:Colossus_of_Rhodes:240 c19:boss:Theseus:240 c20:level:PEGA42:240` (+ new:
   boss:Icarus (BOG225), level:ISLE10, level:PAL20, level:FREE11, movie:INTROHUD). Then grep the run logs for
