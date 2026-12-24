@@ -65,6 +65,8 @@ EENAT_FN(2813A8)
 | `bool env.callr(target, source, fall)` | JALR: the same with `IndirectCall, "JALR"` |
 | `bool env.dispatch(target, source, fall, kind, name)` | any other dispatched branch (`PS2Runtime::GuestBranchKind`, as the generated line) |
 | `void env.brk()` | BREAK (`runtime->handleBreak(rdram, ctx)`; the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`). Before it: all locals written back, `ctx->pc` / `in_delay_slot` / `branch_pc` as the generated code sets them; after it: reload every local (and clear `in_delay_slot` as the generated code does). Dry runs (check mode, harness): the run is counted as skipped, as for the plain function |
+| `uint32_t env.hwread(addr)` / `bool env.hwwrite(addr, v)` | EE timer registers (0x10000000-0x10001FFF): the generated `runtime->memory().eeTimerLoad(addr)` / `eeTimerStore(addr, v)` (eenat-L00b). No sync needed (they do not read the GPRs). Dry: a read takes the register's value once per dry pair (game: the live runtime; harness: the captured value; fuzz: a hash) and is recorded like a RAM read (captures hold it as a 4-byte read at the register address); a write is a recorded write (compared); a read after a write of the same register in one run skips. DMA / GS register calls (`eeDmaLoad / eeDmaStore / gsDisplayStore / gsStatusLoad`) still have no env member |
+| `void env.ovf()` | the integer-overflow exception of ADD / ADDI / SUB / DADD... (`runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW)`). Before it: all locals written back, `ctx->pc` as the generated code set it; after it: reload every local; the code then goes on as the generated line does. Dry: skipped, as for the plain function |
 
 `sync` is a callable (usually a lambda) that writes the host locals back into `ctx`; RealEnv calls it only on the slow
 path. Values: use `GPR_U64 / GPR_U32 / GPR_VEC`, `Ps2SetGprLow64Bits` (`ee1::setLo`), `ee1::s32`, `ee1Hi / ee1SetHi`
@@ -82,10 +84,14 @@ and do not write it.
 plain generated functions (port/output, or EENAT_GEN): guest GPRs as uint64_t locals, memory through `EENAT_RD / WR /
 LQ / SQ` (READ128 / WRITE128 / FAST_*128 -> lq / sq; FAST_READn / FAST_WRITEn -> rd / wr with pc 0), 128-bit producers
 through `EENAT_SETQ`, `sync()` before every call / checkpoint / break / return and `reload()` after a call / break,
-`handleBreak` -> `env.brk()`. `python -I port/eenat/eegen.py <plain.cpp> <ADDR>` prints one template.
+`handleBreak` -> `env.brk()`, `runtime->memory().eeTimerLoad / eeTimerStore` -> `env.hwread / hwwrite`,
+`runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW);` -> `{ sync(); env.ovf(); reload(); }`, and a trailing `sync()`
+when the plain code falls off its end (`label_fallthrough_*` after a delay-slot resume, T03 0x15C308; L00b grep of every
+lot file: no active function had that shape, so no lot must regenerate; L14's 0x24E210 has it but is out of its table). `python -I port/eenat/eegen.py <plain.cpp> <ADDR>` prints one template.
 The helpers it uses (`s32`, `setLo`, `q128`, `lo64`, `fbits`, `bitsf` in namespace eenat, and the EENAT_* macros) are in
 dry.h, so a lot file needs no copy of them (a lot's own helper of the same name still wins). `--selftest` converts all
-190 lots.csv functions and fails on any runtime / rdram contact or guest macro left. Fixes to the converter go into
+190 lots.csv functions and fails on any runtime / rdram contact or guest macro left; it also converts a synthetic
+function (timer load / store, overflow, fall-off-the-end exit) and checks the output. Fixes to the converter go into
 this file (one commit, tell main), not into lot copies. Its output is an exact translation; the harness still decides.
 
 ## 4. Calls between lots
@@ -113,7 +119,9 @@ the call}. Files under `port/eenat/cap/` (git-ignored), 2 GB cap per file.
 C1+ (eenat-CAP): the exe `port/eenat/bin_cap2` (`CAPTURE_TAIL=1 GEN_ALL_ARGS=--capture-all OUTBIN=bin_cap2 bash
 port/eenat/pcbuild.sh`) also wraps the tail lots' functions (rank/rank.csv T01-T12, 6211 of 6307; the 96 whose generated
 code calls a function or the runtime directly are listed in the runner's `eenat_tail_skipped.txt` and cannot be captured).
-Their plain oracles sit in 63 own TUs (`eenat_tail_NN.cpp`, each its own dry.h copy under `namespace eenatT<NN>`,
+A T lot's rows merged into `lots.csv` are captured the same way (own TU; a row in a lot table, i.e. a native, keeps its
+plain oracle in the main TU instead); an L lot's row in rank.csv's T range still stops gen_all. Timer loads / stores no
+longer exclude a function (dry.h `DryMem`). Their plain oracles sit in 63 own TUs (`eenat_tail_NN.cpp`, each its own dry.h copy under `namespace eenatT<NN>`,
 unoptimized; `Cap::ext` runs them); same record format. Runs: `bash port/eenat/capn.sh <name> <fullcheck item | save:<L>>
 [secs]`, N 100 per function, >= 1000 ms apart (port/eenat/cap.md).
 
@@ -125,7 +133,10 @@ builds `port/eenat/bin/replay_<lot>.exe` from the lot file, dry.h and the lot's 
 For every captured entry of the lot's functions: memory = only the captured bytes; plain-dry and native-dry are
 compared as check mode does (write sequence, call records, checkpoint cycles, final `R5900Context` memcmp).
 Resume test: for every call / checkpoint record k of the plain run, both are stopped at k and re-entered at its
-resume PC with the same context and overlay, then compared to the end. A native read of a byte not in the capture
+resume PC with the same context and overlay, then compared to the end. A dispatch without a fall-through (IndirectJump,
+tail jump) is re-entered at its target only if that is one of the function's entry / resume PCs (a jump table), else the
+state at the stop is compared and nothing runs on (eenat-L00b; before, both re-entered at pc 0). UNCOVERED lines name
+the resume stop, its pc and whether the native or the plain run read the byte. A native read of a byte not in the capture
 = `uncovered` (fails, unlike skipped). `--fuzz N`: random contexts (GPRs: RAM / scratchpad pointers, small and raw values; random FPRs incl. specials;
 every 8th case enters at a resume PC; VU0 vf1-31 / ACC / Q / P / I / vi fuzzed too), memory = a fixed hash of the
 address (half the words RAM pointers); skipped = a dry run that left RAM. Floats and memory words never hold NaN / Inf

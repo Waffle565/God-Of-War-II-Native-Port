@@ -12,6 +12,8 @@
 #include <atomic>
 #include <thread>
 
+// the tail capture TUs (gen_all --capture-tail, own dry environment each) take the timer values from here
+bool eenatLiveHwSrc(uint32_t addr, uint32_t &v);
 namespace eenat
 {
     struct Lot { const char *name; bool defOn; bool on; int fns; };
@@ -57,6 +59,16 @@ namespace eenat
         }
     }
 
+    // ---- EE timer registers on dry runs (dry.h dryHwRead, eenat-L00b): the live runtime's value, cached per dry pair ---
+    static PS2Memory *g_hwMem = nullptr;
+    static bool liveHwSrc(uint32_t addr, uint32_t &v)
+    {
+        if (!g_hwMem || !PS2Memory::isEeTimerRegister(addr)) return false;
+        v = g_hwMem->eeTimerLoad(addr);
+        return true;
+    }
+    static void hwInit(PS2Runtime &runtime) { g_hwMem = &runtime.memory(); ee1::g_dryHwSrc = liveHwSrc; }
+
     // ---- check mode of one native: native-dry against plain-dry at a fresh entry (as ee1's check27CB48) ----------
     template <class NatDry>
     PS2_NOINLINE static void checkNative(ee1::Stats &s, uint32_t entry, uint8_t *rdram, R5900Context *ctx, NatDry natDry, ee1::DryFn plain)
@@ -66,6 +78,7 @@ namespace eenat
         {
             static R5900Context a, b; // EE executor thread only
             a = *ctx; b = *ctx;
+            ee1::dryHwBegin();
             ee1::g_dry = &ee1::g_dryA; ee1::g_dryA.reset();
             natDry(rdram, &a);
             ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset();
@@ -147,6 +160,7 @@ namespace eenat
         if (c.ext) skip = c.ext(c.extIdx, rdram, &b, capObserve);
         else
         {
+            ee1::dryHwBegin();
             ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryObs = capObserve;
             { ee1::DryRuntime dr; c.plain(rdram, &b, &dr); }
             ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;
@@ -184,3 +198,4 @@ namespace eenat
         return true;
     }
 } // namespace eenat
+bool eenatLiveHwSrc(uint32_t addr, uint32_t &v) { return eenat::liveHwSrc(addr, v); }

@@ -168,6 +168,11 @@ namespace ee1
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::IndirectCall, "JALR"); }
         // BREAK (the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`): as the generated runtime->handleBreak
         void brk() { runtime->handleBreak(rdram, ctx); }
+        // eenat-L00b: the EE timer registers as the generated runtime->memory().eeTimerLoad / eeTimerStore, and the
+        // integer-overflow exception of ADD / ADDI / SUB / DADD... as the generated runtime->SignalException
+        uint32_t hwread(uint32_t addr) { return runtime->memory().eeTimerLoad(addr); }
+        bool hwwrite(uint32_t addr, uint32_t v) { return runtime->memory().eeTimerStore(addr, v); }
+        void ovf() { runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW); }
         template <typename T> T slowRd(uint32_t addr, uint32_t pc);
         template <typename T> void slowWr(uint32_t addr, T v, uint32_t pc);
     };

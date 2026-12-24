@@ -98,10 +98,14 @@ class Conv:
         raise SystemExit('eegen: unhandled ' + name)
 
 
-def convert(path, addr):
-    """the nat_<addr> template (text) of one plain generated file"""
+HWREP = [('runtime->memory().eeTimerLoad(', 'env.hwread('), ('runtime->memory().eeTimerStore(', 'env.hwwrite(')]
+OVF = 'runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW);'
+
+
+def convert(path, addr, src=None):
+    """the nat_<addr> template (text) of one plain generated file (or of `src`, its text)"""
     c = Conv()
-    src = open(path, encoding='utf-8').read()
+    if src is None: src = open(path, encoding='utf-8').read()
     src = re.sub(r'#ifdef PS2_FUNCTION_LOG_TRACKER.*?#endif\n', '', src, flags=re.S)
     src = re.sub(r'#if defined\(PS2X_STRICT_RETURN_DIAGNOSTICS\).*?#else\n(.*?)#endif\n', r'\1', src, flags=re.S)
     body = src[src.index('{', src.index('void sub_')) + 1:src.rindex('}')]
@@ -111,6 +115,8 @@ def convert(path, addr):
         if st in ('// NOP', ''): continue
         t = c.xf(ln)
         ind = re.match(r'\s*', t).group(0)
+        for a_, b_ in HWREP: t = t.replace(a_, b_)  # EE timer registers: env.hwread / hwwrite (INTERFACE.md s. 3)
+        if OVF in t: t = t.replace(OVF, '{ sync(); env.ovf(); reload(); }')  # integer-overflow exception (ADD / SUB ...)
         if 'runtime->dispatchGuestBranch' in t:
             m = re.search(r'runtime->dispatchGuestBranch\(rdram, ctx, (\w+), (\w+), (\w+), PS2Runtime::GuestBranchKind::(\w+), "([^"]*)"\)', t)
             if not m: raise SystemExit(f'eegen: {path}: unparsed dispatch: {st}')
@@ -149,6 +155,34 @@ def convert(path, addr):
     return out
 
 
+SELF_SRC = '''void sub_00100000_0x100000(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+{
+    switch (ctx->pc) {
+        case 0x10000cu: goto label_10000c;
+        default: break;
+    }
+    ctx->pc = 0x100000u;
+    SET_GPR_S32(ctx, 5, (int32_t)runtime->memory().eeTimerLoad(0x10000000u)); // MMIO: 0x10000000
+    (void)runtime->memory().eeTimerStore(0x10000010u, GPR_U32(ctx, 5)); // MMIO: 0x10000010
+    ctx->pc = 0x100008u;
+    { uint32_t tmp; bool ov; SUB32_OV(GPR_U32(ctx, 0), GPR_U32(ctx, 15), tmp, ov); if (ov) runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW); else SET_GPR_S32(ctx, 14, (int32_t)tmp); }
+label_10000c:
+    SET_GPR_S32(ctx, 29, (int32_t)ADD32(GPR_U32(ctx, 29), 16));
+    ctx->pc = 0x100010u;
+}
+'''
+
+
+def selfcases():
+    """synthetic shapes: EE timer load / store, overflow exception, the fall-off-the-end exit after a delay-slot
+    resume (T03 0x15C308: the final `ctx->pc = <end>;` needs a sync(), else the locals written there are lost)"""
+    out = convert('selftest', '100000', SELF_SRC)
+    need = ['env.hwread(0x10000000u)', 'env.hwwrite(0x10000010u, ((uint32_t)a1))',
+            'if (ov) { sync(); env.ovf(); reload(); } else t6 = s32(', '    ctx->pc = 0x100010u;\n    sync();\n}\n']
+    for x in need:
+        if x not in out: raise SystemExit(f'eegen selftest: synthetic case lacks {x!r}:\n{out}')
+
+
 def plain_file(addr):
     p = [f for f in os.listdir(GEN) if re.fullmatch(rf'sub_00{addr}_0x[0-9a-f]+\.cpp', f)]
     if len(p) != 1: raise SystemExit(f'eegen: no plain file for {addr} in {GEN}')
@@ -162,7 +196,8 @@ def main():
         n = 0
         for r in rows:
             convert(plain_file(r['entry'][2:].upper()), r['entry'][2:].upper()); n += 1
-        print(f'eegen selftest: {n} of {len(rows)} lots.csv functions converted, no runtime contact / macro left')
+        selfcases()
+        print(f'eegen selftest: {n} of {len(rows)} lots.csv functions converted, no runtime contact / macro left; synthetic cases ok')
         print('  build check (one lot, needs the build lock): python -I port/eenat/eegen.py --lot l01 --out '
               'port/eenat/build/eegen_st/l01.inc 2813A8 13BEF8 14C610 && bash port/eenat/harness.sh l01 --lots '
               'port/eenat/build/eegen_st --fuzz 100000 --replay <C0 captures>')

@@ -58,16 +58,24 @@ if os.path.isdir(a.lots):
 # tail functions (eenat-CAP): rank.csv lots T01-T12, the generated file by address
 tail = []  # (entry, function name)
 tail_skipped = []
+tail_owned = set()  # T-lot rows of lots.csv that the tail TUs capture (kept out of the main TU's plain oracles)
 if a.capture_tail:
     byaddr = {}
     for f in os.listdir(a.gen):
         m = re.fullmatch(r'(\w+_0x([0-9a-f]+))\.cpp', f)
         if m: byaddr[int(m.group(2), 16)] = m.group(1)
-    bad = re.compile(r'\b[A-Za-z_][\w:]*\(rdram, ctx, runtime\)|runtime->memory\(|runtime->eeCycleLow')
+    # runtime->memory().eeTimerLoad / eeTimerStore: the dry runtime has them (dry.h DryMem, eenat-L00b)
+    bad = re.compile(r'\b[A-Za-z_][\w:]*\(rdram, ctx, runtime\)|runtime->memory\(\)\.(?!eeTimer)|runtime->eeCycleLow')
+    nativeset = {e for _, _, ents in lots for e in ents}
     for r in csv.DictReader(open(os.path.join(HERE, 'rank', 'rank.csv'))):
         if not r['lot'].startswith('T'): continue
         e = int(r['entry'], 16)
-        if e in owner: die(f'tail 0x{e:06X} is also in lots.csv')
+        if e in owner:
+            # a T lot's row merged into lots.csv: captured here (own TU) unless a lot table makes it a native, whose
+            # plain oracle then sits in the main TU with its capture wrapper (eenat-L00b)
+            if not owner[e].startswith('t'): die(f'tail 0x{e:06X} ({r["lot"]}) is also in lots.csv as {owner[e].upper()}\'s')
+            if e in nativeset: continue
+            tail_owned.add(e)
         fn = byaddr.get(e)
         if not fn: tail_skipped.append(f'{r["lot"]} 0x{e:06X} no generated file'); continue
         m = bad.search(open(os.path.join(a.gen, fn + '.cpp'), encoding='utf-8').read())
@@ -83,7 +91,7 @@ def resumes(fn):
     return t, [int(x, 16) for x in re.findall(r'case 0x([0-9a-f]+)u: goto label_', head)]
 
 natives = [(lot, e) for lot, _, ents in lots for e in ents]
-plainset = set(e for _, e in natives) | (set(order) if a.capture_all else set())
+plainset = set(e for _, e in natives) | ((set(order) - tail_owned) if a.capture_all else set())
 plain = [e for e in order if e in plainset]
 
 os.makedirs(a.out, exist_ok=True)
@@ -131,8 +139,10 @@ for k in range(ntail):
         tailref[e] = (k, i)
         T += [f'#define {fn} eenatTPlain_{e:06X}', f'#include "{fn}.cpp"', f'#undef {fn}']
     T += ['#undef PS2Runtime', 'static const ee1::DryFn kFns[] = {' + ', '.join(f'eenatTPlain_{e:06X}' for e, _ in part) + '};',
+          'bool eenatLiveHwSrc(uint32_t addr, uint32_t &v);',
           f'bool eenatTailRun{k:02d}(int i, uint8_t *rdram, R5900Context *ctx, ee1::DryObserver obs)',
           '{',
+          '    ee1::g_dryHwSrc = eenatLiveHwSrc; ee1::dryHwBegin();',
           '    ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryObs = obs;',
           '    { ee1::DryRuntime dr; kFns[i](rdram, ctx, &dr); }',
           '    ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;',
@@ -190,6 +200,7 @@ L.append('static const PS2Runtime::RecompiledFunction g_capWraps[] = {' + ', '.j
 L += ['static void applyLots(PS2Runtime &runtime, int mode)',
       '{',
       '    resolveLots(g_lots, kLots);',
+      '    hwInit(runtime); // dry runs read the EE timers through the live runtime (dry.h dryHwRead)',
       '    int on = 0, off = 0;',
       '    if (mode != 0)',
       '        for (int i = 0; i < kNats; ++i)',

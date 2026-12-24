@@ -129,6 +129,51 @@ namespace ee1
         if (g_dry->nev++ == g_dry->stopAt) { g_dry->stopped = true; g_dry->lastWasCall = false; return true; }
         return false;
     }
+    // ---- EE hardware registers (eenat-L00b): the timers, env.hwread / hwwrite = runtime->memory().eeTimerLoad / Store ----
+    // A dry pair (native + plain of one entry) must read the same register values: the first read of a register in a
+    // pair asks g_dryHwSrc (game: the live runtime's eeTimerLoad; harness: the captured value) and is cached until
+    // dryHwBegin(); every read goes to the observer as a 4-byte read at its address (so a capture records it). A write
+    // is recorded in the write log like a RAM store (compared); a read of a register written earlier in the same run
+    // is not comparable (the read-back is the runtime's timer model): the run skips.
+    using DryHwSrc = bool (*)(uint32_t addr, uint32_t &v);
+    static DryHwSrc g_dryHwSrc = nullptr;
+    struct DryHwVal { uint32_t addr, v; };
+    static DryHwVal g_dryHwCache[32];
+    static int g_dryHwN = 0;
+    static inline void dryHwBegin() { g_dryHwN = 0; }
+    static inline uint32_t dryHwRead(uint32_t addr)
+    {
+        for (int i = 0; i < g_dry->nw; ++i) if (g_dry->w[i].addr == addr) { g_dry->skip = true; return 0u; }
+        uint32_t v = 0u; int i = 0;
+        for (; i < g_dryHwN; ++i) if (g_dryHwCache[i].addr == addr) { v = g_dryHwCache[i].v; break; }
+        if (i == g_dryHwN)
+        {
+            if (!g_dryHwSrc || !g_dryHwSrc(addr, v) || g_dryHwN == (int)(sizeof(g_dryHwCache) / sizeof(g_dryHwCache[0]))) { g_dry->skip = true; return 0u; }
+            g_dryHwCache[g_dryHwN++] = {addr, v};
+        }
+        if (g_dryObs) { uint8_t b[4]; std::memcpy(b, &v, 4); g_dryObs(addr, 4u, b); }
+        return v;
+    }
+    static inline void dryHwWrite(uint32_t addr, uint32_t v)
+    {
+        if (g_dry->nw >= DryLog::capW) { g_dry->skip = true; return; }
+        if (g_dry->nw == (int)g_dry->w.size()) g_dry->w.resize(g_dry->w.empty() ? 4096 : g_dry->w.size() * 2);
+        g_dry->mark(addr, 4u);
+        DryWrite &w = g_dry->w[g_dry->nw++];
+        w.addr = addr; w.size = 4u; std::memset(w.data, 0, sizeof(w.data)); std::memcpy(w.data, &v, 4);
+    }
+    // the plain code's runtime->memory() on a dry run: the timers as above, anything else (DMA / GS registers) skips
+    struct DryMem
+    {
+        uint32_t eeTimerLoad(uint32_t a) { return dryHwRead(a); }
+        bool eeTimerStore(uint32_t a, uint32_t v) { dryHwWrite(a, v); return true; }
+        template <class... A> uint32_t eeDmaLoad(A &&...) { g_dry->skip = true; return 0u; }
+        template <class... A> bool eeDmaStore(A &&...) { g_dry->skip = true; return true; }
+        template <class... A> uint64_t gsStatusLoad(A &&...) { g_dry->skip = true; return 0u; }
+        template <class... A> void gsDisplayStore(A &&...) { g_dry->skip = true; }
+    };
+    static DryMem g_dryMem;
+
     static inline bool dryDispatch(R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall, uint32_t kind)
     {
         if (g_dry->nc >= DryLog::capC) { g_dry->skip = true; ctx->pc = 0u; return false; } // stop the dry loop
@@ -154,6 +199,7 @@ namespace ee1
         { return dryDispatch(ctx, target, source, fall, (uint32_t)GuestBranchKind::DirectCall); }
         bool eeCheckpointDue(uint32_t cycles = 32u) { return dryCheckpoint(cycles); }
         bool isStopRequested() const { return false; }
+        DryMem &memory() { return g_dryMem; }
 
         // anything else that leaves the function's own work: not comparable on a dry run
         template <class... A> void handleBreak(A &&...) { g_dry->skip = true; }
@@ -191,6 +237,10 @@ namespace ee1
         bool callr(uint32_t target, uint32_t source, uint32_t fall)
         { return dryDispatch(ctx, target, source, fall, (uint32_t)PS2Runtime::GuestBranchKind::IndirectCall); }
         void brk() { g_dry->skip = true; } // as DryRuntime::handleBreak: not comparable
+        // EE timer registers (runtime->memory().eeTimerLoad / eeTimerStore of the generated code), see dryHwRead
+        uint32_t hwread(uint32_t addr) { return dryHwRead(addr); }
+        bool hwwrite(uint32_t addr, uint32_t v) { dryHwWrite(addr, v); return true; }
+        void ovf() { g_dry->skip = true; } // as DryRuntime::SignalException: not comparable
     };
 
     static inline uint64_t s32(uint32_t v) { return (uint64_t)(int64_t)(int32_t)v; }

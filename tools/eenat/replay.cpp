@@ -91,11 +91,21 @@ namespace
     uint8_t g_spr[PS2_SCRATCHPAD_SIZE];
     std::vector<uint8_t> g_sprKnown(PS2_SCRATCHPAD_SIZE / 8);
     bool g_fuzz = false;
-    uint64_t g_uncov = 0; uint32_t g_uncovAddr = 0;
+    uint64_t g_uncov = 0; uint32_t g_uncovAddr = 0; const char *g_uncovWho = "native"; uint32_t g_resumePc = 0;
 
+    // EE hardware registers (timers: env.hwread, dry.h dryHwRead): the captured 4-byte values of the current record
+    std::vector<std::pair<uint32_t, uint32_t>> g_hw;
+    bool isHw(uint32_t addr) { const uint32_t p = addr & 0x1FFFFFFFu; return p >= 0x10000000u && p < 0x10010000u; }
+    bool hwSrc(uint32_t addr, uint32_t &v)
+    {
+        if (g_fuzz) { uint64_t x = (addr * 0x9E3779B97F4A7C15ull) ^ 0x5851F42D4C957F2Dull; x ^= x >> 29; v = (uint32_t)x & 0xFFFFu; return true; }
+        for (const auto &h : g_hw) if (h.first == addr) { v = h.second; return true; }
+        return false; // not captured (an older capture): the dry run skips
+    }
     bool known(uint32_t addr)
     {
         if (g_fuzz) return true;
+        if (isHw(addr)) return true; // only reached through hwSrc, which had the value
         if (addr < kRam) return (g_known[addr >> 3] >> (addr & 7)) & 1;
         const uint32_t off = (addr & 0x7FFFFFFFu) - PS2_SCRATCHPAD_BASE;
         return off < PS2_SCRATCHPAD_SIZE && ((g_sprKnown[off >> 3] >> (off & 7)) & 1);
@@ -136,7 +146,8 @@ namespace
     {
         static R5900Context a, b;
         a = in; b = in;
-        g_uncov = 0;
+        g_uncov = 0; g_uncovWho = "native";
+        ee1::dryHwBegin();
         ee1::g_dryObs = coverObs;
         ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryB.stopAt = stopAt;
         ee1::g_dryChkPcs.clear(); ee1::g_dryChkCtx = stopAt < 0 ? &b : nullptr; // body coverage: the full plain run only
@@ -154,10 +165,21 @@ namespace
                 DryLog &L = k ? ee1::g_dryB : ee1::g_dryA;
                 R5900Context &c = k ? b : a;
                 if (!L.stopped) continue;
-                if (L.lastWasCall) c.pc = L.c[L.nc - 1].fall;
+                // a call resumes at its fall-through; a dispatch without one (IndirectJump / tail jump) only when its
+                // target is one of the function's own entry / resume PCs (a jump table), else the function's work ended
+                // there and nothing runs on (was: re-entered at pc 0, eenat-L00b)
+                if (L.lastWasCall)
+                {
+                    const ee1::DryCall &dc = L.c[L.nc - 1];
+                    bool own = dc.fall != 0u;
+                    for (int q = 0; !own && q < f.npcs; ++q) own = f.pcs[q] == dc.target;
+                    if (!own) { L.stopAt = -1; L.stopped = false; continue; }
+                    c.pc = dc.fall ? dc.fall : dc.target;
+                }
+                if (k) g_resumePc = c.pc;
                 L.stopAt = -1; L.stopped = false;
                 ee1::g_dry = &L;
-                if (k) { ee1::g_dryObs = coverObs; ee1::DryRuntime dr; f.plain(g_ram, &c, &dr); }
+                if (k) { const uint64_t u0 = g_uncov; ee1::g_dryObs = coverObs; ee1::DryRuntime dr; f.plain(g_ram, &c, &dr); if (g_uncov && !u0) g_uncovWho = "plain"; }
                 else f.nat(g_ram, &c);
             }
         }
@@ -201,7 +223,7 @@ namespace
             if (rk == 2 || rk == 5) continue;
             ++s.resumes;
             if (rk == 1) { ++s.mism; report(f, s, "resume", rr, in, call, k); return; }
-            if (rk == 3) { ++s.uncov; return; }
+            if (rk == 3) { ++s.uncov; if (s.printed++ < 10) std::printf("[eenat] UNCOVERED %s 0x%06X resume stop=%d at 0x%06X call=%llu first byte 0x%08X (%s)\n", f.lot, f.entry, k, g_resumePc, (unsigned long long)call, g_uncovAddr, g_uncovWho); return; }
         }
     }
 
@@ -301,6 +323,7 @@ int main(int argc, char **argv)
     g_ram = static_cast<uint8_t *>(std::calloc(kRam, 1));
     g_known.assign(kRam / 8, 0);
     ee1::g_drySpr = g_spr;
+    ee1::g_dryHwSrc = hwSrc;
     std::vector<FnStat> st(eenat::kHFns);
     auto findFn = [&](uint32_t e) { for (int i = 0; i < eenat::kHFns; ++i) if (eenat::g_hfns[i].entry == e && (!only || only == e)) return i; return -1; };
 
@@ -323,7 +346,7 @@ int main(int argc, char **argv)
                 ee1::g_dryObs = [](uint32_t addr, uint32_t size, const uint8_t *base) {
                     const size_t q = rec.size(); rec.resize(q + 8 + size);
                     std::memcpy(&rec[q], &addr, 4); std::memcpy(&rec[q + 4], &size, 4); std::memcpy(&rec[q + 8], base, size); };
-                ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset();
+                ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::dryHwBegin();
                 { ee1::DryRuntime dr; eenat::g_hfns[fi].plain(g_ram, &b, &dr); }
                 ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;
                 if (ee1::g_dryB.skip) continue;
@@ -363,11 +386,18 @@ int main(int argc, char **argv)
                 if (a < kRam) { g_ram[a] = 0; g_known[a >> 3] &= (uint8_t)~(1u << (a & 7)); }
                 else { const uint32_t off = (a & 0x7FFFFFFFu) - PS2_SCRATCHPAD_BASE; g_spr[off] = 0; g_sprKnown[off >> 3] &= (uint8_t)~(1u << (off & 7)); }
             }
-            touched.clear();
+            touched.clear(); g_hw.clear();
             bool conflict = false;
             for (size_t o = 0; o + 8 <= reads.size();)
             {
                 uint32_t addr, size; std::memcpy(&addr, &reads[o], 4); std::memcpy(&size, &reads[o + 4], 4); o += 8;
+                if (isHw(addr) && size == 4u)
+                {
+                    uint32_t v; std::memcpy(&v, &reads[o], 4); bool seen = false;
+                    for (const auto &h : g_hw) if (h.first == addr) { seen = true; if (h.second != v) conflict = true; }
+                    if (!seen) g_hw.push_back({addr, v});
+                    o += size; continue;
+                }
                 for (uint32_t b = 0; b < size; ++b)
                 {
                     const uint32_t x = addr + b;
