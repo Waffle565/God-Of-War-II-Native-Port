@@ -48,6 +48,10 @@ namespace ee1
         int stopAt = -1;    // >= 0: the event with this index ends the dry run (harness resume test)
         bool stopped = false, lastWasCall = false; // the stop event was a call (resume at its fall-through) or a checkpoint
         bool skip = false;  // special address, mirror access or overflow: not comparable
+        // eenat-CAP: the first reason (1 read outside RAM / fast scratchpad, 2 write outside, 3 write cap, 4 checkpoint cap,
+        // 5 call cap, 6 runtime Load / Store, 7 BREAK, 8 SYSCALL, 9 VU0 microprogram, 10 DMA / GS register, 11 timer,
+        // 12 exception / LL) and its address (capture statistics)
+        uint8_t skipKind = 0; uint32_t skipAddr = 0;
         // which 64-byte blocks (hashed) hold a write: a read of untouched blocks skips the overlay scan
         static constexpr uint32_t kBlkBits = 1u << 20;
         std::vector<uint8_t> blk = std::vector<uint8_t>(kBlkBits / 8, 0);
@@ -106,11 +110,12 @@ namespace ee1
             for (int i = 0; i < nw; ++i) for (uint32_t b = blkOf(w[i].addr), e = blkOf(w[i].addr + w[i].size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { blk[b >> 3] = 0; if (b == e) break; }
             for (uint32_t s : shUsed) { shKey[s] = 0u; shV[s] = 0u; }
             shUsed.clear();
-            nw = nc = nchk = nev = 0; stopAt = -1; stopped = lastWasCall = false; skip = false;
+            nw = nc = nchk = nev = 0; stopAt = -1; stopped = lastWasCall = false; skip = false; skipKind = 0; skipAddr = 0;
         }
     };
     static DryLog g_dryA, g_dryB;
     static DryLog *g_dry = nullptr; // the log the running dry function uses
+    static inline void drySkip(int kind, uint32_t addr) { if (!g_dry->skip) { g_dry->skipKind = (uint8_t)kind; g_dry->skipAddr = addr; } g_dry->skip = true; }
 
     // base memory of the dry runs: guest RAM = the rdram argument; scratchpad = g_drySpr if set, else the runtime's
     using DryObserver = void (*)(uint32_t addr, uint32_t size, const uint8_t *base);
@@ -137,7 +142,7 @@ namespace ee1
         const uint8_t *base;
         if (addr <= PS2_RAM_SIZE - size) base = rdram + addr;
         else if (dryIsSpr(addr, size) && drySprBase()) base = drySprBase() + ((addr & 0x7FFFFFFFu) - PS2_SCRATCHPAD_BASE);
-        else { g_dry->skip = true; std::memset(o, 0, size); return; }
+        else { drySkip(1, addr); std::memset(o, 0, size); return; }
         std::memcpy(o, base, size);
         if (g_dryObs) g_dryObs(addr, size, base);
         if (!g_dry->nw || !g_dry->marked(addr, size)) return;
@@ -146,7 +151,7 @@ namespace ee1
     static inline void dryWrite(uint32_t addr, uint32_t size, const void *in)
     {
         const bool ok = addr <= PS2_RAM_SIZE - size || dryIsSpr(addr, size);
-        if (!ok || g_dry->nw >= DryLog::capW) { g_dry->skip = true; return; }
+        if (!ok || g_dry->nw >= DryLog::capW) { drySkip(ok ? 3 : 2, addr); return; }
         if (g_dry->nw == (int)g_dry->w.size()) g_dry->w.resize(g_dry->w.empty() ? 4096 : g_dry->w.size() * 2);
         g_dry->mark(addr, size);
         DryWrite &w = g_dry->w[g_dry->nw++];
@@ -166,7 +171,7 @@ namespace ee1
 #ifdef EENAT_HARNESS
         if (g_dryChkCtx) g_dryChkPcs.push_back(g_dryChkCtx->pc);
 #endif
-        if (g_dry->nchk >= DryLog::capK) { g_dry->skip = true; return true; } // e.g. a poll loop: end the dry run ("due")
+        if (g_dry->nchk >= DryLog::capK) { drySkip(4, 0u); return true; } // e.g. a poll loop: end the dry run ("due")
         if (g_dry->nchk == (int)g_dry->chk.size()) g_dry->chk.resize(g_dry->chk.empty() ? 4096 : g_dry->chk.size() * 2);
         g_dry->chk[g_dry->nchk++] = cycles;
         if (g_dry->nev++ == g_dry->stopAt) { g_dry->stopped = true; g_dry->lastWasCall = false; return true; }
@@ -186,12 +191,12 @@ namespace ee1
     static inline void dryHwBegin() { g_dryHwN = 0; }
     static inline uint32_t dryHwRead(uint32_t addr)
     {
-        for (int i = 0; i < g_dry->nw; ++i) if (g_dry->w[i].addr == addr) { g_dry->skip = true; return 0u; }
+        for (int i = 0; i < g_dry->nw; ++i) if (g_dry->w[i].addr == addr) { drySkip(11, addr); return 0u; }
         uint32_t v = 0u; int i = 0;
         for (; i < g_dryHwN; ++i) if (g_dryHwCache[i].addr == addr) { v = g_dryHwCache[i].v; break; }
         if (i == g_dryHwN)
         {
-            if (!g_dryHwSrc || !g_dryHwSrc(addr, v) || g_dryHwN == (int)(sizeof(g_dryHwCache) / sizeof(g_dryHwCache[0]))) { g_dry->skip = true; return 0u; }
+            if (!g_dryHwSrc || !g_dryHwSrc(addr, v) || g_dryHwN == (int)(sizeof(g_dryHwCache) / sizeof(g_dryHwCache[0]))) { drySkip(11, addr); return 0u; }
             g_dryHwCache[g_dryHwN++] = {addr, v};
         }
         if (g_dryObs) { uint8_t b[4]; std::memcpy(b, &v, 4); g_dryObs(addr, 4u, b); }
@@ -199,7 +204,7 @@ namespace ee1
     }
     static inline void dryHwWrite(uint32_t addr, uint32_t v)
     {
-        if (g_dry->nw >= DryLog::capW) { g_dry->skip = true; return; }
+        if (g_dry->nw >= DryLog::capW) { drySkip(3, addr); return; }
         if (g_dry->nw == (int)g_dry->w.size()) g_dry->w.resize(g_dry->w.empty() ? 4096 : g_dry->w.size() * 2);
         g_dry->mark(addr, 4u);
         DryWrite &w = g_dry->w[g_dry->nw++];
@@ -210,16 +215,16 @@ namespace ee1
     {
         uint32_t eeTimerLoad(uint32_t a) { return dryHwRead(a); }
         bool eeTimerStore(uint32_t a, uint32_t v) { dryHwWrite(a, v); return true; }
-        template <class... A> uint32_t eeDmaLoad(A &&...) { g_dry->skip = true; return 0u; }
-        template <class... A> bool eeDmaStore(A &&...) { g_dry->skip = true; return true; }
-        template <class... A> uint64_t gsStatusLoad(A &&...) { g_dry->skip = true; return 0u; }
-        template <class... A> void gsDisplayStore(A &&...) { g_dry->skip = true; }
+        template <class... A> uint32_t eeDmaLoad(A &&...) { drySkip(10, 0u); return 0u; }
+        template <class... A> bool eeDmaStore(A &&...) { drySkip(10, 0u); return true; }
+        template <class... A> uint64_t gsStatusLoad(A &&...) { drySkip(10, 0u); return 0u; }
+        template <class... A> void gsDisplayStore(A &&...) { drySkip(10, 0u); }
     };
     static DryMem g_dryMem;
 
     static inline bool dryDispatch(R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall, uint32_t kind)
     {
-        if (g_dry->nc >= DryLog::capC) { g_dry->skip = true; ctx->pc = 0u; return false; } // stop the dry loop
+        if (g_dry->nc >= DryLog::capC) { drySkip(5, target); ctx->pc = 0u; return false; } // stop the dry loop
         if (g_dry->nc == (int)g_dry->c.size()) g_dry->c.resize(g_dry->c.empty() ? 256 : g_dry->c.size() * 2);
         DryCall &c = g_dry->c[g_dry->nc++];
         std::memset(&c, 0, sizeof(c));
@@ -245,14 +250,14 @@ namespace ee1
         DryMem &memory() { return g_dryMem; }
 
         // anything else that leaves the function's own work: not comparable on a dry run
-        template <class... A> void handleBreak(A &&...) { g_dry->skip = true; }
-        template <class... A> void handleSyscall(A &&...) { g_dry->skip = true; }
-        template <class... A> void SignalException(A &&...) { g_dry->skip = true; }
-        template <class... A> void clearLLBit(A &&...) { g_dry->skip = true; }
-        template <class... A> void executeVU0Microprogram(A &&...) { g_dry->skip = true; }
+        template <class... A> void handleBreak(A &&...) { drySkip(7, 0u); }
+        template <class... A> void handleSyscall(A &&...) { drySkip(8, 0u); }
+        template <class... A> void SignalException(A &&...) { drySkip(12, 0u); }
+        template <class... A> void clearLLBit(A &&...) { drySkip(12, 0u); }
+        template <class... A> void executeVU0Microprogram(A &&...) { drySkip(9, 0u); }
 #define EE1_DRY_LS(N, T) \
-        T Load##N(uint8_t *, R5900Context *, uint32_t) { g_dry->skip = true; return T{}; } \
-        void Store##N(uint8_t *, R5900Context *, uint32_t, T) { g_dry->skip = true; }
+        T Load##N(uint8_t *, R5900Context *, uint32_t a) { drySkip(6, a); return T{}; } \
+        void Store##N(uint8_t *, R5900Context *, uint32_t a, T) { drySkip(6, a); }
         EE1_DRY_LS(8, uint8_t) EE1_DRY_LS(16, uint16_t) EE1_DRY_LS(32, uint32_t) EE1_DRY_LS(64, uint64_t) EE1_DRY_LS(128, __m128i)
 #undef EE1_DRY_LS
     };
@@ -279,11 +284,11 @@ namespace ee1
         { return dryDispatch(ctx, target, source, fall, (uint32_t)PS2Runtime::GuestBranchKind::DirectCall); }
         bool callr(uint32_t target, uint32_t source, uint32_t fall)
         { return dryDispatch(ctx, target, source, fall, (uint32_t)PS2Runtime::GuestBranchKind::IndirectCall); }
-        void brk() { g_dry->skip = true; } // as DryRuntime::handleBreak: not comparable
+        void brk() { drySkip(7, 0u); } // as DryRuntime::handleBreak: not comparable
         // EE timer registers (runtime->memory().eeTimerLoad / eeTimerStore of the generated code), see dryHwRead
         uint32_t hwread(uint32_t addr) { return dryHwRead(addr); }
         bool hwwrite(uint32_t addr, uint32_t v) { dryHwWrite(addr, v); return true; }
-        void ovf() { g_dry->skip = true; } // as DryRuntime::SignalException: not comparable
+        void ovf() { drySkip(12, 0u); } // as DryRuntime::SignalException: not comparable
     };
 
     static inline uint64_t s32(uint32_t v) { return (uint64_t)(int64_t)(int32_t)v; }

@@ -100,7 +100,8 @@ namespace eenat
         std::chrono::steady_clock::time_point last;
         // eenat-CAP: a tail function's plain oracle lives in its own TU (gen_all --capture-tail, eenat_tail_NN.cpp, own
         // dry environment): ext(extIdx, rdram, ctx, observer) runs it dry and returns the skip flag; plain is then null
-        bool (*ext)(int, uint8_t *, R5900Context *, ee1::DryObserver) = nullptr; int extIdx = 0;
+        bool (*ext)(int, uint8_t *, R5900Context *, ee1::DryObserver, uint32_t *) = nullptr; int extIdx = 0;
+        uint32_t skips = 0, written = 0; // dry runs not written (skip / read overflow) / written; 25 skips with none written: one log line with the reason
     };
     struct CapFile
     {
@@ -157,17 +158,26 @@ namespace eenat
         g_capf.reads.clear(); g_capf.nreads = 0; g_capf.overflow = false;
         bool skip;
         g_capT0.store(capNowMs()); g_capCur.store(c.entry);
-        if (c.ext) skip = c.ext(c.extIdx, rdram, &b, capObserve);
+        uint32_t why[2] = {0u, 0u}; // skip kind (dry.h DryLog::skipKind) and address
+        if (c.ext) skip = c.ext(c.extIdx, rdram, &b, capObserve, why);
         else
         {
             ee1::dryHwBegin();
             ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryObs = capObserve;
             { ee1::DryRuntime dr; c.plain(rdram, &b, &dr); }
             ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;
-            skip = ee1::g_dryB.skip;
+            skip = ee1::g_dryB.skip; why[0] = ee1::g_dryB.skipKind; why[1] = ee1::g_dryB.skipAddr;
         }
         g_capCur.store(0);
-        if (skip || g_capf.overflow) { ++g_capf.skipped; return; }
+        if (skip || g_capf.overflow)
+        {
+            ++g_capf.skipped;
+            if (++c.skips == 25 && c.written == 0)
+                std::fprintf(stderr, "[eenat] capture: 0x%06X 25 dry runs not written, none written (%s kind %u at 0x%08X)\n", c.entry,
+                             g_capf.overflow ? "read overflow" : "skip", why[0], why[1]);
+            return;
+        }
+        ++c.written;
         const uint32_t hdr[4] = {0x31434E45u, c.entry, (uint32_t)sizeof(R5900Context), (uint32_t)g_capf.nreads};
         const uint32_t rb[2] = {(uint32_t)g_capf.reads.size(), 0u};
         std::fwrite(hdr, 4, 4, g_capf.f); std::fwrite(&k, 8, 1, g_capf.f); std::fwrite(rb, 4, 2, g_capf.f);

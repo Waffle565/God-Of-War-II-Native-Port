@@ -140,12 +140,13 @@ for k in range(ntail):
         T += [f'#define {fn} eenatTPlain_{e:06X}', f'#include "{fn}.cpp"', f'#undef {fn}']
     T += ['#undef PS2Runtime', 'static const ee1::DryFn kFns[] = {' + ', '.join(f'eenatTPlain_{e:06X}' for e, _ in part) + '};',
           'bool eenatLiveHwSrc(uint32_t addr, uint32_t &v);',
-          f'bool eenatTailRun{k:02d}(int i, uint8_t *rdram, R5900Context *ctx, ee1::DryObserver obs)',
+          f'bool eenatTailRun{k:02d}(int i, uint8_t *rdram, R5900Context *ctx, ee1::DryObserver obs, uint32_t *why)',
           '{',
           '    ee1::g_dryHwSrc = eenatLiveHwSrc; ee1::dryHwBegin();',
           '    ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryObs = obs;',
           '    { ee1::DryRuntime dr; kFns[i](rdram, ctx, &dr); }',
           '    ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;',
+          '    why[0] = ee1::g_dryB.skipKind; why[1] = ee1::g_dryB.skipAddr;',
           '    return ee1::g_dryB.skip;',
           '}']
     tp, body = os.path.join(a.out, f'eenat_tail_{k:02d}.cpp'), '\n'.join(T) + '\n'
@@ -171,7 +172,7 @@ for e in plain:
     fn = fname[e]
     L += [f'#define {fn} eenatPlain_{e:06X}', f'#include "eeplain_{fn}.inc"', f'#undef {fn}']
 L += ['#elif defined(EENAT_ALL_GLUE)', '#include "eenat_glue.h"']
-L += [f'bool eenatTailRun{k:02d}(int, uint8_t *, R5900Context *, ee1::DryObserver);' for k in range(ntail)]
+L += [f'bool eenatTailRun{k:02d}(int, uint8_t *, R5900Context *, ee1::DryObserver, uint32_t *);' for k in range(ntail)]
 L += ['namespace eenat', '{']
 L.append('static Lot g_lots[] = {' + ', '.join(f'{{"{lot.upper()}", {lot}::kDefaultOn, false, {len(ents)}}}' for lot, _, ents in lots) + ('' if lots else '{"none", false, false, 0}') + '};')
 L.append(f'static constexpr int kLots = {len(lots)};')
