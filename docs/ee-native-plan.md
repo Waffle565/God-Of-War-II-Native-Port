@@ -249,7 +249,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | C0 | todo | - | capture run after L00 (coordinator's go, pc_lock slot, after the comb10 fullcheck) |
 | L01 | wip | eenat-L01 | semantics in port/eenat/lots/L01.md (branch eenat/L01); next: l01.inc leaves 0x2813A8, 0x13BEF8, 0x1810F8, 0x13C408, 0x18B200 |
 | L02 | todo | - | 0x170460 (leaf, warm-up), then 0x170DB8 in parts (resume PCs first) |
-| L03 | todo | - | 0x1759C0 |
+| L03 | wip | eenat-L03 | 14/18 written (unchecked); next 0x174E68, 0x178180, 0x173B28, 0x1759C0; then harness fuzz / replay |
 | L04 | todo | - | 0x179C50 |
 | L05 | todo | - | 0x272B28 / 0x272730, then 0x112380 |
 | L06 | todo | - | 0x2A4468 template (also 0x2A2E48 / 0x2A3D18) |
