@@ -984,3 +984,18 @@ residency), not counting the GS-thread and GPU items 13.3 also needs for 1020.
 thread and the GameThread still need their own work for 50 fps; 60 fps at stock clocks stays out of reach on the GPU.
 Its open question is not the drawing (the families exist) but the batch identity; the prototype's P0 (2-3 days) answers
 that before anything is built.
+
+### 13.7 Go/no-go thresholds (agent nor-gng, 2026-12-24, written BEFORE any measurement)
+The user approved only the P0 check (13.6), not the Skin prototype. Fixed here before measuring, so the verdict in 13.8
+cannot be fitted to the numbers. Worker ms per frame are scaled with the console clock sweep
+([performance.md](performance.md) "Clock sweep 2026-12-24": worker 16.22 ms/f at 1785, 17.05 at 1581, 24.56 at 1020).
+| # | quantity | GO if | measured where |
+|---|---|---|---|
+| T1 | Skin (kind 5) runs skippable: same run signature (kind + ordered list of its REF source blocks {address, qwc}) seen at its previous sighting <= 100 ms before, no write fault on any of its source pages since then, no per-frame (inline / non-REF) bytes in its vertex streams, no per-frame STROW | **>= 85 %** of Skin runs in fights after the level load (each fight item; the suite mean is reported but every fight must pass) | PC census (GOW_NORGNG) |
+| T2 | projected worker saving of the Skin prototype = skippable Skin share x Skin share of the worker x worker ms x the per-run cost removed (13.3: ~55 %) | **>= 1.2 ms/f at 1785** (>= 2.1 at 1020) | PC census x console weights (estimate) |
+| T3 | write-fault frequency on the protected (mesh source) pages, fights after the load | **<= 1 fault per frame** on average over all protected pages (~30-50 /s), and the "hot" pages (>= 1 fault/s each, taken off the protected set) hold **<= 10 %** of the Skin runs (they count as not skippable in T1 anyway) | PC census |
+| T4 | write-fault cost on the console: protect -> store -> data abort -> handler unprotects -> resume, per fault | **resume works** (the store lands, the thread continues, >= 10 000 faults, 0 crashes) and **<= 50 us per fault** (median); with T3 that bounds the trap at <= 0.05 ms/f at 1785 | console test NRO |
+| T5 | fault cost per frame = T3 rate x T4 cost (+ the re-protect calls per frame) | **<= 0.1 ms/f** at 1020 on the faulting threads (GameThread / IOP) | product (estimate) |
+| T6 | if T4 fails: the exact fallback (page-dirty map in `Ps2FastWrite*` + the native writers) | GameThread cost **<= 0.4 ms/f** at 1785 (13.6), estimated from the store count per frame x the cost of one extra byte store | estimate (no build) |
+Verdict rule: GO for the Skin prototype only if T1, T2, T3 pass and either T4 + T5 pass or T6 passes. Anything else is
+NO-GO and lot 5 stays closed with the measured reason.
