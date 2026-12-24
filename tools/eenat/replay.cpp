@@ -125,7 +125,7 @@ namespace
         return r;
     }
 
-    struct FnStat { std::set<uint32_t> sites; int maxEv = 0; uint64_t entries = 0, replayed = 0, resumes = 0, mism = 0, uncov = 0, skipped = 0, capincons = 0, fuzz = 0, fuzzMism = 0, fuzzSkip = 0; int printed = 0; };
+    struct FnStat { std::set<uint32_t> sites; int maxEv = 0; uint64_t capconflict = 0; uint64_t entries = 0, replayed = 0, resumes = 0, mism = 0, uncov = 0, skipped = 0, capincons = 0, fuzz = 0, fuzzMism = 0, fuzzSkip = 0; int printed = 0; };
 
     // one full test from `in`: native-dry vs plain-dry; with stopAt >= 0 both stop at that event and are resumed
     // (call: at its fall-through; checkpoint: at the pc the code stored), in the same overlay, to the end.
@@ -357,19 +357,27 @@ int main(int argc, char **argv)
                 else { const uint32_t off = (a & 0x7FFFFFFFu) - PS2_SCRATCHPAD_BASE; g_spr[off] = 0; g_sprKnown[off >> 3] &= (uint8_t)~(1u << (off & 7)); }
             }
             touched.clear();
+            bool conflict = false;
             for (size_t o = 0; o + 8 <= reads.size();)
             {
                 uint32_t addr, size; std::memcpy(&addr, &reads[o], 4); std::memcpy(&size, &reads[o + 4], 4); o += 8;
                 for (uint32_t b = 0; b < size; ++b)
                 {
                     const uint32_t x = addr + b;
-                    if (x < kRam) { g_ram[x] = reads[o + b]; g_known[x >> 3] |= (uint8_t)(1u << (x & 7)); }
+                    if (x < kRam)
+                    {
+                        // the same byte read twice with different values: RAM changed under the capture's dry run
+                        // (another thread / DMA); the record is not replayable as one snapshot
+                        if ((g_known[x >> 3] >> (x & 7) & 1u) && g_ram[x] != reads[o + b]) conflict = true;
+                        g_ram[x] = reads[o + b]; g_known[x >> 3] |= (uint8_t)(1u << (x & 7));
+                    }
                     else { const uint32_t off = (x & 0x7FFFFFFFu) - PS2_SCRATCHPAD_BASE; if (off >= PS2_SCRATCHPAD_SIZE) continue; g_spr[off] = reads[o + b]; g_sprKnown[off >> 3] |= (uint8_t)(1u << (off & 7)); }
                     touched.push_back(x);
                 }
                 o += size;
             }
             ++st[fi].entries;
+            if (conflict) { ++st[fi].capconflict; continue; }
             testEntry(eenat::g_hfns[fi], st[fi], in, call, resumeMax);
         }
         std::fclose(f);
@@ -418,7 +426,12 @@ int main(int argc, char **argv)
         if (!caps.empty() && s.replayed && f.nsites && hit * 100 < minBody * f.nsites)
         { pass = false; std::snprintf(b, sizeof(b), " 0x%06X body %d/%d sites<%d%%", f.entry, hit, f.nsites, minBody); why += b; }
         if (s.mism || s.fuzzMism) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X mismatches", f.entry); why += b; }
-        if (s.uncov || s.capincons) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X uncovered", f.entry); why += b; }
+        // capinconsistent / capconflict: the PLAIN oracle could not replay the record (its reads are not one snapshot):
+        // unusable evidence, neither pass nor fail; counted, and --min / --min-body still need enough good records
+        if (s.capconflict || s.capincons)
+            std::printf("[eenat] %s 0x%06X unusable records: %llu conflicting reads, %llu plain-uncovered\n", f.lot, f.entry,
+                        (unsigned long long)s.capconflict, (unsigned long long)s.capincons);
+        if (s.uncov) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X uncovered", f.entry); why += b; }
         if (!caps.empty() && s.replayed < minRep) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X replayed<%llu", f.entry, (unsigned long long)minRep); why += b; }
         if (caps.empty() && fuzzN && s.fuzz == 0) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X no fuzz case ran", f.entry); why += b; }
     }
