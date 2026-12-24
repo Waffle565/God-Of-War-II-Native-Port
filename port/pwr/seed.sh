@@ -4,7 +4,9 @@
 # to comb10's get comb10's mtime, paths rewritten (port/comb8/seed.py). Then only the changed files rebuild.
 set -e
 E="/c/Users/lovas/Claude/God Of War II/ext"; A="$E/PS2Recomp-comb10"; B="$E/PS2Recomp-pwr"
-[ -d "$B/out/build" ] && { echo "already seeded"; exit 0; }
+# done = the marker (a seed cut short leaves no marker and is redone from scratch: copies are idempotent)
+[ -f "$B/out/.seeded" ] && { echo "already seeded"; exit 0; }
+rm -rf "$B/out/build"
 cd "$A"
 git status --short --ignored | grep '^!!' | sed 's/^!! //' | grep -v '^out/' | while read -r p; do
   mkdir -p "$B/$(dirname "$p")"; cp -a "$A/$p" "$B/$(dirname "$p")/"; done
@@ -13,4 +15,5 @@ mkdir -p "$B/out"; cp -a "$A/out/build" "$B/out/build"
 cd "$B"; git ls-files | while read -r p; do cmp -s "$A/$p" "$B/$p" && touch -r "$A/$p" "$B/$p"; done
 echo mtimes
 python "/c/Users/lovas/Claude/God Of War II/port/comb8/seed.py" "$B/out/build" PS2Recomp-comb10 PS2Recomp-pwr
+touch "$B/out/.seeded"
 echo SEED_DONE
