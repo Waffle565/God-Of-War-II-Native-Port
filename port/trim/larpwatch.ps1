@@ -5,5 +5,6 @@ $m = Join-Path $Root 'port/trim/lowprio.on'; $f = Join-Path $Root 'port/trim/lar
 while (Test-Path $m) {
   $v = if (Get-Process -Name larp -ErrorAction SilentlyContinue) { '1' } else { '0' }
   [IO.File]::WriteAllText($f, $v)
+  [IO.File]::WriteAllText($f + '.ram', [string][int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB))
   Start-Sleep -Seconds 3
 }

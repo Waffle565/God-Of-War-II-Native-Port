@@ -5,7 +5,7 @@
 # port/trim/pcq.hold.ext (a coordinator hold): no unit starts while it exists. s6r = stage 6 again. NOTBEFORE=<epoch s>: no unit starts before then (coordinator pauses). lowprio.ps1 keeps the trim runners at low priority. Outputs port/trim/pcqu/<unit>.out, log port/trim/pcqsup.out.
 cd "$(dirname "$0")/../.."
 larp() { [ "$(cat port/trim/larp.state 2>/dev/null)" = 1 ]; }  # written by larpwatch.ps1 (no spawn per poll)
-waitfree() { local g=0; while [ $g -lt 300 ] || [ "$(date +%s)" -lt "${NOTBEFORE:-0}" ] || [ -f port/trim/pcq.hold.ext ]; do if larp; then g=0; [ -f port/trim/pcq.hold ] || { touch port/trim/pcq.hold; echo "$(date +%T) larp running: hold"; }; else g=$((g+10)); fi; sleep 10; done; [ -f port/trim/pcq.hold.ext ] || rm -f port/trim/pcq.hold; }
+waitfree() { local g=0; while [ $g -lt 300 ] || [ "$(date +%s)" -lt "${NOTBEFORE:-0}" ] || [ -f port/trim/pcq.hold.ext ]; do if larp || [ "$(cat port/trim/larp.state.ram 2>/dev/null || echo 99)" -lt 8 ]; then g=0; [ -f port/trim/pcq.hold ] || { touch port/trim/pcq.hold; echo "$(date +%T) larp running: hold"; }; else g=$((g+10)); fi; sleep 10; done; [ -f port/trim/pcq.hold.ext ] || rm -f port/trim/pcq.hold; }
 killtree() { # Windows-side tree kill of the unit's bash (MSYS pid -> WINPID)
   local w; w=$(ps -p "$1" 2>/dev/null | awk 'NR==2 {print $4}'); [ -n "$w" ] && taskkill //F //T //PID "$w" >/dev/null 2>&1
   powershell -NoProfile -Command 'Get-Process ps2EntryRunner -EA SilentlyContinue | ? { $_.Path -like "*trim*" } | Stop-Process -Force' 2>/dev/null
