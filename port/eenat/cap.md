@@ -7,6 +7,12 @@
 | `c1.bin` (superseded by c1b) | 176 942 230 B (57 k records) | 53310763675cea03a860a5bd586ba554 | **C1** 2026-12-24 04:45-04:50 (eenat-CAP), `CAPBIN=bin_cap GOW_EENAT_CAPTURE_N=600 GOW_EENAT_CAPTURE_MS=400 bash port/eenat/capn.sh c1 boss:Colossus_of_Rhodes 240`: the C0 exe (hot lots only), RHOD10 start card (Colossus of Rhodes), title -> Load -> gameplay at 62 s -> PLAY 78 s -> FIGHT 102-230 s; run dir port/eenat/c1run |
 | `c0b.bin` | 307 721 933 B (101 k records) | 3e9b8294f50a2be89a0c34eb923a2071 | **C0b** 2026-12-24 06:25-06:30 (eenat-CAP), `GOW_EENAT_CAPTURE_N=300 GOW_EENAT_CAPTURE_MS=400 GOW_EENAT_CAPTURE_TAIL_N=60 bash port/eenat/capbatch.sh c0b:level:CMBT11:300 ...`: exe port/eenat/bin_cap2 (md5 dff7db0b..., hot + 6220 tail functions, dry.h with the 256k caps of d37042e and the O(1) overlay), CMBT11 start card, gameplay at 58 s, PLAY 78 s, FIGHT 102-290 s; 0x170DB8: 300 records up to 21 740 reads (C0: 46, <= 16: every long body was skipped) |
 | `c1b.bin` | 390 074 687 B (137 k records) | 1e16db089d43eb57d055019efc4a913c | **C1b** 06:30-06:34, same batch: `c1b:boss:Colossus_of_Rhodes:240` (RHOD10 start card, gameplay at 60 s, PLAY + FIGHT to 230 s) |
+| `c3.bin` | 302 295 836 B (106 k records) | 99409af781d0da1088778924c0344000 | **C3** 06:34-06:38 `c3:level:PEGA42:240` (start card, gameplay 59 s, PLAY + FIGHT); same batch and exe as C0b |
+| `c4.bin` | 317 817 640 B (110 k records) | cdf0ef17c33cf53e27a05005af255f33 | **C4** 06:38-06:42 `c4:level:ATLAS220:240` (start card, gameplay 60 s); same batch and exe as C0b |
+| `c5.bin` | 326 702 242 B (111 k records) | 3085531cbbcdf89a23c8e768534b153e | **C5** 06:42-06:47 `c5:level:BOG20:240` (start card, gameplay 60 s); same batch and exe as C0b |
+| `c6.bin` | 190 785 396 B (74 k records) | 360554d0da3604b5ae58acb675df2066 | **C6** 06:47-06:49 `c6:movie:ATLASTITANWAR:130` (rhodes card, GOW_MOVIE forced at 66 s); same batch and exe as C0b |
+| `c7.bin` | 325 310 694 B (110 k records) | f6ea77d725465448e9c7262bf2fc6e6b | **C7** 06:49-06:53 `c7:save:CMBT11:240`: native save store (GOW_NATIVE_MC2=1, card migrated to card.saves), debug save menu at 80 s -> Yes -> slot -> overwrite -> saved at 113 s (game state 19 -> 20 -> 11, session backup written), pause menu at 160 s, FIGHT; same batch and exe as C0b |
+| `c8.bin` | 363 742 849 B (134 k records) | f555c0e19754d71771976515d8e3af40 | **C8** 06:53-06:57 `c8:menu:200`: the down / X / circle walk on the title; it ended in Load -> slot -> gameplay at 63 s (rhodes card), so title / load menus only 48-63 s, then gameplay; same batch and exe as C0b |
 
 Coverage of both together (`python -I port/eenat/capstat.py port/eenat/cap/c0.bin port/eenat/cap/c0menu.bin`): 174 of
 190 functions captured; >= 50 records: L02 / L03 / L05-L08 / L12 / L16 all, L01 28 of 29 (0x14EE38: 0), L04 8 / 9
@@ -37,3 +43,17 @@ calls, so long bodies such as 0x170DB8 were never recorded)**: 184 of 190 hot fu
 11FA40, 227048, 226AF0, 247BD8, 1559F0 (0); 0x170DB8 600 records. Tail lots: 3271 of 6307 functions captured, 1381 >= 50
 (TAIL_N 60 per run). The title / load menus are only passed through here (C0menu's menu-only records: a `menu` route
 run follows). Use: `--replay port/eenat/cap/c0b.bin port/eenat/cap/c1b.bin` (+ later Cn).
+
+**C0b + C1b + C3..C8 (batch 1, one suite hold 06:24-06:57, exe bin_cap2 dff7db0b)**: 884 k records, 2.4 GB. Hot: 184
+of 190, the same 6 at 0 in every route (14EE38, 11FA40, 227048, 226AF0, 247BD8, 1559F0: F-ranked in fights, so they
+are entered; most likely every dry run is skipped. The next exe logs the first skip reason per function:
+`[eenat] capture: 0x... 25 dry runs not written, none written (skip kind K at 0x...)`, kinds in dry.h DryLog::skipKind).
+Tail (TAIL_N 60 per run): 3522 of 6307 captured, 2138 >= 50:
+
+| lot | T01 | T02 | T03 | T04 | T05 | T06 | T07 | T08 | T09 | T10 | T11 | T12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| fns | 358 | 501 | 538 | 452 | 416 | 439 | 291 | 425 | 470 | 1241 | 675 | 501 |
+| captured | 248 | 418 | 453 | 184 | 126 | 291 | 128 | 285 | 295 | 690 | 275 | 129 |
+| >= 50 | 185 | 315 | 358 | 70 | 39 | 117 | 80 | 175 | 177 | 390 | 145 | 87 |
+
+Replay set: `--replay port/eenat/cap/c0b.bin port/eenat/cap/c1b.bin port/eenat/cap/c3.bin ... port/eenat/cap/c8.bin`.
