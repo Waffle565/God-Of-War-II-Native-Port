@@ -88,10 +88,12 @@ plain = [e for e in order if e in plainset]
 
 os.makedirs(a.out, exist_ok=True)
 for f in os.listdir(a.out):
+    if f in ('eenat_dry.h', 'eenat_glue.h'): continue  # rewritten below only when changed
     if a.capture_tail and re.fullmatch(r'eenat_tail_\d\d\.cpp', f): continue  # rewritten below only when changed (mtime: no rebuild)
     if f.startswith('eenat_') or f.startswith('eeplain_'): os.remove(os.path.join(a.out, f))
-shutil.copyfile(os.path.join(HERE, 'dry.h'), os.path.join(a.out, 'eenat_dry.h'))
-shutil.copyfile(os.path.join(HERE, 'glue.h'), os.path.join(a.out, 'eenat_glue.h'))
+for src, dst in (('dry.h', 'eenat_dry.h'), ('glue.h', 'eenat_glue.h')):  # kept when unchanged (mtime: the tail TUs include eenat_dry.h)
+    s, d = os.path.join(HERE, src), os.path.join(a.out, dst)
+    if not (os.path.exists(d) and open(s, 'rb').read() == open(d, 'rb').read()): shutil.copyfile(s, d)
 res = {}; sites = {}
 SITE = re.compile(r'dispatchGuestBranch\(rdram, ctx, [^,]+, 0x([0-9A-Fa-f]+)u, 0x([0-9A-Fa-f]+)u, PS2Runtime::GuestBranchKind::(\w+)')
 for e in plain:
