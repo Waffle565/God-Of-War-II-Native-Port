@@ -101,13 +101,20 @@ Record (little endian): `u32 magic 'ENC1'`, `u32 entry`, `u32 sizeof(R5900Contex
 the call}. Files under `port/eenat/cap/` (git-ignored), 2 GB cap per file.
 
 ## 7. Harness (CPU only, no window, no GPU)
-`bash port/eenat/harness.sh <lot> [--replay <cap files...>] [--fuzz N] [--fn 13BEF8]` (takes build_lock itself;
+`bash port/eenat/harness.sh <lot> [--lots <dir>] [--replay <cap files...>] [--fuzz N] [--fn 13BEF8] [--min 50]
+[--resume-max 64] [--selfcap <file> N]` (`--lots`: the folder holding `<lot>.inc`, default port/eenat/lots; in a lot
+worktree run it from that worktree; takes build_lock itself, rebuilds only when the inputs changed;
 builds `port/eenat/bin/replay_<lot>.exe` from the lot file, dry.h and the lot's plain functions, MSVC -O2, no /Zi).
 For every captured entry of the lot's functions: memory = only the captured bytes; plain-dry and native-dry are
 compared as check mode does (write sequence, call records, checkpoint cycles, final `R5900Context` memcmp).
 Resume test: for every call / checkpoint record k of the plain run, both are stopped at k and re-entered at its
 resume PC with the same context and overlay, then compared to the end. A native read of a byte not in the capture
-= `uncovered` (fails, unlike skipped). `--fuzz N`: random contexts, memory = a fixed hash of the address (leaves).
+= `uncovered` (fails, unlike skipped). `--fuzz N`: random contexts (GPRs: RAM / scratchpad pointers, small and raw values; random FPRs incl. specials;
+every 8th case enters at a resume PC), memory = a fixed hash of the address (half the words RAM pointers); skipped =
+a dry run that left RAM. `--selfcap <file> N`: writes N fuzz entries per function in the capture format (with the
+bytes the plain run read), to test replay / resume before C0 (`--selfcap f 300 --replay f`).
+Pilot: `bash port/eenat/harness.sh l01 --lots tools/eenat/pilot --selfcap port/eenat/cap/p.bin 300 --replay
+port/eenat/cap/p.bin --fuzz 50000` (0x2813A8, 0x13BEF8, 0x14C610: PASS; a changed offset or a dropped resume PC FAILs).
 Output, one line per function and a verdict (exit 0 only on PASS):
 `[eenat] l01 0x13BEF8 entries=200 replayed=200 resumes=0 mismatches=0 uncovered=0 skipped=0 fuzz=100000/0`
 `HARNESS PASS l01` / `HARNESS FAIL l01 <reason>`. Pass = 0 mismatches, 0 uncovered, every function >= 50 replayed
