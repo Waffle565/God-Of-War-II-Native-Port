@@ -20,8 +20,8 @@ ok_to_run() {
 runners() { powershell -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.ExecutablePath -like '*\port\fullcheck\bin_fc10\ps2EntryRunner.exe' }).Count" | tr -dc '0-9'; }
 until ok_to_run; do sleep 60; done
 # hold (fc10 watcher 2026-12-24): port/fc10/hold.req makes the suite hold at its next item boundary; never pause.ps1
-# (it cuts the running item). Held = no fc10 runner alive, the last progress line an END / REDO / WAIT line, and no new
-# START for 30 s. hold.req is removed at the end only when this script created it.
+# (it cuts the running item). Held = the last progress line a HOLD line (fc10.py next, between items), no fc10 runner
+# alive, for 30 s. hold.req is removed at the end only when this script created it.
 mine=0
 trap '[ $mine = 1 ] && rm -f port/fc10/hold.req' EXIT
 if [ -f port/fc10/run.on ]; then
@@ -29,7 +29,7 @@ if [ -f port/fc10/run.on ]; then
   stable=0
   while [ $stable -lt 30 ]; do
     last=$(tail -1 $P | tr -d '\r')
-    if echo "$last" | grep -qvE ' START ' && [ "$(runners)" = 0 ]; then stable=$((stable + 5)); else stable=0; fi
+    if echo "$last" | grep -qE 'HOLD' && [ "$(runners)" = 0 ]; then stable=$((stable + 5)); else stable=0; fi
     sleep 5
     [ "$(tail -1 $P | tr -d '\r')" = "$last" ] || stable=0
   done
