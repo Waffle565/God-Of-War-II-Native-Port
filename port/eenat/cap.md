@@ -13,6 +13,14 @@
 | `c6.bin` | 190 785 396 B (74 k records) | 360554d0da3604b5ae58acb675df2066 | **C6** 06:47-06:49 `c6:movie:ATLASTITANWAR:130` (rhodes card, GOW_MOVIE forced at 66 s); same batch and exe as C0b |
 | `c7.bin` | 325 310 694 B (110 k records) | f6ea77d725465448e9c7262bf2fc6e6b | **C7** 06:49-06:53 `c7:save:CMBT11:240`: native save store (GOW_NATIVE_MC2=1, card migrated to card.saves), debug save menu at 80 s -> Yes -> slot -> overwrite -> saved at 113 s (game state 19 -> 20 -> 11, session backup written), pause menu at 160 s, FIGHT; same batch and exe as C0b |
 | `c8.bin` | 363 742 849 B (134 k records) | f555c0e19754d71771976515d8e3af40 | **C8** 06:53-06:57 `c8:menu:200`: the down / X / circle walk on the title; it ended in Load -> slot -> gameplay at 63 s (rhodes card), so title / load menus only 48-63 s, then gameplay; same batch and exe as C0b |
+| `c9.bin` | 355 398 137 B (117 k records) | 4cda435b718db390b9587efbfd682cd4 | **C9** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c9:boss:Theseus:240`, (ISLE20); gameplay at 59-63 s, PLAY + FIGHT |
+| `c10.bin` | 329 703 456 B (113 k records) | 959f98d6c1ecfdbf40c357219245fd50 | **C10** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c10:boss:Kraken:240`, (PAL17); gameplay at 59-63 s, PLAY + FIGHT |
+| `c11.bin` | 318 939 854 B (109 k records) | 96e03f24f592fdff37e1a060300d2811 | **C11** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c11:boss:Lakhesis:240`, (SPIR20); gameplay at 59-63 s, PLAY + FIGHT |
+| `c12.bin` | 337 643 701 B (113 k records) | 5be7888e1896a1c9ce20490b60759dab | **C12** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c12:boss:Zeus:240`, (ZEUS10); gameplay at 59-63 s, PLAY + FIGHT |
+| `c13.bin` | 311 233 908 B (106 k records) | 332bba6427eeaee1106de0f4cf6aa9cc | **C13** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c13:boss:Perseus:240`, (ISLE47 perseuscdfight); gameplay at 59-63 s, PLAY + FIGHT |
+| `c14.bin` | 342 144 625 B (113 k records) | 0433f3eb3369c7768adc1809fc5a000b | **C14** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c14:level:RHOD23:240`, start card; gameplay at 59-63 s, PLAY + FIGHT |
+| `c15.bin` | 319 059 333 B (106 k records) | 6241081ab790bd588cbad4dd6973a062 | **C15** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c15:level:SPIR30:240`, start card; gameplay at 59-63 s, PLAY + FIGHT |
+| `c16.bin` | 371 453 940 B (113 k records) | 52cfc9a67e4d3cf5360b11b30e6649a2 | **C16** batch 2 (one hold 07:29-08:04, exe bin_cap2 24811207 = dff7db0b + skip-reason log), `c16:level:CMBT41:240`, start card; gameplay at 59-63 s, PLAY + FIGHT |
 
 Coverage of both together (`python -I port/eenat/capstat.py port/eenat/cap/c0.bin port/eenat/cap/c0menu.bin`): 174 of
 190 functions captured; >= 50 records: L02 / L03 / L05-L08 / L12 / L16 all, L01 28 of 29 (0x14EE38: 0), L04 8 / 9
@@ -65,7 +73,20 @@ Replay set: `--replay port/eenat/cap/c0b.bin port/eenat/cap/c1b.bin port/eenat/c
 - Runs: only `bash port/eenat/capbatch.sh <name>:<route>[:<secs>] ...` (one suite hold via port/fc10/hold.req for the whole
   batch, waits for the HOLD line; never pause.ps1), then leave the suite alone >= 30 min. Env used for batch 1:
   `GOW_EENAT_CAPTURE_N=300 GOW_EENAT_CAPTURE_MS=400 GOW_EENAT_CAPTURE_TAIL_N=60`.
-- Routes not yet captured: the other bosses (Theseus ISLE20, Kraken PAL17, Lakhesis SPIR20, Perseus ISLE47, Zeus
-  ZEUS10, Icarus BOG225), levels RHOD / SPIR / ISLE / PAL / FREE, CMBT21-73, more movies. boss:Barbarian_King needs
+- Next (batch 3, not before 08:35: 30 min after batch 2): the exe with the mirror fix (pcbuild_cap2f.out; md5 in
+  port/eenat/bin_cap2/bin.md5), rerun the richest routes so 11FA40 / 227048 / 14EE38 and the kind-1 tail functions get
+  records: `c17:level:CMBT11:300 c18:boss:Colossus_of_Rhodes:240 c19:boss:Theseus:240 c20:level:PEGA42:240` (+ new:
+  boss:Icarus (BOG225), level:ISLE10, level:PAL20, level:FREE11, movie:INTROHUD). Then grep the run logs for
+  `not written, none written` to list what is still never writable. boss:Barbarian_King needs
   >= 400 s (gameplay only at 232 s).
 - After each batch: capstat for the new files (`--fns` with the open hot functions), md5 + size rows above, a note to main.
+
+**Batch 2 (C9..C16) + batch 1**: 1.77 M records, 5.0 GB. Hot still 184 / 190. Tail 3703 / 6307 captured, 2477 >= 50
+(T01 204, T02 344, T03 387, T04 107, T05 54, T06 144, T07 98, T08 206, T09 200, T10 452, T11 188, T12 93 >= 50).
+Why the 6 hot functions have no record (exe 24811207 log, C9 / C10; dry.h DryLog::skipKind): 11FA40 read at 0x3F000000,
+227048 read at 0x08000170, 14EE38 write at 0x05000000 (kind 1 / 2: the dry runs skipped every non-special address above
+RAM, which the real macros map to RAM & PS2_RAM_MASK; **fixed in dry.h** "a non-special address above RAM", exe rebuild
+08:05); 1559F0 read at 0xFFFF0D4F (kseg3: special, still skipped: the real path is runtime->Load32); 247BD8 the 256k
+write cap (kind 3: a loop whose exit depends on a call's result runs on in the dry run, calls being no-ops); 226AF0 no
+log line (fewer than 25 skips). Of the 93 functions logged in C9 / C10, 60 were kind 1, 9 kind 2: batch 3 with the
+fixed exe should add many tail functions too.
