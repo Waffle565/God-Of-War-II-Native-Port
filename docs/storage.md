@@ -312,3 +312,11 @@ edits); `wsl-backup`, `cards\`, `gow1\ext\PS2Recomp-kl\out\build-pc` (phase 3). 
   7051 ignored paths outside `out/` (6588 in ps2xRuntime/src/runner = generated recompiler output, 452 in
   ps2xRuntime/src/lib/gs/gpu/dk_work, 9 in ps2xIOP/src/native = iopn_sync.sh copies, 2 in ps2xRuntime/include). Most
   likely all regenerable, but nothing removed; needs a decision on these before `git worktree remove`.
+- PS2Recomp-snd worktree REMOVED after the check (coordinator / PC manager): the 7051 ignored paths were all generated:
+  `ps2xRuntime/src/runner` (.gitignore:21; recompiler output + gow2_overrides.cpp = port/overrides copy by pcbuild.sh;
+  all 6588 md5-equal to ext/PS2Recomp-comb10's, which is a superset), `dk_work/*.dksh.log` (.gitignore:11 `*.log`,
+  shader-compiler logs), `ps2xIOP/src/native/iopn_*.cpp` (native/.gitignore:1, tools/iop/iopn_sync.sh copies; md5-equal
+  to comb10), `ps2xRuntime/include/ps2_recompiled_{functions,stubs}.h` (.gitignore:16-17; md5-equal to comb10). Deleted
+  out/ + those files, then `git worktree remove` without --force (left the empty dir, removed with rmdir). Branch gow2-snd
+  (8a2d5ea) kept; recreate with `git -C ext/PS2Recomp worktree add ../PS2Recomp-snd gow2-snd` (note at the top of
+  port/snd/seed.sh). C: free 228.3 -> 236.8 GB (+8.5 GB).
