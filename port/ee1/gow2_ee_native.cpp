@@ -139,45 +139,57 @@ namespace ee1
     // Real: the generated macros' semantics (RAM direct, else special address -> runtime with the guest pc published,
     // else the wrapped / mirrored fast path); `sync` first writes the host locals back so the runtime sees the same
     // context as with the generated code.
+    // eenat-PERF (2026-12-24, docs/ee-native-plan.md "Console slowdown"): every member is forced inline and the slow
+    // path is a free function (no `this`), so neither the env object nor the lot's sync lambda escape: the guest
+    // registers stay host registers and rdram / ctx / runtime are not reloaded after every guest store. Before, GCC
+    // kept rd / wr and the lambdas out of line in 67 of een1's 117 natives, which put every local on the stack.
+    template <typename T> PS2_NOINLINE T realSlowRd(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint32_t pc);
+    template <typename T> PS2_NOINLINE void realSlowWr(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, T v, uint32_t pc);
     struct RealEnv
     {
         uint8_t *rdram; R5900Context *ctx; PS2Runtime *runtime;
-        template <typename T, typename S> T rd(uint32_t addr, uint32_t pc, S &&sync)
+        template <typename T, typename S> PS2_FORCEINLINE T rd(uint32_t addr, uint32_t pc, S &&sync)
         {
             if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu; // eenat: a 128-bit access is LQ / SQ (READ128 masks)
             if (PS2_RAM_DIRECT(addr, T)) { T v; std::memcpy(&v, rdram + addr, sizeof(T)); return v; }
             sync();
-            return slowRd<T>(addr, pc);
+            return realSlowRd<T>(rdram, ctx, runtime, addr, pc);
         }
-        template <typename T, typename S> void wr(uint32_t addr, T v, uint32_t pc, S &&sync)
+        template <typename T, typename S> PS2_FORCEINLINE void wr(uint32_t addr, T v, uint32_t pc, S &&sync)
         {
             if constexpr (std::is_same_v<T, __m128i>) addr &= ~0xFu;
             if (PS2_RAM_DIRECT(addr, T)) { std::memcpy(rdram + addr, &v, sizeof(T)); return; }
             sync();
-            slowWr<T>(addr, v, pc);
+            realSlowWr<T>(rdram, ctx, runtime, addr, v, pc);
         }
-        bool checkpoint(uint32_t cycles) { return runtime->eeCheckpointDue(cycles); }
-        bool dispatch(uint32_t target, uint32_t source, uint32_t fall, PS2Runtime::GuestBranchKind kind, const char *name)
+        PS2_FORCEINLINE bool checkpoint(uint32_t cycles) { return runtime->eeCheckpointDue(cycles); }
+        // eenat-PERF: the checkpoint with the locals written back only when it is due (as the recompiler's register
+        // locals, ps2RlQuiet): a failed quiet advance changes nothing, eeCheckpointDue then runs the full checkpoint
+        template <typename S> PS2_FORCEINLINE bool checkpointq(uint32_t cycles, S &&sync)
+        {
+            if (PS2_LIKELY(runtime->eeCheckpointQuiet(cycles))) return false;
+            sync();
+            return runtime->eeCheckpointDue(cycles);
+        }
+        PS2_FORCEINLINE bool dispatch(uint32_t target, uint32_t source, uint32_t fall, PS2Runtime::GuestBranchKind kind, const char *name)
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, kind, name); }
         // eenat (port/eenat/INTERFACE.md s. 3): LQ / SQ (low 4 address bits cleared), JAL / JALR through the dispatcher
-        template <typename S> __m128i lq(uint32_t addr, uint32_t pc, S &&s) { return rd<__m128i>(addr & ~0xFu, pc, s); }
-        template <typename S> void sq(uint32_t addr, __m128i v, uint32_t pc, S &&s) { wr<__m128i>(addr & ~0xFu, v, pc, s); }
-        bool call(uint32_t target, uint32_t source, uint32_t fall)
+        template <typename S> PS2_FORCEINLINE __m128i lq(uint32_t addr, uint32_t pc, S &&s) { return rd<__m128i>(addr & ~0xFu, pc, s); }
+        template <typename S> PS2_FORCEINLINE void sq(uint32_t addr, __m128i v, uint32_t pc, S &&s) { wr<__m128i>(addr & ~0xFu, v, pc, s); }
+        PS2_FORCEINLINE bool call(uint32_t target, uint32_t source, uint32_t fall)
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::DirectCall, "JAL"); }
-        bool callr(uint32_t target, uint32_t source, uint32_t fall)
+        PS2_FORCEINLINE bool callr(uint32_t target, uint32_t source, uint32_t fall)
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::IndirectCall, "JALR"); }
         // BREAK (the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`): as the generated runtime->handleBreak
-        void brk() { runtime->handleBreak(rdram, ctx); }
+        PS2_FORCEINLINE void brk() { runtime->handleBreak(rdram, ctx); }
         // eenat-L00b: the EE timer registers as the generated runtime->memory().eeTimerLoad / eeTimerStore, and the
         // integer-overflow exception of ADD / ADDI / SUB / DADD... as the generated runtime->SignalException
-        uint32_t hwread(uint32_t addr) { return runtime->memory().eeTimerLoad(addr); }
-        bool hwwrite(uint32_t addr, uint32_t v) { return runtime->memory().eeTimerStore(addr, v); }
-        void ovf() { runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW); }
-        template <typename T> T slowRd(uint32_t addr, uint32_t pc);
-        template <typename T> void slowWr(uint32_t addr, T v, uint32_t pc);
+        PS2_FORCEINLINE uint32_t hwread(uint32_t addr) { return runtime->memory().eeTimerLoad(addr); }
+        PS2_FORCEINLINE bool hwwrite(uint32_t addr, uint32_t v) { return runtime->memory().eeTimerStore(addr, v); }
+        PS2_FORCEINLINE void ovf() { runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW); }
     };
 #define EE1_SLOW(N, T)                                                                                            \
-    template <> T RealEnv::slowRd<T>(uint32_t addr, uint32_t pc)                                                   \
+    template <> PS2_NOINLINE T realSlowRd<T>(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, uint32_t pc) \
     {                                                                                                               \
         if (PS2Runtime::isSpecialAddress(addr))                                                                     \
         {                                                                                                           \
@@ -187,7 +199,7 @@ namespace ee1
         }                                                                                                           \
         return Ps2FastRead##N(rdram, addr);                                                                         \
     }                                                                                                               \
-    template <> void RealEnv::slowWr<T>(uint32_t addr, T v, uint32_t pc)                                           \
+    template <> PS2_NOINLINE void realSlowWr<T>(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t addr, T v, uint32_t pc) \
     {                                                                                                               \
         if (PS2Runtime::isSpecialAddress(addr))                                                                     \
         {                                                                                                           \

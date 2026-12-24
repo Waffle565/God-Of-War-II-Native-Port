@@ -6,8 +6,13 @@ for 128-bit + FAST_READ8 / 16 and FAST_WRITE8 / 16 / 64); lots use this one inst
 What it does: guest GPRs become host locals (low 64 bits; the high halves stay in ctx; a 128-bit producer writes the
 whole register into ctx at once and its low half into the local, EENAT_SETQ); memory goes through env (EENAT_RD / WR /
 LQ / SQ, dry.h: env.rd / wr / lq / sq with the guest pc of the instruction, `ps2_gen_pc`, or kNoPc = 0 where the plain
-code has none); before every dispatched call / checkpoint / break / return the locals are written back (`sync()`), and
-reloaded after a call / break (`reload()`); FPU, VU0, pc / delay-slot bookkeeping stay verbatim on ctx. FAST_READn /
+code has none); before every dispatched call / break / return the locals are written back (`sync()`), and
+reloaded after a call / break (`reload()`); a checkpoint is `env.checkpointq(cycles, sync)`, which writes them back only
+when it is due (eenat-PERF: the quiet path stays in registers, as the recompiler's register locals); FPU, VU0, pc /
+delay-slot bookkeeping stay verbatim on ctx. The templates are PS2_FORCEINLINE (inlined into their one real_ / natDry_
+wrapper, so the env object is a local whose members stay in registers) and sync / reload are `[&]() EENAT_INL`
+lambdas (dry.h: always_inline on GCC; an out-of-line lambda put every local on the stack, docs/ee-native-plan.md
+"Console slowdown"). FAST_READn /
 FAST_WRITEn (the plain code's statically-RAM accesses, no special-address check) become env.rd / wr with pc 0: the
 same bytes for every RAM address; a special address would take the runtime path there (never seen; the dry check
 treats FAST_* as READ / WRITE anyway).
@@ -129,7 +134,9 @@ def convert(path, addr, src=None):
         elif 'runtime->handleBreak(rdram, ctx);' in t:
             t = ind + 'sync(); env.brk(); reload();'
         elif 'runtime->eeCheckpointDue' in t:
-            t = ind + 'sync();\n' + t.replace('runtime->eeCheckpointDue', 'env.checkpoint')
+            # eenat-PERF: the locals are written back inside checkpointq, only when the checkpoint is due
+            t, n = re.subn(r'runtime->eeCheckpointDue\((\w*)\)', lambda m: f'env.checkpointq({m.group(1) or "32u"}, sync)', t)
+            if n != 1: raise SystemExit(f'eegen: {path}: unparsed checkpoint: {st}')
         elif pend_reload and re.match(r'\s*ctx->pc = 0x[0-9A-Fa-f]+u;$', t):
             t = t + '\n' + ind + 'reload();'
             pend_reload = False
@@ -143,10 +150,10 @@ def convert(path, addr, src=None):
         res.append('    sync();')  # the plain code falls off its end (fall-through exit after a delay-slot resume): locals back
     regs = sorted(c.used)
     decl = ('    uint64_t ' + ', '.join(NAMES[n] for n in regs) + ';') if regs else ''
-    rl = '    auto reload = [&] { ' + ' '.join(f'{NAMES[n]} = GPR_U64(ctx, {n});' for n in regs) + ' };'
-    sy = '    auto sync = [&] { ' + ' '.join(f'setLo(ctx, {n}, {NAMES[n]});' for n in sorted(c.written)) + ' };'
+    rl = '    auto reload = [&]() EENAT_INL { ' + ' '.join(f'{NAMES[n]} = GPR_U64(ctx, {n});' for n in regs) + ' };'
+    sy = '    auto sync = [&]() EENAT_INL { ' + ' '.join(f'setLo(ctx, {n}, {NAMES[n]});' for n in sorted(c.written)) + ' };'
     hdr = [f'// ---- 0x{addr} (port/eenat/eegen.py from {os.path.basename(path)})',
-           f'template <class Env> static void nat_{addr}(Env &env, R5900Context *ctx)', '{', decl, rl, sy,
+           f'template <class Env> static PS2_FORCEINLINE void nat_{addr}(Env &env, R5900Context *ctx)', '{', decl, rl, sy,
            '    constexpr uint32_t ps2_gen_pc = 0u; // kNoPc where the plain code has no ps2_gen_pc', '    reload();']
     out = '\n'.join(l for l in hdr if l) + '\n' + '\n'.join(res) + '\n}\n'
     for mname in MACROS:

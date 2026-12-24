@@ -40,7 +40,8 @@ EENAT_FN(2813A8)
 
 - Name: `nat_<ADDR>`, `<ADDR>` = 6 upper-case hex digits of the entry (`nat_13BEF8`). One template per guest function;
   near-identical bodies may share a helper template called by each `nat_`.
-- Signature: exactly `template <class Env> static void nat_<ADDR>(Env &env, R5900Context *ctx)`. The same body runs
+- Signature: exactly `template <class Env> static void nat_<ADDR>(Env &env, R5900Context *ctx)` (eegen writes it
+  `static PS2_FORCEINLINE void`, eenat-PERF: inlined into its real_ wrapper the env object stays in registers). The same body runs
   for real (`RealEnv`), dry in check mode and dry in the harness (`DryEnv`). Never touch `PS2Runtime` directly: all
   runtime contact goes through `env` (below), or the dry runs cannot record it.
 - The table lists only functions the lot has written. A function is in a lot's table only if `lots.csv` gives it to
@@ -60,6 +61,7 @@ EENAT_FN(2813A8)
 | `T env.template rd<T>(addr, pc, sync)` | READn: T = `uint8_t` / `uint16_t` / `uint32_t` / `uint64_t` / `__m128i`. RAM below its end directly; else `sync()` then the special path (scratchpad / runtime->LoadN with `ctx->pc = pc` published) or the mirrored fast path. `pc` = the guest address of the load instruction (the generated `ps2_gen_pc`), or `ee1::kNoPc` (= 0) where the generated code has no `ps2_gen_pc` (delay slots after a branch set `ctx->pc` by hand) |
 | `void env.template wr<T>(addr, v, pc, sync)` | WRITEn, same rules |
 | `__m128i env.lq(addr, pc, sync)` / `void env.sq(addr, v, pc, sync)` | LQ / SQ: the low 4 address bits cleared, as READ128 / WRITE128. **Rule: every 128-bit guest load / store (LQ, SQ, LQC2, SQC2) uses env.lq / env.sq.** (Since L16's report `rd<__m128i>` / `wr<__m128i>` mask too, so an old call is no longer wrong, but write lq / sq.) |
+| `bool env.checkpointq(cycles, sync)` | eenat-PERF, what eegen writes: the checkpoint with the write-back inside: RealEnv runs the quiet fast path (`eeCheckpointQuiet`) and only when that fails calls `sync()` and `eeCheckpointDue`; DryEnv always `sync()`s, then records. `ctx->pc` = the resume PC before it, as for `checkpoint`. Same `true` = return at once |
 | `bool env.checkpoint(cycles)` | `runtime->eeCheckpointDue(cycles)`. Before it: `ctx->pc` = the resume PC the generated code stores, all locals written back. `true` = due: **return at once** (the dispatcher re-enters at that resume PC) |
 | `bool env.call(target, source, fall)` | JAL: `dispatchGuestBranch(..., DirectCall, "JAL")`. Before it: `ra` set, delay slot done, `ctx->pc = target`, all locals written back. `false` = return at once. `true`: `ctx->pc = fall`, reload every local (the callee may change anything) |
 | `bool env.callr(target, source, fall)` | JALR: the same with `IndirectCall, "JALR"` |
@@ -69,7 +71,9 @@ EENAT_FN(2813A8)
 | `void env.ovf()` | the integer-overflow exception of ADD / ADDI / SUB / DADD... (`runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW)`). Before it: all locals written back, `ctx->pc` as the generated code set it; after it: reload every local; the code then goes on as the generated line does. Dry: skipped, as for the plain function |
 
 `sync` is a callable (usually a lambda) that writes the host locals back into `ctx`; RealEnv calls it only on the slow
-path. Values: use `GPR_U64 / GPR_U32 / GPR_VEC`, `Ps2SetGprLow64Bits` (`ee1::setLo`), `ee1::s32`, `ee1Hi / ee1SetHi`
+path. eenat-PERF: write the lambdas `[&]() EENAT_INL { ... }` (dry.h; always_inline on GCC): an out-of-line
+lambda takes the address of every local it names, and GCC then keeps all of them on the stack (een1, docs/ee-native-plan.md
+"Console slowdown"). RealEnv's members are forced inline and its slow path is a free function for the same reason. Values: use `GPR_U64 / GPR_U32 / GPR_VEC`, `Ps2SetGprLow64Bits` (`ee1::setLo`), `ee1::s32`, `ee1Hi / ee1SetHi`
 (high 64 bits stay in ctx), `ctx->f[]`, the VU0 fields of `R5900Context` (as the generated code names them), the FPU / VU0 helper functions the generated code calls
 (`FPU_MUL_S`, `ps2FpuDivide`, ...): they are pure functions of their arguments and the context.
 
@@ -83,7 +87,7 @@ and do not write it.
 `python -I port/eenat/eegen.py --lot <lot> --out port/eenat/lots/<lot>.inc <ADDR> ...` writes a whole lot file from the
 plain generated functions (port/output, or EENAT_GEN): guest GPRs as uint64_t locals, memory through `EENAT_RD / WR /
 LQ / SQ` (READ128 / WRITE128 / FAST_*128 -> lq / sq; FAST_READn / FAST_WRITEn -> rd / wr with pc 0), 128-bit producers
-through `EENAT_SETQ`, `sync()` before every call / checkpoint / break / return and `reload()` after a call / break,
+through `EENAT_SETQ`, `sync()` before every call / break / return, `env.checkpointq(cycles, sync)` for a checkpoint (eenat-PERF), and `reload()` after a call / break,
 `handleBreak` -> `env.brk()`, `runtime->memory().eeTimerLoad / eeTimerStore` -> `env.hwread / hwwrite`,
 `runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW);` -> `{ sync(); env.ovf(); reload(); }`, and a trailing `sync()`
 when the plain code falls off its end (`label_fallthrough_*` after a delay-slot resume, T03 0x15C308; L00b grep of every

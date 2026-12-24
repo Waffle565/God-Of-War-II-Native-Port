@@ -23,6 +23,17 @@
 #error "eenat lots are translated from the non-diagnostic return path: build with PS2X_STRICT_RETURN_DIAGNOSTICS=OFF"
 #endif
 
+// eenat-PERF (docs/ee-native-plan.md "Console slowdown"): the lots' sync / reload lambdas are forced inline
+// (`[&]() EENAT_INL { ... }`): an out-of-line lambda takes the address of every local it names, so GCC kept all guest
+// registers on the stack (67 of een1's 117 natives). MSVC (the PC oracle, the harness) has no lambda attribute: empty.
+#ifndef EENAT_INL
+#if defined(__GNUC__) || defined(__clang__)
+#define EENAT_INL __attribute__((always_inline))
+#else
+#define EENAT_INL
+#endif
+#endif
+
 // the high 64 bits of a GPR stay in the context (only 128-bit operations use them) (gow2-ee1)
 static PS2_FORCEINLINE uint64_t ee1Hi(const R5900Context *c, int r) { uint64_t v; std::memcpy(&v, reinterpret_cast<const unsigned char *>(&c->r[r]) + 8, 8); return v; }
 static PS2_FORCEINLINE void ee1SetHi(R5900Context *c, int r, uint64_t v) { std::memcpy(reinterpret_cast<unsigned char *>(&c->r[r]) + 8, &v, 8); }
@@ -291,6 +302,9 @@ namespace ee1
         template <typename S> __m128i lq(uint32_t addr, uint32_t pc, S &&s) { return rd<__m128i>(addr & ~0xFu, pc, s); }
         template <typename S> void sq(uint32_t addr, __m128i v, uint32_t pc, S &&s) { wr<__m128i>(addr & ~0xFu, v, pc, s); }
         bool checkpoint(uint32_t cycles) { return dryCheckpoint(cycles); }
+        // eenat-PERF: RealEnv writes the locals back only when the checkpoint is due; a dry checkpoint may stop the run
+        // (harness resume), so it always writes them back (the same records and context as `sync(); checkpoint()`)
+        template <typename S> bool checkpointq(uint32_t cycles, S &&sync) { sync(); return dryCheckpoint(cycles); }
         bool dispatch(uint32_t target, uint32_t source, uint32_t fall, PS2Runtime::GuestBranchKind kind, const char *)
         { return dryDispatch(ctx, target, source, fall, (uint32_t)kind); }
         bool call(uint32_t target, uint32_t source, uint32_t fall)

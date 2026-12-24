@@ -294,6 +294,31 @@ window 105-330 s (`python -I port/ab1/absum.py <run dir>`: gssum.py's windows + 
   pictures wrong as always under KCHECK). `GOW_EE_NATIVE=2` check mode not run (een1's 256k dry caps stall it at boot).
 - **Verdict: een1 not adopted**; the EE natives need a console cost check before een2.
 
+### Console slowdown (eenat-PERF, 2026-12-24): why een1's natives cost +2.6 ms/f, and the fixes
+Method: the een1 and comb10 ELFs (`/root/elf_update_een1.elf`, `/root/elf_update_comb10.elf`) disassembled per function;
+one lot (L08, 10 functions, eegen) compiled alone with the exact Switch command of the runner TU (unity_0: devkitA64
+-O2, no PGO on EE code) and run under qemu-aarch64 on the C17 / C18 capture records against comb10's own runner
+functions for the same entries (port/eenat/perf/: fake runtime, calls return at once, same paths in all variants).
+Ruled out: compile flags (the same unity command for the lot TU and the generated code), PGO (the profile covers only
+`ps2_vu1_core.cpp` / `ps2_vif1_interpreter.cpp`: neither comb10's EE code nor the natives are profiled), debug counters
+(real_ = one `ee1::mode()` compare), per-call getenv / map (the switches are read once in applyLots), sse2neon (both).
+Causes, ranked:
+1. **Guest registers on the stack** (in 67 of the 117 natives = 3.28 of their 4.53 ms/f): GCC kept the `sync` / `reload`
+   lambdas and `RealEnv::rd / wr` out of line (56 rd / wr instances), so every local was address-taken and lived in
+   memory; rdram / ctx were reloaded through the `env` reference before every access. 0x165960: 2664 stack accesses vs
+   86 in comb10's function. **Fixed** (master): RealEnv members PS2_FORCEINLINE, the slow path a free function
+   (`realSlowRd / realSlowWr`, no `this`), lambdas `[&]() EENAT_INL` (dry.h), eegen writes `nat_` PS2_FORCEINLINE.
+2. **All-locals write-back** at every call: eegen's natives are a register-locals transform that stores every written
+   local before each call and reloads all after it; comb10's recompiler output stores only the dirty set (ee-native.md:
+   the same pattern cost 0x228F90 +46 % in update_ee1b), and comb10 keeps 7 functions plain where register locals lost
+   (0x13C010, 0x1034C8, 0x16B1D8, 0x103C30, 0x18B010, 0x144E48, 0x179C50), which een1 replaced by register-local natives.
+3. **Write-back before every checkpoint** (each loop back-edge): comb10 runs only the quiet check. **Fixed**:
+   `env.checkpointq(cycles, sync)` (RealEnv: quiet path, `sync()` + full checkpoint only when it fails; DryEnv: always
+   syncs, so the dry records and the harness resume state are unchanged).
+4. **Calls through the table**: env.call = dispatchGuestBranch (call-cache load); comb10 uses dispatchDirectCall.
+L08 qemu bench (time per replayed record, comb10 = 100): een1-style natives 115, with fixes 1 + 3: 102. L08 regenerated
+with the new eegen: HARNESS PASS on the 22 current captures + fuzz 20000 (port/eenat/build/perf).
+
 ## 6. First milestone (M1)
 - **Lots: L00, then L01 + L02 + L03 + L08** = 60 functions, 3.21 ms/f of the 9.19 ms/f recompiled code (35 %), the
   four largest lots. L01 is also the most-called set (0x13C010 125 direct callers, 0x143D48 76, 0x13C408 65) and the
