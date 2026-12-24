@@ -266,8 +266,33 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L17 | todo | - | 0x10D2E8 (needs L00's scratchpad overlay) |
 | L18 | verified | eenat-L18 | 12/14 in EENAT_TABLE on eenat/L18: HARNESS PASS on the C0 replay (0 mismatches, 0 uncovered); 0x135E48 / 0x11FA40 drafted, no C0 records (need a capture route); fuzz pending --fuzz-nonan; GOW_DL_DIAG vs 0x126148 order for INT (hand-off: port/eenat/lots/L18.md) |
 | T01-T12 | todo | - | after the hot lots: capture routes for the lot, then F / P / S order |
-| INT | ingame-ok (een1) | eenat-INT | eenat/INT (gow2-wt/INT): L01 L03 L05 L07 L08 L09 L13 L16 L17 L18 merged (117 natives) + master d37042e; harness 117/117 0 mismatches; PC check PASS (CMBT11 check mode 0 mismatches / 3.9 M, PEGA50 tee 0 differing); Switch package update_een1 md5 cec017a0 (lots on by default on the Switch only, test package); next: een2 = L02 L04 L06 L10 L11 L12 L14 L15 + COV table changes (s. 8 on eenat/INT) |
+| INT | console-slower (een1: GameThread +2.6 ms/f, fps -4.9 vs comb10, sw-ab1 below) | eenat-INT | eenat/INT (gow2-wt/INT): L01 L03 L05 L07 L08 L09 L13 L16 L17 L18 merged (117 natives) + master d37042e; harness 117/117 0 mismatches; PC check PASS (CMBT11 check mode 0 mismatches / 3.9 M, PEGA50 tee 0 differing); Switch package update_een1 md5 cec017a0 (lots on by default on the Switch only, test package); next: een2 = L02 L04 L06 L10 L11 L12 L14 L15 + COV table changes (s. 8 on eenat/INT) |
 | M1 | todo | - | console A/B of L01 + L02 + L03 + L08 (section 6) |
+
+### INT console A/B (agent sw-ab1, 2026-12-24): update_een1 vs update_comb10 - **een1 slower**
+One lock hold 06:09-07:39 (handheld, runtime default clocks, FTP; `port/ab1/sess.sh` = port/trim/sess.sh's method with
+one console_hw_c8.sh invocation per run, so the default is restored + read back (d3e05ae0) after every run). Fight
+window 105-330 s (`python -I port/ab1/absum.py <run dir>`: gssum.py's windows + GameThread `ee_ms` / f).
+
+| run | package | GOW_EENAT_OFF | fps | GameThread (ee) | GS worker | GS thread | ms/f |
+|---|---|---|---|---|---|---|---|
+| r01 | een1 | 13BEF8,183330,11F608,1789A8,222780 (112 on) | 48.5 | 14.74 | 18.32 | 16.01 | |
+| r02 | comb10 | - | 55.1 | 12.11 | 15.94 | 14.79 | |
+| r03 | comb10 | - (death screen at the end) | 49.8 | 12.49 | 18.17 | 16.11 | |
+| r04 | een1 | 13BEF8,183330,11F608,1789A8,174E68 (112 on) | 46.6 | 15.12 | 18.29 | 18.52 | |
+| r05 | een1 + KCHECK | 13BEF8,183330,11F608,1789A8 (113 on) | (check run) | | | | |
+| r06 | een1 Load (phase 3) | 13BEF8,183330,11F608,1789A8 (113 on) | 47.2 (10 w) | 14.89 | 17.18 | 20.16 | |
+
+- Means een1 / comb10: fps 47.6 / 52.5 (**-4.9**; pairs -6.6 / -3.2), GameThread 14.93 / 12.30 (**+2.63 ms/f, both
+  pairs +2.6**), worker 18.31 / 17.06, GS thread 17.27 / 15.45. The GameThread rise is the same in both pairs and in the
+  Load run (14.89): the natives as built cost more on the console than the recompiled code they replace (open: why -
+  dispatch / env overhead per call, or the native bodies; a GameThread PC-sample run of een1 vs comb10 would show it).
+- OFF lists (coordinator, changed during the session): r01 the first list, r04 the second (0x222780 back, 0x174E68 out),
+  r05 / r06 the final 4-function list. The one-list difference does not explain +2.6 ms/f (r01 and r04 agree).
+- Checks: installed md5 cec017a0 every time, ACCEPT ok 4 / 4, LOADCHK ok (r06), KCHECK = the same 6 skin + 6 lit
+  `(named)` lines as trim's comb10 run (identical text), montages port/ab1/r0*_montage.jpg looked at: correct (KCHECK
+  pictures wrong as always under KCHECK). `GOW_EE_NATIVE=2` check mode not run (een1's 256k dry caps stall it at boot).
+- **Verdict: een1 not adopted**; the EE natives need a console cost check before een2.
 
 ## 6. First milestone (M1)
 - **Lots: L00, then L01 + L02 + L03 + L08** = 60 functions, 3.21 ms/f of the 9.19 ms/f recompiled code (35 %), the

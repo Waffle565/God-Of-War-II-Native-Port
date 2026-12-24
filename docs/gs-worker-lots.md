@@ -150,3 +150,11 @@ Ext branch **`gsw/lot1`** (worktree `ext/PS2Recomp-lot1`, off gow2-comb10 3bffa1
   unless the env switches are set; a console A/B needs env `GOW_GS_SETUP_STAGE=1 GOW_GS_LOT1_RING=1` vs update_comb10
   (paired ABBAAB, GSThread ms/f). Expected GS thread -1.2 (1a, c3 measured) and -0.x (1b; on the console the slot bytes
   still cross the write-combined bus once, only the staging write + read go away). User's decision.
+- **Console (agent sw-ab1, 2026-12-24, port/ab1/r07_gl1a)**: only ONE gl1a run fitted in the 1.5 h hold (after the een1
+  A/B), so no ABBA pair: update_gl1a with `GOW_GS_SETUP_STAGE=1 GOW_GS_LOT1_RING=1` (env lines confirmed in the log,
+  installed md5 70012248, ACCEPT ok, montage correct) fps 52.0, GameThread 12.73, worker 16.90, **GS thread 16.95**,
+  GSStage 5.00 ms/f vs the same hold's two comb10 runs (r02 / r03, not adjacent) fps 52.5, GameThread 12.30, worker
+  17.06, GS thread 15.45, GSStage 2.87. No GS-thread gain seen (+1.5, inside the run-to-run spread 14.8-16.1 of comb10);
+  GSStage +2.1 ms/f is the set-up work moved there by 1a, as designed. Not conclusive: 2-3 adjacent pairs still needed.
+  M0 not run (no time left in the hold; it exists: `GOW_DK_GPU_TIME=1` + port/sh7/gputime.py, `GOW_VU1PKT_KINDTIME=1`,
+  `GOW_GSW_FINE=1`).
