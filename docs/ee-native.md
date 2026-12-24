@@ -20,6 +20,15 @@ Rules for a rewrite:
   pc published, else the mirrored fast path; LQ/SQ ignore the low 4 address bits);
 - resume PCs (after a checkpoint or a call the dispatcher resumes) enter with the context as the generated code left it.
 
+## eenat: the lots (eenat-L00, 2026-12-24)
+The rewrite of the remaining functions ([ee-native-plan.md](ee-native-plan.md)) builds on this file: the dry
+environment moved to `port/eenat/dry.h` (copied as `eenat_dry.h`; adds a scratchpad overlay, so 0x103C30 / 0x10D2E8
+are no longer skipped, a read observer and stop points), `RealEnv` gained `lq / sq / call / callr / brk`, and the lots'
+code (`port/eenat/lots/<lot>.inc`) comes in through the generated `eenat_all.inc` (REAL / DRY / GLUE sections, only
+when present) with `eenat::applyLots` called from `applyEe1`. Contract, switches (`GOW_EENAT_<LOT>`, `GOW_EENAT_OFF`,
+`GOW_EENAT_CAPTURE`) and the CPU-only harness: port/eenat/INTERFACE.md. The PC build now holds this file too
+(port/eenat/pcbuild.sh).
+
 ## Env
 - `GOW_EE_NATIVE=0` recompiled functions (A/B), `1` (default) native, `2` check mode (below).
 - `GOW_EE_PACE=1`: `[ee-pace]` every 5 s from 0x18ADD0: target fps word 0x2D80B8, clock flags 0x2D80E0, the frame
