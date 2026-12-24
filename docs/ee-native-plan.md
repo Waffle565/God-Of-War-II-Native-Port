@@ -381,6 +381,38 @@ after every run); log: `[eenat] lot ... off` for all 10 lots, 0 on; ACCEPT ok 2 
   A/B is not the build itself or whatever runs with the natives switched off: it comes from the natives (bodies or
   entry / exit path) when on. Next: bisect by lot (`GOW_EENAT_ALL=0` + one lot on) or a GameThread PC-sample run.
 
+### INT console A/B (agent sw-ab3, 2026-12-24): update_een2 vs update_comb10 - **GameThread +0.43, not yet below comb10**
+update_een2 (md5 ea56689f, 10 INT lots regenerated with the new eegen, 113 natives, all lots on by default; built on
+inputs-ee2 = lang patch / overlay). Method = sw-ab2's (`port/ab3/sess.sh` = port/ab2/sess.sh: handheld, runtime default
+clocks, FTP, console_hw_c8.sh once per run, default update_comb10 restored and read back d3e05ae0 after every run,
+HOME before each launch, fight window 105-330 s, `python -I port/ab3/absum.py` / `gpusum.py`). Hold 1 14:46-16:10:
+3 adjacent pairs A B B A A B, `GOW_DK_GPU_TIME=1` in every run (sw-ab2: costs nothing visible). Log of every een2 run:
+`[eenat] natives on 113, off 0, mode 1`, all 10 lots on.
+
+| run | package | fps | GameThread (ee) | GS worker | GS thread | GPU busy ms/f |
+|---|---|---|---|---|---|---|
+| r01 | een2 | 50.4 | 12.96 | 17.36 | 17.46 | 16.19 |
+| r02 | comb10 | 55.1 | 12.05 | 15.97 | 14.87 | 15.39 |
+| r03 | comb10 | 52.3 | 12.35 | 16.46 | 17.35 | 16.08 |
+| r04 | een2 | 52.0 | 12.60 | 17.19 | 15.78 | 15.61 |
+| r05 | een2 (death screen at the end) | 50.5 | 12.52 | 17.98 | 14.79 | 15.21 |
+| r06 | comb10 | 50.2 | 12.39 | 17.87 | 16.99 | 16.19 |
+
+- Means een2 / comb10: fps 51.0 / 52.5 (-1.6; pairs -4.7 / -0.3 / +0.3), GameThread **12.69 / 12.26 (+0.43 ms/f;
+  pairs +0.91 / +0.25 / +0.13)**, worker 17.51 / 16.77 (+0.74), GS thread 16.01 / 16.40 (-0.39), GPU busy 15.67 /
+  15.89 (-0.22).
+- **Verdict: target (negative GameThread delta) not met**, but the slowdown fixes worked: een1 was +2.63 ms/f
+  (sw-ab1), een2 +0.43, and +0.19 on the last two pairs (the first pair's r02 is the session's fastest comb10 run).
+  een2 is at parity within noise, not faster; not adopted as default. The worker +0.74 is not explained by the EE
+  natives (same GS code); likely run-to-run noise (worker range 15.97-17.98 across the six runs).
+- Hold 2 16:12-16:36: r07 een2 + `GOW_VU1PKT_KCHECK=1`: ACCEPT ok, the 12 `(named)` KCHECK lines identical text to
+  sw-ab1's een1 / comb10 run (pictures wrong under KCHECK as always); r08 een2 Load (phase 3, hw_mig.mcd): ACCEPT ok,
+  **LOADCHK ok**, 46.6 fps (10 w), GameThread 13.04. Installed md5 ea56689f every time, ACCEPT ok 7 / 7.
+- Montages port/ab3/r0*_montage.jpg looked at: pictures correct, Italian texts (lang overlay) in every run.
+  SD at the end: log.txt / log_prev.txt, users, lang + the default exefs.
+- Not run: `EENAT_SPFAST=0` vs een2: it is an eegen (generator) switch, compile-time only (eegen.py: `os.environ`
+  read at generation), so it needs a separate build, not an env.txt line.
+
 ## 6. First milestone (M1)
 - **Lots: L00, then L01 + L02 + L03 + L08** = 60 functions, 3.21 ms/f of the 9.19 ms/f recompiled code (35 %), the
   four largest lots. L01 is also the most-called set (0x13C010 125 direct callers, 0x143D48 76, 0x13C408 65) and the
