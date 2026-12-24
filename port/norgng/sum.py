@@ -77,15 +77,15 @@ fps = sum(fr) / len(fr) if fr else 60.0
 frames = secs * fps
 print('%s: census t %.0f..%.0f (%d windows, %.0f s), fps %.1f -> %.0f frames' % (log, tmin - 10, tmax, nwin, secs, fps, frames))
 allruns = sum(c['runs'] for c in kinds.values())
-print('kind  runs/f   skip%%  content%%  new%%  aged%%  dirty%%  dynV%%  dynRow%%  hot%%  noStatic%%')
+print('kind  runs/f   skip%  content%  new%  aged%  dirty%  dynV%  dynRow%  hot%  noStatic%  dirtySameBytes%')
 for k in sorted(kinds, key=lambda k: -kinds[k]['runs']):
     c = kinds[k]
     if c['runs'] < 0.005 * allruns:
         continue
     p = lambda x: 100.0 * c[x] / c['runs']
-    print('%4d %7.1f  %6.1f  %7.1f  %5.1f  %5.1f  %6.1f  %5.1f  %7.1f  %5.1f  %8.1f' % (
+    print('%4d %7.1f  %6.1f  %7.1f  %5.1f  %5.1f  %6.1f  %5.1f  %7.1f  %5.1f  %8.1f  %8.1f' % (
         k, c['runs'] / frames, p('skip'), p('skipContent'), p('new'), p('aged'), p('dirty'), p('dynVertex'), p('dynRow'),
-        p('hotPage'), p('noStatic')))
+        p('hotPage'), p('noStatic'), p('dirtySameBytes')))
 print('faults: %d = %.2f / s = %.3f / frame (ee %d, other threads %d, host writes %d); re-protects %d = %.2f / frame; '
       'new pages %d; pages ever protected %d; hot pages (max in a window) %d' % (
           faults['faults'], faults['faults'] / secs, faults['faults'] / frames, faults['ee'], faults['other'],

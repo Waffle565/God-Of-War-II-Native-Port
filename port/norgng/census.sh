@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 O=port/norgng; FCD=port/fc10
 export GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 GOW_WINDOW_BACKGROUND=1 GOW_WINDOW_DISPLAY2=1
 export GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1
-export GOW_MESH_CENSUS=1 GOW_NORGNG=1
+export GOW_MESH_CENSUS=1 GOW_NORGNG=${NG_MODE:-2}  # 1 = mode A (all static blocks), 2 = mode B (vertex-source pages)
 export PC_LOCK_SLOTS=1 PC_LOCK_MINRAM_GB=8 FC_P2REUSE=1
 export FC_OUT="$PWD/$O/fc" FCBIN="$PWD/$O/bin"
 mine=0
@@ -26,5 +26,7 @@ for it in "$@"; do
   tasklist //FI "IMAGENAME eq larp.exe" 2>/dev/null | grep -qi larp && { echo "larp.exe runs: stop"; exit 1; }
   echo "$(date '+%F %T') START $it"
   python -u port/fullcheck/fullcheck.py run --no-pcsx2 --redo --only "^${it}\$" 2>&1 | tail -3
+  sl=$(echo "$it" | sed 's/[^A-Za-z0-9]\+/_/g')
+  mkdir -p $O/res; cp "$FC_OUT/runs/$sl/run.log" "$O/res/m${GOW_NORGNG}_$sl.log" 2>/dev/null
   echo "$(date '+%F %T') END $it"
 done

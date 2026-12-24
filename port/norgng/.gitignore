@@ -3,3 +3,4 @@ fc/
 console.token
 *.out
 faulttest/0norgng.nro
+res/
