@@ -266,7 +266,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L17 | todo | - | 0x10D2E8 (needs L00's scratchpad overlay) |
 | L18 | verified | eenat-L18 | 12/14 in EENAT_TABLE on eenat/L18: HARNESS PASS on the C0 replay (0 mismatches, 0 uncovered); 0x135E48 / 0x11FA40 drafted, no C0 records (need a capture route); fuzz pending --fuzz-nonan; GOW_DL_DIAG vs 0x126148 order for INT (hand-off: port/eenat/lots/L18.md) |
 | T01-T12 | todo | - | after the hot lots: capture routes for the lot, then F / P / S order |
-| INT | todo | - | eenat-int + PC exe + in-game check of the merged lots |
+| INT | ingame-ok (een1) | eenat-INT | eenat/INT (gow2-wt/INT): L01 L03 L05 L07 L08 L09 L13 L16 L17 L18 merged (117 natives) + master d37042e; harness 117/117 0 mismatches; PC check PASS (CMBT11 check mode 0 mismatches / 3.9 M, PEGA50 tee 0 differing); Switch package update_een1 md5 cec017a0 (lots on by default on the Switch only, test package); next: een2 = L02 L04 L06 L10 L11 L12 L14 L15 + COV table changes (s. 8 on eenat/INT) |
 | M1 | todo | - | console A/B of L01 + L02 + L03 + L08 (section 6) |
 
 ## 6. First milestone (M1)
