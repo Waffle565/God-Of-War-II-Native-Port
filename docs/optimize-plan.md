@@ -648,3 +648,140 @@ the top-rate fps holds (scope 2026-12-24: 50-60 fps in fights at stock clocks; n
 4. #6 only after its census; #9 inside the running eenat lots.
 Expected after #3-#5 at ~52 fps: worker ~14.5-15.3, GPU ~14.1-14.9 at today's clocks, i.e. room for CPU ~1581 and GPU
 ~384 MHz (with #1 choosing them by load) - not the stock rates; stock rates stay the 30 fps profile (#2).
+
+## 12. Plan to stock clocks (agent gfx-plan, 2026-12-24)
+User target: fights at 50-60 fps at the stock clocks CPU 1020 / GPU 307.2 / EMC 1331. **Stage A**: GPU 307.2 / EMC 1331
+with CPU 1785 (as GoW1 shipped); **stage B**: the CPU down in steps to 1020. Desk study + one local shader rebuild (no
+runtime code, build of the game or default changed; no console). Sources: the sw-clk1 sweep runs available at writing
+(`port/clk1/r01..r04`, update_comb10 = the default, handheld, `GOW_DK_GPU_TIME=1`, fight window 105-330 s; its full table
+with the CPU steps goes into docs/performance.md "Clock sweep 2026-12-24" when it lands); the comb10 shader table rebuilt
+with `tools/switch/dk_shaders.py ext/PS2Recomp-comb10 ext/PS2Recomp-comb10/switch/dk_variant_keys.txt` into a scratch
+folder (WSL uam, 193 shaders, 0 failed) and counted with `dksh_rz.code_range` (instructions = 64-bit words minus the
+scheduling words) and envydis `-m gm107` (WSL /root/envytools); the list is `port/gfxplan/stages_comb10.txt` (every mesh
+vertex stage with family / native / store, every draw-variant fragment stage with its key flags); per-stage GPU time
+`python -I port/gfxplan/vssum.py <run dir>`.
+
+### 12.0 Stage A measured (sweep rows so far, per fight frame)
+| run | clocks CPU / GPU / EMC | fps | GPU busy (draw / shuffle) | GSThread (GPU-fence wait) | worker | GameThread ee / iop |
+|---|---|---|---|---|---|---|
+| r01 a_max | 1785 / 460.8 / 1600 | 54.0 | 15.67 (13.10 / 2.02) | 15.54 (1.42) | 16.22 | 12.18 / 0.65 |
+| r03 b1 | 1785 / 384 / 1600 | 49.5 | 18.37 (15.40 / 2.37) | 18.44 (4.58) | 16.31 | 11.97 / 0.66 |
+| r04 b2 | 1785 / 307.2 / 1600 | 40.1 | 23.09 (19.44 / 2.94) | 24.76 (10.58) | 16.29 | 12.02 / 0.69 |
+| **r02 e = stage A** | **1785 / 307.2 / 1331** | **43.7** | **21.92 (18.25 / 2.96)** | 22.59 (8.92) | 15.50 | 12.13 / 0.70 |
+- GPU time follows the **GPU clock** (x1.17 for x1.20, x1.40-1.47 for x1.50; every stage key the same), and EMC 1331 vs 1600
+  costs nothing visible (r02 vs r04 differ by the route's noise, the wrong way round): the GPU is core-bound, not DRAM-bound.
+- At stage A only the GPU limits: the GS thread's extra time is its fence waits (CPU part ~13.7 ms/f), worker / EE as at max.
+- **Need**: GPU busy <= ~17.0 ms/f for 50 fps (r01 runs 54 fps at 85 % GPU busy), <= ~14.2 for 60: from 21.9-23.1 that is
+  **-5..-6 ms/f (-25 %) for 50, -8..-9 (-38 %) for 60** at 307.2 MHz.
+
+### 12.1 The vertex stages' VU rounding: already native; what (a) and (b) are still worth
+The premise "the vertex shaders emulate the VU's rounding with ~15-20 instructions per operation" is **no longer true for
+the default**: native RZ (candidate 2, section 6) is on by default on deko3d since update_comb9 (`meshNatRzOn()`; the
+r02 log prints `[gs-natrz] native RZ mesh stages on`). Instruction counts of the comb10 stages (store forms, the ones the
+fights draw; emulated = the `GOW_GPU_MESH_NATRZ=0` twin):
+| vertex stage (fight key, r02 ms/f) | native (now) | emulated | float ops set .RZ |
+|---|---|---|---|
+| family 8 store (f4f8c0f6, 3.25) | 516 | ~1150 | 56 |
+| family 0 Skin / Lit store (79502dfe, 1.27) | 636 | ~2200 | 160 |
+| family 12 store (8ebd988b, 1.41) | 540 | ~1300 | 65 |
+| family 17 store (4e1d8b28, 0.28) | 612 | ~2800 | 149 |
+| family 11 (76afb2cc, 0.11) | 1284 | ~3500 | 186 |
+| replay / all-kinds (b277d635, 3.09) | ~100 (no VU arithmetic) | - | - |
+| **family 16 particles (f41ff93c, 0.55)** | **still emulated: ~5000, 682 SYNC / 418 BRA (divergent)** | | - |
+| families 22 / 255 (not in the top-10 spans) | still emulated: 211 / 452 KB | | - |
+Calibration: gow2-rz's pairs at GPU 307.2 MHz gained ~2.2 ms/frame (37.9 -> 41.3 fps) for ~600-1600 instructions less per
+vertex; with ~140-170 K vertex invocations per fight frame (gpu-mesh.md s. 22) and 256 FP32 lanes at 307.2 MHz that is the
+ALU model's 2-3 ms, so the native stages' whole ALU cost is now ~1 ms/f at 307.2 MHz.
+- **(a) native RZ / FTZ, exact.** Maxwell (SM 5.3, GM20B) has no shader-wide float mode a deko3d program can set: the
+  rounding is per instruction (FADD / FMUL / FFMA: RN / RM / RP / RZ field), flush-to-zero is the per-instruction `.FTZ`
+  bit (uam / nouveau sets it on every fp32 operation, MUFU flushes always), the 32-bit-immediate forms (FADD32I / FMUL32I /
+  FFMA32I) have no rounding field. GLSL has no rounding qualifier and uam has no option, so the only route is the DKSH
+  post-pass (`tools/switch/dksh_rz.py`), built and console-checked exact (section 6). What is left: **family 16**
+  (gow2-part's particles), 22 and 255 still run the emulated text. Family 16 at 307.2: 0.47-0.55 ms/f for 0.17-0.18 M
+  fragments, i.e. ~0.1-0.15 ms above the plain draws' cost per fragment: native RZ (+ branch-free helpers) there is worth
+  **~-0.1 ms/f**; 22 / 255 less. Do it only together with the particle work, not as a stage-A item.
+- **(b) plain IEEE floats, not bit-identical (experiment only).** Against today's native stages it would remove only the
+  13 tag products `rnT` (FMUL by uRnOne), the RZ reciprocal's neighbour test (~12 instructions per rcpZ) and the
+  nearest-mode select of x / y (~4): **~30 of 470-1300 instructions per vertex (3-6 %), ~-0.05..-0.07 ms/f at 307.2**.
+  Where it would show: positions / STQ / lit colours rounded to nearest instead of toward zero = 1-ulp differences before
+  the 12.4 fixed-point and Z conversions: occasional 1/16-px vertex moves, Z one ulp off against passes of the same
+  geometry drawn by the CPU path (speckled z-fighting on decals / multi-pass surfaces), lit colours +-1 at rounding
+  boundaries; every PC tee / VCHK would fail. **Not built, not run**: on the PC it needs no build at all
+  (`GOW_GPU_MESH_NATRZ=1` on GL *is* the plain-float form), but for <= 0.07 ms/f the picture check is not worth a PC
+  queue slot. Verdict: drop (b); (a) is done except the particle families.
+
+### 12.2 Where the GPU time goes at 307.2 MHz (r02 / r04, ms per fight frame; draw time by vertex stage, top-10 lists)
+| stage key | what | ms/f | M fragments / f | ns / fragment |
+|---|---|---|---|---|
+| 3b5a0c37 | plain GS draws (CPU-converted / raw / pulled, incl. the ~340-410 barrier runs) | 6.2 | 2.75 | 2.25 |
+| f4f8c0f6 | mesh family 8 | 3.3-3.7 | 0.71-0.74 | 4.6-5.0 |
+| b277d635 | mesh replay (stored vertices: fail pass / FREUSE) | 3.1-3.4 | 0.76-0.78 | 4.0-4.4 |
+| d09ee034 | shuffles | 2.95 | 1.16 | 2.55 |
+| 8ebd988b / 79502dfe | mesh family 12 / Skin-Lit | 1.4-1.6 / 1.3 | 0.25 / 0.09 | 6 / 14.6 |
+| f41ff93c, 3ea47acd, rest | particles, other | ~1.5 | | |
+| 00000001 | presentation scaler (1280 x 720) | 0.4 | 0.81-0.92 | 0.47 |
+- **Fragment stages.** The 79 draw variants (key flags already constant-folded, `drawVariantFor`) compile to 156-372
+  instructions when textured (nearest 156-276, bilinear / reinterpreting 276-372), 36 untextured, the uber fallback 1020;
+  envydis shows mostly integer work (shift / mask / i2f / f2f / xmad: the GS's 8-bit colour, texel address and format
+  decode). A plain draw costs ~2.25 ns per fragment = ~177 lane-cycles of the 256 lanes at 307.2 MHz, i.e. about one
+  instruction per lane per cycle of a ~180-200-instruction variant: the plain and the mesh draws look **fragment-ALU-bound**
+  (~5 M draw fragments x ~200 instructions ~ 13 ms/f at 307.2 MHz). Not measured directly: see A0.
+- **Vertex side.** The mesh keys cost 2-4 ns per fragment more than the plain draws (Skin 12 more): ~4-6 ms/f above the
+  plain fragment cost, far more than the ~1 ms ALU estimate of 12.1, so the mesh stages' remaining vertex cost is mostly
+  their storage loads (slot rows / pool vertex: 27 128-bit loads per vertex, gpu-mesh.md s. 13) or the mesh fragment
+  variants being heavier than the plain mix. Not separated yet: A0.
+- Shuffles: 84-instruction fragment stage at the same ~2.5 ns per fragment: not ALU-bound (texel fetch of the own target
+  after a barrier, full-frame strips).
+
+### 12.3 Stage A plan (CPU 1785, GPU 307.2, EMC 1331): from ~22 to <= 17 ms/f of GPU
+| # | item | GPU ms/f at 307.2 | exactness / check | effort |
+|---|---|---|---|---|
+| A0 | **Measure the split first** (ext branch, env flags off by default, one console session): (i) `[gs-dk-gpu-fs]` = the same top-10 table by *fragment* stage key (the data is in `progs` already, gs_dk.cpp ~1340); (ii) diagnostic `GOW_DK_FSDIAG=1` (inexact): every textured draw variant's fragment stage replaced by the 36-instruction untextured one, state / blending unchanged = the fragment-ALU upper bound; (iii) diagnostic `GOW_DK_VSDIAG=1`: mesh draws repeated with rasterizer discard = their vertex-only time | 0 (decides A1 vs A5) | diagnostics only | S (1-2) + 1 session |
+| A1 | **Fragment diet of the hot variants** (exact): fold the remaining per-draw uniforms the hot variants branch / compute on (texture format / CLUT / TA0-TA1 / AEM, wrap-clamp mode, alpha test, TFX / TCC, fog) into the key; do the 8-bit colour arithmetic as float FFMA on integer values (exact below 2^24, the >> 7 as a power-of-two scale + floor) instead of i2f / f2f / shift / mask chains; extend dk_variant_keys.txt from a fight / level census so no hot key falls to the 1020-instruction uber stage | **-2.5..-5** if A0 shows ~13 ms of fragment ALU (-25..-40 % of it); ~0 if A0 says fragments are not ALU-bound | exact by construction and **PC-checkable** (the same GLSL runs on GL: tees 0 / 121, menu / level tees, VCHK, CHECK) - unlike RZ | M-H (5-8) |
+| A2 | Own-pixel barrier runs with `DkBarrier_Tiles` (11.2 #3) | -1.0..-2.3 | medium (console compare mode only) | M |
+| A3 | Shuffles over the consumer's read region only (11.2 #6), after its PC census | 0..-1.5 | medium | S census + M |
+| A5 | Mesh vertex fetch: the slot rows a vertex reads (27 storage loads) from a per-batch constant block / `c[]` instead of storage (same values) - only if A0 (iii) shows the mesh vertex side is the ~4-6 ms 12.2 suggests | 0..-2 | exact (same words), console RZCHK-style check + PC tees | M |
+| A4 | Families 16 / 22 native RZ + branch-free helpers (with the particle work) | ~-0.1 | console RZCHK with A/A control | S-M |
+Sum of the credible ranges: **-3.5..-11 ms/f; the 50-fps need (-5..-6) is met only if A0 confirms the fragment ALU
+(A1) or the vertex fetch (A5) as the bulk**; with A1 and A2 at mid-range the GPU lands at ~16.5-17.5 ms/f = ~50 fps.
+**60 fps at GPU 307.2 MHz (-8..-9 ms, ~40 %) has no credible exact path** in this list; it would need all of A1-A5 at their
+top ends. Order: A0, then A1 (largest, PC-checkable) with A2 in parallel, then A3 / A5 as A0 directs, A4 with gow2-part.
+
+### 12.4 Stage B budget (CPU 1785 -> 1020, after stage A), per thread, ms per fight frame
+CPU times from r01 scaled by 1785 / 1020 = 1.75 (an upper bound: memory-latency parts scale less; replace by the sweep's
+c1 1581 / c2 1224 / c3 1020 rows when they land). Budgets: a thread needs ~1.5 ms/f of slack for the frame gap, so busy
+<= ~18.5 ms for 50 fps and <= ~15.2 for 60.
+| thread (core) | at 1785 | at 1020 (x1.75) | cut for 50 fps | cut for 60 fps |
+|---|---|---|---|---|
+| GS worker (2) | 16.2 | **28.4** | -9.9 (-35 %) | -13.2 (-46 %) |
+| GS thread (0), CPU part | 14.1 (+1.4 fence wait) | **24.7** | -6.2 (-25 %) | -9.5 (-38 %) |
+| GameThread (1): EE + inline IOP | 12.2 + 0.65 | **21.3 + 1.1** | -3.9 (-17 %) | -7.2 (-32 %) |
+| GSStage (3) | 2.8 | 4.9 | fits (~13 ms/f of core 3 left) | fits |
+| GPU | (stage A) | ~17 at best | no headroom for work moved off the CPU | |
+Paths (figures at 1020 MHz; "known" = measured or estimated in sections 3-11):
+- **GS worker: no credible path to 1020 with known items.** Known: W1 set-up into the vertex stage (11.2 #4) -1.75..-3.5
+  (but +0.3..0.75 GPU, which stage A has no room for), VIF segment plan replay (#5) -0.9..-1.4, output by reference with
+  the copies on core 3 (9a B) -0.7..-1.0, particles on the GPU (tpart 0.94 -> -1.6, GPU cost unknown), PGO where not yet
+  in: together **-5..-7.5 -> ~21-23.5 ms/f**, short of 18.5. The profile is flat (largest symbol 4.5 %) and the trims of
+  s. 10 showed nothing. The only path is structural: **fewer VU1 runs** (~1960 runs/f at ~10 us) - the native object
+  renderer of native-render.md drawing the GPU-mesh families from EE-side data without the per-run VIF walk / UNPACK /
+  kernel / key hash; weeks of work, own exactness checks. With the known items the worker fits 50 fps down to about
+  **CPU 1224-1428** (x1.25 at 1428: 20.3 - 3..4.3 = 16-17.3; x1.46 at 1224: 23.7 - 3.6..5.1 = 18.6-20.1, borderline).
+- **GS thread: 50 fps plausible, 60 not.** Texture store / CLUT bookkeeping on core 3 (#6) -1.75..-2.6, submitMesh slot /
+  pool writes in place (#8) -0.9..-1.75, a draw-state / program-binding delta cache (Impl::draw / useDrawProgram /
+  bindProgramResources ~2.2 at 1785 -> ~3.9) -1..-1.5, the PERF_DIAG clock reads (~0.9 at 1020) gone in shipped runs:
+  **-4.5..-6.8 -> ~18-20 ms/f**. 60 fps needs moving the GL-to-deko3d state translation itself to core 3 (GSStage as the
+  front half, the GS thread only recording / submitting): structural, M-H, no estimate yet.
+- **GameThread: 50 fps borderline, 60 not.** IOP from inline to its own thread on core 3 (`[IOP:thread]` mode exists;
+  audio watchdog / timing to recheck) -1.1; dispatch / scheduler (1.2 at 1785 -> 2.1) -0.5..-1 by resolving more direct
+  calls at recompile time; the eenat hand rewrites of the hot EE functions (lots L02 / L03 / L09: 0x170DB8, 0x1759C0,
+  0x173B28; so far ~5 % per rewritten function, een2's natives at parity) -1..-2: **-2.6..-4.1 -> ~18.3-19.8 ms/f**. 60
+  fps (-7.2) has no credible path short of rewriting most of the game's per-frame code natively.
+- **Free cores / GPU.** Core 3 can take ~13 ms/f at 1020 (IOP 1.1 + texture bookkeeping 2-2.6 + worker output copies ~1 +
+  state translation): that is where stage B's CPU work should go. The GPU will have no headroom after stage A (~17 ms/f
+  at best), so W1 / particles on the GPU are a trade, not a gain, at the stock GPU clock.
+
+**Verdict.** Stage A (GPU / EMC stock, CPU 1785) at 50 fps is reachable only through the GPU fragment work (A0 -> A1, A2),
+not through the vertex rounding, which is already native. Stage B to 1020 at 50 fps fails on the GS worker with every
+known item (credible floor ~1224-1428 MHz); 1020 needs the native object renderer. 60 fps at stock clocks: no credible
+path for any of GPU, worker, GS thread or GameThread with the work identified so far.

@@ -1,0 +1,232 @@
+rz d4acf53a81453af8 family 0: 160 ops RZ, 13 tags, 26 RN, 612 instructions
+rz 63c8a34f79502dfe family 0 store: 160 ops RZ, 13 tags, 26 RN, 636 instructions
+rz f4487753c146e032 family 0 check: 160 ops RZ, 13 tags, 26 RN, 1284 instructions
+rz 6cf2e75f7ab6f1f0 family 8: 56 ops RZ, 13 tags, 26 RN, 468 instructions
+rz 97d14fb5f4f8c0f6 family 8 store: 56 ops RZ, 13 tags, 26 RN, 516 instructions
+rz 877dbe74a3bbb2ca family 8 check: 56 ops RZ, 13 tags, 26 RN, 1140 instructions
+rz 6e9381a15786cbd5 family 9: 54 ops RZ, 13 tags, 26 RN, 492 instructions
+rz 122b13587dec86d5 family 9 store: 54 ops RZ, 13 tags, 26 RN, 516 instructions
+rz c86a2101314acedf family 9 check: 54 ops RZ, 13 tags, 26 RN, 1164 instructions
+rz b53bd12984a79741 family 10: 52 ops RZ, 13 tags, 26 RN, 444 instructions
+rz 93f391b48b547f91 family 10 store: 52 ops RZ, 13 tags, 26 RN, 492 instructions
+rz 3d215a9b322528d7 family 10 check: 52 ops RZ, 13 tags, 26 RN, 1116 instructions
+rz 2d34d9c176afb2cc family 11: 186 ops RZ, 13 tags, 26 RN, 1284 instructions
+rz 9fc754b82e3519d2 family 11 store: 186 ops RZ, 13 tags, 26 RN, 1308 instructions
+rz 39d1de46e1c09ae2 family 11 check: 186 ops RZ, 13 tags, 26 RN, 1956 instructions
+rz 16653ca99a1b9d5b family 12: 65 ops RZ, 13 tags, 26 RN, 492 instructions
+rz cb6486d68ebd988b family 12 store: 65 ops RZ, 13 tags, 26 RN, 540 instructions
+rz 7032d6eca35d9a0d family 12 check: 65 ops RZ, 13 tags, 26 RN, 1164 instructions
+rz c9ff090c01ad9f36 family 13: 159 ops RZ, 13 tags, 26 RN, 684 instructions
+rz 20af4d4e1a5ff9bc family 13 store: 159 ops RZ, 13 tags, 26 RN, 708 instructions
+rz 837fdf1c97f58ec8 family 13 check: 159 ops RZ, 13 tags, 26 RN, 1356 instructions
+rz 52e2b1a918b3fa8d family 14: 148 ops RZ, 13 tags, 26 RN, 612 instructions
+rz aa40d6eadced16cd family 14 store: 148 ops RZ, 13 tags, 26 RN, 660 instructions
+rz 33b561ed24c53cdb family 14 check: 148 ops RZ, 13 tags, 26 RN, 1284 instructions
+rz 662fb9d90d4bef48 family 15: 67 ops RZ, 13 tags, 26 RN, 468 instructions
+rz 278b3c98c0c45b2e family 15 store: 67 ops RZ, 13 tags, 26 RN, 516 instructions
+rz e74f2e4f8c573eb6 family 15 check: 67 ops RZ, 13 tags, 26 RN, 1140 instructions
+rz 1c81b9035716fb62 family 17: 149 ops RZ, 13 tags, 26 RN, 564 instructions
+rz 43c63de94e1d8b28 family 17 store: 149 ops RZ, 13 tags, 26 RN, 612 instructions
+rz 4a84ff050159524c family 17 check: 149 ops RZ, 13 tags, 26 RN, 1236 instructions
+rz 60b154a2153a2979 family 18: 162 ops RZ, 13 tags, 26 RN, 588 instructions
+rz d07a19868c409029 family 18 store: 162 ops RZ, 13 tags, 26 RN, 636 instructions
+rz d0f6adeb9bfff78f family 18 check: 162 ops RZ, 13 tags, 26 RN, 1260 instructions
+rz 536de2d4fa0934b8 family 20: 91 ops RZ, 13 tags, 26 RN, 516 instructions
+rz fd7a28235ce5d23e family 20 store: 91 ops RZ, 13 tags, 26 RN, 564 instructions
+rz d6ab2d0513b5f4aa family 20 check: 91 ops RZ, 13 tags, 26 RN, 1188 instructions
+rz f01e1f03f8848fbd family 21: 104 ops RZ, 13 tags, 26 RN, 564 instructions
+rz 8052618d9172d41d family 21 store: 104 ops RZ, 13 tags, 26 RN, 588 instructions
+rz 1cefd6807bae79bf family 21 check: 104 ops RZ, 13 tags, 26 RN, 1212 instructions
+vert e37d223c3b5a0c37 0 KB gprs 8 local 0 B/thread
+vert 0530189ea680a2df 452 KB gprs 66 local 0 B/thread mesh family 255
+vert e583cae425b906d5 22 KB gprs 25 local 0 B/thread mesh family 0
+vert ed7760331ec35cfd 12 KB gprs 22 local 0 B/thread mesh family 8
+vert 4b9d3e7d4f7775f8 12 KB gprs 22 local 0 B/thread mesh family 9
+vert 1110e75e0ff91852 11 KB gprs 22 local 0 B/thread mesh family 10
+vert 1e03acfe67fa5f07 37 KB gprs 31 local 0 B/thread mesh family 11
+vert 0aa551ceb7d806b8 14 KB gprs 22 local 0 B/thread mesh family 12
+vert a7558dfdb65361bd 36 KB gprs 28 local 0 B/thread mesh family 13
+vert e9f628a6abd5a5e6 33 KB gprs 26 local 0 B/thread mesh family 14
+vert 4208fffda883c90b 16 KB gprs 22 local 0 B/thread mesh family 15
+vert 2375955cf41ff93c 60 KB gprs 35 local 0 B/thread mesh family 16
+vert 2b6b018c0ca39271 29 KB gprs 27 local 0 B/thread mesh family 17
+vert 633ad54312d43dea 32 KB gprs 28 local 0 B/thread mesh family 18
+vert 166a6b46c775d61f 19 KB gprs 23 local 0 B/thread mesh family 20
+vert eb0128f2b945970a 22 KB gprs 21 local 0 B/thread mesh family 21
+vert 745d443ed3f175b5 211 KB gprs 54 local 0 B/thread mesh family 22
+vert c5a4c0a89c1397d5 23 KB gprs 25 local 0 B/thread mesh family 0 store
+vert 428af1b94e9db0dd 12 KB gprs 22 local 0 B/thread mesh family 8 store
+vert 1742509f97773efe 12 KB gprs 22 local 0 B/thread mesh family 9 store
+vert b8daa9d85ca3d7b8 12 KB gprs 22 local 0 B/thread mesh family 10 store
+vert 56e133400cb04717 37 KB gprs 31 local 0 B/thread mesh family 11 store
+vert ea449cc20bb2883e 14 KB gprs 22 local 0 B/thread mesh family 12 store
+vert 6d1cd62c403f8a1d 36 KB gprs 28 local 0 B/thread mesh family 13 store
+vert 816aa940266ae50c 33 KB gprs 26 local 0 B/thread mesh family 14 store
+vert 4d0ecc389b75b75b 16 KB gprs 23 local 0 B/thread mesh family 15 store
+vert 41096af9531f69e2 60 KB gprs 35 local 0 B/thread mesh family 16 store
+vert 1038f8f87494d661 30 KB gprs 27 local 0 B/thread mesh family 17 store
+vert 5826f34deb969f10 33 KB gprs 28 local 0 B/thread mesh family 18 store
+vert f2079183a55b506f 19 KB gprs 23 local 0 B/thread mesh family 20 store
+vert 1d3065136750f770 22 KB gprs 23 local 0 B/thread mesh family 21 store
+vert a58f46e2d3b6df75 211 KB gprs 54 local 0 B/thread mesh family 22 store
+vert a9a44e1c9fdc98af 452 KB gprs 66 local 0 B/thread mesh family 255 store
+vert 6462cfc3b277d635 1 KB gprs 16 local 0 B/thread mesh all-kinds
+vert d4acf53a81453af8 6 KB gprs 27 local 0 B/thread mesh family 0
+vert 63c8a34f79502dfe 7 KB gprs 27 local 0 B/thread mesh family 0 store
+vert 30d8fec182224138 28 KB gprs 27 local 0 B/thread mesh family 0
+vert f4487753c146e032 13 KB gprs 39 local 0 B/thread mesh family 0
+vert a2dd9318075f44e9 29 KB gprs 39 local 0 B/thread mesh family 0
+vert 6cf2e75f7ab6f1f0 5 KB gprs 22 local 0 B/thread mesh family 8
+vert 97d14fb5f4f8c0f6 5 KB gprs 22 local 0 B/thread mesh family 8 store
+vert 27ca5a9f6759b430 17 KB gprs 27 local 0 B/thread mesh family 8
+vert 877dbe74a3bbb2ca 12 KB gprs 39 local 0 B/thread mesh family 8
+vert 5ea1884666e403b1 19 KB gprs 39 local 0 B/thread mesh family 8
+vert 6e9381a15786cbd5 5 KB gprs 23 local 0 B/thread mesh family 9
+vert 122b13587dec86d5 5 KB gprs 23 local 0 B/thread mesh family 9 store
+vert 2868ab4e1bf01115 17 KB gprs 27 local 0 B/thread mesh family 9
+vert c86a2101314acedf 12 KB gprs 39 local 0 B/thread mesh family 9
+vert 9c557b3a843d6b7c 19 KB gprs 39 local 0 B/thread mesh family 9
+vert b53bd12984a79741 5 KB gprs 22 local 0 B/thread mesh family 10
+vert 93f391b48b547f91 5 KB gprs 22 local 0 B/thread mesh family 10 store
+vert 9404da712e72ad01 17 KB gprs 27 local 0 B/thread mesh family 10
+vert 3d215a9b322528d7 12 KB gprs 39 local 0 B/thread mesh family 10
+vert da2d8b699a511f9e 18 KB gprs 39 local 0 B/thread mesh family 10
+vert 2d34d9c176afb2cc 13 KB gprs 28 local 0 B/thread mesh family 11
+vert 9fc754b82e3519d2 14 KB gprs 28 local 0 B/thread mesh family 11 store
+vert 93e34632b66d438c 42 KB gprs 31 local 0 B/thread mesh family 11
+vert 39d1de46e1c09ae2 20 KB gprs 42 local 0 B/thread mesh family 11
+vert a201ed1896e2b183 44 KB gprs 42 local 0 B/thread mesh family 11
+vert 16653ca99a1b9d5b 5 KB gprs 23 local 0 B/thread mesh family 12
+vert cb6486d68ebd988b 6 KB gprs 23 local 0 B/thread mesh family 12 store
+vert e4602ed2e3e34e1b 19 KB gprs 27 local 0 B/thread mesh family 12
+vert 7032d6eca35d9a0d 12 KB gprs 39 local 0 B/thread mesh family 12
+vert 4bfd62841c7d8df4 21 KB gprs 39 local 0 B/thread mesh family 12
+vert c9ff090c01ad9f36 7 KB gprs 26 local 0 B/thread mesh family 13
+vert 20af4d4e1a5ff9bc 7 KB gprs 26 local 0 B/thread mesh family 13 store
+vert 93b725c1542926f6 41 KB gprs 28 local 0 B/thread mesh family 13
+vert 837fdf1c97f58ec8 14 KB gprs 39 local 0 B/thread mesh family 13
+vert f15bc29c572d42e9 43 KB gprs 39 local 0 B/thread mesh family 13
+vert 52e2b1a918b3fa8d 6 KB gprs 24 local 0 B/thread mesh family 14
+vert aa40d6eadced16cd 7 KB gprs 24 local 0 B/thread mesh family 14 store
+vert 2aad8003df5f9e4d 38 KB gprs 27 local 0 B/thread mesh family 14
+vert 33b561ed24c53cdb 13 KB gprs 39 local 0 B/thread mesh family 14
+vert aad577081d4eba2a 40 KB gprs 39 local 0 B/thread mesh family 14
+vert 662fb9d90d4bef48 5 KB gprs 24 local 0 B/thread mesh family 15
+vert 278b3c98c0c45b2e 5 KB gprs 24 local 0 B/thread mesh family 15 store
+vert 0e1dabec7b74c008 21 KB gprs 27 local 0 B/thread mesh family 15
+vert e74f2e4f8c573eb6 12 KB gprs 39 local 0 B/thread mesh family 15
+vert f11a208385473f3f 23 KB gprs 39 local 0 B/thread mesh family 15
+vert 1c81b9035716fb62 6 KB gprs 26 local 0 B/thread mesh family 17
+vert 43c63de94e1d8b28 6 KB gprs 26 local 0 B/thread mesh family 17 store
+vert c2f6fbc2f7e62e22 35 KB gprs 27 local 0 B/thread mesh family 17
+vert 4a84ff050159524c 13 KB gprs 39 local 0 B/thread mesh family 17
+vert 2305e1b1059da5d5 36 KB gprs 39 local 0 B/thread mesh family 17
+vert 60b154a2153a2979 6 KB gprs 26 local 0 B/thread mesh family 18
+vert d07a19868c409029 7 KB gprs 26 local 0 B/thread mesh family 18 store
+vert d6a06259b3269039 38 KB gprs 28 local 0 B/thread mesh family 18
+vert d0f6adeb9bfff78f 13 KB gprs 39 local 0 B/thread mesh family 18
+vert ad870b434a26e226 39 KB gprs 39 local 0 B/thread mesh family 18
+vert 536de2d4fa0934b8 5 KB gprs 23 local 0 B/thread mesh family 20
+vert fd7a28235ce5d23e 6 KB gprs 24 local 0 B/thread mesh family 20 store
+vert 15e70ecea58dbd78 24 KB gprs 27 local 0 B/thread mesh family 20
+vert d6ab2d0513b5f4aa 12 KB gprs 39 local 0 B/thread mesh family 20
+vert 07dfabf02e5e025b 26 KB gprs 39 local 0 B/thread mesh family 20
+vert f01e1f03f8848fbd 6 KB gprs 24 local 0 B/thread mesh family 21
+vert 8052618d9172d41d 6 KB gprs 23 local 0 B/thread mesh family 21 store
+vert b7c1308474d9a47d 27 KB gprs 27 local 0 B/thread mesh family 21
+vert 1cefd6807bae79bf 13 KB gprs 39 local 0 B/thread mesh family 21
+vert bb79785295f00436 29 KB gprs 39 local 0 B/thread mesh family 21
+vert a0b071bd60866836 2 KB gprs 13 local 0 B/thread
+vert 550178153ea47acd 2 KB gprs 17 local 0 B/thread
+vert 1d7ac9d06dee58d9 1 KB gprs 13 local 0 B/thread
+vert c8817610d09ee034 0 KB gprs 4 local 0 B/thread
+vert d12faa3069383850 0 KB gprs 4 local 0 B/thread
+vert 0000000000000001 0 KB gprs 6 local 0 B/thread
+# draw-variant fragment stages (comb10 dk_variant_keys.txt): instructions (no scheduling words) and the key flags
+frag key instructions uTme uReinterp uLinear uSwBlend uDate uZAlias uPass uTfx uRtTex24 uIip uFst
+frag 0000000000000002 204 - - - - - - - - - - -
+frag 03212e5ae30c3439 372 1 1 0 0 0 0 0 0 0 1 1
+frag 0872a5dfc33c18da 228 1 0 1 0 0 0 1 0 1 0 1
+frag 0d4992debf98ceed 180 1 0 1 0 0 0 1 0 0 0 1
+frag 0dd97e593ddc13e7 12 0 0 0 0 0 0 0 0 0 1 0
+frag 10e08dfe74428938 348 1 0 1 1 0 0 0 0 1 0 1
+frag 14096bcb06ce20df 36 0 0 0 0 0 0 0 0 0 1 0
+frag 158cd738b4679809 204 1 0 1 0 0 0 3 0 0 0 0
+frag 167db7920b5c8ba7 180 1 0 1 0 0 0 0 0 0 1 0
+frag 17112f80769f8732 180 1 0 1 0 0 0 2 1 0 0 1
+frag 175c6520e29ac87d 252 1 0 0 1 0 0 0 1 1 0 1
+frag 19f170b31d640306 276 1 0 1 0 0 2 2 0 0 0 1
+frag 1ac48ea2bc80cb6b 300 1 0 1 1 0 0 3 0 0 1 0
+frag 1ae13194470c6d28 180 1 0 1 0 0 0 2 0 0 0 1
+frag 1bc3d67775278972 36 0 0 0 0 0 0 2 0 0 0 0
+frag 256a6cf08dee8b83 204 1 0 1 0 0 0 1 0 0 0 0
+frag 2988d542894bd824 156 1 0 0 0 0 0 0 0 0 1 1
+frag 2a9fae1f2e2299cc 180 1 0 1 0 0 0 3 0 0 0 1
+frag 3191a10017df6894 156 1 0 0 0 0 0 3 0 0 0 1
+frag 386128225f5948f7 84 - - - - - - - - - - -
+frag 392c7339185a3c18 204 - - - - - - - - - - -
+frag 3aea47e94f2f1971 252 1 0 1 0 0 2 1 0 0 0 1
+frag 3bf922b1273749b8 156 1 0 0 0 0 0 1 0 0 0 1
+frag 3f7043e547152b07 1020 - - - - - - - - - - -
+frag 4033ddb8a11856bb 36 0 0 0 0 0 0 1 0 0 0 0
+frag 41855fd6b984cb0d 132 0 0 0 1 0 0 0 0 0 0 0
+frag 41aaec6544f9dd24 156 1 0 0 0 0 0 3 3 0 1 0
+frag 426aca55658ba1ce 372 1 1 0 0 0 0 0 0 0 0 1
+frag 4494e4ec95c2ad32 180 1 0 1 0 0 0 1 0 0 0 1
+frag 47ab8f7557fe5ca2 204 1 0 1 0 0 0 2 3 0 1 0
+frag 47d813c09c5c8b55 300 1 0 1 1 0 0 0 0 0 0 0
+frag 4cf1b9af81b8cd0f 252 1 0 1 0 0 0 1 0 0 0 1
+frag 53bf97ca510d9f55 12 - - - - - - - - - - -
+frag 58ef71fda602a078 228 1 0 1 0 0 2 1 0 1 0 1
+frag 5fc771db8aa6ee75 156 1 0 0 0 0 0 0 0 0 0 1
+frag 657305c06fe68b73 252 1 0 1 0 0 0 1 0 1 1 1
+frag 663e06d74e602ee8 252 1 0 0 1 0 0 0 1 0 0 1
+frag 69ccfb8b60708d0c 36 0 0 0 0 0 0 0 0 0 0 0
+frag 6bdc9fec90028651 204 1 0 1 0 0 0 2 0 0 1 0
+frag 6ee23d9ed8bd49bc 180 1 0 0 0 0 0 2 0 0 1 0
+frag 6fd1f8a7ca26f8b4 180 1 0 1 0 0 0 0 0 0 0 0
+frag 70172959863ace0c 228 1 0 1 0 0 0 0 1 0 1 0
+frag 70e7b0de15e8d14f 132 1 0 0 0 0 0 0 1 0 0 1
+frag 713e0b9a4aa00ce8 300 1 0 1 1 0 0 0 0 0 1 0
+frag 77c6b82d84c22aab 156 1 0 0 0 0 0 3 0 0 1 0
+frag 7a3c9de973cf56b3 156 1 0 0 0 0 0 2 3 0 1 0
+frag 7bb85450159289b6 12 0 0 0 0 0 0 0 0 0 0 0
+frag 7d2e38acbe7b58fb 36 0 0 0 0 0 0 1 0 0 0 0
+frag 7d875d75cd54ac91 180 1 0 1 0 0 0 3 3 0 1 0
+frag 7e2be1d8c5457b55 36 0 0 0 0 0 0 2 0 0 1 0
+frag 80e2ab082a0f487b 180 1 0 1 0 0 0 1 1 0 0 1
+frag 8225906ce38c6d18 204 1 0 1 0 0 0 1 0 0 1 0
+frag 83dc28d96144cc48 156 1 0 0 0 0 0 3 0 0 0 0
+frag 87845a584e2355b0 156 1 0 1 0 0 0 1 1 0 0 1
+frag 8f432fa838cf861d 204 1 0 1 0 0 0 2 0 0 1 0
+frag 95f31dc225c3f25f 36 0 0 0 0 1 0 0 0 0 0 0
+frag a1fb0eae63d637b5 180 1 0 1 0 0 0 2 1 0 0 1
+frag a41d6d8d62812451 300 1 0 1 1 0 0 1 0 0 1 0
+frag a4650b99a5e58b3e 204 1 0 1 0 0 0 3 0 0 1 0
+frag a6809c49ab94f2da 276 1 0 0 1 0 0 0 0 0 0 0
+frag a7bd7ea650fb075d 252 1 0 1 0 0 0 3 0 0 0 1
+frag ae66607449326e7b 204 1 0 1 0 0 0 2 0 0 0 1
+frag ae6cd0a24e5120ad 12 - - - - - - - - - - -
+frag b4bf0296583d1be3 180 1 0 0 0 0 0 2 0 0 0 1
+frag b6a6e1fc21b6924a 324 1 0 1 1 0 0 2 0 0 1 0
+frag bd5f8aab93a3c861 180 1 0 1 0 0 0 3 1 0 0 1
+frag becbad980682fd24 276 1 0 1 0 0 0 2 0 0 0 1
+frag c0b6ed01f9366725 36 - - - - - - - - - - -
+frag c381f774411ef5ca 252 1 0 1 0 0 0 2 0 1 1 1
+frag c9d83a61097bf12e 156 1 0 0 0 0 0 1 0 0 0 0
+frag cf386a363f58449f 36 0 0 0 0 0 4 0 0 0 0 0
+frag e02ef45b3d3fe1d8 204 1 0 1 0 0 0 0 1 0 0 1
+frag e41e665639b4613f 252 1 0 1 0 0 2 2 0 1 0 1
+frag e4331f634418fdd0 36 0 0 0 0 0 0 1 0 0 1 0
+frag e626398eb290e8fb 132 0 0 0 1 0 2 0 0 0 0 0
+frag e7ac9d64df9c5890 36 0 0 0 0 0 0 2 0 0 0 0
+frag e9a48cd25e0385e7 252 1 0 1 0 0 0 1 0 0 0 1
+frag eae34017b2c6ee61 180 1 0 1 0 0 0 0 0 0 0 1
+frag ede3d5a4859a1a7e 276 1 0 1 0 0 0 2 0 0 0 1
+frag eee7af9cf435304a 180 1 0 1 0 0 0 1 0 0 1 0
+frag f5b4211081044b0a 156 1 0 0 0 0 0 1 3 0 1 0
+frag f69301d1b19b1d11 156 1 0 0 0 0 0 1 0 0 1 0
+frag fb9707e6658f3721 252 1 0 1 0 0 0 2 0 1 0 1
+frag fe95ec7b079f93d7 180 1 0 0 0 0 0 2 0 0 0 0
+frag febb13d1a07bba2b 180 1 0 1 0 0 0 1 3 0 1 0
+frag ff7a7eab9c7fdd9a 204 1 0 1 0 0 0 2 0 0 0 0
