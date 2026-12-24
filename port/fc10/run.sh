@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gow2-fc10: the FULL fullcheck suite (all 190 items, port/fullcheck/fullcheck.py) on the comb10 PC exe
-# (port/comb10/bin, md5 5de768c2), replacing the retired comb8 suite (docs/fullcheck.md "comb8 partial suite 2026-12-23"
+# (port/comb10/bin, md5 138e34cf since 2026-12-24 = 5de768c2 + GOW_WINDOW_DISPLAY2), replacing the retired comb8 suite (docs/fullcheck.md "comb8 partial suite 2026-12-23"
 # and "comb10 full suite"). Start it ONLY on the coordinator's / PC manager's go:  bash port/fc10/start.sh
 #  - Switch defaults by env as gow2-comb10's pcq.sh: GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1;
 #    GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 GOW_WINDOW_BACKGROUND=1 (no focus stealing; run_port.sh sets them too).
@@ -29,7 +29,7 @@ MINRAM=${FC10_MINRAM_GB:-6}
 P=$O/progress.txt
 log() { echo "$(date '+%F %T') $*" >> $P; }
 [ -f $O/run.on ] && kill -0 "$(cat $O/run.pid 2>/dev/null)" 2>/dev/null && { echo "already running (pid $(cat $O/run.pid))"; exit 1; }
-want=5de768c2f23603d50ffb6589bacaf314
+want=138e34cf498e11a728792d0de4471f28  # port/comb10/bin rebuilt 2026-12-24 with GOW_WINDOW_DISPLAY2 (ext 3bffa1f); was 5de768c2
 if [ "$(md5sum < $FCBIN/ps2EntryRunner.exe 2>/dev/null | cut -c1-32)" != $want ]; then
   mkdir -p $FCBIN; cp port/comb10/bin/ps2EntryRunner.exe $FCBIN/
   [ "$(md5sum < $FCBIN/ps2EntryRunner.exe | cut -c1-32)" = $want ] || { log "FC10_STOPPED: runner md5 is not $want"; exit 1; }
