@@ -65,6 +65,8 @@ EENAT_FN(2813A8)
 | `bool env.checkpoint(cycles)` | `runtime->eeCheckpointDue(cycles)`. Before it: `ctx->pc` = the resume PC the generated code stores, all locals written back. `true` = due: **return at once** (the dispatcher re-enters at that resume PC) |
 | `bool env.call(target, source, fall)` | JAL: `dispatchGuestBranch(..., DirectCall, "JAL")`. Before it: `ra` set, delay slot done, `ctx->pc = target`, all locals written back. `false` = return at once. `true`: `ctx->pc = fall`, reload every local (the callee may change anything) |
 | `bool env.callr(target, source, fall)` | JALR: the same with `IndirectCall, "JALR"` |
+| `bool env.callf(target, source, fall, EENAT_DFN(sub_X))` | eenat-PERF: JAL of a generated function: RealEnv `dispatchDirectCall` with the function as an immediate (no table / call-cache load); DryEnv records it as `call`. `EENAT_DFN` = `nullptr` in the harness (EENAT_HARNESS) |
+| `T env.template rdsp<T>(addr)` / `void env.template wrsp<T>(addr, v)` | eenat-PERF rule (a), through `EENAT_RDSP / WRSP / LQSP / SQSP` in `nat_X<Env, true>` only: an sp access whose range eegen proved (`EENAT_SPIN`): RealEnv without the range check; DryEnv aborts the harness if it is outside RAM |
 | `bool env.dispatch(target, source, fall, kind, name)` | any other dispatched branch (`PS2Runtime::GuestBranchKind`, as the generated line) |
 | `void env.brk()` | BREAK (`runtime->handleBreak(rdram, ctx)`; the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`). Before it: all locals written back, `ctx->pc` / `in_delay_slot` / `branch_pc` as the generated code sets them; after it: reload every local (and clear `in_delay_slot` as the generated code does). Dry runs (check mode, harness): the run is counted as skipped, as for the plain function |
 | `uint32_t env.hwread(addr)` / `bool env.hwwrite(addr, v)` | EE timer registers (0x10000000-0x10001FFF): the generated `runtime->memory().eeTimerLoad(addr)` / `eeTimerStore(addr, v)` (eenat-L00b). No sync needed (they do not read the GPRs). Dry: a read takes the register's value once per dry pair (game: the live runtime; harness: the captured value; fuzz: a hash) and is recorded like a RAM read (captures hold it as a 4-byte read at the register address); a write is a recorded write (compared); a read after a write of the same register in one run skips. DMA / GS register calls (`eeDmaLoad / eeDmaStore / gsDisplayStore / gsStatusLoad`) still have no env member |
@@ -97,6 +99,10 @@ dry.h, so a lot file needs no copy of them (a lot's own helper of the same name 
 190 lots.csv functions and fails on any runtime / rdram contact or guest macro left; it also converts a synthetic
 function (timer load / store, overflow, fall-off-the-end exit) and checks the output. Fixes to the converter go into
 this file (one commit, tell main), not into lot copies. Its output is an exact translation; the harness still decides.
+eenat-PERF passes (docs/ee-native-plan.md "Console slowdown"; each has an env switch, `=0` = off): dirty-only write-back
+(always), direct calls `env.callf` (always), FPU / VU0 locals (`EENAT_FPLOCALS`), (a) sp fast path (`EENAT_SPFAST`:
+`template <class Env, bool SPOK = true> nat_X` + the noinline `nat_X_c` = the checked instance), (c) lazy pc /
+delay-slot bookkeeping (`EENAT_LAZYPC`). `EENAT_SWITCH_ON=1` writes the Switch-default-on kDefaultOn block of INT's lots.
 
 ## 4. Calls between lots
 Only through the dispatcher: `env.call` / `env.callr` / `env.dispatch` with the guest target address, never a C++

@@ -315,9 +315,39 @@ Causes, ranked:
 3. **Write-back before every checkpoint** (each loop back-edge): comb10 runs only the quiet check. **Fixed**:
    `env.checkpointq(cycles, sync)` (RealEnv: quiet path, `sync()` + full checkpoint only when it fails; DryEnv: always
    syncs, so the dry records and the harness resume state are unchanged).
+   **Fixed** (eegen): the written-locals dataflow of register_locals.cpp's writeBackDirtyOnly (clean after a reload,
+   dirty where a line assigns; joins at labels / block ends), every `sync();` and checkpoint write-back = its dirty set.
 4. **Calls through the table**: env.call = dispatchGuestBranch (call-cache load); comb10 uses dispatchDirectCall.
-L08 qemu bench (time per replayed record, comb10 = 100): een1-style natives 115, with fixes 1 + 3: 102. L08 regenerated
-with the new eegen: HARNESS PASS on the 22 current captures + fuzz 20000 (port/eenat/build/perf).
+   **Fixed**: a static JAL to a generated function = `env.callf(T, S, F, EENAT_DFN(sub_X))` -> dispatchDirectCall.
+5. **FPU / VU0 registers on ctx** (L08's 0x167960 = 71 % of the bench is a VU0 loop): **fixed**: `ctx->f[N]` /
+   `ctx->vu0_vf[N]` / `ctx->vu0_acc` -> locals (constant indices only), in the same dirty write-back.
+Fixes 1-5 reach parity only (comb10's code is the same register-locals translation). Below it, three eegen rules
+(switches `EENAT_SPFAST` / `EENAT_LAZYPC` = 0 turn them off; INTERFACE.md s. 3a):
+- **(a) sp fast path (exact)**: sp only moves by constants, so eegen bounds every sp access from the current sp; the
+  function is instantiated twice: `nat_X<Env, true>` checks that range at its start and after every call (sp comes
+  back from ctx) and else continues in `nat_X<Env, false>` (noinline, all checked; resumed at the call's fall-through
+  label). No range check on the sp accesses (3818 of the INT lots' 9699 accesses). Not for functions with brk / ovf.
+- **(b) s-registers kept across calls**: not done. Upper bound (reloads dropped without proof): -0.9 on L08. A safe
+  whitelist needs a callee analyzer (save / restore of s0-s7 / fp / sp, no store into the save slots, transitive over
+  the callee's calls), and the harness cannot check it (dry calls are no-ops). Not worth it for under 1 point.
+- **(c) lazy pc / delay-slot bookkeeping**: a delay slot's `pc / in_delay_slot / branch_pc` stores move into that
+  access's sync (slow path only; RealEnv clears in_delay_slot after it), a pc store before a checkpoint into its
+  write-back, and a pc store that straight-line code overwrites is dropped. Only state that differs: branch_pc outside
+  a delay slot (read only while in_delay_slot, raiseCop0Exception): dead; the harness now ignores it there.
+L08 qemu bench, executed aarch64 instructions of the lot's code (c17 + c18, 40 records per function; comb10 = 100):
+| variant | % |
+|---|---|
+| een1-style natives (old eegen) | 139 |
+| fixes 1 + 3 | 105 |
+| + 2 + 4 | 104.7 |
+| + 5 (FPU / VU0 locals) | 103.0 |
+| + (a) | 95.6 |
+| + (c) | 99.9 |
+| + (a) + (c) (eegen default) | **92.7** |
+| + (b) unsafe upper bound, with (a) + (c) (port/eenat/perf/relax.py, not exact) | 91.1 |
+The bench's dispatcher is a fake (calls return at once), so the direct calls' gain is not in it. Harness on the 22
+current captures + fuzz 20000: L08 with (a) alone, (c) alone and (a) + (c): PASS. All 10 INT lots regenerated with
+the default: port/eenat/perf/regen_int.sh (see "een2 with the new eegen" below). Bench scripts: port/eenat/perf/.
 
 ## 6. First milestone (M1)
 - **Lots: L00, then L01 + L02 + L03 + L08** = 60 functions, 3.21 ms/f of the 9.19 ms/f recompiled code (35 %), the
