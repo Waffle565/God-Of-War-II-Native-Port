@@ -83,6 +83,9 @@ namespace eenat
         PS2Runtime::RecompiledFunction prev;
         uint64_t calls, next, interval; int n; // (next / interval: unused since the time-based spacing)
         std::chrono::steady_clock::time_point last;
+        // eenat-CAP: a tail function's plain oracle lives in its own TU (gen_all --capture-tail, eenat_tail_NN.cpp, own
+        // dry environment): ext(extIdx, rdram, ctx, observer) runs it dry and returns the skip flag; plain is then null
+        bool (*ext)(int, uint8_t *, R5900Context *, ee1::DryObserver) = nullptr; int extIdx = 0;
     };
     struct CapFile
     {
@@ -118,10 +121,16 @@ namespace eenat
         static R5900Context b; // EE executor thread only
         b = *ctx;
         g_capf.reads.clear(); g_capf.nreads = 0; g_capf.overflow = false;
-        ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryObs = capObserve;
-        { ee1::DryRuntime dr; c.plain(rdram, &b, &dr); }
-        ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;
-        if (ee1::g_dryB.skip || g_capf.overflow) { ++g_capf.skipped; return; }
+        bool skip;
+        if (c.ext) skip = c.ext(c.extIdx, rdram, &b, capObserve);
+        else
+        {
+            ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryObs = capObserve;
+            { ee1::DryRuntime dr; c.plain(rdram, &b, &dr); }
+            ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;
+            skip = ee1::g_dryB.skip;
+        }
+        if (skip || g_capf.overflow) { ++g_capf.skipped; return; }
         const uint32_t hdr[4] = {0x31434E45u, c.entry, (uint32_t)sizeof(R5900Context), (uint32_t)g_capf.nreads};
         const uint32_t rb[2] = {(uint32_t)g_capf.reads.size(), 0u};
         std::fwrite(hdr, 4, 4, g_capf.f); std::fwrite(&k, 8, 1, g_capf.f); std::fwrite(rb, 4, 2, g_capf.f);
