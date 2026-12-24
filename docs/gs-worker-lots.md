@@ -158,3 +158,38 @@ Ext branch **`gsw/lot1`** (worktree `ext/PS2Recomp-lot1`, off gow2-comb10 3bffa1
   GSStage +2.1 ms/f is the set-up work moved there by 1a, as designed. Not conclusive: 2-3 adjacent pairs still needed.
   M0 not run (no time left in the hold; it exists: `GOW_DK_GPU_TIME=1` + port/sh7/gputime.py, `GOW_VU1PKT_KINDTIME=1`,
   `GOW_GSW_FINE=1`).
+- **Console A/B (agent sw-ab2, 2026-12-24, `port/ab2`): lot 1 CLOSES, no merge.** Method = sw-ab1's (`port/ab2/sess.sh`
+  = port/ab1/sess.sh: handheld, runtime default clocks, FTP, `port/comb8/console_hw_c8.sh` once per run, so the default is
+  restored and its md5 read back (d3e05ae0) after every run; fight window 105-330 s, `python -I port/ab2/absum.py`).
+  Hold 1 (10:38-11:59): 3 adjacent pairs gl1a / comb10 in the order A B B A A B; gl1a = update_gl1a (md5 70012248,
+  ACCEPT ok every run) with `GOW_GS_SETUP_STAGE=1 GOW_GS_LOT1_RING=1`.
+
+  | run | package | fps | GameThread | GS worker | GS thread | GSStage ms/f |
+  |---|---|---|---|---|---|---|
+  | r01 | gl1a | 53.0 | 12.58 | 16.81 | 16.05 | 4.76 |
+  | r02 | comb10 (death screen at the end) | 55.2 | 12.09 | 15.89 | 14.69 | 2.65 |
+  | r03 | comb10 | 53.8 | 12.26 | 16.29 | 15.93 | 2.92 |
+  | r04 | gl1a | 54.7 | 12.59 | 16.18 | 15.61 | 4.71 |
+  | r05 | gl1a | 50.8 | 12.82 | 17.56 | 16.75 | 4.80 |
+  | r06 | comb10 | 51.9 | 12.46 | 16.77 | 17.11 | 3.15 |
+  | r07 | comb10 + GPU time | 53.9 | 12.09 | 16.45 | 15.53 | 2.83 |
+  | r08 | gl1a + GPU time | 54.9 | 12.72 | 16.14 | 15.40 | 4.64 |
+
+  Means of the 3 pairs gl1a / comb10: fps 52.8 / 53.6 (**-0.8**; pairs -2.2 / +0.9 / -1.1), GS thread 16.14 / 15.91
+  (**+0.23 ms/f**; pairs +1.36 / -0.32 / -0.36), GameThread 12.66 / 12.27 (+0.39), worker 16.85 / 16.32 (+0.53),
+  GSStage 4.76 / 2.91 (+1.85: the set-up work 1a moves there). With the M0 runs as a 4th adjacent pair (r07 / r08):
+  GS thread -0.13, fps +1.0, still no gain beyond noise. Verdict rule (GS thread gain >= 0.3 ms/f and fps better): not
+  met on either count, so **lot 1 closes; gsw/lot1 not merged, CURRENT_DEFAULT unchanged.** Montages
+  port/ab2/r0*_montage.jpg looked at: pictures correct in every run.
+- **M0, GPU time per fight frame (sw-ab2 r07 / r08, `GOW_DK_GPU_TIME=1`, `python -I port/ab2/gpusum.py <run dir>`,
+  =port/sh7/gputime.py's spans in absum's 105-330 s windows)**: comb10 busy **15.58** ms/f (draw 13.03, shuffle 2.02,
+  scale 0.32, present 0.10, clear 0.07), 562 draws/f, GS-thread GPU fence waits 0.16 / f = 1.44 ms/f, at 53.9 fps;
+  gl1a busy 15.62 (draw 13.03, shuffle 2.03), 563 draws/f, waits 1.20 ms/f, at 54.9 fps. The GPU is busy ~84 % of
+  the 18.5 ms frame: after the CPU threads (~16 ms each) it is the next limit, and a 60 fps frame (16.7 ms) leaves it
+  ~1 ms. The GPU-time switch cost nothing visible (fps 53.9 / 54.9, both inside the pair runs' range).
+- **Console incident (hold 2, 12:26)**: after r08's close the home-menu cursor sat on the Controllers icon (the
+  custom theme), so the next four launches' A opened the grip / order applet ("game did not start", no log; the
+  default restored and read back each time). Recovered by hand (pad pro, L+R, A, B, then **HOME on the home menu,
+  which puts the cursor back on the first tile**); port/ab2/sess.sh now presses HOME before every run when nothing
+  runs, and stops on "game did not start".
+- sw-ab2 hold 3 (een1 with `GOW_EENAT_ALL=0` vs comb10, equal GameThread): docs/ee-native-plan.md s. 5.

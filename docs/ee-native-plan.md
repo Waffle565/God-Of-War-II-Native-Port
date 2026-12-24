@@ -364,6 +364,23 @@ the default: port/eenat/perf/regen_int.sh (see "een2 with the new eegen" below).
 The other een2 items of s. 8.1 (COV heads of L02 L04 L06 L10 L11 L12 L14 L15, tail lots) are separate: they are
 old-eegen code; regenerate them the same way (regen_int.sh's lot list) before they go in, or they keep the slowdown.
 
+### een1 with every native off vs update_comb10 (agent sw-ab2, 2026-12-24): **equal** - the cost is in the natives
+eenat-PERF's env line `GOW_EENAT_ALL=0` (not `GOW_EE_NATIVE=0`, which also turns off ee1's natives that comb10 has).
+One ABBA pair in its own lock hold 12:45-13:40 (`port/ab2/sess.sh 3`, sw-ab1's method, default restored + md5 read back
+after every run); log: `[eenat] lot ... off` for all 10 lots, 0 on; ACCEPT ok 2 / 2, montages correct.
+
+| run | package | fps | GameThread (ee) | GS worker | GS thread | ms/f |
+|---|---|---|---|---|---|---|
+| r13 | een1 + GOW_EENAT_ALL=0 | 53.1 | 12.81 | 16.27 | 17.40 | |
+| r14 | comb10 | 53.3 | 12.42 | 16.25 | 16.30 | |
+| r15 | comb10 | 50.5 | 12.47 | 17.06 | 18.27 | |
+| r16 | een1 + GOW_EENAT_ALL=0 | 54.6 | 12.19 | 16.06 | 14.94 | |
+
+- Means een1-all-off / comb10: fps 53.9 / 51.9, GameThread **12.50 / 12.45 (+0.05 ms/f)**, worker 16.17 / 16.66,
+  GS thread 16.17 / 17.29. The een1 build with its natives off runs like comb10, so the +2.6 ms/f GameThread of sw-ab1's
+  A/B is not the build itself or whatever runs with the natives switched off: it comes from the natives (bodies or
+  entry / exit path) when on. Next: bisect by lot (`GOW_EENAT_ALL=0` + one lot on) or a GameThread PC-sample run.
+
 ## 6. First milestone (M1)
 - **Lots: L00, then L01 + L02 + L03 + L08** = 60 functions, 3.21 ms/f of the 9.19 ms/f recompiled code (35 %), the
   four largest lots. L01 is also the most-called set (0x13C010 125 direct callers, 0x143D48 76, 0x13C408 65) and the
