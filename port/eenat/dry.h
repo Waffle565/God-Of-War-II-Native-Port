@@ -136,12 +136,25 @@ namespace ee1
         return off < PS2_SCRATCHPAD_SIZE && (addr & (size - 1u)) == 0u && off + size <= PS2_SCRATCHPAD_SIZE;
     }
 
+    // eenat-CAP: the real READn / WRITEn macros send an address above RAM that is not special (PS2Runtime::
+    // isSpecialAddress: not kseg2/3, not a physical I/O / scratchpad / BIOS region; e.g. kseg0 / kseg1 / the uncached
+    // mirrors, or a garbage pointer such as a float 0x3F000000) to FAST_READn / FAST_WRITEn = RAM at addr & PS2_RAM_MASK.
+    // The dry runs do the same (they skipped it: whole functions were never captured, e.g. 0x11FA40 reading 0x3F000000);
+    // a wrapping access (the masked offset runs past the end of RAM) still skips.
+    static inline bool dryMirror(uint32_t &addr, uint32_t size)
+    {
+        if (::PS2Runtime::isSpecialAddress(addr)) return false;
+        const uint32_t off = addr & PS2_RAM_MASK;
+        if (off > PS2_RAM_SIZE - size) return false;
+        addr = off; return true;
+    }
     static inline void dryRead(const uint8_t *rdram, uint32_t addr, uint32_t size, void *out)
     {
         uint8_t *o = static_cast<uint8_t *>(out);
         const uint8_t *base;
         if (addr <= PS2_RAM_SIZE - size) base = rdram + addr;
         else if (dryIsSpr(addr, size) && drySprBase()) base = drySprBase() + ((addr & 0x7FFFFFFFu) - PS2_SCRATCHPAD_BASE);
+        else if (dryMirror(addr, size)) base = rdram + addr; // addr now the RAM offset (observer and overlay use it)
         else { drySkip(1, addr); std::memset(o, 0, size); return; }
         std::memcpy(o, base, size);
         if (g_dryObs) g_dryObs(addr, size, base);
@@ -150,7 +163,7 @@ namespace ee1
     }
     static inline void dryWrite(uint32_t addr, uint32_t size, const void *in)
     {
-        const bool ok = addr <= PS2_RAM_SIZE - size || dryIsSpr(addr, size);
+        const bool ok = addr <= PS2_RAM_SIZE - size || dryIsSpr(addr, size) || dryMirror(addr, size);
         if (!ok || g_dry->nw >= DryLog::capW) { drySkip(ok ? 3 : 2, addr); return; }
         if (g_dry->nw == (int)g_dry->w.size()) g_dry->w.resize(g_dry->w.empty() ? 4096 : g_dry->w.size() * 2);
         g_dry->mark(addr, size);
