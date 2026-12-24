@@ -2142,9 +2142,13 @@ port/iop_mods/*.bin, absolute jump targets - module base):
   4c count includes its unloads (declines stay at the boot's 3); Zeus: 68 declines 15 on b2878a4 (its 14 evictions
   among them), 1 / 1 / 3 on 6efa607c (runs without an eviction). **Not oracle-checked**: the eviction itself - the native Zeus runs never reach it (the IRX run's
   slower batches filled the six stream slots: 13 / 14 x OUT OF BUFFERS in the comb10 run and the first shadow run on
-  the b2878a4 exe, 0 in the native runs and in 3 shadow runs on 6efa607c). Switch recipe (not run):
+  the b2878a4 exe, 0 in the native runs and in 3 shadow runs on 6efa607c). Switch recipe:
   `MSYS_NO_PATHCONV=1 wsl.exe -u root -- env PGO=1 bash "/mnt/c/Users/lovas/Claude/God Of War II/port/irxfix/build_bg.sh" update_irxfix`
-  (comb10's recipe with its own overlay /root/irxfix-ov, branch gow2-irxfix).
+  (comb10's recipe with its own overlay /root/irxfix-ov, branch gow2-irxfix 6947872; same as port/comb10/build_bg.sh
+  apart from the tag / branch / log paths). **Built** 2026-12-24 by sw-pkg (-j1, nice 19, PGO=USE on the two worker
+  sources, PS2X_ORACLES=OFF, PS2X_DK_DEBUG unset): package port/switch/out/update_irxfix (same file layout as
+  update_comb10), exefs/main md5 **61d8e6a8b52b548b1a7a4ed4e1b94b2c**, log port/irxfix/build_update_irxfix.log, symbols
+  port/irxfix/syms_update_irxfix.txt.gz, overlay /root/irxfix-ov 1.4 GB. Not installed, not run on the console.
 - Seeding lesson: comb10's worktree had other agents' eenat lot files (ignored `eenat_lot_*.cpp`, `eenat_*.inc`)
   added after the fc10 exe was built; the seed copied them and the runner glob compiled them (C2011 in
   gow2_ee_native.inc). pcbuild.sh deletes them; and CL must stay exactly comb10's (`-FI<builtin.h>`, no /MP), else

@@ -77,10 +77,13 @@ Header comment of `ps2_switch_power.inl` is the reference; in short:
 - Console env lines to test: `GOW_DYNCLK=1` (governor), optionally `GOW_PWR_LOG=1` (meter); both off = update_comb10.
 - PC: the PC compiler sees the same tokens as comb10 3bffa1f (the only change outside the Switch sources is inside
   `#if defined(PS2X_DK)`, defined only for the deko3d Switch backend, CMakeLists.txt ~295), so the PC game is comb10's
-  (fullcheck / tees in fullcheck.md). The PC exe build `port/pwr/pcbuild.sh` (after `port/pwr/seed.sh`, not run yet: a seed cut short is redone, its marker is `out/.seeded`) and one tee (port/gen/tee.sh with
-  `BIN=port/pwr/bin`, as port/gsl1/checks.sh stage d) wait for the coordinator (second deploy window of 2026-12-24). Resume: `rm port/pwr/hold` (pcbuild.sh refuses while it
-  exists), `bash port/pwr/seed.sh` (no-op once `out/.seeded` exists), `bash port/pwr/pcbuild.sh`, `bash port/pwr/tee.sh`
-  (pass = `shots 121 nonzero 0` in port/pwr/tee.out-style output).
+  (fullcheck / tees in fullcheck.md). **PC check done** 2026-12-24 by sw-pkg: `port/pwr/seed.sh` (seed from
+  ext/PS2Recomp-comb10), `port/pwr/pcbuild.sh` (one cl.exe: CL exactly `-FI<builtin.h>`, no /MP, MSBuild -m:1; the
+  seed's untracked eenat lot files are deleted first, as port/irxfix/pcbuild.sh), exe port/pwr/bin md5 d2cbb062
+  (MSBuild recompiled every TU incl. the 206 runner unity files, ~35 min, peak 5.1 GB; cause not found), then
+  `port/pwr/tee.sh` between fc10 items (hold.req): tee_pwr1 **`shots 121 nonzero 0 noshot 0`, stale 0 = PASS**
+  (port/pwr/tee.out, runs port/gen/runs/tee_pwr1). Re-run: `rm port/pwr/hold`, `bash port/pwr/seed.sh` (no-op once
+  `out/.seeded` exists), `bash port/pwr/pcbuild.sh`, `bash port/pwr/tee.sh`.
 - Open for the console run: the [switch-dynclk] lines (trials kept in menus and fights, set latency, no stutter at
   the changes), the guard threads' u values (GameThread as a guard too: `GOW_DYNCLK_GUARD=GSWorker,GSStage,GSThread,GameThread`),
   movie sync at the floor rates, HOME-close with the switch on (process ends within ~1 s, log has the summary).
