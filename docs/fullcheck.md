@@ -277,3 +277,19 @@ host pad, background window, own state FC_OUT=port/fc10/fc (the comb8 results ar
   port/fc10/hold.req exists); `port/fc10/larpguard.ps1` (started detached 23:43) pauses a running suite at once
   (pause.ps1) when larp.exe appears and resumes it (resume.ps1) after larp.exe has been gone for 5 min, only if it paused
   it itself (guard_paused.txt); log port/fc10/larpguard.log. Tested on a dummy tree with a fake larp.exe.
+- **Runner windows on DISPLAY2** (user 2026-12-24: runner windows only on the second monitor, never focus):
+  `GOW_WINDOW_DISPLAY2=1` (exported by port/hw/pc_lock.sh, so every locked run gets it) in ext gow2-comb10 **3bffa1f**
+  (ps2_runtime.cpp window setup: created hidden + unfocused as GOW_WINDOW_BACKGROUND, no shrink to the primary monitor;
+  ps2_pad_rumble_win.cpp `gowPlaceWindowDisplay2Win32`: finds \\.\DISPLAY2 with EnumDisplayMonitors, SetWindowPos onto
+  its top-left corner while still hidden, then ShowWindow SW_SHOWNOACTIVATE and HWND_BOTTOM with SWP_NOACTIVATE; no
+  DISPLAY2 -> stays hidden, log `[gow-window] ...`). The captures (gow_pad_test_<n>.ppm) come from the GS frame copy
+  (GS::copyLatchedHostPresentationFrame), not from the screen, so hidden / second-monitor windows capture the same.
+  port/comb10/bin rebuilt (md5 **138e34cf**, peak build RAM 0.97 GB), copied to port/fullcheck/bin_fc10; run.sh checks
+  that md5. Live check `port/fc10/wintest.sh` (2026-12-24 01:30, alone under the lock, `port/fc10/winwatch.py` hidden
+  poller every 15 ms): two fresh runner processes started as fullcheck starts them (boot 15 s; Load of st_RHOD10 ->
+  gameplay state 11 at 58 s, 58-60 fps, 2 non-black captures): both windows visible for the first time already at
+  (-2560,0)-(-624,1119) inside DISPLAY2, 0 foreground changes (Chrome with the user's video stayed foreground), 0 console
+  windows, GPU (whole card, incl. the video) mean 22 %, gameplay 35-42 %, one 1 s sample 84 % at the level load. Audio:
+  GOW_AUDIO_OUT=0 (volume 0, ps2_audio.cpp:306), not measured at the mixer. PCSX2 (port/pcsx2cmp/pcsx2drv.py:127-155)
+  still opens its windows with SW_SHOWNOACTIVATE at their saved place and moves them to x -3000 afterwards (a short
+  appearance on the main screen possible): not changed yet; FC_P2REUSE=1 avoids PCSX2 for the 60 items with frames.
