@@ -2,9 +2,11 @@
 
 | file | size | md5 | run |
 |---|---|---|---|
-| `c0.bin` | 139 279 614 B (46 k records) | 4b06a640b8e73228de8e15ae6c7ffae3 | **C0** 2026-12-24 03:29-03:34, `bash port/eenat/c0.sh`: exe port/eenat/bin_cap (md5 b24fd0ac..., ext comb10 3bffa1f tree + gow2_ee_native.cpp + gen_all `--capture-all`, no lot natives), start card CMBT11, title -> Load (state 11 = gameplay at 64.5 s) -> fullcheck FIGHT pad pattern 96-290 s; N 600 per function, >= 400 ms apart after the first 25; run dir port/eenat/c0run (log) |
-| `c0menu.bin` | 154 568 891 B (46 k records) | a9eb178476181fd828b7949d5fe390cf | first try of the same run (03:21-03:26): the load screen came up after the 54 s X, so the whole run stayed in the title / load menus (menu code only; port/eenat/c0menurun, port/eenat/c0_montage.jpg) |
-| `c1.bin` | 176 942 230 B (57 k records) | 53310763675cea03a860a5bd586ba554 | **C1** 2026-12-24 04:45-04:50 (eenat-CAP), `CAPBIN=bin_cap GOW_EENAT_CAPTURE_N=600 GOW_EENAT_CAPTURE_MS=400 bash port/eenat/capn.sh c1 boss:Colossus_of_Rhodes 240`: the C0 exe (hot lots only), RHOD10 start card (Colossus of Rhodes), title -> Load -> gameplay at 62 s -> PLAY 78 s -> FIGHT 102-230 s; run dir port/eenat/c1run |
+| `c0.bin` (superseded by c0b) | 139 279 614 B (46 k records) | 4b06a640b8e73228de8e15ae6c7ffae3 | **C0** 2026-12-24 03:29-03:34, `bash port/eenat/c0.sh`: exe port/eenat/bin_cap (md5 b24fd0ac..., ext comb10 3bffa1f tree + gow2_ee_native.cpp + gen_all `--capture-all`, no lot natives), start card CMBT11, title -> Load (state 11 = gameplay at 64.5 s) -> fullcheck FIGHT pad pattern 96-290 s; N 600 per function, >= 400 ms apart after the first 25; run dir port/eenat/c0run (log) |
+| `c0menu.bin` (superseded) | 154 568 891 B (46 k records) | a9eb178476181fd828b7949d5fe390cf | first try of the same run (03:21-03:26): the load screen came up after the 54 s X, so the whole run stayed in the title / load menus (menu code only; port/eenat/c0menurun, port/eenat/c0_montage.jpg) |
+| `c1.bin` (superseded by c1b) | 176 942 230 B (57 k records) | 53310763675cea03a860a5bd586ba554 | **C1** 2026-12-24 04:45-04:50 (eenat-CAP), `CAPBIN=bin_cap GOW_EENAT_CAPTURE_N=600 GOW_EENAT_CAPTURE_MS=400 bash port/eenat/capn.sh c1 boss:Colossus_of_Rhodes 240`: the C0 exe (hot lots only), RHOD10 start card (Colossus of Rhodes), title -> Load -> gameplay at 62 s -> PLAY 78 s -> FIGHT 102-230 s; run dir port/eenat/c1run |
+| `c0b.bin` | 307 721 933 B (101 k records) | 3e9b8294f50a2be89a0c34eb923a2071 | **C0b** 2026-12-24 06:25-06:30 (eenat-CAP), `GOW_EENAT_CAPTURE_N=300 GOW_EENAT_CAPTURE_MS=400 GOW_EENAT_CAPTURE_TAIL_N=60 bash port/eenat/capbatch.sh c0b:level:CMBT11:300 ...`: exe port/eenat/bin_cap2 (md5 dff7db0b..., hot + 6220 tail functions, dry.h with the 256k caps of d37042e and the O(1) overlay), CMBT11 start card, gameplay at 58 s, PLAY 78 s, FIGHT 102-290 s; 0x170DB8: 300 records up to 21 740 reads (C0: 46, <= 16: every long body was skipped) |
+| `c1b.bin` | 390 074 687 B (137 k records) | 1e16db089d43eb57d055019efc4a913c | **C1b** 06:30-06:34, same batch: `c1b:boss:Colossus_of_Rhodes:240` (RHOD10 start card, gameplay at 60 s, PLAY + FIGHT to 230 s) |
 
 Coverage of both together (`python -I port/eenat/capstat.py port/eenat/cap/c0.bin port/eenat/cap/c0menu.bin`): 174 of
 190 functions captured; >= 50 records: L02 / L03 / L05-L08 / L12 / L16 all, L01 28 of 29 (0x14EE38: 0), L04 8 / 9
@@ -24,6 +26,14 @@ C0 lacked (records; `capstat.py ... --fns`):
 | capture | 14EE38 | 1379C8 | 135E48 | 11FA40 | 227048 | 226AF0 | 1113E0 | 10FC70 | 2016E8 | 236908 | 247BD8 | 24EB00 | 24E210 | 247968 | 1445E0 | 1559F0 | 179948 | 146818 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | C0 + C0menu | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 5 |
-| C1 (Colossus) | 0 | 180 | 395 | 0 | 0 | 0 | 124 | 112 | 260 | 341 | 0 | 270 | 365 | 362 | 251 | 0 | 189 | 386 |
+| C1 (Colossus, superseded) | 0 | 180 | 395 | 0 | 0 | 0 | 124 | 112 | 260 | 341 | 0 | 270 | 365 | 362 | 251 | 0 | 189 | 386 |
+| C0b (CMBT11) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 78 | 0 | 0 | 1 | 25 | 25 | 59 | 0 | 9 | 25 |
+| C1b (Colossus) | 0 | 300 | 300 | 0 | 0 | 0 | 283 | 254 | 300 | 300 | 0 | 300 | 300 | 300 | 300 | 0 | 300 | 300 |
 
 C0 + C0menu + C1: 184 of 190 hot functions captured, all >= 50 except 14EE38, 11FA40, 227048, 226AF0, 247BD8, 1559F0 (0).
+
+**C0b + C1b (the current base; C0 / C0menu / C1 are superseded: their dry runs skipped every run over 4096 writes / 1024
+calls, so long bodies such as 0x170DB8 were never recorded)**: 184 of 190 hot functions, all >= 50 except 14EE38,
+11FA40, 227048, 226AF0, 247BD8, 1559F0 (0); 0x170DB8 600 records. Tail lots: 3271 of 6307 functions captured, 1381 >= 50
+(TAIL_N 60 per run). The title / load menus are only passed through here (C0menu's menu-only records: a `menu` route
+run follows). Use: `--replay port/eenat/cap/c0b.bin port/eenat/cap/c1b.bin` (+ later Cn).
