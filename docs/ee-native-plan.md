@@ -254,7 +254,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L05 | todo | - | 0x272B28 / 0x272730, then 0x112380 |
 | L06 | todo | - | 0x2A4468 template (also 0x2A2E48 / 0x2A3D18) |
 | L07 | todo | - | 0x1034C8 |
-| L08 | todo | - | 0x166D50 |
+| L08 | wip | eenat-L08 | semantics study + native drafts in worktree gow2-wt/L08 (branch eenat/L08); first 0x168050 / 0x1658F0 / 0x166D50 |
 | L09 | todo | - | 0x16A578 |
 | L10 | todo | - | 0x146818 |
 | L11 | todo | - | 0x1549A0 |
