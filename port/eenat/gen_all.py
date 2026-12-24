@@ -98,7 +98,7 @@ lotidx = {lot: i for i, (lot, _, _) in enumerate(lots)}
 L.append('struct Nat { int lot; uint32_t entry; const uint32_t *pcs; int npcs; PS2Runtime::RecompiledFunction fn; };')
 L.append('static const Nat g_nats[] = {' + ', '.join(f'{{{lotidx[lot]}, 0x{e:08X}u, g_pcs_{e:06X}, {1 + len(res[e])}, real_{e:06X}}}' for lot, e in natives) + ('' if natives else '{-1, 0u, nullptr, 0, nullptr}') + '};')
 L.append(f'static constexpr int kNats = {len(natives)};')
-L.append('static Cap g_caps[] = {' + ', '.join(f'{{0x{e:08X}u, eenatPlain_{e:06X}, nullptr, 0, 0, 1, 0}}' for e in plain) + ('' if plain else '{0u, nullptr, nullptr, 0, 0, 1, 0}') + '};')
+L.append('static Cap g_caps[] = {' + ', '.join(f'{{0x{e:08X}u, eenatPlain_{e:06X}, nullptr, 0, 0, 1, 0, {{}}}}' for e in plain) + ('' if plain else '{0u, nullptr, nullptr, 0, 0, 1, 0, {}}') + '};')
 L.append(f'static constexpr int kCaps = {len(plain)};')
 L.append('template <int I> static void capWrap(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime) { capture(g_caps[I], rdram, ctx); g_caps[I].prev(rdram, ctx, runtime); }')
 L.append('static const PS2Runtime::RecompiledFunction g_capWraps[] = {' + ', '.join(f'capWrap<{i}>' for i in range(len(plain))) + ('' if plain else 'nullptr') + '};')

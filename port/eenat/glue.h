@@ -8,6 +8,7 @@
 #include <cstring>
 #include <vector>
 #include <string>
+#include <chrono>
 
 namespace eenat
 {
@@ -73,18 +74,19 @@ namespace eenat
         ee1::report(s);
     }
 
-    // ---- capture (GOW_EENAT_CAPTURE=<file>, GOW_EENAT_CAPTURE_N per function, default 200) -------------------------
+    // ---- capture (GOW_EENAT_CAPTURE=<file>, GOW_EENAT_CAPTURE_N per function, default 600; _MS spacing, default 400) -------------------------
     // Record: u32 magic 'ENC1', u32 entry, u32 sizeof(R5900Context), u32 nreads, u64 call index, u32 read bytes, u32 0,
     // the R5900Context at entry, then nreads x {u32 addr, u32 size, size bytes} (the base bytes the plain dry run read).
     struct Cap
     {
         uint32_t entry; ee1::DryFn plain;
         PS2Runtime::RecompiledFunction prev;
-        uint64_t calls, next, interval; int n;
+        uint64_t calls, next, interval; int n; // (next / interval: unused since the time-based spacing)
+        std::chrono::steady_clock::time_point last;
     };
     struct CapFile
     {
-        std::FILE *f = nullptr; uint64_t bytes = 0, maxBytes = 2ull << 30; int perFn = 200;
+        std::FILE *f = nullptr; uint64_t bytes = 0, maxBytes = 2ull << 30; int perFn = 600; int spacingMs = 400;
         uint64_t records = 0, skipped = 0, nreads = 0; bool overflow = false; bool full = false;
         std::vector<uint8_t> reads;
     };
@@ -102,10 +104,17 @@ namespace eenat
     {
         if (ctx->pc != c.entry) return;
         const uint64_t k = c.calls++;
-        if (k != c.next || c.n >= g_capf.perFn || g_capf.full) return;
+        if (c.n >= g_capf.perFn || g_capf.full) return;
+        // the first 25 fresh entries, then at most one per spacingMs (looked at every 64th call): spread over the run
+        if (c.n >= 25)
+        {
+            if ((k & 63u) != 0) return;
+            const auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - c.last).count() < g_capf.spacingMs) return;
+            c.last = now;
+        }
+        else c.last = std::chrono::steady_clock::now();
         ++c.n;
-        if (c.n % 25 == 0) c.interval *= 4;
-        c.next = k + c.interval;
         static R5900Context b; // EE executor thread only
         b = *ctx;
         g_capf.reads.clear(); g_capf.nreads = 0; g_capf.overflow = false;
@@ -131,10 +140,11 @@ namespace eenat
         const char *p = std::getenv("GOW_EENAT_CAPTURE");
         if (!p || !p[0]) return false;
         if (const char *n = std::getenv("GOW_EENAT_CAPTURE_N")) g_capf.perFn = std::atoi(n);
+        if (const char *n = std::getenv("GOW_EENAT_CAPTURE_MS")) g_capf.spacingMs = std::atoi(n);
         g_capf.f = std::fopen(p, "wb");
         if (!g_capf.f) { std::fprintf(stderr, "[eenat] capture: cannot open %s\n", p); return false; }
         std::setvbuf(g_capf.f, nullptr, _IOFBF, 1 << 20);
-        std::fprintf(stderr, "[eenat] capture -> %s, %d entries per function\n", p, g_capf.perFn);
+        std::fprintf(stderr, "[eenat] capture -> %s, %d entries per function, >= %d ms apart after the first 25\n", p, g_capf.perFn, g_capf.spacingMs);
         return true;
     }
 } // namespace eenat
