@@ -60,15 +60,16 @@ case $1 in
 1) one a_max "$MX" && one e_gpuemc0 "$C=1785 $G=0 $E=0" && one b1_gpu384 "$G=384" && one b2_gpu307 "$G=307.2" &&
    one c1_cpu1581 "$C=1581" && one c2_cpu1224 "$C=1224" ;;
 # A = the default clocks 1785 / 460.8 / 1600 (runtime defaults), B = EMC 1331.2 (CPU 1785, GPU 460.8), K = CPU 1581 /
-# GPU 460.8 / EMC 1331.2 (coordinator 2026-12-24: parity = within 1 fps on the mean AND the min). Fight (Pb): hold 2 of
-# sess2.sh ran A B B A (r09-r12); hold 3 finishes the third B pair and runs K A A K; hold 4 = Rhodes (RHOD50 Load,
-# phase 3) A B K K B A; hold 5 = the third K fight pair, CPU 1428 / 1326, update_irxfix 1b + 3 at default clocks.
-3) one emc1600_f3 "$MX" && one emc1331_f3 "$E=1331.2" && one k_f1 "$C=1581 $E=1331.2" && one a_f4 "$MX" &&
-   one a_f5 "$MX" && one k_f2 "$C=1581 $E=1331.2" ;;
-4) one a_rh1 "$MX" 3 && one emc1331_rh1 "$E=1331.2" 3 && one k_rh1 "$C=1581 $E=1331.2" 3 && one k_rh2 "$C=1581 $E=1331.2" 3 &&
-   one emc1331_rh2 "$E=1331.2" 3 && one a_rh2 "$MX" 3 ;;
-5) one k_f3 "$C=1581 $E=1331.2" && one a_f6 "$MX" && one c_cpu1428 "$C=1428" && one c_cpu1326 "$C=1326" &&
-   one irxfix_f "$MX" 1b update_irxfix && one irxfix_rh "$MX" 3 update_irxfix ;;
+# GPU 460.8 / EMC 1331.2 (coordinator 2026-12-24: parity = within 1 fps on the mean AND the min). Order (coordinator):
+# update_irxfix check first (1b fight + ACCEPT, 3 Rhodes Load + LOADCHK, default clocks), then K vs A (fight K A A K + K A,
+# Rhodes RHOD50 Load A K K A), then CPU 1428 / 1326, then the third B fight pair (sess2.sh hold 2 ran A B B A) and a
+# Rhodes B A pair.
+3) one irxfix_f "$MX" 1b update_irxfix && one irxfix_rh "$MX" 3 update_irxfix && one k_f1 "$C=1581 $E=1331.2" &&
+   one a_f4 "$MX" && one a_f5 "$MX" && one k_f2 "$C=1581 $E=1331.2" ;;
+4) one a_rh1 "$MX" 3 && one k_rh1 "$C=1581 $E=1331.2" 3 && one k_rh2 "$C=1581 $E=1331.2" 3 && one a_rh2 "$MX" 3 &&
+   one k_f3 "$C=1581 $E=1331.2" && one a_f6 "$MX" ;;
+5) one c_cpu1428 "$C=1428" && one c_cpu1326 "$C=1326" && one emc1600_f3 "$MX" && one emc1331_f3 "$E=1331.2" &&
+   one emc1331_rh1 "$E=1331.2" 3 && one a_rh3 "$MX" 3 ;;
 *) echo "usage: sess3.sh 1|3|4|5"; exit 2 ;;
 esac
 cat "$(ls -d port/clk1/r*/ | tail -1)final_ls.txt" 2>/dev/null

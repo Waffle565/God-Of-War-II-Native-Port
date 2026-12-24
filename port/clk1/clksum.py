@@ -26,6 +26,11 @@ for d in sys.argv[1:]:
     s = sorted(fps)
     if s:
         print(f'{os.path.basename(d)}: {len(s)}w mean {sum(s) / len(s):.1f} min5s {s[0]:.1f} 2nd {s[1] if len(s) > 1 else s[0]:.1f}')
+    if os.path.basename(d).startswith('run3') and s:
+        # Rhodes Load (RHOD50): gameplay near the 60 cap, then the Zeus in-engine cutscene locked near 30: split at 40 fps
+        hi = [f for f in fps if f >= 40.0]; lo = [f for f in fps if f < 40.0]
+        print(f'   rhodes: gameplay {len(hi)}w mean {sum(hi) / max(1, len(hi)):.1f} | cutscene {len(lo)}w mean '
+              f'{sum(lo) / max(1, len(lo)):.1f}')
     for c in clk[:6]:
         print('  ', c)
     if len(clk) > 6:

@@ -120,6 +120,56 @@ Who gives way first:
 - Run-to-run spread of the same setting is ~2-3 fps on the mean (sw-ab3's comb10 repeats 55.1 / 52.3), so single
   rows closer than that are not separated; the A/B pairs below are.
 
+Later runs (same method, `port/clk1/sess2.sh` hold 2, `sess3.sh` hold 3, `sess4.sh` holds 6 / 7; table of every run
+`port/clk1/tab_all.txt` from `port/clk1/tab.py`; Rhodes = phase 3 Load of `port/fullcheck/cards/st_RHOD50.ps2` (card
+copy), LOAD_STAY 150: ~16 windows of gameplay near the 60 cap, then the Zeus / Blade of Olympus in-engine cutscene at a
+steady ~30-31 fps with GameThread ~98 % busy; split at 40 fps). All 28 runs: default md5 read back, env.txt removed,
+montage looked at; every 1b / 3 run ACCEPT ok, every Rhodes run LOADCHK ok. **The fight's run-to-run spread is ~±4 fps
+on the mean and more on the min** (the same setting gave 49.0 / 54.0 / 55.1 / 48.6), so single fight rows are not
+comparable within that; the per-thread ms move less.
+
+| run | package, CPU / GPU / EMC | fps mean | min 5 s | GameThread | GS worker | GS thread | GPU busy | Rhodes gameplay / cutscene fps |
+|---|---|---|---|---|---|---|---|---|
+| r09 a2 | comb10 1785 / 460.8 / 1600 | 49.0 | 44.6 | 12.55 | 17.79 | 17.86 | 16.35 | |
+| r10 B | comb10 1785 / 460.8 / 1331.2 | 52.3 | 45.4 | 12.78 | 16.78 | 16.80 | 16.07 | |
+| r11 B | comb10 1785 / 460.8 / 1331.2 | 48.3 | 43.0 | 13.21 | 17.46 | 19.34 | 16.69 | |
+| r12 A | comb10 1785 / 460.8 / 1600 | 55.1 | 51.2 | 12.05 | 15.90 | 14.68 | 15.28 | |
+| r13 irxfix fight | irxfix, default clocks | 52.5 | 46.6 | 12.22 | 17.05 | 16.32 | 15.96 | |
+| r14 irxfix Rhodes | irxfix, default clocks | 44.7 | 30.2 | 16.31 | 7.35 | 11.09 | 9.35 | 56.3 / 31.4 |
+| r15 K (comb10) | comb10 1581 / 460.8 / 1331.2 | 51.8 | 43.6 | 13.30 | 17.37 | 16.95 | 15.47 | |
+| r16 A (comb10) | comb10 1785 / 460.8 / 1600 | 48.6 | 39.8 | 12.99 | 16.23 | 18.13 | 15.41 | (Kratos died ~310 s) |
+| r17 A | irxfix 1785 / 460.8 / 1600 | 53.1 | 46.4 | 12.30 | 16.33 | 16.21 | 15.78 | |
+| r18 K | irxfix 1581 / 460.8 / 1331.2 | 52.7 | 50.0 | 13.26 | 17.34 | 16.20 | 15.16 | |
+| r19 K | irxfix 1581 / 460.8 / 1331.2 | 46.5 | 38.6 | 13.88 | 18.82 | 19.81 | 16.43 | |
+| r20 A | irxfix 1785 / 460.8 / 1600 | 46.9 | 43.8 | 12.84 | 19.09 | 17.83 | 16.60 | |
+| r21 A Rhodes | irxfix 1785 / 460.8 / 1600 | 44.1 | 30.2 | 16.72 | 7.27 | 10.54 | 9.22 | 54.5 / 31.3 |
+| r22 K Rhodes | irxfix 1581 / 460.8 / 1331.2 | 43.6 | 29.8 | 17.65 | 8.87 | 12.93 | 9.54 | 56.8 / 31.2 |
+| r23 K Rhodes | irxfix 1581 / 460.8 / 1331.2 | 43.9 | 30.0 | 17.52 | 9.01 | 12.06 | 9.86 | 55.7 / 30.4 |
+| r24 A Rhodes | irxfix 1785 / 460.8 / 1600 | 44.6 | 30.2 | 16.37 | 7.33 | 10.28 | 9.19 | 55.9 / 31.8 |
+| r25 A | irxfix 1785 / 460.8 / 1600 | 55.1 | 51.6 | 12.00 | 15.96 | 14.45 | 15.25 | |
+| r26 K | irxfix 1581 / 460.8 / 1331.2 | 51.3 | 42.2 | 13.43 | 17.74 | 16.86 | 15.53 | |
+| r27 | irxfix 1428 / 460.8 / 1600 | 49.2 | 42.4 | 13.59 | 18.76 | 17.65 | 15.13 | |
+| r28 | irxfix 1326 / 460.8 / 1600 | 41.9 | 37.4 | 14.96 | 22.22 | 21.22 | 16.51 | |
+
+Pair means (ABBA, same package):
+- **EMC 1331.2 alone** (comb10 fight, A B B A r09-r12): fps 52.05 -> 50.30 (-1.75), min 47.9 -> 44.2;
+  GameThread +0.70, worker +0.28, GS thread +1.80, GPU +0.56 ms/f. The lower memory clock costs the CPU threads too
+  (the GS thread most), not only the GPU. Not free; the third pair was not run (priorities changed).
+- **K = CPU 1581 + EMC 1331.2 on update_irxfix** (the default candidate), fight 3 pairs (A K K A A K, r17-r20, r25-r26):
+  fps 51.70 -> 50.17 (-1.53), min 47.27 -> 43.60 (-3.67); GameThread +1.14, worker +0.84, GS thread +1.46, GPU -0.16
+  ms/f. Rhodes 2 pairs (A K K A, r21-r24): fps 44.35 -> 43.75 (-0.6), min 30.2 -> 29.9; gameplay 55.2 -> 56.25,
+  cutscene 31.55 -> 30.8; GameThread +1.04, worker +1.64, GS thread +2.09 ms/f. Against the parity rule (within 1 fps
+  on the mean AND the min): **Rhodes passes, the fight does not** (the means are inside the spread, but all CPU-side
+  threads are ~1-2 ms/f slower, consistently in every pair). comb10 K vs A (r15 / r16, one pair, extra data): +3.2 fps
+  (noise; r16 died near the end).
+- **CPU steps on irxfix** (GPU / EMC at max, single runs; 1785 = the r17 / r20 / r25 mean): 1785 51.7 | 1581 53.2
+  (comb10 r05) | 1428 49.2 | 1326 41.9 | 1224 42.8 (comb10 r06) | 1020 38.2 (comb10 r07). The drop starts between 1581
+  and 1428 (worker 17.1 -> 18.8 ms/f) and is steep by 1326 (worker 22.2, GS thread 21.2): the GS worker gives way
+  first at every CPU step, the GS thread (CPU side) second.
+
+update_irxfix on the console (r13, r14, then r17-r28 as the test package): ACCEPT ok in all 14, LOADCHK ok in Rhodes,
+smpd-loader "0 as IRX code, 0 IRX error reports, native error paths 0", audio-stats missing 0 / dropped 0.
+
 Not measured: power (the console stays on the charger, user decision 2026-12-24; the botbase `charge` read stayed
 100 % in every run). The GoW1 reduced-CPU pass was not run: GoW1's bench (`tools/switch_bench.sh` in the GoW1 repo)
 pushes an exefs over the installed GoW1 and deletes `switch/gow/env.txt`, which holds GoW1's default env.
