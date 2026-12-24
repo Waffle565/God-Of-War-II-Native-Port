@@ -244,6 +244,7 @@ Step 6 alone (50 items): 34 PASS, 4 DIFF, 1 IRXCODE, 3 CRASH, 8 UNREACHED.
 | PASS (38) | step 5: ATLAS235, PEGA50, Colossus_of_Rhodes, tee:SPIR40; step 6: ATLAS210 / 220 / 230 / 240, BOG05 / 10 / 20 / 210 / 215 / 220 / 245 / 250 / 30 / 35 / 40 / 45 / 70 / 75 / 90, CMBT11 / 12 / 13 / 21 / 22 / 23 / 31 / 32 / 33 / 41 / 42 / 51 / 52, FREE11 / 12 |
 | DIFF (6) | RHOD50 mad 12.0, Zeus_Blade_of_Olympus 9.6 (known animation phase), ATLAS247 12.5, BOG225 14.4, CMBT43 14.4, CMBT63 10.0 (all in the DIFF range before too) |
 | IRXCODE (3) | PEGA10 / PEGA35 (989nomid 187, smpd 87), ATLAS250 (131 / 34): the SMPD loader error paths, native since gow2-iopnat3 (PEGA10 / 35 PASS on comb10; ATLAS250 per gow2-iopnat4) |
+| IRXCODE on comb10 (fc10, 5) | PEGA30 / Dark_Rider_Griffin / SPIR37 / SPIR38 (4ac8 bank 0 / -1) and Zeus_Blade_of_Olympus (2ea0 eviction): native on ext gow2-irxfix, PASS x4 + Zeus DIFF (as comb8) with IRX 0 on its PC exe ([iop-native.md](iop-native.md) gow2-irxfix) |
 | CRASH (3) | BOG80 / 85 / 87 `exit 1 at 64-74`: the old run_port.sh cross-kill (fixed by gow2-iopnat3), not a game crash |
 | UNREACHED (8) | CMBT53 / 61 / 62 / 71 / 72 / 73, FREE13, ISLE06 (states [0, 8, 1, 3]): load-induced (11:50-13:50 the PC ran 2-3 game runs + MSVC builds, free RAM 1-5 GB), all reached gameplay in earlier runs: unconfirmed, as the CRASHes |
 | not run (132 of 190) | ISLE08 onwards in item order (ISLE*, PAL*, PEGA* other than 10 / 35 / 50, RHOD* other than 50, SPIR*, ZEUS10, the other bosses, movies, the other tees) |

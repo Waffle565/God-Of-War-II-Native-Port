@@ -2114,6 +2114,42 @@ Both ran IRX code on the PC silently; on the Switch (no IRX code) the sound RPC 
   `native error paths: 1 reports 0 other` (the 0x20 report is inside the native 0xfc84 and not counted there), bank
   slot 2 logged normally after it. No new code, no gow2-iopnat4 branch.
 
+## SMPD 0x4ac8 error 0x14 and 0x5584's STREAMER KILL: the comb10 fc10 IRXCODE items (agent gow2-irxfix, ext gow2-irxfix)
+The comb10 full suite (port/fc10) judged five items IRXCODE: level:PEGA30, boss:Dark_Rider_Griffin, level:SPIR37 /
+SPIR38 (batch stop `w13c0/4ac8`, decline L5588) and boss:Zeus_Blade_of_Olympus (`w1410/2ea0`, decline L6930, 13 x). On
+the Switch (no IRX code) each one is a lost RPC result. Both paths are now native in `iop_native_snd989_set.cpp`
+(ext branch gow2-irxfix = gow2-comb10 3bffa1f + b2878a4 + the follow-up), transcribed from the disassembly (capstone on
+port/iop_mods/*.bin, absolute jump targets - module base):
+- **0x4ac8 with slot +0 = 0 / -1**: 989snd #11 0x97dc's first test: `0x2018(0x14, 0, 0, 0, 0)` (the Engine's
+  `errReport`: SMPD's 0x3604 printf `989 ERROR 20 0 0 0 0`), then its return (v0 = the report's, which 0x4ac8 ignores);
+  0x4ac8 goes on as for a real bank (#15, 0x4330 if +0xc, the slot cleared, 0x2a10(1), returns 0). Cycles: 5 (bank 0)
+  / 8 (-1) + 3 + 4 + the report + 4. The other #11 errors (0x15 / 0x16: a bank not in the list) still decline.
+- **0x5584's eviction (0x5628 .. 0x5768, `smpdEvictStreams`)**, when no run of n free stream slots exists: every start
+  s2 = 0 .. 6 - n (stepping over a stream's +0x74 slots) scores min(+0x7c (+10000 when +0x78 & 0x4000000) - prio) over
+  the streams in its n slots (0x7ffffff if none); the first start with the highest score > 0 wins; each stream head
+  (+0x74 != 0) in its n slots gets printf(SMPD 0x8774 = STREAMER KILL, +0x110, +0x7c, prio) and 0x1764 (the Engine's
+  `smpdStreamEnd`), then the normal set-up. **No start scoring > 0** (what the Zeus run actually hit: 13 x `STREAMER
+  ERROR OUT OF BUFFERS A_RHDEX4` in the comb10 run.log): 0x5584 calls 0x4d3c six times and returns -1, 0x67e4 prints
+  SMPD 0x89ac with the name and returns **-2**, which the three native callers already handle (fn 00's stream path:
+  0, fn 0f: -2 + status, fn 1b: -2). Cycles per basic block, as the rest of 0x5584.
+- PC checks (exe port/irxfix/bin, built by port/irxfix/pcbuild.sh from the seeded tree port/irxfix/seed.sh; the five
+  items one at a time by port/irxfix/chk.sh = port/irxfix/chk.py: fullcheck's card / warp / judge with the stored PCSX2
+  frames, the fc10 suite held by port/fc10/hold.req), exe md5 6efa607c (port/irxfix/chk2.out, runs
+  port/irxfix/runs/fx2_*): **PEGA30, Dark_Rider_Griffin, SPIR37, SPIR38 PASS, Zeus DIFF** (best-pair mad 10.0; comb8
+  DIFF too, the comb10 run was judged IRXCODE before its picture), 0 compiled IRX entries and irx_reached 0 in every
+  window of all five; PEGA30 prints the same `989 ERROR` lines as the IRX run (2 x `989 ERROR 20 0 0 0 0`). 989snd
+  shadow (`GOW_NATIVE_SND989=0 GOW_SND989_SHADOW=1`, runs sh_* / sh2_* / shz1-3_*): 0 mismatches in every class; PEGA30's
+  4c count includes its unloads (declines stay at the boot's 3); Zeus: 68 declines 15 on b2878a4 (its 14 evictions
+  among them), 1 / 1 / 3 on 6efa607c (runs without an eviction). **Not oracle-checked**: the eviction itself - the native Zeus runs never reach it (the IRX run's
+  slower batches filled the six stream slots: 13 / 14 x OUT OF BUFFERS in the comb10 run and the first shadow run on
+  the b2878a4 exe, 0 in the native runs and in 3 shadow runs on 6efa607c). Switch recipe (not run):
+  `MSYS_NO_PATHCONV=1 wsl.exe -u root -- env PGO=1 bash "/mnt/c/Users/lovas/Claude/God Of War II/port/irxfix/build_bg.sh" update_irxfix`
+  (comb10's recipe with its own overlay /root/irxfix-ov, branch gow2-irxfix).
+- Seeding lesson: comb10's worktree had other agents' eenat lot files (ignored `eenat_lot_*.cpp`, `eenat_*.inc`)
+  added after the fc10 exe was built; the seed copied them and the runner glob compiled them (C2011 in
+  gow2_ee_native.inc). pcbuild.sh deletes them; and CL must stay exactly comb10's (`-FI<builtin.h>`, no /MP), else
+  MSBuild sees a new command line and recompiles every TU (the 4.4 GB iopn_989nomid one too).
+
 ## Remaining (the order for the next agent)
 0. Done (gow2-iopn7): grain 4, SMPD fn 0c / 1c / 1d / 1f (through cmd 0x4c), cmds 0x0b / 0x64 / 0x4e (above). Still
    IRX code, by in-batch declines per 195 s of sndgp (each one hands the rest of its batch to the IRX loop) and by
