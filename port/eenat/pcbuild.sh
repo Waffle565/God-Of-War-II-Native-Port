@@ -13,7 +13,7 @@
 # env: GEN_ALL_ARGS (e.g. "--capture-all" for the C0 exe, "--only l01"), OUTBIN, BL_WHO.
 # CAPTURE_TAIL=1 (eenat-CAP, the C1+ exe): gen_all --capture-tail (the tail lots' plain oracles in 63 own TUs
 # eenat_tail_NN.cpp); for this build only, a block appended to the ext ps2xRuntime/CMakeLists.txt keeps those TUs out
-# of the unity batches (SKIP_UNITY_BUILD_INCLUSION, /bigobj); after the build (also on failure) the TUs are removed and
+# of the unity batches (SKIP_UNITY_BUILD_INCLUSION, /bigobj); after the build (also on failure) the TUs are parked and
 # the CMakeLists.txt is restored (git checkout), so the comb10 suite's own builds never see them.
 # usage (Git Bash): bash port/eenat/pcbuild.sh
 set -e
@@ -22,7 +22,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 E=ext/PS2Recomp-comb10; R=$E/ps2xRuntime/src/runner; O=port/eenat/${OUTBIN:-bin}
 source port/hw/build_lock.sh
 build_lock_wait "${BL_WHO:-eenat-L00} (eenat pcbuild ${OUTBIN:-bin})" 14400 || exit 1
-tail_cleanup() { [ "${CAPTURE_TAIL:-0}" = 1 ] && { rm -f "$ROOT/$R"/eenat_tail_*.cpp; git -C "$ROOT/$E" checkout -- ps2xRuntime/CMakeLists.txt; }; build_lock_release; }
+# the tail TUs are parked in port/eenat/tailstash between builds (mv keeps the mtime: unchanged TUs are not recompiled)
+tail_cleanup() { [ "${CAPTURE_TAIL:-0}" = 1 ] && { mkdir -p "$ROOT/port/eenat/tailstash"; mv -f "$ROOT/$R"/eenat_tail_*.cpp "$ROOT/port/eenat/tailstash/" 2>/dev/null; git -C "$ROOT/$E" checkout -- ps2xRuntime/CMakeLists.txt; }; build_lock_release; }
 trap tail_cleanup EXIT
 build_lock_check_dir $E/out/build || exit 1
 bash tools/iop/iopn_sync.sh copy $E/ps2xIOP/src/native
@@ -33,6 +34,7 @@ cp port/ee1/gow2_ee_native.cpp $R/gow2_ee_native.inc
 echo function > "$ROOT/port/eenat/empty_fns.csv.tmp"
 python -I port/ee2/gen_check.py port/output port/output port/eenat/empty_fns.csv.tmp 0 $R
 rm -f port/eenat/empty_fns.csv.tmp
+[ "${CAPTURE_TAIL:-0}" = 1 ] && ls port/eenat/tailstash/eenat_tail_*.cpp >/dev/null 2>&1 && mv -f port/eenat/tailstash/eenat_tail_*.cpp $R/
 python -I port/eenat/gen_all.py $R ${GEN_ALL_ARGS:-} $([ "${CAPTURE_TAIL:-0}" = 1 ] && echo --capture-tail)
 if [ "${CAPTURE_TAIL:-0}" = 1 ]; then
   printf '\n# eenat-CAP (temporary, port/eenat/pcbuild.sh CAPTURE_TAIL=1): the capture tail TUs outside the unity batches\nfile(GLOB PS2X_EENAT_TAIL_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/runner/eenat_tail_*.cpp")\nif(PS2X_EENAT_TAIL_SRC)\n  set_source_files_properties(${PS2X_EENAT_TAIL_SRC} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON SKIP_PRECOMPILE_HEADERS ON COMPILE_OPTIONS "/bigobj")\nendif()\n' >> $E/ps2xRuntime/CMakeLists.txt

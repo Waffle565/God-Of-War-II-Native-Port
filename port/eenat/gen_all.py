@@ -88,6 +88,7 @@ plain = [e for e in order if e in plainset]
 
 os.makedirs(a.out, exist_ok=True)
 for f in os.listdir(a.out):
+    if a.capture_tail and re.fullmatch(r'eenat_tail_\d\d\.cpp', f): continue  # rewritten below only when changed (mtime: no rebuild)
     if f.startswith('eenat_') or f.startswith('eeplain_'): os.remove(os.path.join(a.out, f))
 shutil.copyfile(os.path.join(HERE, 'dry.h'), os.path.join(a.out, 'eenat_dry.h'))
 shutil.copyfile(os.path.join(HERE, 'glue.h'), os.path.join(a.out, 'eenat_glue.h'))
@@ -127,7 +128,12 @@ for k in range(ntail):
           '    ee1::g_dryObs = nullptr; ee1::g_dry = nullptr;',
           '    return ee1::g_dryB.skip;',
           '}']
-    open(os.path.join(a.out, f'eenat_tail_{k:02d}.cpp'), 'w', encoding='utf-8', newline='\n').write('\n'.join(T) + '\n')
+    tp, body = os.path.join(a.out, f'eenat_tail_{k:02d}.cpp'), '\n'.join(T) + '\n'
+    if not os.path.exists(tp) or open(tp, encoding='utf-8', newline='').read() != body:
+        open(tp, 'w', encoding='utf-8', newline='\n').write(body)
+for f in os.listdir(a.out):
+    m = re.fullmatch(r'eenat_tail_(\d\d)\.cpp', f)
+    if m and int(m.group(1)) >= ntail: os.remove(os.path.join(a.out, f))
 if a.capture_tail:
     open(os.path.join(a.out, 'eenat_tail_skipped.txt'), 'w', newline='\n').write('\n'.join(tail_skipped) + '\n')
 

@@ -10,3 +10,7 @@ c0run.done
 *.out
 *.log
 c0_montage.jpg
+tailstash/
+c*run/
+c*run.done
+c*.out

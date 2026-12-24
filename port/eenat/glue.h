@@ -89,7 +89,7 @@ namespace eenat
     };
     struct CapFile
     {
-        std::FILE *f = nullptr; uint64_t bytes = 0, maxBytes = 2ull << 30; int perFn = 600; int spacingMs = 400;
+        std::FILE *f = nullptr; uint64_t bytes = 0, maxBytes = 2ull << 30; int perFn = 600; int spacingMs = 400; int tailPerFn = -1; // tailPerFn: GOW_EENAT_CAPTURE_TAIL_N (tail functions, Cap::ext), -1 = perFn
         uint64_t records = 0, skipped = 0, nreads = 0; bool overflow = false; bool full = false;
         std::vector<uint8_t> reads;
     };
@@ -107,7 +107,7 @@ namespace eenat
     {
         if (ctx->pc != c.entry) return;
         const uint64_t k = c.calls++;
-        if (c.n >= g_capf.perFn || g_capf.full) return;
+        if (c.n >= (c.ext && g_capf.tailPerFn >= 0 ? g_capf.tailPerFn : g_capf.perFn) || g_capf.full) return;
         // the first 25 fresh entries, then at most one per spacingMs (looked at every 64th call): spread over the run
         if (c.n >= 25)
         {
@@ -150,6 +150,7 @@ namespace eenat
         if (!p || !p[0]) return false;
         if (const char *n = std::getenv("GOW_EENAT_CAPTURE_N")) g_capf.perFn = std::atoi(n);
         if (const char *n = std::getenv("GOW_EENAT_CAPTURE_MS")) g_capf.spacingMs = std::atoi(n);
+        if (const char *n = std::getenv("GOW_EENAT_CAPTURE_TAIL_N")) g_capf.tailPerFn = std::atoi(n);
         g_capf.f = std::fopen(p, "wb");
         if (!g_capf.f) { std::fprintf(stderr, "[eenat] capture: cannot open %s\n", p); return false; }
         std::setvbuf(g_capf.f, nullptr, _IOFBF, 1 << 20);
