@@ -264,7 +264,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L15 | todo | - | 0x2016E8 |
 | L16 | todo | - | 0x27D6B0 / 0x27D788 |
 | L17 | todo | - | 0x10D2E8 (needs L00's scratchpad overlay) |
-| L18 | todo | - | 0x118070 |
+| L18 | verified | eenat-L18 | 12/14 in EENAT_TABLE on eenat/L18: HARNESS PASS on the C0 replay (0 mismatches, 0 uncovered); 0x135E48 / 0x11FA40 drafted, no C0 records (need a capture route); fuzz pending --fuzz-nonan; GOW_DL_DIAG vs 0x126148 order for INT (hand-off: port/eenat/lots/L18.md) |
 | T01-T12 | todo | - | after the hot lots: capture routes for the lot, then F / P / S order |
 | INT | todo | - | eenat-int + PC exe + in-game check of the merged lots |
 | M1 | todo | - | console A/B of L01 + L02 + L03 + L08 (section 6) |
