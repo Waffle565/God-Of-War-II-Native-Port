@@ -3,8 +3,10 @@
 // eenat_all.inc, sections REAL / DRY / HARNESS). No runtime, no window, no GPU.
 // usage: replay_<lot>.exe [--replay <cap file>...] [--fuzz N] [--fuzz-nan] [--fn 13BEF8] [--min 50] [--min-body 25] [--resume-max 64] [--seed S]
 //        [--selfcap <file> N]
-//   --min-body P: with --replay, FAIL a function whose replayed records reach < P % of its call sites (static list from
-//   gen_all: every dispatched call / jump in the plain code; early-exit-only captures cannot count as verified)
+//   --min-body P: with --replay, FAIL a function whose replayed plain runs reach < P % of its resume points (static list
+//   from gen_all: every resume PC = checkpoint resumes + call fall-throughs, plus every dispatch without a fall-through;
+//   early-exit-only captures cannot count as verified). A function without resume points (leaf) passes on entry
+//   coverage: at least one replayed record (eenat-L00b; was: call sites only)
 #define EENAT_HARNESS 1
 #include <cstdint>
 #include <cstdio>
@@ -137,7 +139,9 @@ namespace
         g_uncov = 0;
         ee1::g_dryObs = coverObs;
         ee1::g_dry = &ee1::g_dryB; ee1::g_dryB.reset(); ee1::g_dryB.stopAt = stopAt;
+        ee1::g_dryChkPcs.clear(); ee1::g_dryChkCtx = stopAt < 0 ? &b : nullptr; // body coverage: the full plain run only
         { ee1::DryRuntime dr; f.plain(g_ram, &b, &dr); }
+        ee1::g_dryChkCtx = nullptr;
         const uint64_t plainUncov = g_uncov; g_uncov = 0;
         ee1::g_dry = &ee1::g_dryA; ee1::g_dryA.reset(); ee1::g_dryA.stopAt = stopAt;
         f.nat(g_ram, &a);
@@ -183,8 +187,10 @@ namespace
         if (rc == 2) { ++s.skipped; return; }
         if (rc == 4) { ++s.capincons; return; }
         ++s.replayed;
-        // body coverage: the call sites the plain run of this record reached (real data only: replay, not fuzz)
-        for (int i = 0; i < ee1::g_dryB.nc; ++i) s.sites.insert(ee1::g_dryB.c[i].source);
+        // body coverage: the resume points the plain run of this record reached (real data only: replay, not fuzz):
+        // a call by its fall-through (a jump without one by its source), a checkpoint by the resume pc it stored
+        for (int i = 0; i < ee1::g_dryB.nc; ++i) s.sites.insert(ee1::g_dryB.c[i].fall ? ee1::g_dryB.c[i].fall : ee1::g_dryB.c[i].source);
+        for (uint32_t pc : ee1::g_dryChkPcs) s.sites.insert(pc);
         if (events > s.maxEv) s.maxEv = events;
         if (rc == 1) { ++s.mism; report(f, s, "entry", r, in, call, -1); return; }
         if (rc == 3) { ++s.uncov; if (s.printed++ < 10) std::printf("[eenat] UNCOVERED %s 0x%06X call=%llu first byte 0x%08X\n", f.lot, f.entry, (unsigned long long)call, g_uncovAddr); return; }
@@ -423,11 +429,18 @@ int main(int argc, char **argv)
         int hit = 0;
         for (int k = 0; k < f.nsites; ++k) hit += s.sites.count(f.sites[k]) ? 1 : 0;
         if (!caps.empty())
-            std::printf("[eenat] %s 0x%06X body: call sites reached %d / %d (%d%%), max events per record %d\n", f.lot, f.entry, hit,
-                        f.nsites, f.nsites ? hit * 100 / f.nsites : 100, s.maxEv);
+        {
+            if (f.nsites)
+                std::printf("[eenat] %s 0x%06X body: resume points reached %d / %d (%d%%), max events per record %d\n", f.lot, f.entry, hit,
+                            f.nsites, hit * 100 / f.nsites, s.maxEv);
+            else
+                std::printf("[eenat] %s 0x%06X body: leaf (no resume points), entry coverage %s\n", f.lot, f.entry, s.replayed ? "yes" : "NO");
+        }
         char b[96];
         if (!caps.empty() && s.replayed && f.nsites && hit * 100 < minBody * f.nsites)
-        { pass = false; std::snprintf(b, sizeof(b), " 0x%06X body %d/%d sites<%d%%", f.entry, hit, f.nsites, minBody); why += b; }
+        { pass = false; std::snprintf(b, sizeof(b), " 0x%06X body %d/%d points<%d%%", f.entry, hit, f.nsites, minBody); why += b; }
+        if (!caps.empty() && minBody > 0 && !f.nsites && !s.replayed)
+        { pass = false; std::snprintf(b, sizeof(b), " 0x%06X leaf not entered", f.entry); why += b; }
         if (s.mism || s.fuzzMism) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X mismatches", f.entry); why += b; }
         // capinconsistent / capconflict: the PLAIN oracle could not replay the record (its reads are not one snapshot):
         // unusable evidence, neither pass nor fail; counted, and --min / --min-body still need enough good records

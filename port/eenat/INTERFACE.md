@@ -143,10 +143,15 @@ Output, one line per function and a verdict (exit 0 only on PASS):
 `HARNESS PASS l01` / `HARNESS FAIL l01 <reason>`. Pass = 0 mismatches, 0 uncovered, every function >= 50 replayed
 (else name the uncovered paths in the lot header).
 
-Body coverage (L02b, 2026-12-24): with `--replay` the harness prints per function `body: call sites reached h / n`
-(n = every dispatched call / jump site of the plain code, from gen_all; h = those the replayed plain runs reached) and
-the most events (calls + checkpoints) one record produced; a function under `--min-body` (default 25 %) FAILS, so a
-capture of early exits only cannot pass. Functions without call sites show 0 / 0 (judge them by the writes / fuzz).
+Body coverage (L00b, 2026-12-24; replaces L02b's call-site count): with `--replay` the harness prints per function
+`body: resume points reached h / n` and the most events (calls + checkpoints) one record produced. n = the static
+resume points from gen_all: every resume PC of the plain code (the `case 0x...: goto label_` list = checkpoint resumes +
+call fall-throughs) plus the source of every dispatch without a fall-through (IndirectJump); h = those the full plain runs
+of the replayed records reached (a call by its fall-through, a jump by its source, a checkpoint by the resume pc it stored
+in `ctx->pc`). A function under `--min-body` (default 25 %) FAILS, so a capture of early exits only cannot pass. A leaf
+(no resume points) prints `body: leaf (no resume points), entry coverage yes` and passes on entry coverage (>= 1 replayed
+record; `--min` still applies). So a function whose events are checkpoints (0x143F28: 2 points, 517 resumes) is judged by
+them, no longer `--min-body 0`.
 The dry logs grow on demand (caps 262144 writes, 65536 calls, 262144 checkpoints per run; were 4096 / 1024 / 8192,
 which made every long body "skipped" in capture and replay). Fuzz without `--fuzz-nan` also clears exponent-0xFF
 words in all four 32-bit lanes of the 128-bit GPRs.

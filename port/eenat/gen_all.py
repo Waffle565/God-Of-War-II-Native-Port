@@ -93,11 +93,19 @@ for f in os.listdir(a.out):
 shutil.copyfile(os.path.join(HERE, 'dry.h'), os.path.join(a.out, 'eenat_dry.h'))
 shutil.copyfile(os.path.join(HERE, 'glue.h'), os.path.join(a.out, 'eenat_glue.h'))
 res = {}; sites = {}
-SITE = re.compile(r'dispatch(?:GuestBranch\(rdram, ctx, [^,]+|DirectCall\(rdram, ctx, [^,]+, [^,]+), 0x([0-9A-Fa-f]+)u, [^,]+, PS2Runtime::GuestBranchKind::(\w+)')
+SITE = re.compile(r'dispatchGuestBranch\(rdram, ctx, [^,]+, 0x([0-9A-Fa-f]+)u, 0x([0-9A-Fa-f]+)u, PS2Runtime::GuestBranchKind::(\w+)')
 for e in plain:
     t, res[e] = resumes(fname[e])
-    # call sites (the body-coverage list of the harness): every dispatched call / jump except the diagnostic return
-    sites[e] = sorted({int(m.group(1), 16) for m in SITE.finditer(t) if m.group(2) != 'Return'})
+    # body-coverage points of the harness (eenat-L00b): every resume PC (checkpoint resumes + call fall-throughs, the
+    # `case 0x...: goto label_` list) plus the source of every dispatch without a fall-through (IndirectJump / tail
+    # jumps); the diagnostic return is not a point. The harness keys a reached call by its fall (else its source) and a
+    # reached checkpoint by the resume pc it stored, so both name the same point.
+    pts = set(res[e])
+    for m in SITE.finditer(t):
+        if m.group(3) == 'Return': continue
+        fall = int(m.group(2), 16)
+        pts.add(fall if fall else int(m.group(1), 16))
+    sites[e] = sorted(pts)
     open(os.path.join(a.out, f'eeplain_{fname[e]}.inc'), 'w', encoding='utf-8', newline='\n').write(t)
 # tail TUs: each its own dry environment (dry.h's statics) under the namespace eenatT<NN> (the token ee1 renamed)
 ntail = (len(tail) + a.tail_per_tu - 1) // a.tail_per_tu if tail else 0

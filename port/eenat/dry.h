@@ -112,8 +112,17 @@ namespace ee1
     }
     template <typename T> static inline T dryLoad(const uint8_t *rdram, uint32_t addr) { T v; dryRead(rdram, addr, sizeof(T), &v); return v; }
     template <typename T> static inline void dryStore(uint32_t addr, T v) { dryWrite(addr, sizeof(T), &v); }
+#ifdef EENAT_HARNESS
+    // harness body coverage (eenat-L00b): while set, every checkpoint appends the resume pc the code stored in this
+    // context (ctx->pc is set before eeCheckpointDue) to g_dryChkPcs; not part of the compared log
+    static const R5900Context *g_dryChkCtx = nullptr;
+    static std::vector<uint32_t> g_dryChkPcs;
+#endif
     static inline bool dryCheckpoint(uint32_t cycles)
     {
+#ifdef EENAT_HARNESS
+        if (g_dryChkCtx) g_dryChkPcs.push_back(g_dryChkCtx->pc);
+#endif
         if (g_dry->nchk >= DryLog::capK) { g_dry->skip = true; return true; } // e.g. a poll loop: end the dry run ("due")
         if (g_dry->nchk == (int)g_dry->chk.size()) g_dry->chk.resize(g_dry->chk.empty() ? 4096 : g_dry->chk.size() * 2);
         g_dry->chk[g_dry->nchk++] = cycles;
