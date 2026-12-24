@@ -108,7 +108,7 @@ fuzz code before C0; replay needs it.
 | lot | what | fns | F ms/f | guest instr | leaves | difficulty | calls into (soft) |
 |---|---|---|---|---|---|---|---|
 | L01 | most-called shared helpers (VU0 / FPU math, small utilities) | 29 | **1.044** | 2489 | 11 | medium | L03 |
-| L02 | wip | eenat-L02 (branch eenat/L02) | 0x170460 written, waiting for the L00 harness; next 0x1706E0, then 0x170DB8 in section templates |
+| L02 | wip | eenat-L02 (branch eenat/L02, hand-off) | 0x170460 fuzz-ok (NaN-free 1M/0; L00 fuzz NaN x NaN artefact, lots/L02.md), 0x1706E0 written + builds (needs C0 replay); next: 0x170DB8 from lots/L02.md s. 4 (two part-loop templates A~C2, B~C1) |
 | L03 | wip | eenat-L03 | 15/18 written on eenat/L03 34d4998 (unchecked, not compiled: no harness yet); next: harness fuzz l03; 0x178180 / 0x173B28 / 0x1759C0 blocked: break 0,7 needs an env member (asked L00); hand-off port/eenat/lots/L03.md |
 | L08 | 0x165960-0x1680A0 group | 10 | **0.602** | 1992 | 2 | medium | L01, L04 |
 | L10 | 0x144198-0x149938 group (VU0) | 12 | **0.491** | 2917 | 1 | medium | L01 |
