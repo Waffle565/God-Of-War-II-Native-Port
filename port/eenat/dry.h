@@ -39,6 +39,8 @@ namespace ee1
     struct DryLog
     {
         static constexpr int kWrites = 1 << 18, kCalls = 1 << 16, kChecks = 1 << 18;
+        // the caps in force (the harness lowers them for fuzz cases: random data can make a loop run to the cap)
+        static inline int capW = kWrites, capC = kCalls, capK = kChecks;
         std::vector<DryWrite> w; int nw = 0;
         std::vector<DryCall> c; int nc = 0;
         std::vector<uint32_t> chk; int nchk = 0;
@@ -102,7 +104,7 @@ namespace ee1
     static inline void dryWrite(uint32_t addr, uint32_t size, const void *in)
     {
         const bool ok = addr <= PS2_RAM_SIZE - size || dryIsSpr(addr, size);
-        if (!ok || g_dry->nw >= DryLog::kWrites) { g_dry->skip = true; return; }
+        if (!ok || g_dry->nw >= DryLog::capW) { g_dry->skip = true; return; }
         if (g_dry->nw == (int)g_dry->w.size()) g_dry->w.resize(g_dry->w.empty() ? 4096 : g_dry->w.size() * 2);
         g_dry->mark(addr, size);
         DryWrite &w = g_dry->w[g_dry->nw++];
@@ -112,7 +114,7 @@ namespace ee1
     template <typename T> static inline void dryStore(uint32_t addr, T v) { dryWrite(addr, sizeof(T), &v); }
     static inline bool dryCheckpoint(uint32_t cycles)
     {
-        if (g_dry->nchk >= DryLog::kChecks) { g_dry->skip = true; return true; } // e.g. a poll loop: end the dry run ("due")
+        if (g_dry->nchk >= DryLog::capK) { g_dry->skip = true; return true; } // e.g. a poll loop: end the dry run ("due")
         if (g_dry->nchk == (int)g_dry->chk.size()) g_dry->chk.resize(g_dry->chk.empty() ? 4096 : g_dry->chk.size() * 2);
         g_dry->chk[g_dry->nchk++] = cycles;
         if (g_dry->nev++ == g_dry->stopAt) { g_dry->stopped = true; g_dry->lastWasCall = false; return true; }
@@ -120,7 +122,7 @@ namespace ee1
     }
     static inline bool dryDispatch(R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall, uint32_t kind)
     {
-        if (g_dry->nc >= DryLog::kCalls) { g_dry->skip = true; ctx->pc = 0u; return false; } // stop the dry loop
+        if (g_dry->nc >= DryLog::capC) { g_dry->skip = true; ctx->pc = 0u; return false; } // stop the dry loop
         if (g_dry->nc == (int)g_dry->c.size()) g_dry->c.resize(g_dry->c.empty() ? 256 : g_dry->c.size() * 2);
         DryCall &c = g_dry->c[g_dry->nc++];
         std::memset(&c, 0, sizeof(c));

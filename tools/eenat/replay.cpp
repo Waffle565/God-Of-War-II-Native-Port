@@ -302,7 +302,7 @@ int main(int argc, char **argv)
     // with the bytes its plain dry run read: tests the replay / resume / coverage path without a game run ------------
     if (!selfcap.empty())
     {
-        g_fuzz = true; fuzzFill();
+        g_fuzz = true; fuzzFill(); DryLog::capW = 4096; DryLog::capC = 1024; DryLog::capK = 8192; // selfcap: fuzzed inputs, small caps
         std::FILE *o = std::fopen(selfcap.c_str(), "wb");
         if (!o) { std::printf("HARNESS FAIL %s cannot write %s\n", lot, selfcap.c_str()); return 1; }
         alignas(16) static R5900Context tmpl; std::memset(&tmpl, 0, sizeof(tmpl));
@@ -331,6 +331,7 @@ int main(int argc, char **argv)
         std::fclose(o);
         std::printf("[eenat] selfcap %s: %llu records\n", selfcap.c_str(), (unsigned long long)nrec);
         std::memset(g_ram, 0, kRam); std::memset(g_spr, 0, sizeof(g_spr)); g_fuzz = false;
+        DryLog::capW = DryLog::kWrites; DryLog::capC = DryLog::kCalls; DryLog::capK = DryLog::kChecks;
     }
 
     // ---- replay of captured entries --------------------------------------------------------------------------
@@ -387,6 +388,8 @@ int main(int argc, char **argv)
     if (fuzzN)
     {
         g_fuzz = true; fuzzFill();
+        // fuzz cases: the old small caps (random data can loop to the cap; a capped case is "fuzzskip", not a result)
+        DryLog::capW = 4096; DryLog::capC = 1024; DryLog::capK = 8192;
         alignas(16) static R5900Context tmpl; std::memset(&tmpl, 0, sizeof(tmpl));
         for (int fi = 0; fi < eenat::kHFns; ++fi)
         {
