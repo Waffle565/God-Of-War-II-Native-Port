@@ -31,9 +31,9 @@ P=$O/progress.txt
 log() { echo "$(date '+%F %T') $*" >> $P; }
 [ -f $O/run.on ] && kill -0 "$(cat $O/run.pid 2>/dev/null)" 2>/dev/null && { echo "already running (pid $(cat $O/run.pid))"; exit 1; }
 want=138e34cf498e11a728792d0de4471f28  # port/comb10/bin rebuilt 2026-12-24 with GOW_WINDOW_DISPLAY2 (ext 3bffa1f); was 5de768c2
-if [ "$(md5sum < $FCBIN/ps2EntryRunner.exe 2>/dev/null | cut -c1-32)" != $want ]; then
-  mkdir -p $FCBIN; cp port/comb10/bin/ps2EntryRunner.exe $FCBIN/
-  [ "$(md5sum < $FCBIN/ps2EntryRunner.exe | cut -c1-32)" = $want ] || { log "FC10_STOPPED: runner md5 is not $want"; exit 1; }
+if [ "$(md5sum < "$FCBIN/ps2EntryRunner.exe" 2>/dev/null | cut -c1-32)" != $want ]; then
+  mkdir -p "$FCBIN"; cp port/comb10/bin/ps2EntryRunner.exe "$FCBIN/"
+  [ "$(md5sum < "$FCBIN/ps2EntryRunner.exe" | cut -c1-32)" = $want ] || { log "FC10_STOPPED: runner md5 is not $want"; exit 1; }
 fi
 mkdir -p "$FC_OUT"; rm -f $O/stop.req
 echo $$ > $O/run.pid; touch $O/run.on
