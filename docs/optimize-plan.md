@@ -560,3 +560,9 @@ there rebuilds every generated unity file on both platforms), so the builds stay
   **9ee047260bf03d177c79f0ea30c756a0** (compare update_comb10a a6170cd8, also no PGO); ELF text 69644505 / bss 18565240;
   WSL used RAM peak 3.64 GB (20 s samples), Windows free >= 9.2 GB, no pause; overlay upper /root/trim-ov 1.4 GB (kept
   for trim2); ELF /root/elf_update_trim1.elf, syms port/trim/syms_update_trim1.txt.gz. Not run yet (PC / console next).
+- **PC queue on the trim exe** (gow2-trim2, 2026-12-24, `port/trim/pcqsup.sh`, one unit at a time; exe 0ad95b44 from ext
+  gow2-trim e9dc695 = dcee3f8 + an MSVC-only source fix, then d90cfeb7 = + the DISPLAY2 window cherry-pick 0a22bc0 for s6r /
+  l2): **all PASS**. s1 check bad 0, KEYCHK 0 differing, chain-stream bad 0, VSTATE only qwords 931 / 933 / 934; tee RAWCPU
+  0 / 121; tee without RAWCPU 1 / 121 (max diff 1, 0.0004 % of one shot) then 0 / 121 on the rerun (s6r): run-to-run noise;
+  VCHK=3 + SETCHK and VCHK=4 bad 0; menu CHECK / KEYCHK / VCHK 0, menu tee 0 / 6; level tees PEGA50 66 shots / BOG80 69
+  shots 0 differing. Outputs port/trim/pcqu/*.out, port/trim/pcq_2.out. Console session (sess.sh) next.
