@@ -577,3 +577,7 @@ there rebuilds every generated unity file on both platforms), so the builds stay
   77.8 % come from __syscall_cond_wait (idle wait, read_tp), then KeyTab::rehome 5.3 %, ps2_gs_stage::push 4.8 %,
   pthread_mutex_lock 3.2 %, runUnlit<6> 1.2 %, meshw::finish / kickHeader 0.8 % each: the out-of-line memcpy is mostly
   KeyTab::rehome (record moves when a slot fills) and the stage push copy - proposal B's candidates.
+- **Closed** (coordinator, 2026-12-24): trims rejected; code kept on ext branch `gow2-trim` (0a22bc0 = dcee3f8 + MSVC fix
+  e9dc695 + DISPLAY2 cherry-pick). Deleted: update_trim1, /root/elf_update_trim1.elf, /root/trim-ov, ext/PS2Recomp-trim/out,
+  port/fullcheck/bin_trim, port/trim/bin. Lesson: guard / TLS loads on the worker path cost nothing measurable on the A57;
+  the worker's memcpy time sits in KeyTab::rehome and the stage push (proposal B), not in the switches.
