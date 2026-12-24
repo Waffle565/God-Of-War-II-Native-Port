@@ -54,9 +54,58 @@ namespace ee1
         static uint32_t blkOf(uint32_t a) { return (a >> 6) & (kBlkBits - 1u); }
         void mark(uint32_t a, uint32_t size) { for (uint32_t b = blkOf(a), e = blkOf(a + size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { blk[b >> 3] |= (uint8_t)(1u << (b & 7)); if (b == e) break; } }
         bool marked(uint32_t a, uint32_t size) const { for (uint32_t b = blkOf(a), e = blkOf(a + size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { if (blk[b >> 3] & (1u << (b & 7))) return true; if (b == e) return false; } }
+        // eenat-CAP (2026-12-24): the overlay's newest byte per address in an open-addressing table of 16-byte chunks
+        // (key = chunk + 1, 0 = empty; grows at half load; reset clears only the used slots). The old newest-to-oldest
+        // scan of all writes made a read of an unwritten byte in a written 64-byte block cost O(writes): with the 256k
+        // caps a stack-heavy loop ran for minutes (capture C0b: 0x161AF0 > 12 s, the game stalled). Same result:
+        // every write updates the chunk bytes in order, so each byte holds its newest write.
+        std::vector<uint32_t> shKey; std::vector<uint8_t> shD; std::vector<uint16_t> shV; std::vector<uint32_t> shUsed; uint32_t shMask = 0;
+        uint32_t shFind(uint32_t ch) const
+        {
+            if (!shMask) return 0xFFFFFFFFu;
+            for (uint32_t i = (ch * 2654435761u) & shMask;; i = (i + 1u) & shMask) { if (shKey[i] == ch + 1u) return i; if (!shKey[i]) return 0xFFFFFFFFu; }
+        }
+        uint32_t shInsert(uint32_t ch)
+        {
+            if ((shUsed.size() + 1u) * 2u > (size_t)shMask + 1u || !shMask) shGrow();
+            uint32_t i = (ch * 2654435761u) & shMask;
+            for (;; i = (i + 1u) & shMask) { if (shKey[i] == ch + 1u) return i; if (!shKey[i]) break; }
+            shKey[i] = ch + 1u; shV[i] = 0; shUsed.push_back(i); return i;
+        }
+        void shGrow()
+        {
+            const uint32_t n = shMask ? (shMask + 1u) * 2u : 4096u;
+            std::vector<uint32_t> ok(std::move(shKey)); std::vector<uint8_t> od(std::move(shD)); std::vector<uint16_t> ov(std::move(shV)); std::vector<uint32_t> ou(std::move(shUsed));
+            shKey.assign(n, 0u); shD.assign((size_t)n * 16u, 0u); shV.assign(n, 0u); shUsed.clear(); shMask = n - 1u;
+            for (uint32_t s : ou)
+            {
+                uint32_t i = ((ok[s] - 1u) * 2654435761u) & shMask;
+                while (shKey[i]) i = (i + 1u) & shMask;
+                shKey[i] = ok[s]; shV[i] = ov[s]; std::memcpy(&shD[(size_t)i * 16u], &od[(size_t)s * 16u], 16); shUsed.push_back(i);
+            }
+        }
+        void shPut(uint32_t a, uint32_t size, const uint8_t *in)
+        {
+            for (uint32_t b = 0; b < size;)
+            {
+                const uint32_t x = a + b, i = shInsert(x >> 4), off = x & 15u, n = (16u - off) < (size - b) ? (16u - off) : (size - b);
+                std::memcpy(&shD[(size_t)i * 16u + off], in + b, n); shV[i] |= (uint16_t)(((1u << n) - 1u) << off); b += n;
+            }
+        }
+        void shGet(uint32_t a, uint32_t size, uint8_t *o) const
+        {
+            for (uint32_t b = 0; b < size;)
+            {
+                const uint32_t x = a + b, i = shFind(x >> 4), off = x & 15u, n = (16u - off) < (size - b) ? (16u - off) : (size - b);
+                if (i != 0xFFFFFFFFu) for (uint32_t k = 0; k < n; ++k) if (shV[i] >> (off + k) & 1u) o[b + k] = shD[(size_t)i * 16u + off + k];
+                b += n;
+            }
+        }
         void reset()
         {
             for (int i = 0; i < nw; ++i) for (uint32_t b = blkOf(w[i].addr), e = blkOf(w[i].addr + w[i].size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { blk[b >> 3] = 0; if (b == e) break; }
+            for (uint32_t s : shUsed) { shKey[s] = 0u; shV[s] = 0u; }
+            shUsed.clear();
             nw = nc = nchk = nev = 0; stopAt = -1; stopped = lastWasCall = false; skip = false;
         }
     };
@@ -92,14 +141,7 @@ namespace ee1
         std::memcpy(o, base, size);
         if (g_dryObs) g_dryObs(addr, size, base);
         if (!g_dry->nw || !g_dry->marked(addr, size)) return;
-        uint32_t need = size >= 32u ? 0xFFFFFFFFu : ((1u << size) - 1u); // bytes not yet taken from a write (size <= 16)
-        for (int i = g_dry->nw - 1; i >= 0 && need; --i) // newest to oldest: the newest write of a byte wins
-        {
-            const DryWrite &w = g_dry->w[i];
-            if (w.addr >= addr + size || w.addr + w.size <= addr) continue;
-            for (uint32_t b = 0; b < size; ++b)
-                if ((need >> b & 1u) && addr + b >= w.addr && addr + b < w.addr + w.size) { o[b] = w.data[addr + b - w.addr]; need &= ~(1u << b); }
-        }
+        g_dry->shGet(addr, size, o); // the newest write of each byte (eenat-CAP chunk table)
     }
     static inline void dryWrite(uint32_t addr, uint32_t size, const void *in)
     {
@@ -109,6 +151,7 @@ namespace ee1
         g_dry->mark(addr, size);
         DryWrite &w = g_dry->w[g_dry->nw++];
         w.addr = addr; w.size = size; std::memset(w.data, 0, sizeof(w.data)); std::memcpy(w.data, in, size);
+        g_dry->shPut(addr, size, static_cast<const uint8_t *>(in));
     }
     template <typename T> static inline T dryLoad(const uint8_t *rdram, uint32_t addr) { T v; dryRead(rdram, addr, sizeof(T), &v); return v; }
     template <typename T> static inline void dryStore(uint32_t addr, T v) { dryWrite(addr, sizeof(T), &v); }
