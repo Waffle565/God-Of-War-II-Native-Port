@@ -254,7 +254,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L05 | todo | - | 0x272B28 / 0x272730, then 0x112380 |
 | L06 | todo | - | 0x2A4468 template (also 0x2A2E48 / 0x2A3D18) |
 | L07 | todo | - | 0x1034C8 |
-| L08 | wip | eenat-L08 | 10/10 written on eenat/L08 (5 hand-written + 5 by lots/l08gen.py), all compile (mock-Env MSVC check); 0 verified: waiting for L00 harness.sh / dry.h (hand-off: port/eenat/lots/L08.md) |
+| L08 | verified | eenat-L08 | 10/10 in EENAT_TABLE on eenat/L08: HARNESS PASS on the C0 replay (0 mismatches, 0 uncovered); fuzz pending --fuzz-nonan; kDefaultOn false (INT) (hand-off: port/eenat/lots/L08.md) |
 | L09 | todo | - | 0x16A578 |
 | L10 | wip | eenat-L10 | all 12 drafted in l10.inc (worktree gow2-wt/L10, branch eenat/L10); waiting for the harness to verify |
 | L11 | todo | - | 0x1549A0 |
