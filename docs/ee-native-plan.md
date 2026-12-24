@@ -256,7 +256,7 @@ docs/ee-native-plan.md` with only this file. States: `todo`, `wip`, `fuzz-ok`, `
 | L07 | todo | - | 0x1034C8 |
 | L08 | verified | eenat-L08 | 10/10 in EENAT_TABLE on eenat/L08: HARNESS PASS on the C0 replay (0 mismatches, 0 uncovered); fuzz pending --fuzz-nonan; kDefaultOn false (INT) (hand-off: port/eenat/lots/L08.md) |
 | L09 | todo | - | 0x16A578 |
-| L10 | wip | eenat-L10 | all 12 drafted in l10.inc (worktree gow2-wt/L10, branch eenat/L10); waiting for the harness to verify |
+| L10 | replay-ok | eenat-L10 | 10 of 12 replay-ok (C0, 0 mismatches / 0 uncovered, branch eenat/L10); 0x146818 (5 records) + 0x1445E0 (none) written but off: need a capture of another route |
 | L11 | todo | - | 0x1549A0 |
 | L12 | todo | - | 0x15F178 |
 | L13 | todo | - | 0x21B7D8 (small ones first), 0x228F90 last |
