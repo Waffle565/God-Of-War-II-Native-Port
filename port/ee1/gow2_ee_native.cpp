@@ -180,6 +180,10 @@ namespace ee1
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::DirectCall, "JAL"); }
         PS2_FORCEINLINE bool callr(uint32_t target, uint32_t source, uint32_t fall)
         { return runtime->dispatchGuestBranch(rdram, ctx, target, source, fall, PS2Runtime::GuestBranchKind::IndirectCall, "JALR"); }
+        // eenat-PERF: JAL of a generated function, the function as an immediate (as the generated direct calls:
+        // dispatchGuestBranch(DirectCall) without the table / call-cache load; an overridden target takes the table)
+        PS2_FORCEINLINE bool callf(uint32_t target, uint32_t source, uint32_t fall, PS2Runtime::RecompiledFunction fn)
+        { return runtime->dispatchDirectCall(rdram, ctx, fn, target, source, fall); }
         // BREAK (the GCC divide-by-zero guard `beql $tX, $zero; break 0, 7`): as the generated runtime->handleBreak
         PS2_FORCEINLINE void brk() { runtime->handleBreak(rdram, ctx); }
         // eenat-L00b: the EE timer registers as the generated runtime->memory().eeTimerLoad / eeTimerStore, and the

@@ -107,6 +107,88 @@ HWREP = [('runtime->memory().eeTimerLoad(', 'env.hwread('), ('runtime->memory().
 OVF = 'runtime->SignalException(ctx, EXCEPTION_INTEGER_OVERFLOW);'
 
 
+IDX = {n: i for i, n in enumerate(NAMES)}
+WR_RE = re.compile(r'(?<![\w.>])(' + '|'.join(NAMES[1:]) + r') = (?!=)')
+SETQ_RE = re.compile(r'EENAT_SETQ\(\d+, (\w+),')
+
+
+def direct_target(t):
+    """the generated function at the static call target `0x...u` (port/output file name), or None"""
+    m = re.fullmatch(r'0x([0-9A-Fa-f]+)u', t)
+    if not m: return None
+    a = int(m.group(1), 16)
+    p = [f for f in os.listdir(GEN) if re.fullmatch(rf'sub_00{a:06X}_0x[0-9a-f]+\.cpp', f)] if os.path.isdir(GEN) else []
+    return p[0][:-4] if len(p) == 1 else None
+
+
+def braces(s):
+    """(closes, opens) of a line: the leading closes, then the net opens of the rest; literals and // comments skipped"""
+    depth = mind = 0; q = 0
+    while q < len(s):
+        ch = s[q]
+        if ch in '"\'':
+            q += 1
+            while q < len(s) and s[q] != ch: q += 2 if s[q] == '\\' else 1
+        elif s.startswith('//', q): break
+        elif ch == '{': depth += 1
+        elif ch == '}': depth -= 1; mind = min(mind, depth)
+        q += 1
+    return -mind, depth - mind
+
+
+def dirty_flush(res, written, path):
+    """eenat-PERF: write back only the locals that may differ from ctx (as the recompiler's register locals,
+    register_locals.cpp writeBackDirtyOnly): a forward dataflow over the lines. Clean after reload() (entry, call,
+    break); dirty where a line assigns it (`v0 = ...`, EENAT_SETQ). Joins: a label = fall-through + every goto to it; a
+    block's end = its end + its entry state. Every `sync();` / checkpointq becomes the stores of its dirty set; the
+    memory slow path keeps the full `sync` (cold, and exact as well). Falls back to the full sync on anything it
+    cannot follow (unbalanced braces, a goto to an unknown label)."""
+    L = '\n'.join(res).split('\n')
+    n = len(L)
+    wr, lab, gos, cl, op, flush, rst = [], [], [], [], [], [], []
+    bal = 0
+    for s in L:
+        st = s.strip()
+        code = '' if st.startswith('//') else s
+        w = {IDX[x] for x in WR_RE.findall(code)} | {IDX[x] for x in SETQ_RE.findall(code) if x in IDX}
+        wr.append(w)
+        m = re.match(r'\s*label_(\w+):', code)
+        lab.append(m.group(1) if m else None)
+        gos.append(re.findall(r'goto label_(\w+)', code))
+        c, o = braces(code) if code else (0, 0)
+        cl.append(c); op.append(o); bal += o - c
+        flush.append('sync();' in code or 'checkpointq(' in code)
+        rst.append(st in ('reload();', 'sync(); env.brk(); reload();'))  # an unconditional reload
+    labels = {x for x in lab if x}
+    if bal != 0 or any(g not in labels for gs in gos for g in gs):
+        print(f'eegen: {os.path.basename(path)}: dirty write-back gave up (full sync)', file=sys.stderr)
+        return res
+    at, fl = {}, [frozenset()] * n
+    for _ in range(256):
+        stable, cur, stack = True, set(), []
+        for k in range(n):
+            if lab[k]: cur |= at.get(lab[k], set())
+            for _c in range(cl[k]):
+                if not stack: return res
+                cur |= stack.pop()
+            if flush[k]: fl[k] = frozenset(cur | wr[k])
+            cur = set(wr[k]) if rst[k] else cur | wr[k]
+            for g in gos[k]:
+                old = at.setdefault(g, set())
+                if not cur <= old: old |= cur; stable = False
+            for _o in range(op[k]): stack.append(set(cur))
+        if stable: break
+    else:
+        return res
+    out = []
+    for k, s in enumerate(L):
+        if flush[k]:
+            st = ' '.join(f'setLo(ctx, {r}, {NAMES[r]});' for r in sorted(fl[k] & set(written))) or '/* clean */'
+            s = s.replace('sync();', st).replace(', sync))', f', [&]() EENAT_INL {{ {st} }}))')
+        out.append(s)
+    return out
+
+
 def convert(path, addr, src=None):
     """the nat_<addr> template (text) of one plain generated file (or of `src`, its text)"""
     c = Conv()
@@ -126,7 +208,12 @@ def convert(path, addr, src=None):
             m = re.search(r'runtime->dispatchGuestBranch\(rdram, ctx, (\w+), (\w+), (\w+), PS2Runtime::GuestBranchKind::(\w+), "([^"]*)"\)', t)
             if not m: raise SystemExit(f'eegen: {path}: unparsed dispatch: {st}')
             kind = m.group(4)
-            if kind == 'DirectCall': call = f'env.call({m.group(1)}, {m.group(2)}, {m.group(3)})'
+            if kind == 'DirectCall':
+                # eenat-PERF: a static target that is a generated function: dispatchDirectCall with the function as an
+                # immediate (as comb10's direct calls; no table / call-cache load); else the table path
+                fn = direct_target(m.group(1))
+                call = (f'env.callf({m.group(1)}, {m.group(2)}, {m.group(3)}, EENAT_DFN({fn}))' if fn
+                        else f'env.call({m.group(1)}, {m.group(2)}, {m.group(3)})')
             elif kind == 'IndirectCall': call = f'env.callr({m.group(1)}, {m.group(2)}, {m.group(3)})'
             else: call = f'env.dispatch({m.group(1)}, {m.group(2)}, {m.group(3)}, PS2Runtime::GuestBranchKind::{kind}, "{m.group(5)}")'
             t = ind + 'sync();\n' + t[:m.start()] + call + t[m.end():]
@@ -148,6 +235,7 @@ def convert(path, addr, src=None):
         prev = ln
     if res and re.match(r'\s*ctx->pc = 0x[0-9A-Fa-f]+u;$', res[-1]):
         res.append('    sync();')  # the plain code falls off its end (fall-through exit after a delay-slot resume): locals back
+    res = dirty_flush(res, c.written, path)
     regs = sorted(c.used)
     decl = ('    uint64_t ' + ', '.join(NAMES[n] for n in regs) + ';') if regs else ''
     rl = '    auto reload = [&]() EENAT_INL { ' + ' '.join(f'{NAMES[n]} = GPR_U64(ctx, {n});' for n in regs) + ' };'
@@ -185,7 +273,10 @@ def selfcases():
     resume (T03 0x15C308: the final `ctx->pc = <end>;` needs a sync(), else the locals written there are lost)"""
     out = convert('selftest', '100000', SELF_SRC)
     need = ['env.hwread(0x10000000u)', 'env.hwwrite(0x10000010u, ((uint32_t)a1))',
-            'if (ov) { sync(); env.ovf(); reload(); } else t6 = s32(', '    ctx->pc = 0x100010u;\n    sync();\n}\n']
+            # eenat-PERF dirty-only write-back: a1 (set before) and t6 (the line's else branch, a superset) at the
+            # overflow; at the end a1 / t6 (fall-through into the label) and sp
+            'if (ov) { setLo(ctx, 5, a1); setLo(ctx, 14, t6); env.ovf(); reload(); } else t6 = s32(',
+            '    ctx->pc = 0x100010u;\n    setLo(ctx, 5, a1); setLo(ctx, 14, t6); setLo(ctx, 29, sp);\n}\n']
     for x in need:
         if x not in out: raise SystemExit(f'eegen selftest: synthetic case lacks {x!r}:\n{out}')
 

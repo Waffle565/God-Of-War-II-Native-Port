@@ -33,6 +33,15 @@
 #define EENAT_INL
 #endif
 #endif
+// eenat-PERF: env.callf's function argument (a direct call, as comb10's dispatchDirectCall): the generated function
+// itself; the harness (no generated code linked) passes none, its DryEnv records the DirectCall as env.call does
+#ifndef EENAT_DFN
+#if defined(EENAT_HARNESS)
+#define EENAT_DFN(f) nullptr
+#else
+#define EENAT_DFN(f) (&f)
+#endif
+#endif
 
 // the high 64 bits of a GPR stay in the context (only 128-bit operations use them) (gow2-ee1)
 static PS2_FORCEINLINE uint64_t ee1Hi(const R5900Context *c, int r) { uint64_t v; std::memcpy(&v, reinterpret_cast<const unsigned char *>(&c->r[r]) + 8, 8); return v; }
@@ -311,6 +320,8 @@ namespace ee1
         { return dryDispatch(ctx, target, source, fall, (uint32_t)PS2Runtime::GuestBranchKind::DirectCall); }
         bool callr(uint32_t target, uint32_t source, uint32_t fall)
         { return dryDispatch(ctx, target, source, fall, (uint32_t)PS2Runtime::GuestBranchKind::IndirectCall); }
+        template <typename F> bool callf(uint32_t target, uint32_t source, uint32_t fall, F)
+        { return dryDispatch(ctx, target, source, fall, (uint32_t)PS2Runtime::GuestBranchKind::DirectCall); }
         void brk() { drySkip(7, 0u); } // as DryRuntime::handleBreak: not comparable
         // EE timer registers (runtime->memory().eeTimerLoad / eeTimerStore of the generated code), see dryHwRead
         uint32_t hwread(uint32_t addr) { return dryHwRead(addr); }
