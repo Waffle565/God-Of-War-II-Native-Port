@@ -47,5 +47,6 @@ for spec in "$@"; do
     [ -n "$h" ] && [ $try -lt 5 ] && { skip="${skip:+$skip,}$h"; continue; }
     break
   done
+  [ -n "$h" ] && { echo "$(date +%T) $name still stuck after 5 tries: batch stopped"; break; }
 done
 echo "$(date +%T) CAPBATCH_DONE"
