@@ -1,0 +1,9 @@
+cpu_hz=1020000000 op_mode=0 (0 handheld, 1 docked) applet_type=0 page=0xb497fd000
+protect_RO_svc: n=20000 mean=7.57 us median=7.03 p10=6.67 p90=7.34 p99=19.11 max=129.79
+protect_RO+RW_pair: n=20000 mean=15.47 us median=14.43 p10=13.75 p90=15.21 p99=37.76 max=229.79
+v2 (x9-x17 saved/restored around svc 0x2): x9-x17 after svc 0x2, OR = 0x0
+regcheck: protect_rc=0x0 faults=1 bad=0x0 stored=1
+faults: wanted=20000 got=20000 wrong_values=0 last_unprotect_rc=0x0
+fault_store_resume: n=20000 mean=9.71 us median=9.74 p10=9.27 p90=10.10 p99=11.61 max=59.84
+plain_store: n=20000 mean=0.01 us median=0.00 p10=0.00 p90=0.05 p99=0.05 max=0.05
+DONE

@@ -9,6 +9,8 @@
 volatile u8 *g_ngPage = NULL;
 volatile u64 g_ngFaults = 0;
 volatile u32 g_ngLastRc = 0;
+u64 g_ngSave[9];
+volatile u64 g_ngPost = 0; // v2: OR of x9-x17 right after the handler's svcSetMemoryPermission
 
 #define N_FAULTS 20000
 static u32 tFault[N_FAULTS], tProt[N_FAULTS], tPair[N_FAULTS];
@@ -92,6 +94,7 @@ int main(int argc, char *argv[])
     Result rc = svcSetMemoryPermission(page, 0x1000, Perm_R);
     u64 f0 = g_ngFaults;
     u64 bad = regCheck((volatile u32 *)(page + 64));
+    fprintf(f, "v2 (x9-x17 saved/restored around svc 0x2): x9-x17 after svc 0x2, OR = 0x%llx\n", (unsigned long long)g_ngPost);
     fprintf(f, "regcheck: protect_rc=0x%x faults=%llu bad=0x%llx stored=%u\n", rc, (unsigned long long)(g_ngFaults - f0),
             (unsigned long long)bad, *(volatile u32 *)(page + 64));
     printf("regcheck faults %llu bad %llx\n", (unsigned long long)(g_ngFaults - f0), (unsigned long long)bad);

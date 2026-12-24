@@ -999,3 +999,101 @@ cannot be fitted to the numbers. Worker ms per frame are scaled with the console
 | T6 | if T4 fails: the exact fallback (page-dirty map in `Ps2FastWrite*` + the native writers) | GameThread cost **<= 0.4 ms/f** at 1785 (13.6), estimated from the store count per frame x the cost of one extra byte store | estimate (no build) |
 Verdict rule: GO for the Skin prototype only if T1, T2, T3 pass and either T4 + T5 pass or T6 passes. Anything else is
 NO-GO and lot 5 stays closed with the measured reason.
+
+### 13.8 Go/no-go results (agent nor-gng, 2026-12-24)
+Thresholds: 13.7 (fixed before measuring). MEASURED = counted in a run; ESTIMATE = derived with stated weights.
+Tools: ext branch **gow2-norgng** (off gow2-comb10 3bffa1f; db90ecd / 5d75b85 / 701e81d): `GOW_NORGNG=1|2` together with
+`GOW_MESH_CENSUS=1` (PC / Windows only, off by default; `ee_watch.cpp` + `gow_norgng.h` + `gow_mesh_census.h`). The EE
+side write-protects (VirtualProtect) the host pages of the static VU1 source blocks of every chain it submits
+(re-protecting a page that faulted = the trap design of 13.2 a.1), a vectored handler counts each write fault per page /
+per writer (EE guest pc, or the host thread's name) and resumes the store; the worker (census path, no packet walker)
+closes every MSCAL run with its signature (kind + ordered REF / CALLed source blocks) and classifies it. Mode A (`=1`):
+every static block protected; **mode B (`=2`, the design)**: only blocks that fed a vertex-stream (non V4-32) UNPACK;
+V4-32 rows (matrices, palettes, headers) are per-frame data the design reads anyway (13.2 d). Skippable = same signature
+seen <= 100 ms before, no fault on its vertex pages since, no per-frame bytes in its vertex streams, no per-frame STROW.
+Scripts / logs: `port/norgng/` (census.sh = fullcheck items through pc_lock, sum.py, agg.py, results.txt).
+
+**MEASURED, PC (exe port/norgng/bin), fullcheck routes, window = gameplay + 15 s to the end (100-110 s; levels 20 s),
+mode B. Skippable share of the runs, %:**
+| kind | Rhodes | Theseus | Barbarian King | Kraken | Zeus | Cerberus | PEGA50 | ATLAS230 | fight mean |
+|---|---|---|---|---|---|---|---|---|---|
+| **5 Skin** | 89.1 | **84.1** | 87.2 | **83.3** | 90.4 | 86.0 | 87.2 | 87.2 | **86.7** |
+| 4 Lit | 83.6 | 90.4 | 87.2 | 87.2 | 88.9 | 84.8 | 87.2 | 87.2 | 87.0 |
+| 2 unlit | 64.8 | 69.9 | 48.9 | 62.9 | 33.9 | 73.2 | 82.7 | 80.1 | 58.9 |
+| 11 kCullClip | 81.9 | 90.0 | 90.0 | 90.0 | 66.7 | 90.0 | 89.1 | 90.0 | 84.8 |
+| 28 | 93.8 | 80.0 | - | - | 95.7 | - | - | - | 89.8 |
+| 6 / 33 | 93.3 / 93.9 | - | - | - | - | - | - | - | 93.3 / 93.9 |
+| 12 / 3 | 62.4 / 41.9 | 9.1 / 85.8 | - / 60.1 | 28.6 / 74.3 | 80.0 / 82.5 | - / 81.6 | 77.1 / 81.5 | 14.3 / 91.1 | 45.0 / 71.0 |
+| 255 particles | 29.8 | - | - | - | - | - | - | - | 29.8 |
+Why a Skin run is not skippable: almost only "dirty" (9.5-16.7 % of the runs: a vertex-source page of the run was
+written since its last sighting); new signatures <= 0.8 %, sightings > 100 ms apart <= 1.2 %, per-frame vertex bytes
+0 %, per-frame STROW <= 1.1 %. The dirty runs are **real per-frame vertex data, not page false sharing**: the
+`dirtySameBytes` column (page written but every vertex block kept its bytes) is 0-0.3 % of the Skin runs; their pages
+are the hot ones (written every frame). The same Skin / Lit counts in Barbarian King, PEGA50 and ATLAS230 (125.3 / 39.1
+runs per frame, 87.2 %) suggest these are Kratos' own batches: ~16 of his ~125 Skin runs per frame read vertex blocks the
+EE rewrites every frame.
+**Write faults, MEASURED** (fights after the load): mode B 808-2313 faults/s = **13.5-41.8 per frame**, all on 26-109
+hot pages (each written 1-3x per frame); faults on the other protected pages ("cold", < 1/s) ~0 (<= 1 per 10 s); mode A
+(Rhodes) 6835/s = 116 per frame on ~290 hot pages (the V4-32 palettes / matrices are rewritten every frame). Every
+fault came from the EE thread (0 from the IOP / SIF / disc / GS threads, 0 host I/O writes in the fights). Writers
+(EE pc as the recompiled code last published it, i.e. the block after the named address): the block after the call at
+0x14EF2C in sub_0014EE38 (its calls of sub_0014EDA0) in every level, 6.5-25 faults per frame; sub_00173B28 (+0x5e4),
+sub_001759C0 (+0x90c / +0x9d0), sub_00153668 (+0x414, Rhodes), sub_00165188 / sub_00114034 / sub_001141DC (Zeus,
+ATLAS230), sub_00169E88 (+0x16c). Pages: guest 0x507FC0 is written once per frame in every level; the range
+0x4A5FC0-0x4B3FC0 (~15 pages, the same in every level) 2.5-3 times per frame.
+Caveat (PC): the census path runs the chain copy and the classic VIF parser (no packet walker); run boundaries are the
+same MSCALs. Counts are per run, not per us: a dirty run's cost is not weighted.
+
+**ESTIMATE, worker ms** (per-kind console shares from gpu13b's table, gpu-mesh.md s. 11, Skin / Lit with the mesh
+path's -30 %: Skin 18.5 %, Lit 10.8 %, unlit 2 12.5 %, 11 10.8 %, 28 8.0 %, 255 8.0 %, 12 5.4 %; x the clock sweep's
+worker ms; x the fight-mean skip share). Gross = worker time of the skippable runs; a skip removes ~55 % of it (13.6):
+| kind | skippable worker ms/f at 1785 / 1581 / 1020 (gross) | removed by a skip (x0.55) at 1785 / 1020 |
+|---|---|---|
+| 5 Skin | 2.60 / 2.73 / 3.94 | **1.43 / 2.17** |
+| 4 Lit | 1.52 / 1.60 / 2.31 | 0.84 / 1.27 |
+| 11 | 1.48 / 1.56 / 2.25 | 0.81 / 1.24 |
+| 2 unlit | 1.19 / 1.26 / 1.81 | 0.65 / 1.00 |
+| 28 | 1.17 / 1.23 / 1.77 | 0.64 / 0.97 |
+| 6, 3, 12, 10, 13, 14, 255 | 2.77 / 2.92 / 4.22 | 1.52 / 2.32 |
+| all | 10.75 / 11.30 / 16.28 | 5.9 / 9.0 |
+
+**MEASURED, console fault-resume test** (2026-12-24 22:54-23:09, handheld, CPU 1020 MHz, hbmenu as an application,
+`port/norgng/faulttest/`, results `result_v1.txt` / `result_v2.txt`; the installed game, saves and settings untouched,
+test files and the two crash reports of the runs removed from the SD, update_comb10 md5 readback MATCH before and after).
+A standalone NRO protects one heap page (svcSetMemoryPermission R), stores into it; its own strong
+`__libnx_exception_entry` (assembly, entry.s: libnx's stock path calls a C handler and then svcBreak, so it cannot
+resume) unprotects (svc 0x2) and resumes (svcReturnFromException(0), svc 0x28).
+| step | result |
+|---|---|
+| protect (RW -> R) svc | median 7.03-7.50 us, p99 8.9-19 us |
+| protect + unprotect pair, no fault | median 14.4-15.6 us |
+| fault -> handler -> unprotect -> resume -> store done | **median 9.74 us** (v2; v1 10.31), p99 11.6 us, max 60 us; 20 000 / 20 000 faults, 0 wrong values |
+| plain store, page RW | < 0.05 us |
+| registers across one fault | v1: **x9-x17 lost** (Horizon zeroes x9-x17 on every svc return; svcReturnFromException restores only x0-x8, sp, lr, pc, pstate); v2 saves x9-x17 before svc 0x2 and restores them before svc 0x28: x9-x15, x19, x28, v0, v31, NZCV and the store value all intact |
+Both runs wrote DONE; on the exit back to hbmenu the hbloader process then aborted with 2347-0003 (= nx-hbloader
+`loadNro`: open() of the next NRO failed; after our NRO had returned, not in the fault path). Not investigated further.
+So **resume works** (T4 PASS), with one design rule: the exception entry must save / restore x9-x17 around its svcs.
+Per write cycle in the trap design (fault + resume 9.7 us, re-protect at the next chain 7.0 us): ~16.7 us at 1020 MHz.
+
+**ESTIMATE, write-fault cost**: mode B rate 13.5-41.8 faults per frame x 16.7 us = **0.23-0.70 ms/f** on the GameThread at
+1020 (~0.13-0.40 at 1785 if the svc cost scales with the clock). With hot pages left unprotected (a page that faults
+>= 10x in 10 s stays RW and its runs count as never skippable, i.e. the measured "dirty" share): ~0 faults per frame,
+~0 ms/f.
+
+**Verdict against 13.7:**
+| | threshold | result | |
+|---|---|---|---|
+| T1 | Skin skippable >= 85 % in every fight | 83.3 (Kraken), 84.1 (Theseus), 86.0-90.4 in the other 4; mean 86.7 | **FAIL** |
+| T2 | saved >= 1.2 ms/f at 1785, >= 2.1 at 1020 | 1.43 / 2.17 at the fight mean (ESTIMATE); 1.37 / 2.08 at Kraken | PASS (barely at 1020) |
+| T3 | <= 1 fault/f, hot pages <= 10 % of the Skin runs | 13.5-41.8 faults/f raw; ~0 with hot pages unprotected, but those hold 9.5-16.7 % of the Skin runs (> 10 % in 5 of 6 fights) | **FAIL** |
+| T4 | resume, >= 10 000 faults, 0 crashes, <= 50 us median | 20 000 faults, 0 errors, 9.74 us (with the x9-x17 rule) | PASS |
+| T5 | fault cost <= 0.1 ms/f at 1020 | 0.23-0.70 raw; ~0 with hot pages unprotected | PASS only with the exclusion |
+| T6 | bitmap fallback <= 0.4 ms/f at 1785 | not measured (the study's estimate 0.3-0.6); every fault came from the EE thread, so a `Ps2FastWrite*` bitmap would see every write | open |
+**NO-GO** by the rule (GO needs T1, T2 and T3). It is a near miss, with one cause: ~16 of Kratos' ~125 Skin runs per
+frame (and the matching Lit runs) read vertex blocks that the EE really rewrites every frame (sub_0014EE38 -> sub_0014EDA0
+and the 0x4A5FC0-0x4B3FC0 pages; byte changes, not page sharing). They cap Skin at 83-90 % skippable and put 10-17 % of
+the Skin runs on hot pages. The other kinds are no better as a target (unlit 2: 59 %, 11: 85 %, 255: 30 %).
+**Recommendation**: do not start the Skin prototype. The best case is ~1.4 ms/f at 1785 (about 9 % of the 16.2 ms
+worker), for a page-trap layer on the GameThread plus a new exception entry. Reopen only if a cheap per-run content key
+is found for the per-frame Kratos blocks (what sub_0014EDA0 writes), which would lift T1 / T3. Kept for reuse: ext
+branch gow2-norgng (census + fault counter, off by default), `port/norgng/` (scripts, faulttest NRO source, results.txt).

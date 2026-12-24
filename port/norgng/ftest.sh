@@ -18,7 +18,7 @@ case "$1" in
     while :; do
       t="nor-gng $(date '+%Y-%m-%d %H:%M') (fault-resume test NRO) pid $$"
       if ( set -o noclobber; printf '%s\n' "$t" > "$LOCK" ) 2>/dev/null; then printf '%s\n' "$t" > "$TOK"; echo "taken: $t"; break; fi
-      sleep 60
+      sleep 3
     done ;;
   release) [ -f "$TOK" ] && [ "$(cat "$LOCK" 2>/dev/null)" = "$(cat "$TOK")" ] && rm -f "$LOCK" && echo released; rm -f "$TOK" ;;
   put) F put "$G2/port/norgng/faulttest/0norgng.nro" switch/0norgng ;;
