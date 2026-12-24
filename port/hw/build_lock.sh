@@ -17,9 +17,22 @@
 #        build_lock_wait "<agent> (<what>)" [timeout s, default 14400] || exit 1   # 0 = taken
 #        trap build_lock_release EXIT
 #        BUILD_LOCK_POLL=<s>: poll interval (default 30)
+# Two classes (coordinator 2026-12-24, after a heavy holder seeded a 7 GB tree under the lock for 40 min):
+#   heavy (default): full PC / Switch builds, one at a time machine-wide (port/hw/build.lock), as above;
+#   light (`source port/hw/build_lock.sh --light`, or BUILD_LOCK_CLASS=light): harness replay builds (a few TUs, at most
+#   2 threads: BUILD_JOBS=2, BUILD_CL_MP=-MP2), one at a time (port/hw/build.light.lock), may run alongside one heavy
+#   build; same RAM / C: / larp.exe rules, no check for other build processes. A heavy waiter does not count the
+#   build processes while the light slot is held (they are the light build's).
+# Copies / seeding are not builds: take the heavy lock only around the compile (configure + build), never around a copy.
 BUILD_LOCK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUILD_LOCK_FILE="${BUILD_LOCK_FILE:-$BUILD_LOCK_DIR/build.lock}"
-export BUILD_JOBS=8 BUILD_CL_MP=-MP8
+[ "${1:-}" = --light ] && BUILD_LOCK_CLASS=light
+if [ "${BUILD_LOCK_CLASS:-heavy}" = light ]; then
+  BUILD_LOCK_FILE="${BUILD_LOCK_FILE:-$BUILD_LOCK_DIR/build.light.lock}"
+  export BUILD_JOBS=2 BUILD_CL_MP=-MP2
+else
+  BUILD_LOCK_FILE="${BUILD_LOCK_FILE:-$BUILD_LOCK_DIR/build.lock}"
+  export BUILD_JOBS=8 BUILD_CL_MP=-MP8
+fi
 # one powershell call per poll: "<free RAM GB> <C: free GB> <larp 0/1> <running cl+link+MSBuild+ninja>"
 build_lock_probe() {
   powershell -NoProfile -c "\$r=[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB); \$c=[int]((Get-PSDrive C).Free/1GB); \$l=@(Get-Process -Name larp -ErrorAction SilentlyContinue).Count; \$b=@(Get-Process -Name cl,link,MSBuild,ninja -ErrorAction SilentlyContinue).Count; \"\$r \$c \$l \$b\"" 2>/dev/null | tr -d '\r'
@@ -52,17 +65,17 @@ build_lock_wait() {
     elif [ "$r" -lt "${BUILD_LOCK_MINRAM_GB:-6}" ]; then why="free RAM ${r} GB < ${BUILD_LOCK_MINRAM_GB:-6}"
     elif [ "$c" -lt "${BUILD_LOCK_MINC_GB:-60}" ]; then why="C: free ${c} GB < ${BUILD_LOCK_MINC_GB:-60}"
     elif [ "$l" != 0 ]; then why="larp.exe running"
-    elif [ "$b" != 0 ]; then why="$b build processes running"
+    elif [ "$b" != 0 ] && [ "${BUILD_LOCK_CLASS:-heavy}" != light ] && ! [ -f "$BUILD_LOCK_DIR/build.light.lock" ]; then why="$b build processes running"
     elif [ -f "$BUILD_LOCK_FILE" ]; then why="held by $(cat "$BUILD_LOCK_FILE" 2>/dev/null)"
     else
       BUILD_LOCK_TOKEN="$who $(date '+%F %T') pid $$ t $(date +%s)"
       if ( set -o noclobber; printf '%s\n' "$BUILD_LOCK_TOKEN" > "$BUILD_LOCK_FILE" ) 2>/dev/null; then
-        BUILD_LOCK_MARKER="$BUILD_LOCK_DIR/build.guard.$$"; BUILD_LOCK_PEAK="$BUILD_LOCK_DIR/build_peak_$$.log"
+        BUILD_LOCK_MARKER="$BUILD_LOCK_DIR/build.guard.${BUILD_LOCK_CLASS:-heavy}.$$"; BUILD_LOCK_PEAK="$BUILD_LOCK_DIR/build_peak_${BUILD_LOCK_CLASS:-heavy}_$$.log"
         : > "$BUILD_LOCK_MARKER"; rm -f "$BUILD_LOCK_PEAK" "$BUILD_LOCK_PEAK.susp"
         powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "$(cygpath -w "$BUILD_LOCK_DIR/build_guard.ps1")" \
           -Marker "$(cygpath -w "$BUILD_LOCK_MARKER")" -PeakLog "$(cygpath -w "$BUILD_LOCK_PEAK")" </dev/null >/dev/null 2>&1 &
         BUILD_LOCK_GUARD_PID=$!
-        echo "build lock: taken by $who (RAM ${r} GB free, C: ${c} GB free)"
+        echo "build lock (${BUILD_LOCK_CLASS:-heavy}): taken by $who (RAM ${r} GB free, C: ${c} GB free)"
         return 0
       fi
       unset BUILD_LOCK_TOKEN; why="lost the race"
