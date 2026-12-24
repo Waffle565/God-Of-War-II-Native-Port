@@ -4,10 +4,9 @@
 # usage: bash port/eenat/capbatch.sh <name>:<route>[:<secs>] ...    (env as capn.sh: CAPBIN, GOW_EENAT_CAPTURE_N / _MS /
 #        _TAIL_N, CAP_SKIP = hex entries never captured)
 # Start conditions (re-checked before every run): no larp.exe, free RAM >= 10 GB, no WSL Switch build (build.lock held
-# by a "Switch" / "switch" job while wsl.exe runs). Boundary: while the suite runs (port/fc10/run.on), wait until the
-# last progress.txt line is an END / REDO line and no fc10 runner is alive, pause.ps1 at once, then check that no START
-# slipped in (else resume at once and wait for the next boundary). Each run: capn.sh with CAP_NOPAUSE=1; a stuck dry
-# run (CAPTURE_HANG <entry>) is rerun with that entry added to CAP_SKIP (at most 4 times per route). resume.ps1 at the end.
+# by a "Switch" / "switch" job while wsl.exe runs). While the suite runs (port/fc10/run.on): port/fc10/hold.req, then
+# wait until it holds at an item boundary (below). Each run: capn.sh with CAP_NOPAUSE=1; a stuck dry run
+# (CAPTURE_HANG <entry>) is rerun with that entry added to CAP_SKIP (at most 4 times per route). hold.req removed at the end.
 set -u
 cd "$(dirname "$0")/../.."
 P=port/fc10/progress.txt
@@ -20,18 +19,21 @@ ok_to_run() {
 }
 runners() { powershell -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.ExecutablePath -like '*\port\fullcheck\bin_fc10\ps2EntryRunner.exe' }).Count" | tr -dc '0-9'; }
 until ok_to_run; do sleep 60; done
-paused=0
-trap '[ $paused = 1 ] && powershell -NoProfile -File port/fc10/resume.ps1' EXIT
+# hold (fc10 watcher 2026-12-24): port/fc10/hold.req makes the suite hold at its next item boundary; never pause.ps1
+# (it cuts the running item). Held = no fc10 runner alive, the last progress line an END / REDO / WAIT line, and no new
+# START for 30 s. hold.req is removed at the end only when this script created it.
+mine=0
+trap '[ $mine = 1 ] && rm -f port/fc10/hold.req' EXIT
 if [ -f port/fc10/run.on ]; then
-  while :; do
+  [ -f port/fc10/hold.req ] || { touch port/fc10/hold.req; mine=1; }
+  stable=0
+  while [ $stable -lt 30 ]; do
     last=$(tail -1 $P | tr -d '\r')
-    if echo "$last" | grep -qE ' (END|REDO) ' && [ "$(runners)" = 0 ]; then
-      powershell -NoProfile -File port/fc10/pause.ps1 >/dev/null && paused=1
-      if [ "$(tail -1 $P | tr -d '\r')" = "$last" ]; then echo "$(date +%T) suite paused at the boundary after: $last"; break; fi
-      echo "$(date +%T) a START slipped in: resume, wait for the next boundary"; powershell -NoProfile -File port/fc10/resume.ps1 >/dev/null; paused=0
-    fi
-    sleep 0.5
+    if echo "$last" | grep -qvE ' START ' && [ "$(runners)" = 0 ]; then stable=$((stable + 5)); else stable=0; fi
+    sleep 5
+    [ "$(tail -1 $P | tr -d '\r')" = "$last" ] || stable=0
   done
+  echo "$(date +%T) suite held at the boundary after: $last"
 fi
 for spec in "$@"; do
   IFS=: read -r name route secs <<< "$spec"

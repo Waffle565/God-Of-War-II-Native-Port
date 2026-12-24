@@ -9,11 +9,13 @@
 # port/fullcheck/bin_eenat. Pad: fullcheck's LOAD (+ X at 58 / 62 / 66 s), PLAY from 78 s, then the FIGHT pattern to the
 # end; a warp level as fullcheck (GOW_WARP, PLAY 22 s later); a movie: GOW_MOVIE + LOAD only.
 # Capture: GOW_EENAT_CAPTURE_N (default here 100) per function, GOW_EENAT_CAPTURE_MS (default here 1000).
-# Rules as c0.sh: pc_lock (1 slot), pause the comb10 suite (port/fc10/pause.ps1) only while holding the lock, no fc10
-# runner alive, resume after; larp.exe = no start / kill the run; RAM >= 6 GB; nice 19; audio off; DISPLAY2 window.
+# Rules: pc_lock (1 slot, RAM >= 10 GB), the comb10 suite held by the caller capbatch.sh, no fc10 runner alive; larp.exe = no start / kill the run; RAM >= 6 GB; nice 19; audio off; DISPLAY2 window.
 # Output port/eenat/cap/<name>.bin (git-ignored), run dir port/eenat/<name>run.
 set -u
 cd "$(dirname "$0")/../.."
+# never pause.ps1 (it cuts the running fc10 item): run through port/eenat/capbatch.sh, which holds the suite at an item
+# boundary (hold.req) and sets CAP_NOPAUSE=1
+[ "${CAP_NOPAUSE:-0}" = 1 ] || { echo "capn.sh: run it through port/eenat/capbatch.sh (suite hold at an item boundary)"; exit 1; }
 NAME=$1; ROUTE=$2; SECS=${3:-240}
 O=port/eenat; R=$PWD/$O/${NAME}run; CAP=$PWD/$O/cap/$NAME.bin; BIN=${CAPBIN:-bin_cap2}
 mkdir -p $O/cap port/fullcheck/bin_eenat
@@ -68,10 +70,7 @@ export PC_LOCK_SLOTS=1 PC_LOCK_MINRAM_GB=10
 export GOW_CD_NATIVE=1 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1 GOW_WINDOW_DISPLAY2=1
 source port/hw/pc_lock.sh
 pc_lock_wait "eenat-CAP ($NAME capture)" 14400 || { echo CAP_LOCK_TIMEOUT; exit 1; }
-paused=0
-trap 'pc_lock_release; [ $paused = 1 ] && powershell -NoProfile -File port/fc10/resume.ps1' EXIT
-# CAP_NOPAUSE=1: the caller (port/eenat/capbatch.sh) paused the suite at an item boundary and resumes it
-if [ "${CAP_NOPAUSE:-0}" != 1 ] && powershell -NoProfile -File port/fc10/pause.ps1; then paused=1; fi
+trap 'pc_lock_release' EXIT
 n=$(powershell -NoProfile -c "@(Get-CimInstance Win32_Process | Where-Object { \$_.ExecutablePath -like '*\port\fullcheck\bin_fc10\ps2EntryRunner.exe' }).Count" | tr -dc '0-9')
 [ "$n" != 0 ] && { echo "CAP_ABORT: $n fc10 runner(s) alive"; exit 1; }
 rm -f "$CAP"
