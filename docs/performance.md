@@ -84,3 +84,39 @@ Header comment of `ps2_switch_power.inl` is the reference; in short:
 - Open for the console run: the [switch-dynclk] lines (trials kept in menus and fights, set latency, no stutter at
   the changes), the guard threads' u values (GameThread as a guard too: `GOW_DYNCLK_GUARD=GSWorker,GSStage,GSThread,GameThread`),
   movie sync at the floor rates, HOME-close with the switch on (process ends within ~1 s, log has the summary).
+
+## Clock sweep 2026-12-24
+Agent sw-clk1, console (handheld, on the charger), measurement only: the installed default **update_comb10**
+(main md5 d3e05ae0) in sw-ab3's fight (phase Pb of `port/comb8/console_hw_c8.sh`: hw_test.mcd card copy, pad-script
+save at 60 s, then the Pb fight), `GOW_DK_GPU_TIME=1`, the clocks as env.txt lines through `CLOCK_ENV`
+(`GOW_CPU_MHZ` / `GOW_GPU_MHZ` / `GOW_EMC_MHZ`, read by `startClocks`, see above; 0 = leave the system's rate). Each
+run's clocks were checked in its start-up line `[switch] mode handheld; clocks (Hz, start -> now): ...` (all rc=0, the
+rates asked for). After every run the default was put back (md5 read back) and env.txt removed (its state before:
+absent). Scripts `port/clk1/` (sess.sh / sess2.sh / sess3.sh = copies of port/ab3/sess.sh, chain.sh, clksum.py for the
+min window, absum.py / gpusum.py from port/ab3). Fight window t in (105, 330] s, 44-45 windows of 5 s; min = the worst
+5 s window (the log's finest fps resolution). ms per frame. One run per row.
+
+| run | CPU / GPU / EMC MHz | fps mean | min 5 s | GameThread | GS worker | GS thread | GPU busy | GPU fence wait |
+|---|---|---|---|---|---|---|---|---|
+| r01 a (default) | 1785 / 460.8 / 1600 | 54.0 | 45.8 | 12.18 | 16.22 | 15.54 | 15.67 | 1.42 |
+| r02 e | 1785 / 307.2 / 1331.2 (system rates) | 43.7 | 39.0 | 12.13 | 15.50 | 22.59 | 21.92 | 8.92 |
+| r03 b1 | 1785 / 384 / 1600 | 49.4 | 39.4 | 11.97 | 16.31 | 18.44 | 18.37 | 4.58 |
+| r04 b2 | 1785 / 307.2 / 1600 | 40.1 | 35.8 | 12.02 | 16.29 | 24.76 | 23.09 | 10.58 |
+| r05 c1 | 1581 / 460.8 / 1600 | 53.2 | 43.2 | 12.59 | 17.05 | 15.74 | 14.97 | 0.89 |
+| r06 c2 | 1224 / 460.8 / 1600 | 42.8 | 36.0 | 15.15 | 21.80 | 20.43 | 15.65 | 1.30 |
+| r07 c3 | 1020 / 460.8 / 1600 | 38.2 | 34.2 | 16.68 | 24.56 | 21.02 | 14.78 | 0.26 |
+| r08 d (all stock) | 1020 / 307.2 / 1331.2 | 37.3 | 34.2 | 17.16 | 24.60 | 23.25 | 21.71 | 1.90 |
+
+Who gives way first:
+- **GPU steps** (CPU / EMC at max): the GPU alone. Busy 15.7 -> 18.4 -> 23.1 ms/f, fps follows it; the GS thread's
+  growth is its fence waits on the GPU (1.4 -> 4.6 -> 10.6 ms/f); worker and GameThread unchanged.
+- **CPU steps** (GPU / EMC at max): the **GS worker**. 1581 costs almost nothing (worker 17.05); at 1224 the worker
+  is 21.8 ms (cap ~46 fps), at 1020 24.6 ms (cap ~41); the GS thread's CPU side (~21) is next, GameThread (16.7)
+  third; the GPU stays at ~15 ms/f.
+- **All stock**: worker 24.6 first, GS thread 23.3 and GPU 21.7 right behind: all three must shrink for 50 fps.
+- Run-to-run spread of the same setting is ~2-3 fps on the mean (sw-ab3's comb10 repeats 55.1 / 52.3), so single
+  rows closer than that are not separated; the A/B pairs below are.
+
+Not measured: power (the console stays on the charger, user decision 2026-12-24; the botbase `charge` read stayed
+100 % in every run). The GoW1 reduced-CPU pass was not run: GoW1's bench (`tools/switch_bench.sh` in the GoW1 repo)
+pushes an exefs over the installed GoW1 and deletes `switch/gow/env.txt`, which holds GoW1's default env.
