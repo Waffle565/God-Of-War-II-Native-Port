@@ -143,6 +143,14 @@ Output, one line per function and a verdict (exit 0 only on PASS):
 `HARNESS PASS l01` / `HARNESS FAIL l01 <reason>`. Pass = 0 mismatches, 0 uncovered, every function >= 50 replayed
 (else name the uncovered paths in the lot header).
 
+Body coverage (L02b, 2026-12-24): with `--replay` the harness prints per function `body: call sites reached h / n`
+(n = every dispatched call / jump site of the plain code, from gen_all; h = those the replayed plain runs reached) and
+the most events (calls + checkpoints) one record produced; a function under `--min-body` (default 25 %) FAILS, so a
+capture of early exits only cannot pass. Functions without call sites show 0 / 0 (judge them by the writes / fuzz).
+The dry logs grow on demand (caps 262144 writes, 65536 calls, 262144 checkpoints per run; were 4096 / 1024 / 8192,
+which made every long body "skipped" in capture and replay). Fuzz without `--fuzz-nan` also clears exponent-0xFF
+words in all four 32-bit lanes of the 128-bit GPRs.
+
 ## 8. Builds and runs
 Builds only under `port/hw/build_lock.sh`. Harness builds use the **light** class: `source port/hw/build_lock.sh --light;
 build_lock_wait "<agent> (<what>)" 14400 || exit 1; trap build_lock_release EXIT` (one light build at a time, at most 2

@@ -1,14 +1,17 @@
 // eenat-L00 (2026-12-24): the CPU-only check harness of one lot (port/eenat/INTERFACE.md s. 7). Built by
 // port/eenat/harness.sh from the lot file, port/eenat/dry.h and the lot's plain generated functions (gen_all.py's
 // eenat_all.inc, sections REAL / DRY / HARNESS). No runtime, no window, no GPU.
-// usage: replay_<lot>.exe [--replay <cap file>...] [--fuzz N] [--fuzz-nan] [--fn 13BEF8] [--min 50] [--resume-max 64] [--seed S]
+// usage: replay_<lot>.exe [--replay <cap file>...] [--fuzz N] [--fuzz-nan] [--fn 13BEF8] [--min 50] [--min-body 25] [--resume-max 64] [--seed S]
 //        [--selfcap <file> N]
+//   --min-body P: with --replay, FAIL a function whose replayed records reach < P % of its call sites (static list from
+//   gen_all: every dispatched call / jump in the plain code; early-exit-only captures cannot count as verified)
 #define EENAT_HARNESS 1
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <set>
 #include <vector>
 #include <stdexcept>
 #include "ps2_runtime_macros.h"
@@ -112,7 +115,7 @@ namespace
         if (!r.what && A.nc != B.nc) r.what = "call count";
         else for (int i = 0; i < A.nc && !r.what; ++i)
             if (std::memcmp(&A.c[i], &B.c[i], sizeof(ee1::DryCall)) != 0) { r.what = "call state"; r.idx = i; }
-        if (!r.what && (A.nchk != B.nchk || std::memcmp(A.chk, B.chk, sizeof(uint32_t) * A.nchk) != 0)) r.what = "checkpoints";
+        if (!r.what && (A.nchk != B.nchk || (A.nchk && std::memcmp(A.chk.data(), B.chk.data(), sizeof(uint32_t) * A.nchk) != 0))) r.what = "checkpoints";
         if (!r.what && std::memcmp(&a, &b, sizeof(R5900Context)) != 0)
         {
             r.what = "context";
@@ -122,7 +125,7 @@ namespace
         return r;
     }
 
-    struct FnStat { uint64_t entries = 0, replayed = 0, resumes = 0, mism = 0, uncov = 0, skipped = 0, capincons = 0, fuzz = 0, fuzzMism = 0, fuzzSkip = 0; int printed = 0; };
+    struct FnStat { std::set<uint32_t> sites; int maxEv = 0; uint64_t entries = 0, replayed = 0, resumes = 0, mism = 0, uncov = 0, skipped = 0, capincons = 0, fuzz = 0, fuzzMism = 0, fuzzSkip = 0; int printed = 0; };
 
     // one full test from `in`: native-dry vs plain-dry; with stopAt >= 0 both stop at that event and are resumed
     // (call: at its fall-through; checkpoint: at the pc the code stored), in the same overlay, to the end.
@@ -180,6 +183,9 @@ namespace
         if (rc == 2) { ++s.skipped; return; }
         if (rc == 4) { ++s.capincons; return; }
         ++s.replayed;
+        // body coverage: the call sites the plain run of this record reached (real data only: replay, not fuzz)
+        for (int i = 0; i < ee1::g_dryB.nc; ++i) s.sites.insert(ee1::g_dryB.c[i].source);
+        if (events > s.maxEv) s.maxEv = events;
         if (rc == 1) { ++s.mism; report(f, s, "entry", r, in, call, -1); return; }
         if (rc == 3) { ++s.uncov; if (s.printed++ < 10) std::printf("[eenat] UNCOVERED %s 0x%06X call=%llu first byte 0x%08X\n", f.lot, f.entry, (unsigned long long)call, g_uncovAddr); return; }
         for (int k = 0; k < events && k < resumeMax; ++k)
@@ -240,6 +246,10 @@ namespace
             else if (k < 7) v = (uint64_t)(int64_t)(int32_t)(int16_t)rnd();                                // small
             else v = rnd();
             uint64_t hi = (rnd() & 1) ? rnd() : 0;
+            if (!g_fuzzNan) // the 128-bit GPRs carry vectors too (0x170460 takes floats there): no exponent-0xFF word
+                for (uint64_t *q : {&v, &hi})
+                    for (int s = 0; s < 64; s += 32)
+                        if (((*q >> (s + 23)) & 0xFFu) == 0xFFu) *q ^= 0x00800000ull << s;
             std::memcpy(reinterpret_cast<unsigned char *>(&c.r[r]), &v, 8);
             std::memcpy(reinterpret_cast<unsigned char *>(&c.r[r]) + 8, &hi, 8);
         }
@@ -264,7 +274,7 @@ namespace
 int main(int argc, char **argv)
 {
     std::string selfcap; uint64_t selfcapN = 0;
-    std::vector<std::string> caps; uint64_t fuzzN = 0; uint32_t only = 0; uint64_t minRep = 50; int resumeMax = 64;
+    std::vector<std::string> caps; uint64_t fuzzN = 0; uint32_t only = 0; uint64_t minRep = 50; int resumeMax = 64; int minBody = 25;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -273,6 +283,7 @@ int main(int argc, char **argv)
         else if (a == "--fn" && i + 1 < argc) only = (uint32_t)std::strtoul(argv[++i], nullptr, 16);
         else if (a == "--fuzz-nan") g_fuzzNan = true;
         else if (a == "--fuzz-nonan") g_fuzzNan = false;
+        else if (a == "--min-body" && i + 1 < argc) minBody = std::atoi(argv[++i]);
         else if (a == "--min" && i + 1 < argc) minRep = std::strtoull(argv[++i], nullptr, 10);
         else if (a == "--resume-max" && i + 1 < argc) resumeMax = std::atoi(argv[++i]);
         else if (a == "--seed" && i + 1 < argc) g_rng = std::strtoull(argv[++i], nullptr, 10) | 1u;
@@ -398,7 +409,14 @@ int main(int argc, char **argv)
                     f.lot, f.entry, (unsigned long long)s.entries, (unsigned long long)s.replayed, (unsigned long long)s.resumes,
                     (unsigned long long)s.mism, (unsigned long long)s.uncov, (unsigned long long)s.skipped, (unsigned long long)s.capincons,
                     (unsigned long long)s.fuzz, (unsigned long long)s.fuzzMism, (unsigned long long)s.fuzzSkip);
+        int hit = 0;
+        for (int k = 0; k < f.nsites; ++k) hit += s.sites.count(f.sites[k]) ? 1 : 0;
+        if (!caps.empty())
+            std::printf("[eenat] %s 0x%06X body: call sites reached %d / %d (%d%%), max events per record %d\n", f.lot, f.entry, hit,
+                        f.nsites, f.nsites ? hit * 100 / f.nsites : 100, s.maxEv);
         char b[96];
+        if (!caps.empty() && s.replayed && f.nsites && hit * 100 < minBody * f.nsites)
+        { pass = false; std::snprintf(b, sizeof(b), " 0x%06X body %d/%d sites<%d%%", f.entry, hit, f.nsites, minBody); why += b; }
         if (s.mism || s.fuzzMism) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X mismatches", f.entry); why += b; }
         if (s.uncov || s.capincons) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X uncovered", f.entry); why += b; }
         if (!caps.empty() && s.replayed < minRep) { pass = false; std::snprintf(b, sizeof(b), " 0x%06X replayed<%llu", f.entry, (unsigned long long)minRep); why += b; }

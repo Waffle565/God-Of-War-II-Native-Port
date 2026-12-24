@@ -105,7 +105,7 @@ namespace ee1
         if (!what && g_dryA.nc != g_dryB.nc) what = "call count";
         else for (int i = 0; i < g_dryA.nc && !what; ++i)
             if (std::memcmp(&g_dryA.c[i], &g_dryB.c[i], sizeof(DryCall)) != 0) { what = "call state"; idx = i; }
-        if (!what && (g_dryA.nchk != g_dryB.nchk || std::memcmp(g_dryA.chk, g_dryB.chk, sizeof(uint32_t) * g_dryA.nchk) != 0))
+        if (!what && (g_dryA.nchk != g_dryB.nchk || (g_dryA.nchk && std::memcmp(g_dryA.chk.data(), g_dryB.chk.data(), sizeof(uint32_t) * g_dryA.nchk) != 0)))
             what = "checkpoints";
         if (!what && std::memcmp(&a, &b, sizeof(R5900Context)) != 0)
         {

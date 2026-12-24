@@ -15,6 +15,13 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
+#include <vector>
+// port/eenat/eegen.py drops the PS2X_STRICT_RETURN_DIAGNOSTICS arm of every JR $ra (the plain code's #else arm,
+// `ctx->pc = jumpTarget; return;`, is what every PC / Switch build compiles: the CMake option is OFF). A build with it
+// on would run lot code that differs from its plain oracle, so refuse it.
+#if defined(PS2X_STRICT_RETURN_DIAGNOSTICS) && PS2X_STRICT_RETURN_DIAGNOSTICS
+#error "eenat lots are translated from the non-diagnostic return path: build with PS2X_STRICT_RETURN_DIAGNOSTICS=OFF"
+#endif
 
 // the high 64 bits of a GPR stay in the context (only 128-bit operations use them) (gow2-ee1)
 static PS2_FORCEINLINE uint64_t ee1Hi(const R5900Context *c, int r) { uint64_t v; std::memcpy(&v, reinterpret_cast<const unsigned char *>(&c->r[r]) + 8, 8); return v; }
@@ -26,17 +33,30 @@ namespace ee1
 
     struct DryWrite { uint32_t addr; uint32_t size; uint8_t data[16]; };
     struct DryCall { uint32_t target, source, fall, kind; uint64_t lo[32]; uint32_t pc; };
+    // Grows on demand (heap, kept across resets) up to the caps: the long bodies (0x170DB8: thousands of writes /
+    // calls per entry) fit now; the old fixed 4096 / 1024 / 8192 arrays made every long run "skip", so only early
+    // exits were ever captured or compared (L02b, 2026-12-24).
     struct DryLog
     {
-        static constexpr int kWrites = 4096, kCalls = 1024, kChecks = 8192;
-        DryWrite w[kWrites]; int nw = 0;
-        DryCall c[kCalls]; int nc = 0;
-        uint32_t chk[kChecks]; int nchk = 0;
+        static constexpr int kWrites = 1 << 18, kCalls = 1 << 16, kChecks = 1 << 18;
+        std::vector<DryWrite> w; int nw = 0;
+        std::vector<DryCall> c; int nc = 0;
+        std::vector<uint32_t> chk; int nchk = 0;
         int nev = 0;        // calls + checkpoints so far (in order)
         int stopAt = -1;    // >= 0: the event with this index ends the dry run (harness resume test)
         bool stopped = false, lastWasCall = false; // the stop event was a call (resume at its fall-through) or a checkpoint
         bool skip = false;  // special address, mirror access or overflow: not comparable
-        void reset() { nw = nc = nchk = nev = 0; stopAt = -1; stopped = lastWasCall = false; skip = false; }
+        // which 64-byte blocks (hashed) hold a write: a read of untouched blocks skips the overlay scan
+        static constexpr uint32_t kBlkBits = 1u << 20;
+        std::vector<uint8_t> blk = std::vector<uint8_t>(kBlkBits / 8, 0);
+        static uint32_t blkOf(uint32_t a) { return (a >> 6) & (kBlkBits - 1u); }
+        void mark(uint32_t a, uint32_t size) { for (uint32_t b = blkOf(a), e = blkOf(a + size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { blk[b >> 3] |= (uint8_t)(1u << (b & 7)); if (b == e) break; } }
+        bool marked(uint32_t a, uint32_t size) const { for (uint32_t b = blkOf(a), e = blkOf(a + size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { if (blk[b >> 3] & (1u << (b & 7))) return true; if (b == e) return false; } }
+        void reset()
+        {
+            for (int i = 0; i < nw; ++i) for (uint32_t b = blkOf(w[i].addr), e = blkOf(w[i].addr + w[i].size - 1u);; b = (b + 1u) & (kBlkBits - 1u)) { blk[b >> 3] = 0; if (b == e) break; }
+            nw = nc = nchk = nev = 0; stopAt = -1; stopped = lastWasCall = false; skip = false;
+        }
     };
     static DryLog g_dryA, g_dryB;
     static DryLog *g_dry = nullptr; // the log the running dry function uses
@@ -69,17 +89,22 @@ namespace ee1
         else { g_dry->skip = true; std::memset(o, 0, size); return; }
         std::memcpy(o, base, size);
         if (g_dryObs) g_dryObs(addr, size, base);
-        for (int i = 0; i < g_dry->nw; ++i) // oldest to newest: the newest write of a byte wins
+        if (!g_dry->nw || !g_dry->marked(addr, size)) return;
+        uint32_t need = size >= 32u ? 0xFFFFFFFFu : ((1u << size) - 1u); // bytes not yet taken from a write (size <= 16)
+        for (int i = g_dry->nw - 1; i >= 0 && need; --i) // newest to oldest: the newest write of a byte wins
         {
             const DryWrite &w = g_dry->w[i];
+            if (w.addr >= addr + size || w.addr + w.size <= addr) continue;
             for (uint32_t b = 0; b < size; ++b)
-                if (addr + b >= w.addr && addr + b < w.addr + w.size) o[b] = w.data[addr + b - w.addr];
+                if ((need >> b & 1u) && addr + b >= w.addr && addr + b < w.addr + w.size) { o[b] = w.data[addr + b - w.addr]; need &= ~(1u << b); }
         }
     }
     static inline void dryWrite(uint32_t addr, uint32_t size, const void *in)
     {
         const bool ok = addr <= PS2_RAM_SIZE - size || dryIsSpr(addr, size);
         if (!ok || g_dry->nw >= DryLog::kWrites) { g_dry->skip = true; return; }
+        if (g_dry->nw == (int)g_dry->w.size()) g_dry->w.resize(g_dry->w.empty() ? 4096 : g_dry->w.size() * 2);
+        g_dry->mark(addr, size);
         DryWrite &w = g_dry->w[g_dry->nw++];
         w.addr = addr; w.size = size; std::memset(w.data, 0, sizeof(w.data)); std::memcpy(w.data, in, size);
     }
@@ -88,6 +113,7 @@ namespace ee1
     static inline bool dryCheckpoint(uint32_t cycles)
     {
         if (g_dry->nchk >= DryLog::kChecks) { g_dry->skip = true; return true; } // e.g. a poll loop: end the dry run ("due")
+        if (g_dry->nchk == (int)g_dry->chk.size()) g_dry->chk.resize(g_dry->chk.empty() ? 4096 : g_dry->chk.size() * 2);
         g_dry->chk[g_dry->nchk++] = cycles;
         if (g_dry->nev++ == g_dry->stopAt) { g_dry->stopped = true; g_dry->lastWasCall = false; return true; }
         return false;
@@ -95,6 +121,7 @@ namespace ee1
     static inline bool dryDispatch(R5900Context *ctx, uint32_t target, uint32_t source, uint32_t fall, uint32_t kind)
     {
         if (g_dry->nc >= DryLog::kCalls) { g_dry->skip = true; ctx->pc = 0u; return false; } // stop the dry loop
+        if (g_dry->nc == (int)g_dry->c.size()) g_dry->c.resize(g_dry->c.empty() ? 256 : g_dry->c.size() * 2);
         DryCall &c = g_dry->c[g_dry->nc++];
         std::memset(&c, 0, sizeof(c));
         c.target = target; c.source = source; c.fall = fall; c.kind = kind; c.pc = ctx->pc;

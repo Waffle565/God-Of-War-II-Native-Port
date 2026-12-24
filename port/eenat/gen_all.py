@@ -91,9 +91,12 @@ for f in os.listdir(a.out):
     if f.startswith('eenat_') or f.startswith('eeplain_'): os.remove(os.path.join(a.out, f))
 shutil.copyfile(os.path.join(HERE, 'dry.h'), os.path.join(a.out, 'eenat_dry.h'))
 shutil.copyfile(os.path.join(HERE, 'glue.h'), os.path.join(a.out, 'eenat_glue.h'))
-res = {}
+res = {}; sites = {}
+SITE = re.compile(r'dispatch(?:GuestBranch\(rdram, ctx, [^,]+|DirectCall\(rdram, ctx, [^,]+, [^,]+), 0x([0-9A-Fa-f]+)u, [^,]+, PS2Runtime::GuestBranchKind::(\w+)')
 for e in plain:
     t, res[e] = resumes(fname[e])
+    # call sites (the body-coverage list of the harness): every dispatched call / jump except the diagnostic return
+    sites[e] = sorted({int(m.group(1), 16) for m in SITE.finditer(t) if m.group(2) != 'Return'})
     open(os.path.join(a.out, f'eeplain_{fname[e]}.inc'), 'w', encoding='utf-8', newline='\n').write(t)
 # tail TUs: each its own dry environment (dry.h's statics) under the namespace eenatT<NN> (the token ee1 renamed)
 ntail = (len(tail) + a.tail_per_tu - 1) // a.tail_per_tu if tail else 0
@@ -150,6 +153,7 @@ for i, (lot, e) in enumerate(natives):
     pcs = ', '.join(f'0x{x:08X}u' for x in [e] + res[e])
     L += [f'static ee1::Stats g_st_{e:06X}{{"eenat {lot.upper()} 0x{e:06X}"}};',
           f'static const uint32_t g_pcs_{e:06X}[] = {{{pcs}}};',
+          f'static const uint32_t g_sites_{e:06X}[] = {{{", ".join(f"0x{x:08X}u" for x in sites[e]) or "0u"}}};',
           f'static void natDry_{e:06X}(uint8_t *rdram, R5900Context *ctx) {{ ee1::DryEnv env{{rdram, ctx}}; {lot}::nat_{e:06X}(env, ctx); }}',
           f'static void real_{e:06X}(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)',
           '{',
@@ -192,12 +196,13 @@ L += ['static void applyLots(PS2Runtime &runtime, int mode)',
       '} // namespace eenat']
 # the harness's table (tools/eenat/replay.cpp): no runtime, only the dry forms
 L += ['#elif defined(EENAT_ALL_HARNESS)', 'namespace eenat', '{',
-      'struct HFn { const char *lot; uint32_t entry; const uint32_t *pcs; int npcs; void (*nat)(uint8_t *, R5900Context *); ee1::DryFn plain; };']
+      'struct HFn { const char *lot; uint32_t entry; const uint32_t *pcs; int npcs; void (*nat)(uint8_t *, R5900Context *); ee1::DryFn plain; const uint32_t *sites; int nsites; };']
 for lot, e in natives:
     pcs = ', '.join(f'0x{x:08X}u' for x in [e] + res[e])
     L += [f'static const uint32_t g_pcs_{e:06X}[] = {{{pcs}}};',
+          f'static const uint32_t g_sites_{e:06X}[] = {{{", ".join(f"0x{x:08X}u" for x in sites[e]) or "0u"}}};',
           f'static void natDry_{e:06X}(uint8_t *rdram, R5900Context *ctx) {{ ee1::DryEnv env{{rdram, ctx}}; {lot}::nat_{e:06X}(env, ctx); }}']
-L.append('static const HFn g_hfns[] = {' + ', '.join(f'{{"{lot}", 0x{e:08X}u, g_pcs_{e:06X}, {1 + len(res[e])}, natDry_{e:06X}, eenatPlain_{e:06X}}}' for lot, e in natives) + ('' if natives else '{"none", 0u, nullptr, 0, nullptr, nullptr}') + '};')
+L.append('static const HFn g_hfns[] = {' + ', '.join(f'{{"{lot}", 0x{e:08X}u, g_pcs_{e:06X}, {1 + len(res[e])}, natDry_{e:06X}, eenatPlain_{e:06X}, g_sites_{e:06X}, {len(sites[e])}}}' for lot, e in natives) + ('' if natives else '{"none", 0u, nullptr, 0, nullptr, nullptr, nullptr, 0}') + '};')
 L += [f'static constexpr int kHFns = {len(natives)};', '} // namespace eenat', '#endif']
 open(os.path.join(a.out, 'eenat_all.inc'), 'w', encoding='utf-8', newline='\n').write('\n'.join(L) + '\n')
 print(f'gen_all: lots {len(lots)}, natives {len(natives)}, plain {len(plain)}'
