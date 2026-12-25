@@ -147,10 +147,38 @@ command list as `fgRead` above); nothing was written to the fuel gauge or the ch
 - At the desk estimate's 9-11 W for the fight at 1785 / 460.8 / 1600, that is **~78-103 min** on battery, not 30-35.
   The other way round, 30-35 min from 14.3-15.5 Wh would need **~25-31 W**, about three times any plausible
   handheld Erista draw. So the user's 30-35 min is not explained by capacity loss. Left open (not measurable without
-  a battery run, which stays banned): the 30-35 min did not start at 100 % / mixed other use, or the cell's internal
+  a battery run, which stays banned): (1) the 30-35 min did not start at 100 % / mixed other use, or (2) the cell's internal
   resistance is high (the Age figure measures capacity, not resistance: a high-resistance cell sags to the cut-off
   under 2-3 A load and shuts down early with charge left). A cell that sags would show as the console dying at a
   high reported %, which the user could notice.
+- Third possibility: the real draw is higher than the 9-11 W **estimate**. 30-35 min would need ~25-31 W. Upper
+  bounds from hardware data:
+  - **Charger input path (bound derived from the MEASURED run)**: psm set the BQ24193 input current limit to
+    **1200 mA** (MEASURED, psm info `in_lim`), charger type EnoughPower (the 15 V USB-PD class; the official adapter
+    is 15 V / 2.6 A = 39 W, and Nintendo's dock also feeds the console 15 V / 1.2 A = 18 W, AnandTech 2017). So the
+    input can supply at most ~15 V x 1.2 A = **18 W** (~16.5 W to the system after the buck's ~90 % efficiency).
+    When the load is above the input limit, the BQ24193 makes up the rest from the cell (battery supplement mode,
+    TI datasheet). In the fight the gauge read ~0 mA and MaxMinCurr did not move, so the cell supplied nothing:
+    **the fight at 1785 / 460.8 / 1600 draws < ~18 W**. This assumes VBUS = 15 V. At 5 V the bound would be 6 W.
+    Both rule out 25-31 W.
+  - **BQ24193 itself**: input 3.9-17 V, input limit at most 3 A, battery discharge MOSFET rated up to 9 A (TI
+    product page). On battery that allows ~9 A x 3.7 V = ~33 W, so the chip alone does not exclude 25-30 W. The
+    bound comes from the input-path measurement above.
+  - **Published Switch draw**: Nintendo gives ~4 W for handheld play. The original model's official 2.5-6.5 h on
+    the 16 Wh cell is a **2.5-6.4 W** average (the worst case is 16 Wh / 2.5 h = 6.4 W), and Breath of the Wild
+    gets ~4 h on that model. Digital Foundry (2019, quoted second-hand) measured ~6-7 W at the wall for much of
+    Zelda's gameplay. An 11 W battery-discharge figure is quoted around AnandTech's 2017 article (second-hand, not
+    tied to a game). This port's overclock (CPU 1.75x, GPU 1.5x, EMC 1600) fits inside the 9-11 W estimate plus
+    margin, far from 25 W.
+  - So the draw's upper bound is **~18 W** (measured input path), which gives at least 14.3 Wh / 18 W = **~48 min**.
+    A higher draw alone cannot give 30-35 min. **Ruled out on its own.** Possibilities (1) (not from 100 % / mixed
+    use) and (2) (high internal resistance, early cut-off) remain.
+  - Sources: TI BQ24193 product page https://www.ti.com/product/BQ24193 ; AnandTech, "Playing With Power: A Look
+    At Nintendo Switch Power Consumption" (2017) https://www.anandtech.com/show/11181 (adapter / dock ratings; site
+    now offline, figures from search excerpts); Nintendo tech specs https://www.nintendo.com/us/gaming-systems/switch/tech-specs/
+    (battery life, ~4 W handheld); Nintendo support, battery life by model
+    https://en-americas-support.nintendo.com/app/answers/detail/a_id/28823/p/897 ; Digital Foundry 2019 "The new
+    Nintendo Switch review: the updated Tegra X1 tested in depth" (not reachable from here, quoted via a mirror).
 - What would turn the draw into MEASURED without unplugging: nothing on this board (the gauge only sees the battery
   branch; the charger's input current is not readable through psm on this firmware, see the last row).
 
