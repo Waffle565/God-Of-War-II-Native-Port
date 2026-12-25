@@ -532,3 +532,18 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   (the default). No OUT OF BUFFERS / allocation errors in the 4.6 MB log. Montage port/cpu2ab/r15_r17_A_montage.jpg looked
   at: picture correct throughout. The load-heavy second half is in effect also a death / continue load test.
   Part 2 not started (part 1 not judged on temperature): needs the coordinator's choice of a build with the meter.
+- **Is update_pwr1 representative of update_irxfix for temperatures? (desk check, 2026-12-25, no console)** Both
+  branch off gow2-comb10 **3bffa1f** and use the same recipe (worker-only PGO USE on the comb10 profile, inputs-ee2, release
+  deko3d). update_pwr1 = ext gow2-pwr **ad96bcc** = 3bffa1f + 5a1415d (meter GOW_PWR_LOG + governor GOW_DYNCLK, both off
+  by default) + ad96bcc (governor change): ps2_switch_power.inl (new, 762 lines), ps2_switch_runtime.cpp (clock keeper:
+  waits on stop / wake events, ticks every 250 ms when the meter or governor is on, 2 s otherwise; clocks re-applied
+  every 2 s as before), ps2_runtime.cpp (+4: a per-frame `ps2xSwitchFrameDone` hook, a no-op when both are off).
+  No game, VU1, GS or IOP code differs. update_irxfix = 3bffa1f + b2878a4 + 6947872, only
+  ps2xIOP/src/native/iop_native_snd989_set.cpp: SMPD 0x4ac8 with bank 0 / -1 (error 0x14) and 0x5584's stream eviction
+  / OUT OF BUFFERS path made native (before, these rare sound RPCs were lost results; a few dozen cycles each when
+  hit; docs/iop-native.md "SMPD 0x4ac8"). **So pwr1 with only `GOW_PWR_LOG=1` (GOW_DYNCLK off) runs the same game
+  load as irxfix**, apart from those rare sound error paths and the meter's own cost (~10 IPC calls per 5 s + 4 i2c reads
+  per s on the keeper thread: negligible heat). Caveats: pwr1 lacks the irxfix sound fixes (the Rhodes boss's
+  OUT OF BUFFERS items were among them; RHOD50's opening is not that fight), and a different link can shift code layout
+  slightly (fps parity comb10 vs irxfix was measured, sw-clk1). Exact alternative: a merge gow2-irxfix + gow2-pwr (no
+  conflicts expected: disjoint files), a light build (2-3 objects + the IOP file).
