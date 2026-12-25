@@ -185,7 +185,7 @@ checked (rc=0, the rates asked for); after every run CURRENT_DEFAULT re-read, th
 d3e05ae0, env.txt removed; every montage looked at (correct; the Rhodes runs end on the Zeus FMV's first frame);
 ACCEPT ok in all 10, LOADCHK ok in the 4 Rhodes runs. The card-copy store download after the fight (`ftp_tree.py
 gettree`, a diagnostic copy) timed out / missed 3 files in some runs; the copy is removed from the SD anyway (final
-listing: logs, users, lang). **Parity rule, fixed before the runs: C within 1 fps of A on the mean AND on the min
+listing: logs, users, lang). After hold 1 (2026-12-25 00:35, `port/clk2/hb.sh`) the after-effect of nor-gng's hbloader 2347-0003 (optimize-plan.md s.13.8) was checked: hbmenu opens normally from its home-menu tile (30 entries) and was closed again; no crash / fatal report newer than 2026-12-23 in atmosphere/crash_reports / fatal_reports / fatal_errors, no switch/0norgng left. **Parity rule, fixed before the runs: C within 1 fps of A on the mean AND on the min
 (worst 5 s window).**
 
 | run | arm | fps mean | min 5 s | GameThread | GS worker | GS thread | GPU busy | GPU fence wait | Rhodes gameplay / cutscene |
