@@ -699,3 +699,13 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     / 1600 throughout, fight ~50-54 fps. Launch check incl. title-menu shot ok, nonce + save path ok, ACCEPT ok, default
     61d8e6a8 read back, SD = log / users / lang, both games' user saves UNCHANGED; montage r23_h_T_montage.jpg looked at
     (fight, save, then the home menu after the stop).
+  - **r24 / r25 / r26: the save survives the auto-stop (manager's card check).** Group h with `HPH="1 2"`: phase 1 =
+    the auto-stop run (ceiling 44), phase 2 = a new boot that Loads phase 1's debug save from the same test store
+    (`LOAD2_PLAIN=1 LOAD2_MOVES=0 LOAD2_ENV=... GOW_THERM_STOP_C=52`, console_hw_walk.sh). r24 = a false LAUNCH CHECK FAIL
+    before any key: the retry loops of B() / F() reused the caller's `k`, so game_check judged its first (black) shot
+    ten times; fixed (`local k`), r23's pass was real (title already on shot 1). r25: stop at PCB 44.2 (t=219), the
+    next boot's Load menu listed the save (slot 2, the console clock's time of the save) but the script moved to an
+    empty slot (the menu opens on the newest save). **r26: stop at PCB 44.4 (t=158, store closed 72 s after the last
+    card change), next boot: Load menu on slot 2 with the save, data01.bin read with fnv 317f6cefb1fb8e8d = the fnv
+    written before the stop, game state 9 -> 11 at t=45.7 (LOADCHK ok), gameplay in the saved arena.** Default
+    61d8e6a8 read back after each, SD = log / users / lang, both games' user saves UNCHANGED.
