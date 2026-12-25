@@ -547,3 +547,19 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   OUT OF BUFFERS items were among them; RHOD50's opening is not that fight), and a different link can shift code layout
   slightly (fps parity comb10 vs irxfix was measured, sw-clk1). Exact alternative: a merge gow2-irxfix + gow2-pwr (no
   conflicts expected: disjoint files), a light build (2-3 objects + the IOP file).
+
+## Fair long runs: part 2 and heat (agent sw-cpu2ab successor, 2026-12-25 evening) - HANDOFF
+- Part 2 done (r18, accepted by the manager); heat: trial r19 ok, 15-min r20 stopped the plan (PCB 46.6 C still
+  rising, 48 C predicted ~min 27); results in docs/performance.md "Long runs for the fair" and GoW1
+  docs/fair-readiness.md section "GoW II long runs and heat". prof_fight.txt moved to GoW1 port/swvu1 and deleted from
+  the SD.
+- Console state at stop: default update_irxfix 61d8e6a8 read back, no env.txt, switch/gow2 = log_prev / log / users /
+  lang, user saves of both games UNCHANGED (last standalone read-back after prof_del), lock free, stop.req absent.
+- Tools: reload_cycle.sh / cycle.cfg (Rhodes reload cycles, STAY_CMD hook of console_hw_ab.sh), menu_sel.py (pause
+  menu / Yes-No cursor from a shot), cal.sh (hand calibration), load_report.py; heat: sess_heat.sh (arm P =
+  update_irxpwr1 + GOW_PWR_LOG=1, group h17 = phase 1 arena fight with HPH phases), console_hw_heat.sh /
+  runcon_heat.sh, reload_cycle_heat.sh + cycle_heat.cfg, heat_check.py, pwr_curve.py, hang_watch.py.
+  **Never edit a .sh while a session runs it** (bash reads scripts as it goes; copies were made for that reason).
+- Open, waiting for the coordinator: walking between levels (do not start without the go); what to do about heat
+  (e.g. retry from a cold start, a lower clock, or accept with the restart-at-breaks rule). update_irxpwr1 package and
+  /root/irxpwr-ov kept for a rerun (cleanup line in port/irxpwr/build_sw.sh).
