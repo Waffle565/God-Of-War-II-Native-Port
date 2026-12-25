@@ -1187,3 +1187,8 @@ direct-mapped node cache. Expected GS thread -0.2..-0.35 ms/f at 1785, -0.3..-0.
 PC tee check pending (PC busy). Flag, runs, verdict rule and parity test: port/cpu1/README.md.
 None of the items changes s.14's verdict: even at the top of #2 the GS thread at 1020 (23.25) needs #5 or #6 as well
 to reach 20 ms, and the worker (24.6) needs #1 + #3 + #4 at their top ends.
+**PGO session for items 1, 3, 4 (coordinator job, 2026-12-25):** prepared in port/cpu2 on ext `gow2-cpu2` (= gow2-irxfix
++ GOW_GS_DRAWCACHE). One GEN console session is enough: every route (two fights, Rhodes Load, BOG80 exploration) runs
+with the flags on and off and the counters are merged, so the same USE package serves as item build (flags on) and
+control (flags off). The items' code is not written yet (port/cpu2/README.md: status, handoff notes, scripts, build
+estimates); the heavy builds and the session wait for the coordinator.
