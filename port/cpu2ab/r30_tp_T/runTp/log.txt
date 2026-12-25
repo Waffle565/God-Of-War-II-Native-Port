@@ -1,0 +1,859 @@
+[switch] env GOW_PERF_DIAG=1
+[switch] env GOW_MC0=sdmc:/switch/gow2/hw_test.mcd
+[switch] env PS2X_IOP_NATIVE_STATS=1
+[switch] env GOW_AUDIO_STATS=1
+[switch] env GOW_MC2_TRACE=1
+[switch] env GOW_DEBUG_SAVE=9999
+[switch] env GOW_DK_GPU_TIME=1
+[switch] env GOW_PWR_LOG=1
+[switch] env GOW_THERM_STOP_C=48
+[switch] env GOW_RUN_NONCE=runTp-1798235793-27979
+[switch] language: system it, text it, voice it -> sdmc:/switch/gow2/lang/it_it_nx.layout
+[switch] saves: GOW_MC0=sdmc:/switch/gow2/hw_test.mcd (env.txt)
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+[switch-power] on: psm ok, i2c ok, ts ok; battery 100 %, age 89.6 %, capacity 4188 of 4667 mAh (fuel gauge)
+[switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+[switch] exit lock on (HOME-close restores the clocks and logs the summary first)
+Using default boot file
+[gs-worker] VIF1/GIF processing on a worker thread (PS2X_GS_WORKER=1)
+[switch] thread GSWorker:
+[switch] thread pinned to core 2, priority boost 0
+[switch] thread GSThread:
+[switch] thread pinned to core 0, priority boost 0
+[switch] thread pinned to core 0, priority boost 0
+[IOP:thread] boot on the audio clock: IOP time from the device's first request, an EE bind to an unregistered server runs IOP time until it registers (up to 2000 ms)
+[IOP:thread] IOP inline on the EE thread, audio clock lead 1536 frames with the watchdog thread (GOW_IOP_AUDIO_LEAD=0: off)
+[run] deko3d build: no raylib window
+[gs-dk] init: device
+[gs-dk] init: queue
+[gs-dk] queue scratch 2048 B per warp (largest shader 2048 B, graphics CRS 0 B)
+[gs-dk] init: queue created
+[gs-dk] init: command memory
+[gs-dk] init: descriptors
+[gs-dk] init: memory
+[gs-dk] init: dummy texture
+[gs-dk] init: swapchain
+[gs-dk] deko3d renderer: 193 shaders, swapchain 1280x720
+[gs-hw] run ring: 524288 vertices (GPU buffer)
+[gs-hw] pulled runs: on
+[gs-hw] raw vertices (GPU conversion): on
+[gs-hw] render-target renderer ready, scale 1.00 (deko3d (Tegra X1))
+[gs-stage] GS frontend on its own thread, pipelined behind VU1 (PS2X_GS_PIPELINE=0 disables)
+[switch] thread GSStage:
+[switch] thread pinned to core 3, priority boost 1
+[SPU2] audio output 48 kHz through SDL2 (1024 frames per callback)
+[gow2-hw] direct hardware calls: on
+[mc2] native save store: sdmc:/switch/gow2/hw_test.saves (no store yet: unformatted card)
+[ee-native] GOW_EE_NATIVE=1 (0 recompiled, 1 native, 2 check)
+[switch] thread GameThread:
+[switch] thread pinned to core 1, priority boost 0
+[switch] thread IopRun:
+[switch] thread pinned to core 0, priority boost 1
+[IOP:thread] audio-only clock: EE batch 8192 IOP cycles, a batch runs the IOP only after new device frames (GOW_IOP_AUDIO_BATCH=0: every 512)
+[stack] interrupt / callback stacks in the EE kernel area 0x14000-0x30000 + 0x62000-0x74000 (main thread stack bottom 0x1fe8000)
+[rt-mem] invocation stack 1: 0x2c000-0x30000 (kernel area)
+[ps2xIOP] [IOP:native] 'cdrom0:\SIO2MAN.IRX;1' served natively, IRX not loaded
+[ps2xIOP] [IOP:native] 'cdrom0:\DBCMAN.IRX;1' served natively, IRX not loaded
+[ps2xIOP] [IOP:native] 'cdrom0:\SIO2D.IRX;1' served natively, IRX not loaded
+[ps2xIOP] [IOP:native] 'cdrom0:\MC2_D.IRX;1' served natively, IRX not loaded
+[ps2xIOP] [IOP:native] 'cdrom0:\DS2U_D.IRX;1' served natively, IRX not loaded
+[ps2xIOP] [IOP:native] 'cdrom0:\LIBSD.IRX;1' served natively, IRX not loaded
+[ps2xIOP] [IOP] 989snd status commands native (GOW_NATIVE_SND989=0: the IRX)
+[ps2xIOP:warning] [IOP] no native code for 989NOMID.IRX;1 base=0x26100 text=0x1d35c hash=0x5b8eac5fc23fa203
+[ps2xIOP] [IOP printf] 
+[ps2xIOP] [IOP printf] ==========================================================
+[ps2xIOP] [IOP printf]  989snd (c)2000-2003 Sony Computer Entertainment America
+[ps2xIOP] [IOP printf]  by Buzz Burrowes                               v3.1.7
+[ps2xIOP] [IOP printf]                         (built Jan 26 2005 at 17:40:57)
+[ps2xIOP] [IOP printf] 
+[ps2xIOP] [IOP printf]  NO MIDI VERSION! No MIDI, AME, or basic VAG sounds
+[ps2xIOP] [IOP printf]                   (banks and streams only)
+[ps2xIOP] [IOP printf] 
+[ps2xIOP] [IOP printf]  (build with sce library rev 3.0.1)
+[ps2xIOP] [IOP printf] ==========================================================
+[ps2xIOP] [IOP printf]     Thread Priorities:
+[ps2xIOP] [IOP printf]                          Sound Tick = 9
+[ps2xIOP] [IOP printf]                            Main RPC = 64
+[ps2xIOP] [IOP printf]                         Loading RPC = 65
+[ps2xIOP] [IOP printf]                           Streaming = 60, 61, 62, 63
+[ps2xIOP] [IOP printf] ==========================================================
+[ps2xIOP] [IOP printf] 
+[IOP:kernel] thread 1 entry 0x279e0 stack 0x71520-0x72560
+[IOP:kernel] thread 2 entry 0x27b60 stack 0x72560-0x72da0
+[snd989-boot] module start native: 0, 20767 cycles
+[ps2xIOP] [IOP] loaded IRX id=1 entry=0x27bd4 base=0x26100 start=0
+[ps2xIOP] [IOP] SMPD plugin front end native (GOW_NATIVE_SMPD=0: the IRX)
+[ps2xIOP:warning] [IOP] no native code for SMPD.IRX;1 base=0x4cd00 text=0x7f00 hash=0xbf2859e637880967
+[ps2xIOP] [IOP printf] InitialiseMemory(size:10d914 base:72e20 top:180734)
+[ps2xIOP] [IOP printf] arg 0 : cdrom0:\SMPD.IRX;1
+[ps2xIOP] [IOP printf] arg 1 : wad/,Z:/GoW2/GameArt/Cinematics/GameData/,Z:/GoW2/GameArt/Sounds/dvd_streams/,sound/
+[ps2xIOP] [IOP printf] ========================================================
+[ps2xIOP] [IOP printf] files   = NULL
+[ps2xIOP] [IOP printf] movies  = NULL
+[ps2xIOP] [IOP printf] streams = NULL
+[ps2xIOP] [IOP printf] banks   = NULL
+[smpd-boot] module start native, 452 cycles
+[ps2xIOP] [IOP] loaded IRX id=2 entry=0x50348 base=0x4cd00 start=0
+[memory card] slot 1: sdmc:/switch/gow2/hw_test.mcd
+[mc2] init (native)
+[IOP:thread] bind wait: registered after 1.0 ms of IOP time
+[IOP:kernel] thread 3 entry 0x2d910 stack 0x180aa0-0x181ae0
+[snd989-cmd68] SMPD boot entered from the native glue
+[ps2xIOP] [IOP printf] ========================================================
+[cd-native] GOW_CD_NATIVE=1: sceCdRead from the host files straight into IOP RAM
+[disc] overlay sdmc:/switch/gow2/lang/it_it_nx.layout
+[ps2xIOP] [cdvd] disc: extracted files in romfs:/disc-usa
+[ps2xIOP] [IOP printf] 
+Len Ext    Start  DataLen      Recording Date GMT Flg USz IGp Vol             ID
+[ps2xIOP] [IOP printf] ================================================================================
+[ps2xIOP] [IOP printf] Sector 261 :
+[ps2xIOP] [IOP printf]  48   0      261        992 
+[ps2xIOP] [IOP printf]  6/02/07 15:23:15  36
+[ps2xIOP] [IOP printf]    2   0   0   1 
+[ps2xIOP] [IOP printf] .
+[ps2xIOP] [IOP printf]  48   0      261        992 
+[ps2xIOP] [IOP printf]  6/02/07 15:23:15  36
+[ps2xIOP] [IOP printf]    2   0   0   1 
+[ps2xIOP] [IOP printf] ..
+[ps2xIOP] [IOP printf]  60   0      281         57 
+[ps2xIOP] [IOP printf]  6/02/07 14:01:41  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] SYSTEM.CNF;1
+[ps2xIOP] [IOP printf]  60   0      282    2125688 
+[ps2xIOP] [IOP printf]  6/02/07 14:57:26  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] SCUS_974.81;1
+[ps2xIOP] [IOP printf]  62   0     1320     278305 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] IOPRP300.IMG;1
+[ps2xIOP] [IOP printf]  60   0     1456       6641 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] SIO2MAN.IRX;1
+[ps2xIOP] [IOP printf]  58   0     1460      52140 
+[ps2xIOP] [IOP printf] 29/01/07 16:45:26  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] SMPD.IRX;1
+[ps2xIOP] [IOP printf]  62   0     1486     178984 
+[ps2xIOP] [IOP printf] 14/09/06 15:08:17  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] 989NOMID.IRX;1
+[ps2xIOP] [IOP printf]  60   0     1574      15653 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:51  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] DBCMAN.IRX;1
+[ps2xIOP] [IOP printf]  60   0     1582       9437 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] DS1O_S1.IRX;1
+[ps2xIOP] [IOP printf]  60   0     1587      11725 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] DS2U_D.IRX;1
+[ps2xIOP] [IOP printf]  58   0     1593      30085 
+[ps2xIOP] [IOP printf] 20/01/07 13:02:34  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] LIBSD.IRX;1
+[ps2xIOP] [IOP printf]  58   0     1608      20221 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] MC2_D.IRX;1
+[ps2xIOP] [IOP printf]  60   0     1618      20165 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] MC2_S1.IRX;1
+[ps2xIOP] [IOP printf]  58   0     1628      11289 
+[ps2xIOP] [IOP printf] 17/02/06 18:34:52  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] SIO2D.IRX;1
+[ps2xIOP] [IOP printf]  62   0     1634      39000 
+[ps2xIOP] [IOP printf]  6/02/07 15:09:46  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] GODOFWAR.TOC;1
+[ps2xIOP] [IOP printf]  58   0     1654 4264382464 
+[ps2xIOP] [IOP printf]  6/02/07 15:04:14  36
+[ps2xIOP] [IOP printf]    0   0   0   1 
+[ps2xIOP] [IOP printf] PART1.PAK;1
+[ioman] overlay: cdrom0:\GODOFWAR.TOC -> sdmc:/switch/gow2/lang/GODOFWAR_it_nx.toc
+[ps2xIOP] [IOP printf] cd initialised
+[ps2xIOP] [IOP printf] stream initialised
+[IOP:kernel] thread 4 entry 0x3cd9c stack 0x181ae0-0x182320
+[IOP:kernel] thread 5 entry 0x39be8 stack 0x182320-0x182b60
+[IOP:kernel] thread 6 entry 0x3d1e8 stack 0x182b60-0x1833a0
+[IOP:kernel] thread 7 entry 0x3b83c stack 0x1833a0-0x183be0
+[IOP:kernel] thread 8 entry 0x539dc stack 0x183be0-0x185c20
+[IOP:kernel] thread 9 entry 0x53a00 stack 0x185c20-0x187c60
+[ps2xIOP] [IOP printf] streamer initialised
+[IOP:kernel] thread 10 entry 0x4daa4 stack 0x187c60-0x189ca0
+[ps2xIOP] [IOP printf] collector initialised
+[IOP:kernel] thread 11 entry 0x51418 stack 0x189ca0-0x18bce0
+[ps2xIOP] [IOP printf] bank loader initialised
+[ps2xIOP] [IOP printf] vag bank initialised
+[ps2xIOP] [IOP printf] ========================================================
+[smpd-boot] native v0=0 native cycles 9954, IRX steps 0
+[gow2-pad2] socket=0 port=0 slot=0
+[gow2-pad2] socket=1 port=1 slot=0
+[pad-sw] p1_style=0x20000001 p1_active=1 handheld=1 buttons=0x0
+[rt-mem] runtime EE RAM: syscall mirror 0x11d80-0x12180, pools 0x30000-0x61000, stacks 0x14000-0x30000 + 0x62000-0x74000, private heap 0xa0000-0xff000; ELF 0x100000-0x37fe00
+[disc] overlay read: sdmc:/switch/gow2/lang/R_PERMA_it_nx.WAD
+[vu1pkt] game VU1 path: packet path (VIF stream -> native, no VU1 interpreter)
+[gs-hw] render target fbp=232 fbw=8 -> 512x512
+[gs-hw] render target fbp=8 fbw=8 -> 512x512
+[gs-hw] display anti-blur: pmode=8023 dispfb1=800000090e8 dispfb2=90e8 -> one circuit at dbx 0 dby 0
+[smpd-loader] 500 calls 1 banks 128 chunks; #129 251 entries native, 0 as IRX code; 243 uploads 0 channel waits; IRX: 0 error reports 0 other; native error paths: 0 reports 0 other; transfer-done 243 native 0 IRX; 0 imports missing
+[gow2-save] t=0.0 game state 4294967295 -> 0
+[gs-hw] render target fbp=120 fbw=4 -> 256x512
+[gs-hw] render target fbp=0 fbw=2 -> 128x512
+[mc2] socket 0 port=2
+[mc2] socket 1 port=3
+[mc2] issue cmd=2 sock=0 name='' a2=00000000 a3=00336d60 t0=00000000 t1=00000000
+[mc2] done cmd=2 result=8101002f
+[mc2]   info 020000000000000000000000
+[mc2] issue cmd=2 sock=0 name='' a2=00000000 a3=003391f8 t0=000001c0 t1=00000200
+[gs-hw] display anti-blur: pmode=8023 dispfb1=800004090e8 dispfb2=4090e8 -> one circuit at dbx 0 dby 0
+[mc2] done cmd=2 result=8101002f
+[mc2]   info 020000000000000000000000
+[mc2] issue cmd=2 sock=0 name='' a2=00000000 a3=003391f8 t0=000001c0 t1=00000200
+[mc2] done cmd=2 result=8101002f
+[mc2]   info 020000000000000000000000
+[mc2] issue cmd=2 sock=1 name='' a2=0000000c a3=003391f8 t0=000001c0 t1=00000200
+[mc2] done cmd=2 result=81010013
+[mc2]   info 000000000000000000000000
+[gow2-save] t=0.1 game state 0 -> 8
+[gow2-save] t=0.5 game state 8 -> 1
+[disc] overlay read: sdmc:/switch/gow2/lang/R_SHELLA_nx.WAD
+[snd989-fill] VPK header 0 (native, decline 0): 1644 cycles (n 2: lock989 56 vlock 48 0x192e0 179 voices 160 (LIBSD 3) plugin 37 queue 31 0x1486c 533)
+[gow2-save] t=1.5 game state 1 -> 3
+[gs-thread] run ring: on
+[gs-natrz] native RZ mesh stages on
+[gs-hw] mesh storage writes: direct (CPU into GPU memory, serial-fenced ring)
+[gs-hw] GPU mesh path ready (23552 KB storage)
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-hw] display anti-blur: pmode=8023 dispfb1=800000090e8 dispfb2=90e8 -> one circuit at dbx 0 dby 0
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-hw] render target fbp=152 fbw=4 -> 256x512
+[gs-dk] no deko3d build of draw variant key=00ac21 (uber used)
+[gs-hw] shader error: no deko3d build of this shader (tools/dk_shaders.py)
+[gs-dk] no deko3d build of draw variant key=00cc21 (uber used)
+[gs-hw] shader error: no deko3d build of this shader (tools/dk_shaders.py)
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[gs-dk] bind ssbo3 0x050e210000 size 74448896
+[gs-dk] bind index 0x0512910000 size 8388608
+[pad-sw] p1_style=0x0 p1_active=0 handheld=1 buttons=0x0
+[pad-sw] p1_style=0x20000001 p1_active=1 handheld=1 buttons=0x0
+[smpd] reader thread 2000 calls 8757 pieces 815 blocked 447 CD reads 0 ioman reads 0 CD errors 1 callbacks (1 native, 0 IRX) 0 stream ends 0 imports missing
+[audio-stats] requested=240640 missing=11520 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=0-4855
+[gs-gl] window=5.00 busy_ms=720.0 lock_wait_ms=0.2 chunks=1129 mxcsr=0.0ms/1 clut=165.9ms/8787 begintx=233.0ms/3270 upload=69.4ms/3270 texflush=12.7ms/5005 sync=5.9ms/431 present=35.2ms/289 state=1.2ms/8956 vrun=55.2ms/2990 call=27.2ms/8 pad=2.8ms/78726 ?=101.9ms/76766
+[gs-stage-run] runs=3844 prims=30626 kicks=29426 queue_ms=3.8 fast=26867 check=0 diffs=0
+[gs-hw-cpu] draw_ms=325.5 stream_ms=13.4 vertices=196716 draw_calls=10012 pre_ms=4.8 state_ms=6.4 tex_ms=197.9 post_ms=91.2 tex_decodes=171 tex_revalidated=1400 clut_ms=23.5 cluts=8795 clut_kept=709 park_hits=164 park_adds=195 park_drops=0 parked=31 parked_mb=0.0
+[gs-hw-raw] gpu_batches=635 gpu_verts=0 cpu_batches=106 cpu_verts=6816
+[gs-hw-pull] runs=742 verts=22528 tris=9040 segs=743 batches=635 fallback=0 ring_runs=848 ring_verts=29344 ring_segs=742 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=2184 barrier_tris=30880 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-hw-present] full=106 collect_only=184 flush_pending_ms=1.8 rest_ms=33.5 readpixels_ms=0.0
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=201 ms cpu=190 ms sound=1 ms (mixer thread 17 ms, waits 0 ms in 6, worker samples 235815) services=6 ms | loops busy=6049 idle=5569 runCycles calls=3636 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3257410 smpd_irx=1382433 | bodies smpd_irx+0x6cdc=135.0ms/2119 smpd_irx+0x3050=71.5ms/1 smpd_irx+0x6d00=31.5ms/1341 989nomid_irx+0x177c=21.7ms/710 989nomid_irx+0x108c4=11.1ms/1170 smpd_irx+0x4718=4.6ms/748 smpd_irx+0xda4=1.5ms/585 989nomid_irx+0x7810=1.4ms/2341 | compiled_entries | interp_pcs=0
+[switch-power] t=5 bat 100 % (raw 98.91) charger enough vstate normal | fg +0 mA avg -0 mA 4.201 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 35.1 C pcb 39.2 C tskin 37.1 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gs-dk] draws=29643 submits=107 presents=107 waits=0 wait_ms=0.0 uploads=369 upload_kb=8210 textures=273
+[gs-dk-binds] draw_ms=39.7 state=8649 rt=6040 program=7947 ubo_push=6964 ubo_kb=634 ubo_bind=15894 tex_bind=11260 vtx_state=1435 vtx_buf=1977 barriers=20792 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=14.5 present_submit_ms=17.3 submit_ms=5.1 buf_new=6 buf_reused=1
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=16840 dedicated=0 dedicated_kb=0 garbage=0 allocs=273 compressed=9 slots=274 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=973.3 clear=7.4 upload=10.9 copy=0.0 readback=0.0 acquire=0.2 draw=868.9 shuffle=43.1 present=10.2 scale=32.7
+[gs-dk-gpu-vs] 3b5a0c37=276.6/214.46M b277d635=108.5/64.03M 7ab6f1f0=99.3/65.45M c0c45b2e=98.4/56.03M 3ea47acd=93.9/39.16M f4f8c0f6=56.4/23.08M d09ee034=43.1/24.54M 5786cbd5=41.9/28.90M 1a5ff9bc=41.6/22.42M 00000001=32.7/96.77M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=99.3/65.45M p36:draw:e38c6d18=98.4/56.03M p22:draw:38cf861d=80.2/49.14M p27:draw:e30c3439=69.7/24.54M p21:draw:e38c6d18=56.4/23.08M p14:draw:658f3721=43.7/25.51M p4:shuffle:5f5948f7=43.1/24.54M p40:draw:b4679809=41.9/28.90M
+[IOP:thread] window=5.02 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=288.7 lock_wait_ms=0.2 takeback_ms=0.0 (0 cycles) syncs=1498 lead_waits=0 (0.0 ms) | grants=21504 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 17 runs 12587008 cycles, grants 211 +167862272 cycles, absorbed 178849531, forgiven 0, credit 0, skipped 21276
+[gow-perf] t=5.00 window=5.00 ee_ms=1468.53 vu_ms=0.00 gs_ms=260.20 iop_ms=314.76 guest_wait_ms=3217.30 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=44.28
+[gsw-split] window=5.00 job_ms=1171.5 vu_ms=876.4 kick_ms=0.0 vif_ms=295.1 runs=139633 kicks=0 jobs=456 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=19.3 chains=456 chain_kb=7524 max_chain_ms=0.22
+[gsw-chain-seg] lt1k=103449/10659KB lt16k=8271/45269KB ge16k=3500/258615KB
+[gsw-idle] window=5.00 idle_ms=4014.3 waits=456 | <0.1ms 69/3.6ms <1ms 174/47.8ms <4ms 8/25.6ms >=4ms 205/3937.3ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[cd-native] window=5.01 reads=519 sectors=8250 host_ms=134.3 max_ms=5.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[chain-inplace] chains=190 segs=64430 pending=16374 joins=0 join_bytes=0 ram_bytes=488148000
+[chain-inplace] chains=412 segs=1602 pending=595 joins=0 join_bytes=0 ram_bytes=736640
+[vu1-decl] runs 348160 declined 0 window 0 |
+[gs-hw-mesh] gpu batches 132010 tris 2809344 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 912691 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 1548 cpu 0 (16-bit target 0, gate 0) | fam draws 12229 runs 12624 | draws 36675 mesh 12229 barriers dest 4399 self 1191 runs 59716 fail 4002 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 155264 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 3983 (4639896 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 42312 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 139355, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=750.1 stream_ms=27.4 vertices=438192 draw_calls=26693 pre_ms=10.6 state_ms=16.7 tex_ms=441.4 post_ms=222.0 tex_decodes=191 tex_revalidated=3985 clut_ms=65.7 cluts=24211 clut_kept=2068 park_hits=911 park_adds=996 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1752 gpu_verts=0 cpu_batches=291 cpu_verts=18624
+[gs-hw-pull] runs=2044 verts=61320 tris=24236 segs=2044 batches=1752 fallback=0 ring_runs=2335 ring_verts=79944 ring_segs=2044 ring_idles=0 ring_fallback=0 ring_ahead=210
+[gs-hw-wrap] barrier_batches=5834 barrier_tris=79296 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1696.9 lock_wait_ms=0.4 chunks=2650 clut=457.8ms/24224 begintx=538.9ms/8325 upload=196.7ms/8325 texflush=30.7ms/12626 sync=11.6ms/582 present=89.6ms/299 state=3.2ms/24196 vrun=117.2ms/7296 pad=7.9ms/218250 ?=217.6ms/213794
+[gs-stage-run] runs=9627 prims=70000 kicks=79926 queue_ms=8.4 fast=72933 check=0 diffs=0
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0013 level=4701-5887
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=234 ms cpu=222 ms sound=1 ms (mixer thread 25 ms, waits 0 ms in 0, worker samples 240515) services=7 ms | loops busy=4602 idle=4713 runCycles calls=3125 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3284546 smpd_irx=726813 | bodies smpd_irx+0x6cdc=176.5ms/1057 989nomid_irx+0x177c=26.5ms/388 989nomid_irx+0x108c4=17.9ms/1221 smpd_irx+0x6d00=16.5ms/658 smpd_irx+0xda4=2.3ms/612 989nomid_irx+0x7810=1.9ms/2442 989nomid_irx+0x13ae8=1.9ms/44 smpd_irx+0x4718=1.5ms/208 | compiled_entries | interp_pcs=0
+[gs-dk] draws=76418 submits=284 presents=284 waits=0 wait_ms=0.0 uploads=482 upload_kb=6457 textures=464
+[gs-dk-binds] draw_ms=102.9 state=22680 rt=15799 program=20943 ubo_push=18624 ubo_kb=1586 ubo_bind=41886 tex_bind=30396 vtx_state=3852 vtx_buf=5320 barriers=53253 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=38.2 present_submit_ms=46.0 submit_ms=13.4 buf_new=1 buf_reused=6
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2583.1 clear=20.4 upload=11.7 copy=0.0 readback=0.0 acquire=0.5 draw=2316.8 shuffle=117.1 present=27.6 scale=89.0
+[gs-dk-gpu-vs] 3b5a0c37=689.5/458.67M b277d635=298.9/175.72M 7ab6f1f0=270.0/178.79M c0c45b2e=267.1/153.84M 3ea47acd=255.4/106.04M f4f8c0f6=147.2/62.54M 5786cbd5=120.4/82.23M d09ee034=117.1/66.75M 1a5ff9bc=116.3/62.73M 00000001=89.0/261.73M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=270.0/178.79M p36:draw:e38c6d18=267.1/153.84M p22:draw:38cf861d=219.3/134.08M p27:draw:e30c3439=191.1/66.75M p21:draw:e38c6d18=147.2/62.54M p40:draw:b4679809=120.4/82.23M p4:shuffle:5f5948f7=117.1/66.75M p39:draw:a07bba2b=116.3/62.73M
+[gs-hw-present] full=285 collect_only=15 flush_pending_ms=0.2 rest_ms=89.5 readpixels_ms=0.0
+[IOP:thread] window=5.00 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=206.2 lock_wait_ms=0.2 takeback_ms=0.0 (0 cycles) syncs=776 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 15 runs 11141120 cycles, grants 220 +172883968 cycles, absorbed 184550722, forgiven 0, credit 0, skipped 22294
+[switch-power] t=10 bat 100 % (raw 98.91) charger enough vstate normal | fg -1 mA avg -0 mA 4.203 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 36.1 C pcb 39.6 C tskin 37.7 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=10.00 window=5.00 ee_ms=1428.53 vu_ms=0.00 gs_ms=486.09 iop_ms=247.70 guest_wait_ms=3325.86 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=51.57
+[gsw-split] window=5.00 job_ms=3103.9 vu_ms=2194.1 kick_ms=0.0 vif_ms=909.8 runs=346618 kicks=0 jobs=582 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=44.6 chains=582 chain_kb=18711 max_chain_ms=0.25
+[gsw-chain-seg] lt1k=259186/26658KB lt16k=20243/112431KB ge16k=8945/652379KB
+[gsw-idle] window=5.00 idle_ms=1893.0 waits=582 | <0.1ms 0/0.0ms <1ms 295/99.9ms <4ms 22/64.4ms >=4ms 265/1728.7ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[cd-native] window=5.89 reads=175 sectors=2731 host_ms=148.8 max_ms=22.9 slow8=2 errors=0 old_path=0 | check 0 bad 0
+[chain-inplace] chains=482 segs=170990 pending=44104 joins=0 join_bytes=0 ram_bytes=1286855936
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 17.43ms/500
+[chain-inplace] chains=713 segs=2505 pending=896 joins=0 join_bytes=0 ram_bytes=1107472
+[gpu-mesh] runs 190975 verts 10958910 hit 190346 miss 629 (new verts 35370) pool half 5 verts 24727 idx 14022 halves 21 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 12579 | waits 0 (0.0 ms, timeouts 0) | set deferred 359 undone 0 | tab peak 8192 full 1 rehomed 2588 (records 151729) | runs eligible 315 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 2340 / not: loop 0 named 0 undo(clip) 4680 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-unlit] why undo 133096 clip 0 cont 1177 15d0 0
+[gpu-mesh-unlit] runs 160208 tags 160208 verts 10350257 hit 149421 miss 10787 | wide 418 | fallback gif 0 many 0 range 0 wideQ 0 | quad 102700 ineligible 1177 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 49471 110737 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 55211 tags 55211 verts 246989 hit 55183 miss 28 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 55211 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 1170 tags 1170 verts 30825 hit 1168 miss 2 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 1170 0 0 0 0
+[gpu-mesh-coldiv] why undo 12358 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 16344 tags 16344 verts 1268124 hit 15205 miss 1139 | wide 0 | fallback gif 0 many 0 range 130 wideQ 0 | quad 10308 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 16474 0 0
+[gpu-mesh-tex] fam 15 runs 110848 verts 6615525 begun 110848 (clip path 87844) off 0 mixed 0 finish-failed 0 quad 206854 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-part] runs 2349 elems 74016 taken 74016 verts 296064 tris 148032 cmds 2348 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 2348 elements 74016 (other layout 0) replays 4632 (failed 0) | check 0 bad 0
+[gpu-mesh-s28] runs 73984 verts 3989219 begun 73984 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 113228 | why 0 0 0 0 0 0 0 0 0 0 0
+[vu1-decl] runs 708608 declined 0 window 0 |
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=9.2 fast=75000 check=0 diffs=0
+[gs-hw-cpu] draw_ms=666.6 stream_ms=27.1 vertices=451600 draw_calls=27578 pre_ms=11.1 state_ms=17.7 tex_ms=348.6 post_ms=229.2 tex_decodes=0 tex_revalidated=3901 clut_ms=68.3 cluts=24962 clut_kept=2156 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=301 cpu_verts=19264
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2401 ring_verts=82264 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6006 barrier_tris=81728 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.01 busy_ms=1643.0 lock_wait_ms=0.4 chunks=2703 clut=458.6ms/24964 begintx=466.2ms/7804 upload=199.3ms/7804 texflush=31.1ms/11707 sync=12.0ms/602 present=93.7ms/300 state=3.3ms/24911 vrun=120.4ms/7504 pad=8.2ms/224953 ?=224.1ms/220359
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0005 level=4809-5850
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=27 ms sound=1 ms (mixer thread 25 ms, waits 0 ms in 0, worker samples 241171) services=6 ms | loops busy=3203 idle=5760 runCycles calls=4268 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3069797 smpd_irx=121543 | bodies 989nomid_irx+0x177c=21.6ms/300 989nomid_irx+0x108c4=18.1ms/1214 smpd_irx+0xda4=2.3ms/608 989nomid_irx+0x7810=1.9ms/2428 989nomid_irx+0x13ae8=1.9ms/46 989nomid_irx+0x1878=0.8ms/300 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.3 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 22 runs 16596992 cycles, grants 214 +168214528 cycles, absorbed 184550473, forgiven 0, credit 0, skipped 22293
+[gs-dk] draws=79095 submits=298 presents=298 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=106.5 state=23461 rt=16386 program=21665 ubo_push=19260 ubo_kb=1640 ubo_bind=43330 tex_bind=31476 vtx_state=3996 vtx_buf=5513 barriers=55082 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.3 present_submit_ms=49.0 submit_ms=13.9 buf_new=0 buf_reused=7
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2668.3 clear=21.3 upload=4.5 copy=0.0 readback=0.0 acquire=0.6 draw=2398.9 shuffle=121.1 present=29.0 scale=93.1
+[gs-dk-gpu-vs] 3b5a0c37=713.8/474.66M b277d635=310.3/181.94M 7ab6f1f0=278.5/184.95M c0c45b2e=273.0/159.11M 3ea47acd=264.3/109.69M f4f8c0f6=157.4/64.88M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.1/64.91M 00000001=93.1/274.64M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.5/184.95M p36:draw:e38c6d18=273.0/159.11M p22:draw:38cf861d=227.3/138.88M p27:draw:e30c3439=197.9/69.04M p21:draw:e38c6d18=157.4/64.88M p40:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.1/64.91M
+[gs-hw-present] full=298 collect_only=3 flush_pending_ms=0.2 rest_ms=93.6 readpixels_ms=0.0
+[switch-power] t=15 bat 100 % (raw 98.91) charger enough vstate normal | fg +0 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 36.6 C pcb 39.8 C tskin 37.9 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=15.00 window=5.00 ee_ms=1375.72 vu_ms=0.00 gs_ms=448.11 iop_ms=60.37 guest_wait_ms=3564.33 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.16
+[gsw-split] window=5.00 job_ms=2926.7 vu_ms=2265.5 kick_ms=0.0 vif_ms=661.2 runs=357345 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.5 chains=600 chain_kb=19111 max_chain_ms=0.17
+[gsw-chain-seg] lt1k=265435/27592KB lt16k=20588/115247KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2070.1 waits=600 | <0.1ms 0/0.0ms <1ms 301/99.7ms <4ms 0/0.0ms >=4ms 299/1970.4ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[chain-inplace] chains=782 segs=280366 pending=72542 joins=0 join_bytes=0 ram_bytes=2107766592
+[cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[chain-inplace] chains=1013 segs=3405 pending=1196 joins=0 join_bytes=0 ram_bytes=1477072
+[vu1-decl] runs 1069056 declined 0 window 0 |
+[gs-hw-mesh] gpu batches 200492 tris 4283548 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 1470973 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 2492 cpu 0 (16-bit target 0, gate 0) | fam draws 18603 runs 19203 | draws 55116 mesh 18603 barriers dest 6600 self 1800 runs 88800 fail 6000 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 235249 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 6001 (6960030 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 62400 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 211400, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=8.0 fast=75000 check=0 diffs=0
+[gs-hw-cpu] draw_ms=666.4 stream_ms=27.3 vertices=451296 draw_calls=27547 pre_ms=11.1 state_ms=17.1 tex_ms=349.2 post_ms=229.0 tex_decodes=0 tex_revalidated=3901 clut_ms=68.5 cluts=24939 clut_kept=2133 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1646.4 lock_wait_ms=0.4 chunks=2708 clut=458.8ms/24943 begintx=466.8ms/7806 upload=199.6ms/7806 texflush=31.7ms/11708 sync=12.0ms/600 present=94.3ms/301 state=3.3ms/24909 vrun=120.3ms/7500 pad=8.2ms/225048 ?=225.2ms/220463
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 17.51ms/500
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0001 level=4801-5830
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=37 ms cpu=27 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 240808) services=6 ms | loops busy=3195 idle=5013 runCycles calls=3515 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3075348 smpd_irx=119751 | bodies 989nomid_irx+0x177c=21.7ms/301 989nomid_irx+0x108c4=18.4ms/1215 smpd_irx+0xda4=2.3ms/606 989nomid_irx+0x7810=1.9ms/2430 989nomid_irx+0x13ae8=1.8ms/44 smpd_irx+0xf50=0.8ms/303 989nomid_irx+0x1878=0.8ms/301 989nomid_irx+0x7844=0.8ms/1215 | compiled_entries | interp_pcs=0
+[gs-dk] draws=78870 submits=294 presents=294 waits=0 wait_ms=0.0 uploads=300 upload_kb=300 textures=464
+[gs-dk-binds] draw_ms=106.5 state=23393 rt=16370 program=21596 ubo_push=19206 ubo_kb=1636 ubo_bind=43192 tex_bind=31354 vtx_state=3978 vtx_buf=5490 barriers=54902 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.1 present_submit_ms=49.5 submit_ms=13.8 buf_new=0 buf_reused=8
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2644.3 clear=21.2 upload=4.4 copy=0.0 readback=0.0 acquire=0.5 draw=2378.0 shuffle=119.9 present=28.5 scale=91.8
+[gs-dk-gpu-vs] 3b5a0c37=706.7/470.16M b277d635=307.5/180.31M 7ab6f1f0=275.6/183.09M c0c45b2e=271.5/157.52M 3ea47acd=261.6/108.59M f4f8c0f6=158.6/64.42M 5786cbd5=123.1/84.21M d09ee034=119.9/68.35M 1a5ff9bc=118.8/64.24M 00000001=91.8/270.03M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=275.6/183.09M p36:draw:e38c6d18=271.5/157.52M p22:draw:38cf861d=225.4/137.68M p27:draw:e30c3439=195.9/68.35M p21:draw:e38c6d18=158.6/64.42M p40:draw:b4679809=123.1/84.21M p4:shuffle:5f5948f7=119.9/68.35M p39:draw:a07bba2b=118.8/64.24M
+[gs-hw-present] full=294 collect_only=6 flush_pending_ms=0.3 rest_ms=93.4 readpixels_ms=0.0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.4 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=602 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 18 runs 13504512 cycles, grants 218 +171307008 cycles, absorbed 184550354, forgiven 0, credit 0, skipped 22293
+[switch-power] t=20 bat 100 % (raw 98.91) charger enough vstate normal | fg -4 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 37.2 C pcb 39.9 C tskin 38.3 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=20.00 window=5.00 ee_ms=1381.96 vu_ms=0.00 gs_ms=464.80 iop_ms=61.57 guest_wait_ms=3556.57 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.06
+[gsw-split] window=5.00 job_ms=2922.3 vu_ms=2267.4 kick_ms=0.0 vif_ms=654.9 runs=357344 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.7 chains=600 chain_kb=19113 max_chain_ms=0.31
+[gsw-chain-seg] lt1k=265453/27737KB lt16k=20595/115239KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2074.5 waits=600 | <0.1ms 0/0.0ms <1ms 298/99.3ms <4ms 4/12.7ms >=4ms 298/1962.5ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[snd989-tick] 5000 ticks at IOP clock 769384014: gap min 153587 max 184040 cycles, late 0, caught up 0
+[chain-inplace] chains=1083 segs=390313 pending=101178 joins=0 join_bytes=0 ram_bytes=2931551328
+[chain-inplace] chains=1313 segs=4305 pending=1496 joins=0 join_bytes=0 ram_bytes=1846672
+[cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[gpu-mesh] runs 195072 verts 11193567 hit 195067 miss 5 (new verts 293) pool half 3 verts 17940 idx 10098 halves 43 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 12416 | waits 0 (0.0 ms, timeouts 0) | set deferred 0 undone 0 | tab peak 8192 full 3 rehomed 2595 (records 152158) | runs eligible 0 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 2404 / not: loop 0 named 0 undo(clip) 4805 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-unlit] why undo 135665 clip 0 cont 1201 15d0 0
+[gpu-mesh-unlit] runs 163289 tags 163290 verts 10549626 hit 152551 miss 10738 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 104657 ineligible 1201 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 50431 112859 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 57095 tags 57095 verts 255425 hit 57095 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 57095 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 1202 tags 1202 verts 31853 hit 1202 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 1202 0 0 0 0
+[gpu-mesh-coldiv] why undo 12621 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 16828 tags 16828 verts 1305973 hit 15752 miss 1076 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 10618 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 16828 0 0
+[gpu-mesh-part] runs 2490 elems 92433 taken 92433 verts 369732 tris 184866 cmds 2490 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 2490 elements 92433 (other layout 0) replays 4980 (failed 0) | check 0 bad 0
+[gpu-mesh-tex] fam 15 runs 112896 verts 6737715 begun 112896 (clip path 89485) off 0 mixed 0 finish-failed 0 quad 210570 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-s28] runs 75008 verts 4044448 begun 75008 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 114813 | why 0 0 0 0 0 0 0 0 0 0 0
+[vu1-decl] runs 1429504 declined 0 window 0 |
+[gs-stage-run] runs=9901 prims=72016 kicks=82200 queue_ms=9.1 fast=75000 check=0 diffs=0
+[gs-hw-cpu] draw_ms=666.5 stream_ms=27.1 vertices=451104 draw_calls=27579 pre_ms=11.1 state_ms=17.2 tex_ms=349.4 post_ms=229.0 tex_decodes=0 tex_revalidated=3900 clut_ms=68.4 cluts=24952 clut_kept=2157 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1645.6 lock_wait_ms=0.4 chunks=2711 clut=457.5ms/24961 begintx=468.1ms/7802 upload=199.8ms/7802 texflush=31.4ms/11702 sync=12.1ms/600 present=93.5ms/300 state=3.2ms/24904 vrun=120.4ms/7500 pad=8.2ms/224929 ?=224.9ms/220354
+[snd989-batch] batches 2000: whole 2000, partial 0, IRX 0; commands served 13954; lock waits 0 served 0 (fba4 0 105c0 0 voice 0 smpd 0)
+[snd989-batch] command time: w1410/33ec=57.7ms/1301(apply 9.8) w13c0/3534=16.7ms/1393(apply 14.3) w13c0/7148=9.4ms/231(apply 2.7) w13c0/3518=5.0ms/2786(apply 2.9) w4ec/0=3.5ms/803(apply 0.2) w1370/0=2.9ms/1393(apply 0.2) w11b4/0=2.2ms/2786(apply 0.4) w1398/0=1.9ms/1393(apply 0.5) w1410/70d8=1.6ms/12(apply 0.2) w13c0/71dc=0.7ms/14(apply 0.1)
+[snd989-declines] reached cmd0e:2 cmd0f:2 fxArea:1 fxDone:1 grain7:1 smpd stream end by slot:14 smpdFn00 stream:1 smpdFn00 stream opened:1 smpdFn03:3 smpdFn06:231 smpdFn0d alloc:4 smpdFn0d alloc none:1 smpdFn0d loader:6 smpdFn0f:14 smpdFn10 pause:2 smpdFn10 resume:1 smpdFn1e:3 soundStart:1
+[IOP:thread] window=5.00 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.4 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 23 runs 17096704 cycles, grants 213 +166928384 cycles, absorbed 184550400, forgiven 0, credit 0, skipped 22294
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5825
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=37 ms cpu=26 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 240408) services=6 ms | loops busy=3196 idle=5878 runCycles calls=4388 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3073814 smpd_irx=121039 | bodies 989nomid_irx+0x177c=21.9ms/301 989nomid_irx+0x108c4=18.1ms/1214 smpd_irx+0xda4=2.2ms/608 989nomid_irx+0x7810=2.0ms/2428 989nomid_irx+0x13ae8=1.8ms/44 989nomid_irx+0x1878=0.8ms/301 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79141 submits=294 presents=294 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=106.7 state=23459 rt=16445 program=21659 ubo_push=19264 ubo_kb=1641 ubo_bind=43318 tex_bind=31432 vtx_state=3981 vtx_buf=5498 barriers=55083 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.4 present_submit_ms=48.8 submit_ms=13.8 buf_new=0 buf_reused=7
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2689.0 clear=21.1 upload=4.5 copy=0.0 readback=0.0 acquire=0.6 draw=2419.6 shuffle=121.9 present=28.8 scale=92.6
+[gs-dk-gpu-vs] 3b5a0c37=718.1/477.59M b277d635=312.2/182.97M 7ab6f1f0=280.3/186.18M c0c45b2e=277.8/160.18M 3ea47acd=266.0/110.42M f4f8c0f6=162.2/65.13M 5786cbd5=125.1/85.62M d09ee034=121.9/69.50M 1a5ff9bc=120.8/65.34M 00000001=92.6/271.87M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=280.3/186.18M p36:draw:e38c6d18=277.8/160.18M p22:draw:38cf861d=228.6/139.62M p27:draw:e30c3439=199.2/69.50M p21:draw:e38c6d18=162.2/65.13M p40:draw:b4679809=125.1/85.62M p4:shuffle:5f5948f7=121.9/69.50M p39:draw:a07bba2b=120.8/65.34M
+[gs-hw-present] full=294 collect_only=7 flush_pending_ms=0.2 rest_ms=93.2 readpixels_ms=0.0
+[switch-power] t=25 bat 100 % (raw 98.91) charger enough vstate normal | fg +0 mA avg -0 mA 4.200 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 37.6 C pcb 40.0 C tskin 38.5 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=25.00 window=5.00 ee_ms=1380.00 vu_ms=0.00 gs_ms=476.71 iop_ms=60.03 guest_wait_ms=3562.48 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.17
+[gsw-split] window=5.00 job_ms=2934.9 vu_ms=2268.8 kick_ms=0.0 vif_ms=666.0 runs=357346 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.5 chains=600 chain_kb=19115 max_chain_ms=0.16
+[gsw-chain-seg] lt1k=265478/27746KB lt16k=20599/115255KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2061.9 waits=600 | <0.1ms 0/0.0ms <1ms 300/98.8ms <4ms 1/1.3ms >=4ms 299/1961.9ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[chain-inplace] chains=1383 segs=499713 pending=129628 joins=0 join_bytes=0 ram_bytes=3752591344
+[chain-inplace] chains=1613 segs=5205 pending=1796 joins=0 join_bytes=0 ram_bytes=2216272
+[cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 17.58ms/500
+[vu1-decl] runs 1789952 declined 0 window 0 |
+[gs-hw-mesh] gpu batches 200485 tris 4284055 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 1432896 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 2485 cpu 0 (16-bit target 0, gate 0) | fam draws 18598 runs 19198 | draws 55149 mesh 18598 barriers dest 6600 self 1800 runs 88800 fail 6000 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 235151 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 6000 (6960033 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 62400 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 211133, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=664.9 stream_ms=26.9 vertices=451500 draw_calls=27586 pre_ms=11.0 state_ms=17.1 tex_ms=348.4 post_ms=228.8 tex_decodes=0 tex_revalidated=3900 clut_ms=68.3 cluts=24936 clut_kept=2131 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[switch-log] sd writes=57 bytes=47358 avg_ms=3.39 max_ms=11.75 dropped=0
+[gs-gl] window=5.00 busy_ms=1640.6 lock_wait_ms=0.4 chunks=2703 clut=456.5ms/24927 begintx=466.2ms/7798 upload=199.7ms/7798 texflush=31.5ms/11698 sync=11.7ms/600 present=92.7ms/300 state=3.2ms/24896 vrun=120.0ms/7500 pad=8.1ms/224721 ?=224.4ms/220134
+[gs-stage-run] runs=9908 prims=72064 kicks=82282 queue_ms=10.0 fast=75067 check=0 diffs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=29.9 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 20 runs 15728640 cycles, grants 215 +169082880 cycles, absorbed 184550512, forgiven 0, credit 0, skipped 22293
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=27 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 240956) services=6 ms | loops busy=3203 idle=5549 runCycles calls=4055 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3075676 smpd_irx=121543 | bodies 989nomid_irx+0x177c=21.4ms/301 989nomid_irx+0x108c4=18.0ms/1214 smpd_irx+0xda4=2.3ms/608 989nomid_irx+0x13ae8=2.0ms/46 989nomid_irx+0x7810=2.0ms/2428 smpd_irx+0xf50=0.9ms/304 989nomid_irx+0x1878=0.8ms/301 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79128 submits=296 presents=296 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=106.5 state=23468 rt=16422 program=21664 ubo_push=19264 ubo_kb=1641 ubo_bind=43328 tex_bind=31468 vtx_state=3999 vtx_buf=5512 barriers=55083 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.5 present_submit_ms=48.0 submit_ms=13.9 buf_new=0 buf_reused=8
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2672.6 clear=21.4 upload=4.5 copy=0.0 readback=0.0 acquire=0.5 draw=2403.8 shuffle=121.1 present=28.7 scale=92.6
+[gs-dk-gpu-vs] 3b5a0c37=713.6/474.66M b277d635=310.4/181.94M 7ab6f1f0=278.4/184.93M c0c45b2e=273.7/159.11M 3ea47acd=264.3/109.68M f4f8c0f6=163.7/64.88M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.89M 00000001=92.6/272.79M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.4/184.93M p36:draw:e38c6d18=273.7/159.11M p22:draw:38cf861d=227.4/138.88M p27:draw:e30c3439=197.9/69.04M p21:draw:e38c6d18=163.7/64.88M p40:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.0/64.89M
+[gs-hw-present] full=296 collect_only=5 flush_pending_ms=0.3 rest_ms=92.5 readpixels_ms=0.0
+[switch-power] t=30 bat 100 % (raw 98.91) charger enough vstate normal | fg -1 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.0 C pcb 40.1 C tskin 38.7 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=30.00 window=5.00 ee_ms=1377.79 vu_ms=0.00 gs_ms=496.16 iop_ms=60.15 guest_wait_ms=3562.94 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.49
+[gsw-split] window=5.00 job_ms=2927.7 vu_ms=2268.5 kick_ms=0.0 vif_ms=659.1 runs=357342 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.6 chains=600 chain_kb=19117 max_chain_ms=0.30
+[gsw-chain-seg] lt1k=265424/27724KB lt16k=20600/115271KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2069.2 waits=600 | <0.1ms 0/0.0ms <1ms 297/96.5ms <4ms 5/9.9ms >=4ms 298/1962.7ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[chain-inplace] chains=1684 segs=609462 pending=158165 joins=0 join_bytes=0 ram_bytes=4576380672
+[chain-inplace] chains=1913 segs=6105 pending=2096 joins=0 join_bytes=0 ram_bytes=2585872
+[cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[smpd] CD thread 4000 calls 6000 pieces 2000 blocked; IRX calls: 0 recoveries 0x230, 0 #25, 0 stream ends, 0 0x1534 (0 as IRX code), 0 0x2a10(0); 0 imports missing; 0x1764 in the threads: 0 native (0 closes, 0 queued, 0 read waits), 0 IRX
+[gpu-mesh] runs 195072 verts 11193190 hit 195065 miss 7 (new verts 409) pool half 1 verts 43070 idx 23598 halves 65 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 12403 | waits 0 (0.0 ms, timeouts 0) | set deferred 0 undone 0 | tab peak 8192 full 2 rehomed 3236 (records 191702) | runs eligible 0 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 2400 / not: loop 0 named 0 undo(clip) 4803 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-part] runs 2489 elems 92866 taken 92866 verts 371464 tris 185732 cmds 2489 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 2489 elements 92866 (other layout 0) replays 4978 (failed 0) | check 0 bad 0
+[gpu-mesh-unlit] why undo 135776 clip 0 cont 1202 15d0 0
+[gpu-mesh-unlit] runs 163396 tags 163396 verts 10556573 hit 152685 miss 10711 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 104729 ineligible 1202 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 50467 112929 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 57000 tags 57000 verts 255000 hit 57000 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 57000 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 1200 tags 1200 verts 31800 hit 1200 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 1200 0 0 0 0
+[gpu-mesh-coldiv] why undo 12611 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 16818 tags 16818 verts 1305173 hit 15869 miss 949 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 10611 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 16818 0 0
+[gpu-mesh-tex] fam 15 runs 112896 verts 6737745 begun 112896 (clip path 89468) off 0 mixed 0 finish-failed 0 quad 210563 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-s28] runs 75008 verts 4044413 begun 75008 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 114811 | why 0 0 0 0 0 0 0 0 0 0 0
+[vu1-decl] runs 2150400 declined 0 window 0 |
+[gs-hw-cpu] draw_ms=665.6 stream_ms=27.2 vertices=450996 draw_calls=27545 pre_ms=10.9 state_ms=17.0 tex_ms=348.7 post_ms=228.8 tex_decodes=0 tex_revalidated=3900 clut_ms=68.3 cluts=24956 clut_kept=2156 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1644.7 lock_wait_ms=0.4 chunks=2709 clut=455.1ms/24977 begintx=469.9ms/7809 upload=199.6ms/7809 texflush=31.6ms/11710 sync=12.1ms/600 present=94.2ms/300 state=3.2ms/24921 vrun=119.2ms/7500 pad=8.1ms/225093 ?=225.0ms/220506
+[gs-stage-run] runs=9924 prims=72160 kicks=82392 queue_ms=11.4 fast=75183 check=0 diffs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.1 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=602 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 24 runs 18874368 cycles, grants 211 +165937152 cycles, absorbed 184550415, forgiven 0, credit 0, skipped 22293
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=39 ms cpu=27 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 239868) services=6 ms | loops busy=3195 idle=6316 runCycles calls=4819 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3073286 smpd_irx=120091 | bodies 989nomid_irx+0x177c=21.5ms/301 989nomid_irx+0x108c4=18.7ms/1214 smpd_irx+0xda4=2.4ms/608 989nomid_irx+0x7810=2.0ms/2428 989nomid_irx+0x13ae8=1.8ms/44 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x7844=0.8ms/1214 989nomid_irx+0x1878=0.8ms/301 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79117 submits=299 presents=299 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=106.3 state=23472 rt=16411 program=21672 ubo_push=19266 ubo_kb=1641 ubo_bind=43344 tex_bind=31478 vtx_state=3997 vtx_buf=5510 barriers=55084 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.7 present_submit_ms=49.4 submit_ms=14.1 buf_new=0 buf_reused=6
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2672.8 clear=21.7 upload=4.5 copy=0.0 readback=0.0 acquire=0.6 draw=2402.5 shuffle=121.1 present=29.2 scale=93.3
+[gs-dk-gpu-vs] 3b5a0c37=713.5/474.66M b277d635=310.5/181.94M 7ab6f1f0=278.5/184.95M c0c45b2e=272.6/159.11M 3ea47acd=264.3/109.69M f4f8c0f6=164.3/64.88M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.91M 00000001=93.3/275.56M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.5/184.95M p36:draw:e38c6d18=272.6/159.11M p22:draw:38cf861d=227.4/138.88M p27:draw:e30c3439=197.9/69.04M p21:draw:e38c6d18=164.3/64.88M p40:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.0/64.91M
+[gs-hw-present] full=299 collect_only=2 flush_pending_ms=0.3 rest_ms=94.0 readpixels_ms=0.0
+[switch-power] t=35 bat 100 % (raw 98.91) charger enough vstate normal | fg +2 mA avg -0 mA 4.204 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.4 C pcb 40.3 C tskin 38.9 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=35.01 window=5.00 ee_ms=1378.66 vu_ms=0.00 gs_ms=487.35 iop_ms=60.48 guest_wait_ms=3561.48 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.28
+[gsw-split] window=5.00 job_ms=2940.8 vu_ms=2274.0 kick_ms=0.0 vif_ms=666.9 runs=357345 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.7 chains=600 chain_kb=19116 max_chain_ms=0.18
+[gsw-chain-seg] lt1k=265487/27731KB lt16k=20597/115268KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2056.0 waits=600 | <0.1ms 1/0.1ms <1ms 297/95.6ms <4ms 5/10.3ms >=4ms 297/1950.0ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[chain-inplace] chains=1984 segs=718754 pending=186561 joins=0 join_bytes=0 ram_bytes=5397404624
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 17.68ms/500
+[chain-inplace] chains=2213 segs=7005 pending=2396 joins=0 join_bytes=0 ram_bytes=2955472
+[cd-native] window=5.39 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[vu1-decl] runs 2510848 declined 0 window 0 |
+[iop-sema] signals 20000: 2:1 4:459 5:2 6:9465 7:167 9:3461 11:330 12:326 13:163 14:166 16:1446 17:915 18:723 19:3 20:2367 21:6
+[gs-hw-mesh] gpu batches 200490 tris 4282661 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 1458104 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 2490 cpu 0 (16-bit target 0, gate 0) | fam draws 18601 runs 19201 | draws 55016 mesh 18601 barriers dest 6600 self 1800 runs 88800 fail 6000 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 235200 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 6001 (6960027 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 62400 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 211370, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=665.2 stream_ms=27.0 vertices=451104 draw_calls=27456 pre_ms=10.9 state_ms=17.0 tex_ms=348.1 post_ms=228.9 tex_decodes=0 tex_revalidated=3900 clut_ms=68.0 cluts=24930 clut_kept=2134 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=548
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1643.1 lock_wait_ms=0.4 chunks=2707 clut=454.8ms/24934 begintx=468.2ms/7800 upload=200.5ms/7800 texflush=31.3ms/11700 sync=11.8ms/600 present=94.7ms/300 state=3.2ms/24900 vrun=119.3ms/7500 pad=8.1ms/224820 ?=224.8ms/220234
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=10.6 fast=75000 check=0 diffs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.3 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 24 runs 18542592 cycles, grants 211 +165482496 cycles, absorbed 184550462, forgiven 0, credit 0, skipped 22294
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=27 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 240985) services=6 ms | loops busy=3201 idle=6234 runCycles calls=4739 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3075720 smpd_irx=121200 | bodies 989nomid_irx+0x177c=21.8ms/301 989nomid_irx+0x108c4=18.6ms/1214 smpd_irx+0xda4=2.3ms/606 989nomid_irx+0x7810=2.0ms/2428 989nomid_irx+0x13ae8=1.9ms/46 smpd_irx+0xf50=0.8ms/303 989nomid_irx+0x1878=0.8ms/301 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79020 submits=297 presents=297 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=106.7 state=23467 rt=16312 program=21669 ubo_push=19264 ubo_kb=1641 ubo_bind=43338 tex_bind=31476 vtx_state=4001 vtx_buf=5514 barriers=55083 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.5 present_submit_ms=50.0 submit_ms=14.1 buf_new=0 buf_reused=8
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2682.1 clear=21.8 upload=4.4 copy=0.0 readback=0.0 acquire=0.6 draw=2412.7 shuffle=121.1 present=28.9 scale=92.6
+[gs-dk-gpu-vs] 3b5a0c37=713.2/474.44M b277d635=310.4/181.94M 7ab6f1f0=278.4/184.93M c0c45b2e=273.6/159.12M 3ea47acd=264.3/109.68M f4f8c0f6=172.8/64.88M 5786cbd5=124.4/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.89M 00000001=92.6/273.72M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.4/184.93M p36:draw:e38c6d18=273.6/159.12M p22:draw:38cf861d=227.4/138.88M p27:draw:e30c3439=197.9/69.04M p21:draw:e38c6d18=172.8/64.88M p40:draw:b4679809=124.4/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.0/64.89M
+[gs-hw-present] full=297 collect_only=4 flush_pending_ms=0.3 rest_ms=94.4 readpixels_ms=0.0
+[switch-power] t=40 bat 100 % (raw 98.91) charger enough vstate normal | fg -1 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.6 C pcb 40.4 C tskin 39.0 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[gow-perf] t=40.01 window=5.00 ee_ms=1377.14 vu_ms=0.00 gs_ms=511.12 iop_ms=60.66 guest_wait_ms=3562.82 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.39
+[gsw-split] window=5.00 job_ms=2926.0 vu_ms=2268.8 kick_ms=0.0 vif_ms=657.1 runs=357345 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.8 chains=600 chain_kb=19166 max_chain_ms=0.27
+[gsw-chain-seg] lt1k=266042/27762KB lt16k=20585/115237KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2070.9 waits=600 | <0.1ms 0/0.0ms <1ms 296/94.5ms <4ms 6/14.7ms >=4ms 298/1961.7ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[chain-inplace] chains=2284 segs=829044 pending=215456 joins=0 join_bytes=0 ram_bytes=6218420576
+[snd989-tick] 10000 ticks at IOP clock 1537976379: gap min 153587 max 161048 cycles, late 0, caught up 0
+[chain-inplace] chains=2513 segs=7905 pending=2696 joins=0 join_bytes=0 ram_bytes=3325072
+[gpu-mesh] runs 195072 verts 11193567 hit 195069 miss 3 (new verts 176) pool half 7 verts 29518 idx 16269 halves 87 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 12400 | waits 0 (0.0 ms, timeouts 0) | set deferred 0 undone 0 | tab peak 8192 full 2 rehomed 2727 (records 160863) | runs eligible 0 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 2400 / not: loop 0 named 0 undo(clip) 4800 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-part] runs 2491 elems 91888 taken 91888 verts 367552 tris 183776 cmds 2491 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 2491 elements 91888 (other layout 0) replays 4982 (failed 0) | check 0 bad 0
+[gpu-mesh-unlit] why undo 135671 clip 0 cont 1200 15d0 0
+[gpu-mesh-unlit] runs 163309 tags 163309 verts 10550565 hit 152606 miss 10703 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 104670 ineligible 1200 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 50417 112892 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 57095 tags 57095 verts 255425 hit 57095 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 57095 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 1202 tags 1202 verts 31853 hit 1202 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 1202 0 0 0 0
+[gpu-mesh-coldiv] why undo 12610 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 16810 tags 16810 verts 1304600 hit 15928 miss 882 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 10607 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 16810 0 0
+[gpu-mesh-tex] fam 15 runs 112896 verts 6737715 begun 112896 (clip path 89484) off 0 mixed 0 finish-failed 0 quad 210575 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-s28] runs 75008 verts 4044432 begun 75008 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 114807 | why 0 0 0 0 0 0 0 0 0 0 0
+[cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[vu1-decl] runs 2871296 declined 0 window 0 |
+[gs-hw-cpu] draw_ms=661.9 stream_ms=26.8 vertices=451296 draw_calls=27559 pre_ms=10.9 state_ms=16.9 tex_ms=347.4 post_ms=227.3 tex_decodes=0 tex_revalidated=3900 clut_ms=68.2 cluts=24961 clut_kept=2157 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1636.2 lock_wait_ms=0.4 chunks=2707 clut=453.8ms/24957 begintx=466.0ms/7800 upload=199.4ms/7800 texflush=30.9ms/11700 sync=12.1ms/600 present=94.2ms/300 state=3.2ms/24900 vrun=117.9ms/7500 pad=8.1ms/224843 ?=224.0ms/220257
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=13.3 fast=75000 check=0 diffs=0
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 17.97ms/500
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.6 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 21 runs 15433728 cycles, grants 216 +169377792 cycles, absorbed 184550610, forgiven 0, credit 0, skipped 22293
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=27 ms sound=1 ms (mixer thread 25 ms, waits 0 ms in 0, worker samples 240795) services=6 ms | loops busy=3195 idle=5481 runCycles calls=3984 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3067636 smpd_irx=120094 | bodies 989nomid_irx+0x177c=21.8ms/300 989nomid_irx+0x108c4=18.7ms/1214 smpd_irx+0xda4=2.2ms/608 989nomid_irx+0x7810=2.0ms/2428 989nomid_irx+0x13ae8=1.7ms/44 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x1878=0.8ms/300 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79112 submits=296 presents=296 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=105.9 state=23463 rt=16406 program=21664 ubo_push=19264 ubo_kb=1641 ubo_bind=43328 tex_bind=31458 vtx_state=3989 vtx_buf=5507 barriers=55083 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.4 present_submit_ms=49.6 submit_ms=14.2 buf_new=0 buf_reused=7
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2706.5 clear=21.0 upload=4.5 copy=0.0 readback=0.0 acquire=0.5 draw=2438.5 shuffle=121.1 present=28.8 scale=92.1
+[gs-dk-gpu-vs] 3b5a0c37=714.0/475.12M b277d635=310.6/182.12M 7ab6f1f0=278.4/184.95M c0c45b2e=272.0/159.12M 3ea47acd=264.3/109.69M f4f8c0f6=196.5/65.06M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.91M 00000001=92.1/272.79M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.4/184.95M p36:draw:e38c6d18=272.0/159.12M p22:draw:38cf861d=227.6/139.06M p27:draw:e30c3439=197.9/69.04M p21:draw:e38c6d18=196.5/65.06M p40:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.0/64.91M
+[gs-hw-present] full=296 collect_only=5 flush_pending_ms=0.2 rest_ms=94.1 readpixels_ms=0.0
+[gow-perf] t=45.01 window=5.00 ee_ms=1378.28 vu_ms=0.00 gs_ms=509.25 iop_ms=61.31 guest_wait_ms=3561.54 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=2.25
+[gsw-split] window=5.00 job_ms=2940.1 vu_ms=2268.3 kick_ms=0.0 vif_ms=671.8 runs=357346 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.7 chains=600 chain_kb=19144 max_chain_ms=0.16
+[gsw-chain-seg] lt1k=266071/27758KB lt16k=20598/115243KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2056.8 waits=600 | <0.1ms 0/0.0ms <1ms 296/95.0ms <4ms 8/18.6ms >=4ms 296/1943.2ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[switch-power] t=45 bat 100 % (raw 98.91) charger enough vstate normal | fg +3 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.6 C pcb 40.5 C tskin 39.0 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[chain-inplace] chains=2585 segs=939557 pending=244375 joins=0 join_bytes=0 ram_bytes=7042160496
+[chain-inplace] chains=2813 segs=8805 pending=2996 joins=0 join_bytes=0 ram_bytes=3694672
+[snd989-xfer] 200 calls 199 transfers; IRX calls 0; imports missing 0
+[vu1-decl] runs 3231744 declined 0 window 0 |
+[cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[gs-hw-mesh] gpu batches 200491 tris 4282973 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 1421462 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 2491 cpu 0 (16-bit target 0, gate 0) | fam draws 18600 runs 19200 | draws 55016 mesh 18600 barriers dest 6600 self 1800 runs 88800 fail 6000 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 235200 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 6000 (6960027 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 62400 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 211168, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=661.6 stream_ms=26.7 vertices=451608 draw_calls=27489 pre_ms=10.9 state_ms=17.0 tex_ms=348.0 post_ms=226.3 tex_decodes=0 tex_revalidated=3900 clut_ms=67.8 cluts=24934 clut_kept=2134 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1635.6 lock_wait_ms=0.4 chunks=2709 clut=453.7ms/24936 begintx=466.1ms/7801 upload=199.8ms/7801 texflush=30.6ms/11701 sync=12.0ms/600 present=94.3ms/300 state=3.1ms/24902 vrun=117.7ms/7500 pad=8.1ms/224859 ?=224.1ms/220276
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=11.9 fast=75000 check=0 diffs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.5 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=602 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 26 runs 20447232 cycles, grants 209 +164364288 cycles, absorbed 184550313, forgiven 0, credit 0, skipped 22293
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=39 ms cpu=27 ms sound=1 ms (mixer thread 25 ms, waits 0 ms in 0, worker samples 240816) services=6 ms | loops busy=3198 idle=6705 runCycles calls=5201 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3075455 smpd_irx=121039 | bodies 989nomid_irx+0x177c=21.8ms/301 989nomid_irx+0x108c4=18.8ms/1215 smpd_irx+0xda4=2.3ms/608 989nomid_irx+0x7810=1.9ms/2430 989nomid_irx+0x13ae8=1.8ms/44 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x1878=0.8ms/301 989nomid_irx+0x7844=0.8ms/1215 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79024 submits=300 presents=300 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=105.0 state=23470 rt=16317 program=21676 ubo_push=19264 ubo_kb=1641 ubo_bind=43352 tex_bind=31482 vtx_state=3996 vtx_buf=5511 barriers=55083 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.6 present_submit_ms=49.4 submit_ms=14.2 buf_new=0 buf_reused=8
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2706.9 clear=21.2 upload=4.5 copy=0.0 readback=0.0 acquire=0.6 draw=2437.1 shuffle=121.1 present=29.1 scale=93.3
+[gs-dk-gpu-vs] 3b5a0c37=713.4/474.44M b277d635=310.3/181.76M 7ab6f1f0=278.4/184.94M c0c45b2e=271.5/159.11M 3ea47acd=264.3/109.68M f4f8c0f6=198.9/64.70M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.89M 00000001=93.3/276.48M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.4/184.94M p36:draw:e38c6d18=271.5/159.11M p22:draw:38cf861d=227.2/138.70M p21:draw:e38c6d18=198.9/64.70M p27:draw:e30c3439=197.9/69.04M p40:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.0/64.89M
+[gs-hw-present] full=300 collect_only=1 flush_pending_ms=0.2 rest_ms=94.0 readpixels_ms=0.0
+[gow-perf] t=50.01 window=5.00 ee_ms=1383.53 vu_ms=0.00 gs_ms=500.42 iop_ms=60.21 guest_wait_ms=3556.62 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.91
+[gsw-split] window=5.00 job_ms=2932.4 vu_ms=2269.4 kick_ms=0.0 vif_ms=663.0 runs=357345 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.4 chains=600 chain_kb=19147 max_chain_ms=0.17
+[gsw-chain-seg] lt1k=265776/27738KB lt16k=20597/115260KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2064.5 waits=600 | <0.1ms 0/0.0ms <1ms 296/94.3ms <4ms 5/11.2ms >=4ms 299/1959.0ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[switch-power] t=50 bat 100 % (raw 98.91) charger enough vstate normal | fg -2 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.3 C pcb 40.6 C tskin 38.9 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[chain-inplace] chains=2885 segs=1048987 pending=272840 joins=0 join_bytes=0 ram_bytes=7863195616
+[chain-inplace] chains=3113 segs=9705 pending=3296 joins=0 join_bytes=0 ram_bytes=4064272
+[gpu-mesh] runs 195072 verts 11193705 hit 195068 miss 4 (new verts 233) pool half 5 verts 13024 idx 7863 halves 109 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 12400 | waits 0 (0.0 ms, timeouts 0) | set deferred 0 undone 0 | tab peak 8192 full 2 rehomed 2703 (records 160865) | runs eligible 0 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 2400 / not: loop 0 named 0 undo(clip) 4800 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-part] runs 2488 elems 92801 taken 92801 verts 371204 tris 185602 cmds 2488 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 2488 elements 92801 (other layout 0) replays 4976 (failed 0) | check 0 bad 0
+[gpu-mesh-unlit] why undo 135760 clip 0 cont 1202 15d0 0
+[gpu-mesh-unlit] runs 163369 tags 163368 verts 10555050 hit 152637 miss 10732 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 104704 ineligible 1202 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 50472 112896 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 57016 tags 57017 verts 255064 hit 57016 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 57017 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 1201 tags 1201 verts 31804 hit 1201 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 1201 0 0 0 0
+[gpu-mesh-coldiv] why undo 12621 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 16828 tags 16828 verts 1305973 hit 15988 miss 840 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 10617 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 16828 0 0
+[gpu-mesh-tex] fam 15 runs 112896 verts 6737745 begun 112896 (clip path 89469) off 0 mixed 0 finish-failed 0 quad 210589 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-s28] runs 75264 verts 4058299 begun 75264 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 115208 | why 0 0 0 0 0 0 0 0 0 0 0
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 18.13ms/500
+[vu1-decl] runs 3592192 declined 0 window 0 |
+[cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[gs-hw-cpu] draw_ms=660.4 stream_ms=26.3 vertices=450900 draw_calls=27530 pre_ms=10.8 state_ms=16.7 tex_ms=347.7 post_ms=226.1 tex_decodes=0 tex_revalidated=3900 clut_ms=67.4 cluts=24955 clut_kept=2155 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1629.3 lock_wait_ms=0.4 chunks=2702 clut=452.1ms/24955 begintx=466.4ms/7800 upload=199.5ms/7800 texflush=30.7ms/11700 sync=11.9ms/600 present=91.4ms/300 state=3.1ms/24900 vrun=116.9ms/7500 pad=8.2ms/224839 ?=223.2ms/220255
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=11.8 fast=75000 check=0 diffs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.7 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 22 runs 15863808 cycles, grants 214 +168161280 cycles, absorbed 184550432, forgiven 0, credit 0, skipped 22294
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=28 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 240812) services=6 ms | loops busy=3203 idle=5576 runCycles calls=4088 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3075028 smpd_irx=121543 | bodies 989nomid_irx+0x177c=21.9ms/301 989nomid_irx+0x108c4=18.9ms/1214 smpd_irx+0xda4=2.3ms/608 989nomid_irx+0x13ae8=2.0ms/46 989nomid_irx+0x7810=1.9ms/2428 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x1878=0.8ms/301 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=78846 submits=290 presents=290 waits=0 wait_ms=0.0 uploads=300 upload_kb=300 textures=464
+[gs-dk-binds] draw_ms=104.4 state=23382 rt=16345 program=21584 ubo_push=19202 ubo_kb=1635 ubo_bind=43168 tex_bind=31338 vtx_state=3977 vtx_buf=5491 barriers=54901 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.1 present_submit_ms=47.0 submit_ms=13.7 buf_new=0 buf_reused=7
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2722.6 clear=20.5 upload=4.4 copy=0.0 readback=0.0 acquire=0.5 draw=2458.2 shuffle=120.7 present=28.1 scale=90.1
+[gs-dk-gpu-vs] 3b5a0c37=711.2/473.09M b277d635=309.4/181.34M 7ab6f1f0=277.5/184.33M c0c45b2e=271.0/158.58M 3ea47acd=263.3/109.33M f4f8c0f6=224.4/64.66M 5786cbd5=123.9/84.78M d09ee034=120.7/68.81M 1a5ff9bc=119.7/64.69M 00000001=90.1/267.26M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=277.5/184.33M p36:draw:e38c6d18=271.0/158.58M p22:draw:38cf861d=226.7/138.42M p21:draw:e38c6d18=224.4/64.66M p27:draw:e30c3439=197.2/68.81M p40:draw:b4679809=123.9/84.78M p4:shuffle:5f5948f7=120.7/68.81M p39:draw:a07bba2b=119.7/64.69M
+[gs-hw-present] full=290 collect_only=10 flush_pending_ms=0.2 rest_ms=91.0 readpixels_ms=0.0
+[gow-perf] t=55.01 window=5.00 ee_ms=1377.61 vu_ms=0.00 gs_ms=496.71 iop_ms=61.72 guest_wait_ms=3561.03 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.39
+[gsw-split] window=5.00 job_ms=2937.6 vu_ms=2269.6 kick_ms=0.0 vif_ms=668.0 runs=357344 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.8 chains=600 chain_kb=19116 max_chain_ms=0.30
+[gsw-chain-seg] lt1k=265412/27719KB lt16k=20603/115280KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2059.3 waits=600 | <0.1ms 0/0.0ms <1ms 298/97.9ms <4ms 4/11.7ms >=4ms 298/1949.7ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[switch-power] t=55 bat 100 % (raw 98.91) charger enough vstate normal | fg +0 mA avg -0 mA 4.203 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.4 C pcb 40.6 C tskin 38.9 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[chain-inplace] chains=3185 segs=1158291 pending=301242 joins=0 join_bytes=0 ram_bytes=8684235808
+[chain-inplace] chains=3413 segs=10605 pending=3596 joins=0 join_bytes=0 ram_bytes=4433872
+[snd989-batch] batches 4000: whole 4000, partial 0, IRX 0; commands served 31954; lock waits 0 served 0 (fba4 0 105c0 0 voice 0 smpd 0)
+[snd989-batch] command time: w1410/33ec=90.2ms/2000(apply 14.9) w13c0/3534=23.6ms/2000(apply 20.1) w13c0/3518=7.3ms/4000(apply 4.3) w1370/0=4.1ms/2000(apply 0.2) w11b4/0=3.1ms/4000(apply 0.4) w1398/0=2.3ms/2000(apply 0.2) w118c/0=0.4ms/2000(apply 0.2)
+[snd989-declines] reached cmd0e:2 cmd0f:2 fxArea:1 fxDone:1 grain7:1 smpd stream end by slot:14 smpdFn00 stream:1 smpdFn00 stream opened:1 smpdFn03:3 smpdFn06:231 smpdFn0d alloc:4 smpdFn0d alloc none:1 smpdFn0d loader:6 smpdFn0f:14 smpdFn10 pause:2 smpdFn10 resume:1 smpdFn1e:3 soundStart:1
+[vu1-decl] runs 3952640 declined 0 window 0 |
+[cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[gs-hw-mesh] gpu batches 200492 tris 4284180 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 1427837 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 2492 cpu 0 (16-bit target 0, gate 0) | fam draws 18602 runs 19202 | draws 55125 mesh 18602 barriers dest 6600 self 1800 runs 88800 fail 6000 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 235200 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 6002 (6960024 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 62400 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 211153, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=659.3 stream_ms=26.8 vertices=450996 draw_calls=27562 pre_ms=10.8 state_ms=16.8 tex_ms=345.2 post_ms=226.9 tex_decodes=0 tex_revalidated=3900 clut_ms=67.3 cluts=24932 clut_kept=2137 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=822
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1627.8 lock_wait_ms=0.4 chunks=2707 clut=449.7ms/24937 begintx=464.7ms/7800 upload=199.2ms/7800 texflush=31.3ms/11700 sync=11.9ms/600 present=93.3ms/300 state=3.5ms/24900 vrun=117.7ms/7500 pad=8.1ms/224820 ?=222.1ms/220237
+[gs-stage-run] runs=9900 prims=72000 kicks=82200 queue_ms=10.5 fast=75000 check=0 diffs=0
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.7 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=602 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 21 runs 16515072 cycles, grants 214 +168296448 cycles, absorbed 184550495, forgiven 0, credit 0, skipped 22293
+[switch-log] sd writes=112 bytes=87147 avg_ms=3.28 max_ms=6.61 dropped=0
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=27 ms sound=1 ms (mixer thread 25 ms, waits 0 ms in 0, worker samples 240608) services=6 ms | loops busy=3197 idle=5733 runCycles calls=4246 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3074126 smpd_irx=120091 | bodies 989nomid_irx+0x177c=22.0ms/301 989nomid_irx+0x108c4=18.8ms/1214 smpd_irx+0xda4=2.3ms/608 989nomid_irx+0x7810=2.0ms/2428 989nomid_irx+0x13ae8=1.9ms/44 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x1878=0.8ms/301 989nomid_irx+0x7844=0.7ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=79124 submits=291 presents=291 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-binds] draw_ms=105.1 state=23453 rt=16413 program=21655 ubo_push=19266 ubo_kb=1641 ubo_bind=43310 tex_bind=31436 vtx_state=3982 vtx_buf=5504 barriers=55084 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.1 present_submit_ms=48.8 submit_ms=13.8 buf_new=0 buf_reused=7
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2729.2 clear=20.5 upload=5.0 copy=0.0 readback=0.0 acquire=0.5 draw=2464.0 shuffle=120.7 present=28.2 scale=90.3
+[gs-dk-gpu-vs] 3b5a0c37=711.6/473.32M b277d635=309.7/181.52M 7ab6f1f0=277.5/184.32M c0c45b2e=271.0/158.58M 3ea47acd=263.3/109.32M f4f8c0f6=230.0/64.85M 5786cbd5=123.9/84.78M d09ee034=120.7/68.81M 1a5ff9bc=119.6/64.68M 00000001=90.3/268.19M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=277.5/184.32M p36:draw:e38c6d18=271.0/158.58M p21:draw:e38c6d18=230.0/64.85M p22:draw:38cf861d=227.0/138.60M p27:draw:e30c3439=197.2/68.81M p40:draw:b4679809=123.9/84.78M p4:shuffle:5f5948f7=120.7/68.81M p39:draw:a07bba2b=119.6/64.68M
+[gs-hw-present] full=291 collect_only=10 flush_pending_ms=0.3 rest_ms=92.7 readpixels_ms=0.0
+[gow-perf] t=60.01 window=5.00 ee_ms=1379.43 vu_ms=0.00 gs_ms=476.62 iop_ms=60.70 guest_wait_ms=3560.24 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.49
+[gsw-split] window=5.00 job_ms=2941.1 vu_ms=2270.0 kick_ms=0.0 vif_ms=671.1 runs=357348 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.8 chains=600 chain_kb=19114 max_chain_ms=0.19
+[gsw-chain-seg] lt1k=265442/27743KB lt16k=20596/115257KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2055.8 waits=600 | <0.1ms 0/0.0ms <1ms 296/97.9ms <4ms 7/15.8ms >=4ms 297/1942.1ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[switch-power] t=60 bat 100 % (raw 98.91) charger enough vstate normal | fg -1 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.2 C pcb 40.6 C tskin 38.8 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[chain-inplace] chains=3485 segs=1267733 pending=329713 joins=0 join_bytes=0 ram_bytes=9505293104
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 18.09ms/500
+[chain-inplace] chains=3713 segs=11505 pending=3896 joins=0 join_bytes=0 ram_bytes=4803472
+[snd989-tick] 15000 ticks at IOP clock 2306562074: gap min 153587 max 160204 cycles, late 0, caught up 0
+[gpu-mesh] runs 195072 verts 11193628 hit 195069 miss 3 (new verts 176) pool half 3 verts 40242 idx 23334 halves 131 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 12400 | waits 0 (0.0 ms, timeouts 0) | set deferred 0 undone 0 | tab peak 8192 full 2 rehomed 3261 (records 191760) | runs eligible 0 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 2400 / not: loop 0 named 0 undo(clip) 4800 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-part] runs 2494 elems 92759 taken 92759 verts 371036 tris 185518 cmds 2494 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 2494 elements 92759 (other layout 0) replays 4988 (failed 0) | check 0 bad 0
+[gpu-mesh-unlit] why undo 135594 clip 0 cont 1200 15d0 0
+[gpu-mesh-unlit] runs 163194 tags 163194 verts 10543358 hit 152494 miss 10700 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 104597 ineligible 1200 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 50394 112800 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 56984 tags 56983 verts 254936 hit 56984 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 56983 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 1199 tags 1199 verts 31796 hit 1199 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 1199 0 0 0 0
+[gpu-mesh-coldiv] why undo 12588 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 16783 tags 16784 verts 1302455 hit 15783 miss 1000 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 10590 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 16784 0 0
+[gpu-mesh-tex] fam 15 runs 112896 verts 6737715 begun 112896 (clip path 89483) off 0 mixed 0 finish-failed 0 quad 210587 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-s28] runs 75008 verts 4044474 begun 75008 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 114816 | why 0 0 0 0 0 0 0 0 0 0 0
+[vu1-decl] runs 4313088 declined 0 window 0 |
+[cd-native] window=5.37 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[gs-hw-cpu] draw_ms=659.1 stream_ms=26.5 vertices=451200 draw_calls=27569 pre_ms=10.7 state_ms=16.8 tex_ms=345.9 post_ms=226.4 tex_decodes=0 tex_revalidated=3900 clut_ms=67.7 cluts=24958 clut_kept=2158 park_hits=1200 park_adds=1200 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1800 gpu_verts=0 cpu_batches=300 cpu_verts=19200
+[gs-hw-pull] runs=2100 verts=63000 tris=24900 segs=2100 batches=1800 fallback=0 ring_runs=2400 ring_verts=82200 ring_segs=2100 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=6000 barrier_tris=81600 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-gl] window=5.00 busy_ms=1628.9 lock_wait_ms=0.4 chunks=2704 clut=450.8ms/25000 begintx=465.9ms/7806 upload=199.5ms/7806 texflush=30.5ms/11713 sync=11.9ms/600 present=92.4ms/300 state=3.1ms/24940 vrun=117.0ms/7521 pad=8.2ms/224954 ?=223.1ms/220367
+[gs-stage-run] runs=9901 prims=72016 kicks=82200 queue_ms=8.5 fast=75000 check=0 diffs=0
+[IOP:thread] window=5.00 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.4 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=600 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 20 runs 15728640 cycles, grants 215 +169082880 cycles, absorbed 184550301, forgiven 0, credit 0, skipped 22293
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=38 ms cpu=27 ms sound=1 ms (mixer thread 24 ms, waits 0 ms in 0, worker samples 239912) services=6 ms | loops busy=3194 idle=5559 runCycles calls=4055 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3067267 smpd_irx=120696 | bodies 989nomid_irx+0x177c=21.8ms/300 989nomid_irx+0x108c4=18.5ms/1214 smpd_irx+0xda4=2.2ms/606 989nomid_irx+0x7810=2.0ms/2428 989nomid_irx+0x13ae8=1.9ms/44 smpd_irx+0xf50=0.8ms/303 989nomid_irx+0x1878=0.8ms/300 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gs-dk] draws=78859 submits=290 presents=290 waits=0 wait_ms=0.0 uploads=300 upload_kb=300 textures=464
+[gs-dk-binds] draw_ms=104.4 state=23370 rt=16364 program=21581 ubo_push=19200 ubo_kb=1635 ubo_bind=43162 tex_bind=31316 vtx_state=3961 vtx_buf=5480 barriers=54900 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=38.7 present_submit_ms=48.6 submit_ms=13.9 buf_new=0 buf_reused=9
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=1 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2736.9 clear=20.4 upload=4.4 copy=0.0 readback=0.0 acquire=0.5 draw=2472.1 shuffle=121.1 present=28.1 scale=90.2
+[gs-dk-gpu-vs] 3b5a0c37=713.5/474.44M b277d635=310.4/181.76M 7ab6f1f0=278.4/184.95M c0c45b2e=271.5/159.11M 3ea47acd=264.3/109.69M f4f8c0f6=232.5/64.70M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.90M 00000001=90.2/267.26M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=278.4/184.95M p36:draw:e38c6d18=271.5/159.11M p21:draw:e38c6d18=232.5/64.70M p22:draw:38cf861d=227.4/138.70M p27:draw:e30c3439=197.9/69.04M p40:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p39:draw:a07bba2b=120.0/64.90M
+[gs-hw-present] full=290 collect_only=10 flush_pending_ms=0.2 rest_ms=92.2 readpixels_ms=0.0
+[gow-perf] t=65.01 window=5.00 ee_ms=1380.31 vu_ms=0.00 gs_ms=474.79 iop_ms=61.34 guest_wait_ms=3558.72 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.66
+[gsw-split] window=5.00 job_ms=2950.0 vu_ms=2270.1 kick_ms=0.0 vif_ms=679.9 runs=357347 kicks=0 jobs=600 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.6 chains=600 chain_kb=19111 max_chain_ms=0.16
+[gsw-chain-seg] lt1k=265459/27779KB lt16k=20580/115223KB ge16k=9300/675196KB
+[gsw-idle] window=5.00 idle_ms=2046.9 waits=600 | <0.1ms 1/0.1ms <1ms 296/94.7ms <4ms 5/10.4ms >=4ms 298/1941.6ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[switch-power] t=65 bat 100 % (raw 98.91) charger enough vstate normal | fg -2 mA avg -0 mA 4.203 V avg 4.202 V = -0.00 W | bat 31.5 C 4201 mV | soc 38.5 C pcb 40.8 C tskin 39.0 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[smpd] CD thread 8000 calls 12000 pieces 4000 blocked; IRX calls: 0 recoveries 0x230, 0 #25, 0 stream ends, 0 0x1534 (0 as IRX code), 0 0x2a10(0); 0 imports missing; 0x1764 in the threads: 0 native (0 closes, 0 queued, 0 read waits), 0 IRX
+[chain-inplace] chains=3786 segs=1377602 pending=358310 joins=0 join_bytes=0 ram_bytes=10329068960
+[chain-inplace] chains=4013 segs=12405 pending=4196 joins=0 join_bytes=0 ram_bytes=5173072
+[vu1-decl] runs 4673536 declined 0 window 0 |
+[gs-hw-mesh] gpu batches 199488 tris 4262344 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 1464247 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 2478 cpu 0 (16-bit target 0, gate 0) | fam draws 18508 runs 19105 | draws 54864 mesh 18508 barriers dest 6567 self 1791 runs 88356 fail 5970 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 234024 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 5971 (6925224 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 62088 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 210343, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=652.9 stream_ms=26.3 vertices=447084 draw_calls=27319 pre_ms=10.7 state_ms=16.7 tex_ms=342.5 post_ms=224.2 tex_decodes=0 tex_revalidated=3861 clut_ms=66.8 cluts=24688 clut_kept=2111 park_hits=1188 park_adds=1188 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=1782 gpu_verts=0 cpu_batches=297 cpu_verts=19008
+[gs-hw-pull] runs=2079 verts=62370 tris=24651 segs=2079 batches=1782 fallback=0 ring_runs=2376 ring_verts=81378 ring_segs=2079 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=5940 barrier_tris=80784 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[gs-stage-run] runs=9801 prims=71280 kicks=81378 queue_ms=10.1 fast=74250 check=0 diffs=0
+[gs-gl] window=5.01 busy_ms=1611.9 lock_wait_ms=0.4 chunks=2681 clut=446.2ms/24692 begintx=460.0ms/7726 upload=197.2ms/7726 texflush=30.9ms/11590 sync=12.0ms/596 present=92.2ms/300 state=3.1ms/24662 vrun=116.6ms/7429 pad=8.0ms/222676 ?=220.0ms/218134
+[snd989] Engine sound reads 0.00ms/0
+[snd989] setter Engine construction 0.00ms
+[snd989] setters #117 0.00ms/0 #36 0.00ms/0 #38 0.00ms/0 #41 0.00ms/0 #32 0.00ms/0
+[snd989] setter Engine overlay slots:
+[smpd] fn 0b time (sound reads 0.00ms/0, setter / stream Engines 0.00ms/0): stream 18.20ms/500
+[IOP:thread] window=5.01 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=30.2 lock_wait_ms=0.1 takeback_ms=0.0 (0 cycles) syncs=594 lead_waits=0 (0.0 ms) | grants=22528 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 22 runs 16482304 cycles, grants 214 +167542784 cycles, absorbed 184550418, forgiven 0, credit 0, skipped 22294
+[gs-dk] draws=78305 submits=292 presents=292 waits=0 wait_ms=0.0 uploads=298 upload_kb=298 textures=464
+[gs-dk-binds] draw_ms=103.7 state=23225 rt=16226 program=21445 ubo_push=19070 ubo_kb=1624 ubo_bind=42890 tex_bind=31138 vtx_state=3949 vtx_buf=5452 barriers=54534 zcull_inv=0 war=0
+[gs-dk-time] acquire_ms=39.1 present_submit_ms=47.9 submit_ms=13.9 buf_new=0 buf_reused=7
+[gs-dk-img] chunks=1 chunk_mb=32 used_kb=23112 dedicated=0 dedicated_kb=0 garbage=0 allocs=464 compressed=9 slots=465 free_slots=0 ring=0
+[gs-dk-gpu] busy_ms=2713.5 clear=20.5 upload=4.4 copy=0.0 readback=0.0 acquire=0.6 draw=2449.1 shuffle=119.9 present=28.3 scale=90.8
+[gs-dk-gpu-vs] 3b5a0c37=706.8/470.16M b277d635=307.7/180.31M 7ab6f1f0=275.7/183.09M c0c45b2e=269.3/157.54M 3ea47acd=261.6/108.59M f4f8c0f6=230.7/64.42M 5786cbd5=123.0/84.21M d09ee034=119.9/68.35M 1a5ff9bc=118.8/64.25M 00000001=90.8/269.11M
+[gs-dk-gpu-prog] p26:draw:a5e58b3e=275.7/183.09M p36:draw:e38c6d18=269.3/157.54M p21:draw:e38c6d18=230.7/64.42M p22:draw:38cf861d=225.5/137.68M p27:draw:e30c3439=195.9/68.35M p40:draw:b4679809=123.0/84.21M p4:shuffle:5f5948f7=119.9/68.35M p39:draw:a07bba2b=118.8/64.25M
+[gs-hw-present] full=292 collect_only=9 flush_pending_ms=0.3 rest_ms=91.9 readpixels_ms=0.0
+[audio-stats] requested=240640 missing=0 missing_audible=0 dropped=0 calls=235 rate<=1.0000 level=4800-5824
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=39 ms cpu=28 ms sound=1 ms (mixer thread 25 ms, waits 0 ms in 0, worker samples 241319) services=6 ms | loops busy=3202 idle=5729 runCycles calls=4239 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=3057720 smpd_irx=120598 | bodies 989nomid_irx+0x177c=21.7ms/298 989nomid_irx+0x108c4=18.9ms/1214 smpd_irx+0xda4=2.3ms/608 989nomid_irx+0x13ae8=2.0ms/46 989nomid_irx+0x7810=2.0ms/2428 smpd_irx+0xf50=0.8ms/304 989nomid_irx+0x1878=0.8ms/298 989nomid_irx+0x7844=0.8ms/1214 | compiled_entries | interp_pcs=0
+[gow-perf] t=70.01 window=5.00 ee_ms=1367.14 vu_ms=0.00 gs_ms=463.62 iop_ms=60.81 guest_wait_ms=3573.58 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.23
+[gsw-split] window=5.00 job_ms=2906.5 vu_ms=2248.6 kick_ms=0.0 vif_ms=657.9 runs=353770 kicks=0 jobs=594 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=5.00 chain_ms=45.5 chains=594 chain_kb=18981 max_chain_ms=0.26
+[gsw-chain-seg] lt1k=263353/27470KB lt16k=20393/114098KB ge16k=9207/668444KB
+[gsw-idle] window=5.00 idle_ms=2090.4 waits=594 | <0.1ms 0/0.0ms <1ms 297/96.6ms <4ms 2/3.3ms >=4ms 295/1990.5ms
+[gs-stage] window=5.00 full_waits=0 full_ms=0.0
+[switch-power] t=70 bat 100 % (raw 98.91) charger enough vstate normal | fg +1 mA avg -0 mA 4.201 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 38.8 C pcb 40.9 C tskin 39.1 C | clk cpu 1785.0 gpu 460.8 emc 1600.0 | fps 0.0 late 0
+[cd-native] window=5.38 reads=6 sectors=96 host_ms=0.1 max_ms=0.0 slow8=0 errors=0 old_path=0 | check 0 bad 0
+[gow-perf] t=80.03 window=10.02 ee_ms=166.02 vu_ms=0.00 gs_ms=56.57 iop_ms=7.13 guest_wait_ms=433.24 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.13
+[gs-hw-present] full=35 collect_only=2 flush_pending_ms=0.1 rest_ms=10.8 readpixels_ms=0.0
+[gs-gl] window=10.18 busy_ms=249.0 lock_wait_ms=0.1 chunks=414 clut=69.7ms/3786 begintx=70.8ms/1186 upload=30.4ms/1186 texflush=4.8ms/1774 sync=1.8ms/90 present=14.2ms/47 state=0.5ms/3767 vrun=17.8ms/1125 pad=1.3ms/34256 ?=33.8ms/33570
+[ps2xIOP] [IOP:native] instructions native=0 interpreted=0 irx_reached=0 failsoft=0 import_entries=0 stack_arg_ram_reads=0 | time total=9418 ms cpu=3 ms sound=9413 ms (mixer thread 2 ms, waits 0 ms in 0, worker samples 29321) services=0 ms | loops busy=398 idle=790 runCycles calls=602 (5 s window) | imports 0 decode=0 ms dispatch=0 ms decode_misses=0 | idle_defer batches=0 runs=0 violations=0 | intr_off held=0 released=0 served_off=0 preempted_off=0 | compiled | handwritten 989nomid_irx=379086 smpd_irx=15491 | bodies 989nomid_irx+0x177c=2.7ms/37 989nomid_irx+0x108c4=2.3ms/150 smpd_irx+0xda4=0.3ms/76 989nomid_irx+0x13ae8=0.3ms/6 989nomid_irx+0x7810=0.3ms/300 smpd_irx+0x6cdc=0.1ms/7 989nomid_irx+0x1878=0.1ms/37 989nomid_irx+0x7844=0.1ms/150 | compiled_entries | interp_pcs=0
+[switch] exit requested: clocks restored to the start-up rates (cpu 1020000000 emc 1331200000 gpu 307200000 Hz)
+[switch-power] summary (exit request): 1.3 min, battery 100 % -> 100 % (0.00 %/min = 0 min per 100 %), fuel gauge 0.00 Wh over 1.3 min on battery, mean 0.00 W
+[IOP:thread] window=10.10 thread_ms=0.0 (0 batches, 0 cycles, 0 sleeps) | ee: held_ms=4.1 lock_wait_ms=0.0 takeback_ms=0.0 (0 cycles) syncs=82 lead_waits=0 (0.0 ms) | grants=4096 (0 cycles) wakes=0 effects=0 max_lead=0 | audio clock: thread 3 runs 2359296 cycles, grants 30 +23592960 cycles, absorbed 33554583, forgiven 0, credit 0, skipped 4063
+[chain-inplace] chains=4050 segs=1474380 pending=383599 joins=0 join_bytes=0 ram_bytes=11051550384
+[gsw-split] window=10.02 job_ms=9781.7 vu_ms=272.8 kick_ms=0.0 vif_ms=9508.9 runs=42884 kicks=0 jobs=71 async_wait_ms=0.0 async_waits=0 stream_wait_ms=0.0
+[gsw-chain] window=10.02 chain_ms=5.5 chains=71 chain_kb=2296 max_chain_ms=0.16
+[gsw-chain-seg] lt1k=31980/3346KB lt16k=2458/13812KB ge16k=1116/81023KB
+[gsw-idle] window=10.02 idle_ms=237.2 waits=71 | <0.1ms 0/0.0ms <1ms 35/11.2ms <4ms 1/1.8ms >=4ms 35/224.3ms
+[gs-stage] window=10.02 full_waits=0 full_ms=0.0
+[gs-stage-run] runs=1493 prims=10864 kicks=12412 queue_ms=1.2 fast=11317 check=0 diffs=0
+[gs-hw-mesh] gpu batches 15718 tris 335448 | cpu batches 0 (afail 0, joined cpu 0, to cpu 0) | uploaded verts 101453 | selfread 0 overrun 0 gate 200 wrap gpu 0 cpu 0 slot / half flushes 0 | part gpu 208 cpu 0 (16-bit target 0, gate 0) | fam draws 1457 runs 1504 | draws 4324 mesh 1457 barriers dest 517 self 141 runs 6956 fail 470 | sprite / line gpu 0 cpu 0 (seam 0)
+[gs-hw-mesh] empty batches 18424 (not expanded unless GOW_GPU_MESH_EMPTY=0 / 2), bad 0
+[gs-hw-mesh] fail-pass reuse draws 470 (545184 indices), fail draws without it 0 | barrier-run triangles joined without a box barrier 4888 | split batches to cpu 0 (slot lap 0, pool generation 0)
+[gs-hw-mesh] direct writes 16490, ring waits 0 (0.00 ms), pool segment waits 0 (0.00 ms), segment submits 0
+[gs-hw-cpu] draw_ms=103.2 stream_ms=4.1 vertices=69364 draw_calls=4262 pre_ms=1.7 state_ms=2.6 tex_ms=54.6 post_ms=35.1 tex_decodes=0 tex_revalidated=604 clut_ms=10.4 cluts=3876 clut_kept=343 park_hits=184 park_adds=184 park_drops=0 parked=116 parked_mb=0.2
+[gs-hw-raw] gpu_batches=276 gpu_verts=0 cpu_batches=46 cpu_verts=2944
+[gs-hw-pull] runs=322 verts=9660 tris=3818 segs=322 batches=276 fallback=0 ring_runs=368 ring_verts=12604 ring_segs=322 ring_idles=0 ring_fallback=0 ring_ahead=274
+[gs-hw-wrap] barrier_batches=920 barrier_tris=12512 grouped_batches=0 grouped_tris=0 groups=0 not_flat=0 mixed=0 many=0 big=0 odd=0 formula=0
+[switch-power] t=80 bat 100 % (raw 98.91) charger enough vstate normal | fg +0 mA avg -0 mA 4.202 V avg 4.202 V = -0.00 W | bat 31.4 C 4201 mV | soc 37.5 C pcb 40.6 C tskin 38.4 C | clk cpu 1020.0 gpu 307.2 emc 1331.2 | fps 0.0 late 0
+[chain-inplace] chains=4250 segs=13116 pending=4433 joins=0 join_bytes=0 ram_bytes=5465056
+[gpu-mesh-unlit] why undo 101738 clip 0 cont 900 15d0 0
+[gpu-mesh-unlit] runs 122448 tags 122449 verts 7910970 hit 114400 miss 8048 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 78479 ineligible 900 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 37818 84631 0
+[gpu-mesh-ab] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-ab] runs 42845 tags 42845 verts 191675 hit 42845 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 42845 0 0 0
+[gpu-mesh-pos] why undo 0 clip 0 cont 0 15d0 0
+[gpu-mesh-pos] runs 902 tags 902 verts 23903 hit 902 miss 0 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 0 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 902 0 0 0 0
+[gpu-mesh-coldiv] why undo 9462 clip 0 cont 0 15d0 0
+[gpu-mesh-coldiv] runs 12617 tags 12616 verts 979195 hit 11824 miss 793 | wide 0 | fallback gif 0 many 0 range 0 wideQ 0 | quad 7960 ineligible 0 | many S 0 tags 0 verts 0 Sdiff 0 | S1-5 0 0 12616 0 0
+[gpu-mesh-tex] fam 15 runs 84480 verts 5041845 begun 84480 (clip path 66943) off 0 mixed 0 finish-failed 0 quad 157568 | why 0 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh] runs 147200 verts 8446589 hit 147200 miss 0 (new verts 0) pool half 4 verts 8164 idx 4263 halves 148 | fallback tag 0 fit 0 gif 0 layout 0 mixed 0 notNamed 0 | quad 9362 | waits 0 (0.0 ms, timeouts 0) | set deferred 0 undone 0 | tab peak 8192 full 2 rehomed 1947 (records 114192) | runs eligible 0 / not: loop 0 named 0 undo 0 stripClip 0 cont 0 | k18 eligible 1812 / not: loop 0 named 0 undo(clip) 3624 stripClip 0 cont 0 | why 0 0 0 0 0 0 0 0 0 0 0
+[gpu-mesh-part] runs 1888 elems 69724 taken 69724 verts 278896 tris 139448 cmds 1888 sprites / lines 0 | refused flg 0 pre 0 type 0 prim 0 reg 0 state 0 full 0 size 0
+[gpu-mesh-part] step B: runs 1888 elements 69724 (other layout 0) replays 3775 (failed 0) | check 0 bad 0
+[gpu-mesh-s28] runs 55808 verts 3009038 begun 55808 off 0 | declined tag 0 clipper 0 out 0 finish 0 | quad 85422 | why 0 0 0 0 0 0 0 0 0 0 0
+[vu1-decl] runs 4816896 declined 0 window 0 |

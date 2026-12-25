@@ -603,3 +603,9 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   (ext/PS2Recomp-irxfix/ps2xRuntime/src/runner/gow2_overrides.cpp:1096-1146) - the log shows which. Needs a session
   shape: group w with WCARD=rhodes.ps2 and XENV="GOW_WARP=RHOD16" (sess_walk.sh appends XENV to the env; check the
   Load picks slot 1 of that card).
+- **Probe 1 done (r30_tp_T, 22:56, after ~40 min idle; 1 of max 4):** boot reading t=5 SoC 35.1 / PCB 39.2 / battery
+  31.4 C (t=80 at the title: 37.5 / 40.6). Same as r27's boot after only a 7-min gap (34.9 / 39.1): ~39 C board at
+  boot looks like this console's idle floor on the charger. Next: probe 2 ~15 min after 23:03 (console idle since the
+  probe closed ~22:59); if PCB at t=5 drops < 0.5 C vs 39.2, start the hour. Default 61d8e6a8 read back, SD = log /
+  users / lang, both games' user saves UNCHANGED, lock free. NOTE: in this shell `sleep` once returned at once; use
+  `python -c "import time; time.sleep(N)"` for waits.
