@@ -362,3 +362,10 @@ slower (comb10gen: ~37 fps in the fight), which is fine for counts.
 | USE `update_cpu2` | the two PGO TUs + the items' changed files (+ every generated unit if item 1 changes `gs_mesh.h`) + link | ~20-30 min; **~2-3 h** if gs_mesh.h changes (full generated-code rebuild) | ~4-5 GB (~8 GB with the generated units at -j4) |
 | PC DRAWCACHE exe (`port/cpu1/pcbuild.sh`, MSVC -m:1) | gs_hw_backend.cpp + link | ~15-25 min (gsl1: one backend TU) | ~3-6 GB (comb10's PC build peak 5.6 GB) |
 Peaks are logged by build_bg.sh in `peak_<name>.txt` (WSL used MB, 20 s samples).
+
+## GEN build, profile session, USE build (agent cpu2-gen, 2026-12-25)
+
+**GEN `update_cpu2gen`** (`PGO=GEN bash port/cpu2/build_locked.sh update_cpu2gen` = build_bg.sh under the heavy build
+lock, JOBS 4, nice 19; ext gow2-cpu2 1d6b2d0): EXIT 0, main md5 **e0c73390e89ebc82dc77d92a88d2deec**, ELF
+`/root/elf_update_cpu2gen.elf` (text 72.5 MB), overlay /root/cpu2g-ov 1.4 GB; ~40 min (06:3x-07:14). Windows free RAM
+touched 5 GB once near the end (the link); no pause was needed. prune_elf.sh before the build freed 5 GB in WSL.
