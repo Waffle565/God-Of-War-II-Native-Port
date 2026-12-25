@@ -594,3 +594,12 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   `THERM_C=52 HSECS=3600 EST=4200 bash port/cpu2ab/sess_walk.sh h T` + `python port/cpu2ab/hang_watch.py <run dir>
   <run log> 4500`; analyse with pwr_curve.py / walk_report.py. Report items: start / max / steady temps + minute,
   SoC-board gap over time, tskin vs fan bands, clocks, fps, charging, SoC drop at equal load (PTM settling).
+- Manager addition, AFTER the cold hour and cooling: one session (max 20 min): Rhodes card
+  (port/pcsx2cmp/cards/rhodes.ps2) + env.txt `GOW_WARP=RHOD16`, then walk off the ledge into RHOD15 (PC run
+  port/cpu2/fc/runs/tr_r16w, docs/fullcheck.md "Level-to-level walking probe"), back and forth 3-4 times if safe; prefer
+  the installed update_irxfix if it takes the warp, else update_irxpwr2 (say which); report min fps in loads, memory,
+  errors (the warp's own "989 ERROR" lines apart). No GOW_TEST_GOD. Warp on the Switch is unverified: docs/native-
+  inventory.md:309 says GOW_WARP is PC-only, GoW1 fair-readiness.md:106 says the hook is not behind a build flag
+  (ext/PS2Recomp-irxfix/ps2xRuntime/src/runner/gow2_overrides.cpp:1096-1146) - the log shows which. Needs a session
+  shape: group w with WCARD=rhodes.ps2 and XENV="GOW_WARP=RHOD16" (sess_walk.sh appends XENV to the env; check the
+  Load picks slot 1 of that card).
