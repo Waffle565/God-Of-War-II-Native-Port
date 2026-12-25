@@ -642,6 +642,7 @@ Items #0 and #1 built 2026-12-24 (agent pwr-dyn, ext gow2-pwr, package update_pw
 both off by default): performance.md "Power". #1 became a two-axis governor that also lowers the fight clocks while
 the top-rate fps holds (scope 2026-12-24: 50-60 fps in fights at stock clocks; no battery tests).
 Desk estimate of the fight-clock steps (sw-clk3, performance.md "Estimate: CPU 1428, GPU 384"): 1428 / 460.8 / 1600 saves ~0.9-1.5 W (+3..+7 min on a 30-35 min battery), 1428 / 384 / 1600 ~1.2-2.2 W (+4..+11 min); no watts measured.
+Battery health MEASURED 2026-12-25 (sw-bat, performance.md "Battery reading", gauge + psm read on the charger): FullCAP 4188 of DesignCap 4667 mAh = **89.65 %**, so the "battery may be worn" note above is answered: it is not; 14.3-15.5 Wh at 9-11 W gives ~78-103 min, not 30-35 (unexplained, see there). Re-derived: 1428 / 460.8 / 1600 +7..+21 min, 1428 / 384 / 1600 +10..+33 min on that base; the draw itself stays unmeasured (on the charger the gauge reads ~0 mA net in the fight).
 ### 11.3 Order
 1. #0 (1 day) and the env-only tests #7 / #8 in one console session: they need no build and give the first mW figures.
 2. #1 governor (largest gain for normal play, no picture risk) and, if the user wants it, #2 as a menu / env.txt option.

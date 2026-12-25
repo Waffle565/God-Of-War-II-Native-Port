@@ -110,11 +110,56 @@ Lockpick_RCM, 16 Wh design battery). Everything below is **ESTIMATED** (P_dyn ~ 
 Battery life t' = t x P / (P - dP), P = 9-11 W. The low end pairs the small saving with the large total.
 
 - 30-35 min at 9-11 W is 4.5-6.4 Wh drawn, a third of the 16 Wh design: the battery is probably worn (s.11's note).
+  **Superseded by "Battery reading" below: MEASURED health 89.65 % (not worn); the minutes there are re-derived.**
   The gains in minutes scale with that capacity; the percentages do not.
 - These clocks are not free in fps: 1428 cost ~3 fps in the fight (r27, one run, inside the noise but the worker is
   +2.2 ms/f), GPU 384 ~3-5 fps (r03, one run); together expect ~45-48 fps at today's code (not measured). The
   saving also includes the lower frame rate's lower work per second (~5-10 % of the GPU / CPU share).
 - What would turn this into MEASURED: GOW_PWR_LOG=1 (update_pwr1) on battery, which the user ruled out.
+
+### Battery reading (sw-bat, 2026-12-25, console, read only)
+Handheld, on the wall charger the whole time (never unplugged), charge 100 %. Two reads with a throwaway NRO
+(`port/bat/0swbat/source/main.c`, built by `port/bat/build.sh` in WSL at nice 19; launched from hbmenu, closed from
+HOME, deleted from the SD afterwards) right before and right after one phase-1b fight on **update_pwr1** with
+`GOW_PWR_LOG=1` (`port/bat/bat_con.sh fight`; steps take / put / pull / clean / md5 / release, port/comb8/console_hw_c8.sh: card copy, default restored, md5 d3e05ae0 read
+back, env.txt removed). The NRO calls only psm / ts getters and **reads** MAX17050 registers over i2c (the same
+command list as `fgRead` above); nothing was written to the fuel gauge or the charger. Files: `port/bat/bat_pre.txt`,
+`bat_post.txt` (every register raw + decoded, 30 one-second current samples each), `f1_pwr_power.txt` (the 66
+`[switch-power]` lines of the fight run), `f1_pwr_montage.jpg` (normal: menu, save, fight; 55.2 fps over 44 windows).
+
+**MEASURED** (identical before and after the fight unless a range is given)
+| value | reading | source | meaning with the cable in / reliable? |
+|---|---|---|---|
+| full-charge capacity | **4188 mAh** (FullCAP 0x10 = 0x20B7); FullCAPNom 4084, FullCAP0 4112 | gauge | the gauge's learned capacity; cable-independent. mAh = raw / 2 (5 mOhm sense, board CGAIN 2: the convention of the meter and of Status Monitor) |
+| design capacity | **4667 mAh** (DesignCap 0x18 = 0x2476) | gauge | the value Nintendo programs into the gauge, same /2 convention (the cell's label says 4310 mAh / 16 Wh); only the ratio below is convention-free |
+| health | **89.65 %** (Age 0x07 = 0x59A6 / 256), psm `GetBatteryAgePercentage` 89.648 %, psm info age 89.648 % | gauge, psm | = FullCAP / DesignCap (4188 / 4667 = 89.7 %); psm reports the gauge's register. Reliable as a *capacity* figure: **~10 % wear, not a worn battery** |
+| cycle count | Cycles 0x17 = 100 = **1.00 cycle** | gauge | not a lifetime count (implausible for a used console; Horizon manages this register): **not reliable** |
+| battery temperature | **29.6-30.1 C** (gauge Temp 29.8, psm info 29.8) | gauge, psm | reliable |
+| SoC / PCB temperature | menu 32-33 / 36-37 C; fight up to **42.2 / 42.9 C** | ts | reliable |
+| charge state | psm 100 %, raw 98.91 % (= gauge RepSOC 98.91 %); VFSOC 101.8 %; RemCap 4142 mAh | psm, gauge | full; psm rounds up |
+| voltage | VCELL **4.200-4.204 V**, AvgVCELL 4.202 V all through the fight (psm info vavg 4201-4202 mV) | gauge | the float voltage of a full cell held by the charger |
+| current during the fight | Current **-5 .. +3 mA**, AvgCurrent **-1 .. 0 mA** (66 samples, t 5-326 s); meter's W = 0.00, its summary 0.00 Wh | gauge | **net battery current**, not the draw: at 100 % the charger (EnoughPower, charging 0 = terminated) feeds the whole console and the cell is idle. The reading is correct but says **nothing** about the console's draw. Below 100 % it would read charger output minus draw, still not the draw |
+| max / min since the gauge's last reset | MaxMinCurr +1360 / **-1400 mA**, MaxMinVolt 4.20 / 3.78 V, MaxMinTemp 33 / 21 C; unchanged by the fight | gauge | the fight added nothing (the cell never discharged). When the registers were last reset is unknown: a hint only (largest discharge seen ~1.4 A x ~3.9 V = ~5.5 W) |
+| charger limits | input 1200 mA, fast charge 2048 mA, boost 500 mA | psm info | the BQ24193 settings psm applied. The info struct's later fields (charger input 1 mV / 15000 mA, fast 184) do not decode on this firmware: **not reliable** |
+
+**ESTIMATED**
+- Usable energy at full charge: 0.8965 x 16 Wh = **14.3 Wh** (health x label) to 4188 mAh x 3.7 V = **15.5 Wh**.
+- At the desk estimate's 9-11 W for the fight at 1785 / 460.8 / 1600, that is **~78-103 min** on battery, not 30-35.
+  The other way round, 30-35 min from 14.3-15.5 Wh would need **~25-31 W**, about three times any plausible
+  handheld Erista draw. So the user's 30-35 min is not explained by capacity loss. Left open (not measurable without
+  a battery run, which stays banned): the 30-35 min did not start at 100 % / mixed other use, or the cell's internal
+  resistance is high (the Age figure measures capacity, not resistance: a high-resistance cell sags to the cut-off
+  under 2-3 A load and shuts down early with charge left). A cell that sags would show as the console dying at a
+  high reported %, which the user could notice.
+- What would turn the draw into MEASURED without unplugging: nothing on this board (the gauge only sees the battery
+  branch; the charger's input current is not readable through psm on this firmware, see the last row).
+
+Re-derived savings (the per-cent savings of "Estimate: CPU 1428, GPU 384" are unchanged; only the minutes move):
+| clocks (fight) | battery life, base 30-35 min (user) | battery life, base 78-103 min (14.3-15.5 Wh at 9-11 W) |
+|---|---|---|
+| 1785 / 460.8 / 1600 (default) | 30-35 | 78-103 |
+| 1428 / 460.8 / 1600 (x1.09-1.20) | 33-42 (+3..+7) | **85-124 (+7..+21)** |
+| 1428 / 384 / 1600 (x1.12-1.32) | 34-46 (+4..+11) | **88-136 (+10..+33)** |
 
 ## Clock sweep 2026-12-24
 Agent sw-clk1, console (handheld, on the charger), measurement only: the installed default **update_comb10**

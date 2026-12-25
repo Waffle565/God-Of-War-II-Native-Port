@@ -1,0 +1,113 @@
+sw-bat battery reader (read only)
+psmInitialize rc=0 i2cInitialize rc=0 tsInitialize rc=0
+=== snapshot A (uptime 2311599711 ms)
+psm pct rc=0 100 %
+psm raw rc=0 98.910 %
+psm age rc=0 89.648 %
+psm charger rc=0 1  vstate rc=0 3
+psm enoughPower rc=0 1  chargingEnabled rc=0 1
+psm info rc=0: in_lim 1200 mA boost_lim 500 mA fastchg_lim 2048 mA chg_v_lim 0 mV charger 1 hiz 0 charging 0 temp 29.804 C rawcharge 98.910 % vavg 4201 mV age 89.648 % role 0 usbtype 1 chg_in_v 1 mV chg_in_i 15000 mA fast 184
+ts soc(ext) 32.6 C  pcb(int) 36.5 C
+fg 0x00 Status     ok  0x0000 (0)
+fg 0x05 RepCap     ok  0x205C (8284)
+fg 0x06 RepSOC     ok  0x62E9 (25321)
+fg 0x07 Age        ok  0x59A6 (22950)
+fg 0x08 Temp       ok  0x1DCD (7629)
+fg 0x09 VCELL      ok  0xD22C (53804)
+fg 0x0A Current    ok  0x000F (15)
+fg 0x0B AvgCurrent ok  0xFFFE (65534)
+fg 0x0D SOCMix     ok  0x65ED (26093)
+fg 0x0E SOCAV      ok  0x6412 (25618)
+fg 0x0F RemCapMix  ok  0x20BE (8382)
+fg 0x10 FullCAP    ok  0x20B7 (8375)
+fg 0x11 TTE        ok  0xFFFF (65535)
+fg 0x16 AvgTA      ok  0x1DD8 (7640)
+fg 0x17 Cycles     ok  0x0064 (100)
+fg 0x18 DesignCap  ok  0x2476 (9334)
+fg 0x19 AvgVCELL   ok  0xD21F (53791)
+fg 0x1A MaxMinTemp ok  0x2115 (8469)
+fg 0x1B MaxMinVolt ok  0xD2BD (53949)
+fg 0x1C MaxMinCurr ok  0x22DD (8925)
+fg 0x1D Config     ok  0x7214 (29204)
+fg 0x1E ICHGTerm   ok  0x0333 (819)
+fg 0x1F RemCapAV   ok  0x20BE (8382)
+fg 0x21 Version    ok  0x00AC (172)
+fg 0x23 FullCAPNom ok  0x1FE7 (8167)
+fg 0x2E CGAIN      ok  0x7FFF (32767)
+fg 0x35 FullCAP0   ok  0x2020 (8224)
+fg 0x3C V_empty    ok  0x1680 (5760)
+fg 0xFB VFOCV      ok  0xD21F (53791)
+fg 0xFF VFSOC      ok  0x65C9 (26057)
+decoded: RepCap 4142 mAh, RepSOC 98.91 %, Age 89.65 %, Temp 29.80 C, VCELL 4.2034 V, Current +2.3 mA, AvgCurrent -0.3 mA, FullCAP 4188 mAh, FullCAPNom 4084 mAh, FullCAP0 4112 mAh, DesignCap 4667 mAh, Cycles 1.00, TTE 368634 s, AvgVCELL 4.2024 V, RemCapMix 4191 mAh, RemCapAV 4191 mAh, VFOCV 4.2024 V, VFSOC 101.79 %
+decoded: MaxMinTemp max 33 min 21 C, MaxMinVolt max 4.20 min 3.78 V, MaxMinCurr max +1360 min -1400 mA
+s00 ok cur +2.3 mA avg -0.3 mA vcell 4.2034 V avg 4.2024 V
+s01 ok cur +1.1 mA avg -0.3 mA vcell 4.2027 V avg 4.2024 V
+s02 ok cur -1.3 mA avg -0.2 mA vcell 4.2019 V avg 4.2024 V
+s03 ok cur -3.1 mA avg -0.2 mA vcell 4.2019 V avg 4.2024 V
+s04 ok cur +0.0 mA avg -0.3 mA vcell 4.2036 V avg 4.2024 V
+s05 ok cur +0.0 mA avg -0.3 mA vcell 4.2028 V avg 4.2024 V
+s06 ok cur +2.3 mA avg -0.3 mA vcell 4.2031 V avg 4.2024 V
+s07 ok cur +0.5 mA avg -0.2 mA vcell 4.2019 V avg 4.2024 V
+s08 ok cur -1.3 mA avg -0.3 mA vcell 4.2023 V avg 4.2024 V
+s09 ok cur +0.0 mA avg -0.3 mA vcell 4.2031 V avg 4.2024 V
+s10 ok cur +1.1 mA avg -0.3 mA vcell 4.2019 V avg 4.2024 V
+s11 ok cur -0.6 mA avg -0.3 mA vcell 4.2023 V avg 4.2024 V
+s12 ok cur -1.9 mA avg -0.3 mA vcell 4.2016 V avg 4.2024 V
+s13 ok cur +0.5 mA avg -0.5 mA vcell 4.2031 V avg 4.2024 V
+s14 ok cur +0.5 mA avg -0.5 mA vcell 4.2028 V avg 4.2024 V
+s15 ok cur -0.6 mA avg -0.3 mA vcell 4.2012 V avg 4.2024 V
+s16 ok cur +2.3 mA avg -0.3 mA vcell 4.2019 V avg 4.2024 V
+s17 ok cur +2.3 mA avg -0.2 mA vcell 4.2028 V avg 4.2024 V
+s18 ok cur -0.6 mA avg -0.2 mA vcell 4.2023 V avg 4.2024 V
+s19 ok cur -4.4 mA avg -0.3 mA vcell 4.2033 V avg 4.2024 V
+s20 ok cur +1.7 mA avg -0.2 mA vcell 4.2027 V avg 4.2024 V
+s21 ok cur +0.5 mA avg -0.2 mA vcell 4.2016 V avg 4.2024 V
+s22 ok cur +0.5 mA avg -0.2 mA vcell 4.2023 V avg 4.2024 V
+s23 ok cur -1.9 mA avg -0.3 mA vcell 4.2017 V avg 4.2024 V
+s24 ok cur +0.0 mA avg -0.3 mA vcell 4.2025 V avg 4.2024 V
+s25 ok cur +0.0 mA avg -0.3 mA vcell 4.2036 V avg 4.2024 V
+s26 ok cur -1.9 mA avg -0.5 mA vcell 4.2027 V avg 4.2024 V
+s27 ok cur -3.1 mA avg -0.5 mA vcell 4.2019 V avg 4.2024 V
+s28 ok cur +0.0 mA avg -0.5 mA vcell 4.2034 V avg 4.2024 V
+s29 ok cur -0.6 mA avg -0.5 mA vcell 4.2033 V avg 4.2024 V
+=== snapshot B (uptime 2311630135 ms)
+psm pct rc=0 100 %
+psm raw rc=0 98.910 %
+psm age rc=0 89.648 %
+psm charger rc=0 1  vstate rc=0 3
+psm enoughPower rc=0 1  chargingEnabled rc=0 1
+psm info rc=0: in_lim 1200 mA boost_lim 500 mA fastchg_lim 2048 mA chg_v_lim 0 mV charger 1 hiz 0 charging 0 temp 29.777 C rawcharge 98.910 % vavg 4201 mV age 89.648 % role 0 usbtype 1 chg_in_v 1 mV chg_in_i 15000 mA fast 184
+ts soc(ext) 31.9 C  pcb(int) 35.6 C
+fg 0x00 Status     ok  0x0000 (0)
+fg 0x05 RepCap     ok  0x205C (8284)
+fg 0x06 RepSOC     ok  0x62E9 (25321)
+fg 0x07 Age        ok  0x59A6 (22950)
+fg 0x08 Temp       ok  0x1DC7 (7623)
+fg 0x09 VCELL      ok  0xD212 (53778)
+fg 0x0A Current    ok  0xFFF4 (65524)
+fg 0x0B AvgCurrent ok  0xFFFC (65532)
+fg 0x0D SOCMix     ok  0x65ED (26093)
+fg 0x0E SOCAV      ok  0x6412 (25618)
+fg 0x0F RemCapMix  ok  0x20BE (8382)
+fg 0x10 FullCAP    ok  0x20B7 (8375)
+fg 0x11 TTE        ok  0xFFFF (65535)
+fg 0x16 AvgTA      ok  0x1DD2 (7634)
+fg 0x17 Cycles     ok  0x0064 (100)
+fg 0x18 DesignCap  ok  0x2476 (9334)
+fg 0x19 AvgVCELL   ok  0xD21E (53790)
+fg 0x1A MaxMinTemp ok  0x2115 (8469)
+fg 0x1B MaxMinVolt ok  0xD2BD (53949)
+fg 0x1C MaxMinCurr ok  0x22DD (8925)
+fg 0x1D Config     ok  0x7214 (29204)
+fg 0x1E ICHGTerm   ok  0x0333 (819)
+fg 0x1F RemCapAV   ok  0x20BE (8382)
+fg 0x21 Version    ok  0x00AC (172)
+fg 0x23 FullCAPNom ok  0x1FE7 (8167)
+fg 0x2E CGAIN      ok  0x7FFF (32767)
+fg 0x35 FullCAP0   ok  0x2020 (8224)
+fg 0x3C V_empty    ok  0x1680 (5760)
+fg 0xFB VFOCV      ok  0xD21F (53791)
+fg 0xFF VFSOC      ok  0x65C9 (26057)
+decoded: RepCap 4142 mAh, RepSOC 98.91 %, Age 89.65 %, Temp 29.78 C, VCELL 4.2014 V, Current -1.9 mA, AvgCurrent -0.6 mA, FullCAP 4188 mAh, FullCAPNom 4084 mAh, FullCAP0 4112 mAh, DesignCap 4667 mAh, Cycles 1.00, TTE 368634 s, AvgVCELL 4.2023 V, RemCapMix 4191 mAh, RemCapAV 4191 mAh, VFOCV 4.2024 V, VFSOC 101.79 %
+decoded: MaxMinTemp max 33 min 21 C, MaxMinVolt max 4.20 min 3.78 V, MaxMinCurr max +1360 min -1400 mA
+DONE
