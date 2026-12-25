@@ -579,3 +579,18 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
 - Runs: r21 (t, 44 C) no stop (max PCB 43.9); r22 INVALID (hbmenu under GoW II's title id; 90DNS Testing Utility ran).
   User saves UNCHANGED after both; default restored.
 - Open: auto-stop proof (group h at 44), level walk, the cold 60-min run. Console use only on the coordinator's go.
+
+## fair-heat4 (fair-heat3 successor, 2026-12-25 night) - HANDOFF
+- Step 1 hbmenu cause: launch probe lp1 (port/cpu2ab/launch_probe.sh, 10 launches, 5 with `pad pro` right before):
+  10 / 10 title menu, cause NOT found (docs/performance.md "Launch probe lp1"). Bug fixed on the way: B() / F() retry
+  loops clobbered the caller's `k` (game_check judged shot 1 ten times -> r24 false LAUNCH CHECK FAIL); now `local k`.
+- Auto-stop proven: r23 (PCB 44.1, t=239), r26 = auto-stop + next-boot Load of the save written before it: fnv equal,
+  9 -> 11 (group h with `HPH="1 2" LOAD2_PLAIN=1 LOAD2_MOVES=0 LOAD2_ENV=...`; the Load menu opens on the newest save).
+- Level walk: closed by the manager after r27 / r28 / r29 (st_ cards give no control; New Game fight not winnable
+  blind). A PC-only agent owns the fair-readiness.md "level walk NOT VERIFIED" note: do not edit that part.
+- Cold hour (manager-approved, 52 / 52 / 38, update_irxpwr2): "cold" = idle until the board stops falling, checked by
+  temperature probes `QGAP=30 bash port/cpu2ab/sess_walk.sh tp T` (phase Tp: boot to the title ~65 s, meter lines,
+  close; at most 4 probes, then start anyway and record the start temperature). Hour:
+  `THERM_C=52 HSECS=3600 EST=4200 bash port/cpu2ab/sess_walk.sh h T` + `python port/cpu2ab/hang_watch.py <run dir>
+  <run log> 4500`; analyse with pwr_curve.py / walk_report.py. Report items: start / max / steady temps + minute,
+  SoC-board gap over time, tskin vs fan bands, clocks, fps, charging, SoC drop at equal load (PTM settling).
