@@ -689,3 +689,13 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     scripts (e.g. the right Joy-Con's R pressed by how the console lay; the user did not touch it), or a bot input
     glitch. The positive title check catches it either way (no key reaches hbmenu). Afterwards default 61d8e6a8 read
     back, SD = log_prev / log / users / lang, both games' user saves UNCHANGED.
+  - **r23: the thermal stop FIRED (auto-stop proof, 2026-12-25 20:25-20:30).** `THERM_C=44 HSECS=1200 sess_walk.sh h T`,
+    r20's arena scene (New Game fight + checkpoint restarts), console warm from the probe (boot reading t=5: SoC 33.9,
+    PCB 38.4, battery 30.2 C). PCB 44.1 at t=229 / 234 / 239 (SoC 42.0-42.3, battery 30.7, tskin 41.0), then `[switch-therm]
+    STOP t=239 reason: pcb (...)`, `save store closed (last card change 151.5 s ago); leaving through the normal exit
+    path`, the exit summary written; the game was gone from the console (home menu) when the cycles next checked
+    ("game no longer running: end, nothing pressed"), so the harness did not HOME-close. The run's debug save (slot 2
+    of the test card) had completed with result ok 2.5 min earlier; the test store was not pulled. Clocks 1785 / 460.8
+    / 1600 throughout, fight ~50-54 fps. Launch check incl. title-menu shot ok, nonce + save path ok, ACCEPT ok, default
+    61d8e6a8 read back, SD = log / users / lang, both games' user saves UNCHANGED; montage r23_h_T_montage.jpg looked at
+    (fight, save, then the home menu after the stop).
