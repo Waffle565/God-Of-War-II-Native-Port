@@ -198,3 +198,7 @@ Ext branch **`gsw/lot1`** (worktree `ext/PS2Recomp-lot1`, off gow2-comb10 3bffa1
 Not one of the lots above: the ranking at CPU 1020 is optimize-plan.md s.14.1. Its top item buildable with update_comb10's
 PGO profile (the GS thread's draw program / uniform work, `gpu/gs_hw_backend.cpp` only) is built as update_cpu1, ext
 `gow2-cpu1`, env `GOW_GS_DRAWCACHE` (off by default; =2 check mode). Not run; PC tee pending. port/cpu1/README.md.
+
+## 7. Lot 2 (trim C) first slice (agent cpu-vif, 2026-12-25)
+Written as optimize-plan.md s.14.1 item 3 slice VIF-a (`GOW_VIF_PLAN`, ext gow2-cpu2, off by default; not built / run): span
+plans of the walk only; the classify memo and the MSCAL glue are not written. port/cpu2/README.md "VIF-a".

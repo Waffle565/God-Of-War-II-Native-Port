@@ -8,13 +8,13 @@ console, nothing was installed.
 ext **gow2-cpu2** (worktree `ext/PS2Recomp-cpu2`) = gow2-irxfix 6947872 (= gow2-comb10 3bffa1f + the two IOP-only SMPD
 commits; a fast-forward of the merge) + **cb5240e** = gow2-cpu1's GOW_GS_DRAWCACHE commit 9e64b57 cherry-picked.
 
-## Items: status (item 1: first slice written, W1a below; items 3 and 4: not written)
+## Items: status (item 1: first slice written, W1a below; item 3: first slice written, VIF-a below; item 4: not written)
 
 | item | flag (reserved; off by default) | status | files (PGO TU = needs this session) |
 |---|---|---|---|
 | DRAWCACHE | `GOW_GS_DRAWCACHE=1` (=2 check) | **done** (cb5240e); PC tee pending; no console run before the tee shows 0 | `gpu/gs_hw_backend.cpp` (not PGO) |
 | 4 output by reference | `GOW_GSOUT_REF=1` | **not written** | `gs/gs_stage.cpp`, `inc/gs/gs_stage.h`, `ps2_memory.cpp`, `ps2_vif1_interpreter.cpp` (PGO), `vu/ps2_vu1_pkt.inl` (PGO) |
-| 3 VIF segment plan replay | `GOW_VIF_PLAN=1` (=2 check) | **not written** | `ps2_vif1_interpreter.cpp`, `vu/ps2_vu1_pkt.inl`, `vu/ps2_vu1_pkt_stream.inl`, `vu/ps2_vu1_native.inl`, new `vu/ps2_vu1_pkt_plan.inl` (all PGO) |
+| 3 VIF segment plan replay | `GOW_VIF_PLAN=1` (=2 check) | **VIF-a written** (cpu-vif): span plans of the walk (`vu1pktGameWalk`); only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built, not run. Classify / MSCAL glue not written (section "VIF") | new `vu/ps2_vu1_pkt_plan.inl`, the hook in `vu/ps2_vu1_pkt.inl` (both in the PGO TU); `ps2_vif1_interpreter.cpp` **not** touched |
 | 1 W1 set-up into the vertex stage | `GOW_W1_SETUP=1` (=2 check, =3 poison) | **W1a written** (ext 875dd7c, cpu-w1): path A's float groups of Skin / Lit runs deferred to the first tag's record; only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built, not run. Rest of W1 (strip families, the last tag) not written | `vu/ps2_vu1_pkt_setup.inl`, `vu/ps2_vu1_pkt_mesh.inl`, `vu/ps2_vu1_pkt_lazy.inl`, `vu/ps2_vu1_pkt_batch.inl` (all in the PGO TU); **not** `gs_mesh.h`, the shaders or `vu/ps2_vu1_pkt.inl` |
 
 Why not written in this job: the plan's own efforts are M (item 4), M-H 4-6 days (item 3) and M-H 5-8 (item 1), each
@@ -112,6 +112,73 @@ owned by items 3 / 4; deferring it only pays if `gsmesh::setLast` stops recomput
 last vertex on the GPU side or from a cached row set); (c) the strip families 13 / 14 (stripPos, `tagT<Skin28>` /
 `<Ad23>` vertex kernels: they need their own vertex-stage code, i.e. the GLSL, `dksh_rz.py` and very likely
 `gs_mesh.h` -> the 2-3 h rebuild); (d) the prologue `pro` (0.57 ms/f) is mostly the sphere / cull decision and stays.
+
+## VIF-a: span plans of the VIF walk (agent cpu-vif, 2026-12-25; code only)
+
+**What.** `vu1pktGameWalk` (the GS worker's walk of the register / UNPACK commands between two other VIF commands,
+`vu1pkt::walk`, gow2-nat25) is a dependent chain: each command's offset is known only after the previous command's
+decode (UNPACK size from NUM, VN / VL and CYCLE), so its command-word loads (cold EE RAM) come one after another, and each
+command pays the size / CL / WL / completeness arithmetic. The game sends the same spans every frame (REF'd model packets
+at the same EE addresses). With `GOW_VIF_PLAN=1` (new `vu/ps2_vu1_pkt_plan.inl`, `vu1pkt::plan`, hooked at the top of
+`vu1pktGameWalk`; nothing else changed):
+- the first walk of a span records its commands in a direct-mapped slot keyed by the span's address `data + pos` (1024
+  slots, <= 32 steps each, 12 bytes a step: VIFcode word, offset from the span start, UNPACK payload bytes; ~420 KB bss),
+  with CYCLE at the span start;
+- a later walk at that address with the same CYCLE prefetches every recorded command word at once (the chain's loads in
+  parallel), then per step: the step complete inside the call's bytes? load the word, equal to the recorded one? apply it
+  (walk's body; only the payload size comes from the record, address / mode / CL / WL / mask from the live registers,
+  STMASK / STROW / STCOL payloads and UNPACK sources from the stream, the UNPACK through the same `unpackInto`);
+- the first step that differs or would be incomplete ends the replay; the plain walk takes over from there and records the
+  rest into the slot (the matched prefix kept). After the last step the plain walk always runs on (it stops at once on the
+  command that ended the recorded span, or goes on, recording);
+- a span whose first command walk would not apply (IRQ bit, MSCAL / DIRECT / MPG / ..., < 4 bytes) returns at once without a
+  slot (processVIF1Data calls the walk before every command of its general loop);
+- not with `GOW_VU1_LAZY` (lazy::g_mode > 0: the plain walk); `GOW_VU1PKT_KINDTIME=1` times the plan path as the walk.
+
+**Exactness argument.**
+1. Induction over the steps: before step k the registers equal what the plain walk would have at that offset. Step 0's
+   offset is 0 for both. If steps 0..k-1 were applied, the plain walk's offset for command k is the sum of their sizes; a
+   size depends only on the command word (verified equal) and, for an UNPACK, on CYCLE at that command, which is the
+   span's start CYCLE (checked equal) changed only by STCYCL words among the earlier steps (verified equal). So the
+   recorded offset and payload size are the plain walk's.
+2. A step is applied only if its bytes end inside `[q, q + m)` (the recorded offset of the next step / the span end <= m):
+   the walk's own completeness tests (`pos + 4 <= n`, `pos + 4 + u.bytes <= n`, `+8` for STMASK, `+20` for STROW /
+   STCOL) all pass; the word has no IRQ bit (only applied commands are recorded, and the word is equal).
+3. The apply is walk's body for that word: the same Unpack fields (vn, vl, masked, num, cl / wl from r.cycle, addr with
+   r.tops, usn, mode from r.mode, mask from r.mask, src in the stream, bytes = the walk's value by 1.), the same
+   `unpackInto` (u.row / u.bytes are not read by it); the register commands the same assignments. r.code / r.num are
+   set after the last applied step to its word (nothing between reads them: unpackInto does not read r).
+4. Stopping early at any step and handing the rest to the plain walk is exact because walk's whole state is (r, the VU
+   data block, pos): it is resumable at any command boundary. The address key and the slot contents are only hints: a
+   stale slot, a collision or a changed stream fails the word compare / the CYCLE test / the bound and falls back.
+5. The stream bytes are only read; the writes go to the VU data block and r, which do not alias the stream (EE RAM or the
+   chain's join / inline buffers).
+
+**Check mode.** `GOW_VIF_PLAN=2`: every span runs the plan path on the real state and the plain walk on copies of the
+registers and the 16 KB data block; offsets, all 23 VIFRegisters words and the 16 KB compared; on a difference the
+plain walk's result is restored (old result kept) and `[vif-plan] BAD ..` printed (first 16).
+`[vif-plan] mode .. spans .. empty .. hit .. partial .. miss .. steps .. recorded .. check .. bad ..` every 2^14 spans
+(=2) / 2^20 (=1). `bad` must be 0; hit / (hit + partial + miss) and steps / recorded show whether the plans repeat.
+
+**Test plan (none run yet).**
+1. PC (gs worker on, the usual mesh env, fight + Rhodes Load + BOG80): `GOW_VIF_PLAN=2` -> bad 0, hit ratio (expected
+   high for in-place chains, low for inline CNT copies); `GOW_VIF_PLAN=1` tees (`tee_ab.sh`, 121 shots) -> 0 px; with
+   `GOW_VU1_LAZY=1` the `[vif-plan]` line must not appear (plan off); `GOW_VIF_PLAN=1 GOW_W1_SETUP=2` together: both
+   check counters 0.
+2. Console (the cpu2 GEN session's arm ON already sets `GOW_VIF_PLAN=1`): then on the USE package `GOW_VU1PKT_KINDTIME=1`
+   `[vu1-kind] vif ms` with the flag on vs off, worker ms/f in ABBA pairs vs flags off.
+
+**Expected (ESTIMATED).** VIF-a covers only the walk's own time (walk 0.54 of the 1.18 walk / parse ms/f at 1785, s.9):
+worker **-0.15 .. -0.35 ms/f at 1785, -0.2 .. -0.5 at 1020**, the high end only if the walk is stall-bound on the
+command words (the prefetch burst is the main lever); 0 or a small loss if the slot loads miss as often as the words.
+The rest of item 3's ceiling is **not written**:
+- VIF-b, the classify memo in `vu1pktGameRun` (kindOf / codeInfoFor / isProgram ~0.33 ms/f): exact only if it also
+  reproduces their side effects (codeInfoFor's slot pick `cur` and LRU ticks, isProgram's `gates()` copy), keyed by the
+  canonical generation, pc and the header entry word; a cached result per (gen, pc, entry) with those side effects
+  replayed is the next slice;
+- VIF-c, the MSCAL glue of processVIF1Data's general loop (the loop top, the opcode chain, DBF / TOPS, the direct run):
+  needs a span plan that crosses the MSCAL in `ps2_vif1_interpreter.cpp` (to be checked: that vu1AsyncWait / vif1RecFlush do
+  nothing on the direct-run path); the 0.36 ms/f of processVIF1Data is mostly per-command overhead there.
 
 ## One profile for everything: yes, one console session, two arms per route
 

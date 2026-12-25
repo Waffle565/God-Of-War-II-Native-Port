@@ -1203,3 +1203,14 @@ Only `-fsyntax-only` of the VU1 core TU so far (aarch64, clean); not built, not 
 1020 (GPU +0.05 .. +0.15): a fraction of the -1.5 .. -3.0 ceiling, whose rest is the strip families' vertex kernels
 (need GLSL + very likely gs_mesh.h) and the last tag (needs `vu/ps2_vu1_pkt.inl` and a setLast change). Design,
 exactness argument, check modes and test plan: port/cpu2/README.md "W1a".
+**Item 3, first slice VIF-a written (agent cpu-vif, 2026-12-25; ext gow2-cpu2, `GOW_VIF_PLAN`, off by default; =2
+check):** span plans of the GS worker's VIF walk (`vu1pktGameWalk`, new `vu/ps2_vu1_pkt_plan.inl`; `ps2_vif1_interpreter.cpp`
+and gs_mesh.h untouched): a span's first walk records its commands (VIFcode word, offset, UNPACK payload size) in a slot
+keyed by its address + start CYCLE; a later walk there prefetches all recorded command words at once (the walk is a
+dependent chain of loads), then applies each step only after its word compares equal and its bytes are complete, from the
+recorded size (the rest of the decode live); the first difference hands the rest to the plain walk, which re-records.
+Exact by construction (induction on the offsets: the same words from the same CYCLE give the same sizes; walk's state is
+resumable at any command; the key is only a hint). Only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built,
+not run. ESTIMATED worker -0.2 .. -0.5 ms/f at 1020 (the walk's own 0.54 ms/f at 1785 only); the classify memo (VIF-b,
+must replay codeInfoFor / isProgram side effects) and the MSCAL glue (VIF-c, interpreter) are the rest of the -0.8 .. -1.2
+and are not written. Design, exactness argument, check mode, test plan: port/cpu2/README.md "VIF-a".
