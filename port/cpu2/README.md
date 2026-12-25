@@ -563,3 +563,19 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
 - Open, waiting for the coordinator: walking between levels (do not start without the go); what to do about heat
   (e.g. retry from a cold start, a lower clock, or accept with the restart-at-breaks rule). update_irxpwr1 package and
   /root/irxpwr-ov kept for a rerun (cleanup line in port/irxpwr/build_sw.sh).
+
+## Thermal stop, launch check, level walk (agent sw-cpu2ab, fair-long2 successor, 2026-12-25 evening) - HANDOFF
+- Test package **update_irxpwr2** (ext gow2-irxpwr2 0fe51e6, main 22184cad, NOT a default): thermal stop + tskin in the
+  meter lines (docs/performance.md "Thermal stop"). Build: `bash port/irxpwr/build_sw_locked.sh update_irxpwr2 gow2-irxpwr2`.
+- Sessions: `port/cpu2ab/sess_walk.sh` (arm T = irxpwr2 + GOW_PWR_LOG=1 + GOW_THERM_STOP_C=$THERM_C; groups t / w / h),
+  console_hw_walk.sh = console_hw_heat.sh + the r22 launch-check fixes (log.txt deleted before launch, gamecheck.py
+  title-menu check before any key, GOW_RUN_NONCE in env.txt checked in the pulled log, no HOME-close when the game
+  ended itself). Examples: auto-stop test `THERM_C=44 HSECS=1200 bash port/cpu2ab/sess_walk.sh h T`; 60-min heat run
+  (user-approved 52 / 52 / 38, cold console only) `THERM_C=52 HSECS=3600 bash port/cpu2ab/sess_walk.sh h T`; level walk
+  `WCARD="$PWD/port/fullcheck/cards/st_<LEVEL>.ps2" THERM_C=48 bash port/cpu2ab/sess_walk.sh w T` then drive with
+  `bash port/cpu2ab/drive.sh <tokens>` (L<x>,<y>,<s> stick holds, clicks; prints a 640 px shot path) and end with
+  `touch port/cpu2ab/walk.end`. Timeline: `python -I port/cpu2ab/walk_report.py <run dir> [sector threshold]`
+  (the RHOD50 scene streams ~2000 sectors / 5 s: use a higher threshold to spot zone loads).
+- Runs: r21 (t, 44 C) no stop (max PCB 43.9); r22 INVALID (hbmenu under GoW II's title id; 90DNS Testing Utility ran).
+  User saves UNCHANGED after both; default restored.
+- Open: auto-stop proof (group h at 44), level walk, the cold 60-min run. Console use only on the coordinator's go.
