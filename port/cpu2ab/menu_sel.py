@@ -6,11 +6,13 @@ import sys
 from PIL import Image, ImageStat
 
 ROWS = (0.29, 0.42, 0.545, 0.675)
-if len(sys.argv) > 2 and sys.argv[2] == 'yn':  # the Yes / No confirm dialog (Si above, No below)
+X0, X1 = 0.2, 0.8
+if len(sys.argv) > 2 and sys.argv[2] == 'yn':  # the Yes / No confirm dialog (Si above, No below): short words, centre crop
     ROWS = (0.58, 0.70)
+    X0, X1 = 0.42, 0.58
 im = Image.open(sys.argv[1]).convert('L')
 w, h = im.size
-m = [ImageStat.Stat(im.crop((int(w * 0.2), int(h * (r - 0.035)), int(w * 0.8), int(h * (r + 0.035))))).mean[0] for r in ROWS]
+m = [ImageStat.Stat(im.crop((int(w * X0), int(h * (r - 0.035)), int(w * X1), int(h * (r + 0.035))))).mean[0] for r in ROWS]
 best = max(range(len(ROWS)), key=lambda i: m[i])
 second = sorted(m)[-2]
 print(best, ' '.join(f'{x:.1f}' for x in m))

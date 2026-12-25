@@ -82,4 +82,5 @@ def main(argv):
     return 0 if not fails else 2
 
 
-sys.exit(main(sys.argv))
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
