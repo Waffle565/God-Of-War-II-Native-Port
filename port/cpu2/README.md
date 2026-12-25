@@ -392,3 +392,14 @@ store is only kept for inspection); they cost most of the per-run overhead.
 **Merge** (`port/cpu2/merge_all.sh` = merge.sh over the 8 run dirs, paths with spaces quoted; equal weights, gcov-tool):
 8 runs x 57 .gcda -> **`/root/pgo-data-cpu2` 57 files, 924 KB** (ps2_vu1_core.gcda 315 KB, ps2_vif1_interpreter.gcda
 16 KB); `/root/pgo-data` (update_comb10's profile) untouched. Log port/cpu2/merge.txt.
+
+**USE `update_cpu2`** (`PGO=1 bash port/cpu2/build_locked.sh update_cpu2`: worker-only PGO USE on `/root/pgo-data-cpu2`,
+PGO sources ps2_vu1_core.cpp + ps2_vif1_interpreter.cpp, overlay /root/cpu2-ov 1.3 GB over /root/irxfix-ov): EXIT 0, no
+coverage-mismatch warning, main md5 **52eea99dda1a1bbb92ad05d99216d26f** (`port/switch/out/update_cpu2`, ELF
+/root/elf_update_cpu2.elf, text 70.2 MB). The build was paused (SIGSTOP of the one remaining compiler, the VU1 core TU,
+RSS 3.2 GB) 09:32-09:49 while Windows free RAM sat at 5.6-5.7 GB (< the manager's 6 GB rule; the rest was other
+processes), then resumed on the manager's one-time exception (stop only < 4 GB free or < 6 GB free commit; not hit).
+Not done here (separate steps): the A/B pairs (update_cpu2 flags on vs off vs update_irxfix), the WSL cleanup of the GEN
+intermediates (/root/cpu2g-ov 1.4 GB, /root/elf_update_cpu2gen.elf, port/switch/out/update_cpu2gen) and D: moves.
+OREF stays verified only on the routes tested (PC gate section); the GEN session ran it =1 on the four console routes
+above without a check mode.
