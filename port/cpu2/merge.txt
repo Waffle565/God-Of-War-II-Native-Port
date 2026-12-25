@@ -1,0 +1,15 @@
+run 1: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/f1_on/run1x/pgo (57 files)
+run 2: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/f1_off/run1x/pgo (57 files)
+run 3: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/f2_on/run3/pgo (57 files)
+run 4: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/f2_off/run3/pgo (57 files)
+run 5: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/r_on/run3/pgo (57 files)
+run 6: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/r_off/run3/pgo (57 files)
+run 7: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/x_on/run3/pgo (57 files)
+run 8: /mnt/c/Users/lovas/Claude/God Of War II/port/cpu2/x_off/run3/pgo (57 files)
+57
+#root#gow2-switch-build#ps2xRuntime#CMakeFiles#ps2_runtime.dir#src#lib#Kernel#EeScheduler.gcda
+#root#gow2-switch-build#ps2xRuntime#CMakeFiles#ps2_runtime.dir#src#lib#Kernel#NativeMc2.gcda
+#root#gow2-switch-build#ps2xRuntime#CMakeFiles#ps2_runtime.dir#src#lib#Kernel#Stubs#Audio.gcda
+MERGE_DONE
+924K	/root/pgo-data-cpu2
+920K	/root/pgo-data

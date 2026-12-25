@@ -369,3 +369,26 @@ Peaks are logged by build_bg.sh in `peak_<name>.txt` (WSL used MB, 20 s samples)
 lock, JOBS 4, nice 19; ext gow2-cpu2 1d6b2d0): EXIT 0, main md5 **e0c73390e89ebc82dc77d92a88d2deec**, ELF
 `/root/elf_update_cpu2gen.elf` (text 72.5 MB), overlay /root/cpu2g-ov 1.4 GB; ~40 min (06:3x-07:14). Windows free RAM
 touched 5 GB once near the end (the link); no pause was needed. prune_elf.sh before the build freed 5 GB in WSL.
+
+**Profile session** (handheld, FTP, console_hw_c10.sh, default GEN clocks EMC / GPU max as comb10's GEN session). Each
+run took ~15-19 min with install / counter pull / store pull / restore, so 8 runs would have been ~2.2 h in one hold: the
+session was split into **two holds, one arm each** (`sess_gen_arm.sh` = sess_gen.sh with `ARMS`; hold 1 arm ON 07:15-08:21
+via sess_gen.sh stopped after x_on, hold 2 `ARMS=off` 08:21-09:24, 3748 s). Every run: test main installed and read back
+e0c73390, **ACCEPT ok**, LOADCHK ok (the three Load routes), 2 dumps, **57 of 57 .gcda pulled**, the default restored and
+read back 61d8e6a8 after the run, SD at the end `log_prev.txt log.txt users lang` (x_off/final_ls.txt), no store / pgo
+folder left. Montages (looked at, all correct): `port/cpu2/{f1,f2,r,x}_{on,off}_montage.jpg`.
+
+| run | route | result | montage |
+|---|---|---|---|
+| f1_on / f1_off | sw-ab3 fight (1x) | ACCEPT ok / ok | menu, save, arena fight: correct |
+| f2_on / f2_off | CMBT11 arena, Load + 180 s | ACCEPT + LOADCHK ok / ok | **the arena stays on the challenge text box (needs triangle); Kratos stands, no fight**: correct rendering, but the route trains a static arena scene, not combat |
+| r_on / r_off | RHOD50 Load + 150 s | ACCEPT + LOADCHK ok / ok | gameplay, then the Zeus in-engine cutscene, ends on the FMV: correct |
+| x_on / x_off | BOG80 Load + 150 s | ACCEPT + LOADCHK ok / ok | light shafts room, Kratos attacks in place: correct |
+
+Arm ON counters (f1_on log): `[vif-plan] .. bad 0` (hit 6.4 M of 45.1 M spans), `[gs-drawcache] .. bad 0 bad_lookup 0`.
+Store pulls (`ftp_tree.py gettree`) timed out on several runs (a TimeoutError traceback in the run log, harmless: the
+store is only kept for inspection); they cost most of the per-run overhead.
+
+**Merge** (`port/cpu2/merge_all.sh` = merge.sh over the 8 run dirs, paths with spaces quoted; equal weights, gcov-tool):
+8 runs x 57 .gcda -> **`/root/pgo-data-cpu2` 57 files, 924 KB** (ps2_vu1_core.gcda 315 KB, ps2_vif1_interpreter.gcda
+16 KB); `/root/pgo-data` (update_comb10's profile) untouched. Log port/cpu2/merge.txt.
