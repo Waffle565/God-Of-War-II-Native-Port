@@ -577,3 +577,7 @@ B vs A: 4 pairs (r02_f17_B/r01_f17_A, r05_f17_B/r06_f17_A, r08_f17_B/r09_f17_A, 
   screenshots: the first tile must be GoW II and the picker card must be "Claude". After launch it checks the title id
   and the boot log's test-card save path. Any mismatch closes the app and stops the session. (The fair review found that
   switch_lib.sh starts the first tile and picks the profile by position.)
+  First console run (r14_f17_A): tile / profile / title passed, the boot-log read failed safe (the running game keeps
+  log.txt open for writing, sys-ftpd 450). Since then (coordinator option (a)) the save-path test runs after close
+  (finish(), log pulled; mismatch = run invalid + session stop), and every session ends with a read-back of the user's
+  own saves against the protected backup manifests (port/cpu2ab/save_verify.sh; details in port/cpu2/README.md).
