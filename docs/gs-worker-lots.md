@@ -193,3 +193,8 @@ Ext branch **`gsw/lot1`** (worktree `ext/PS2Recomp-lot1`, off gow2-comb10 3bffa1
   which puts the cursor back on the first tile**); port/ab2/sess.sh now presses HOME before every run when nothing
   runs, and stops on "game did not start".
 - sw-ab2 hold 3 (een1 with `GOW_EENAT_ALL=0` vs comb10, equal GameThread): docs/ee-native-plan.md s. 5.
+
+## 6. After lot 1: GS-thread draw program delta (agent cpu-cut1, 2026-12-25)
+Not one of the lots above: the ranking at CPU 1020 is optimize-plan.md s.14.1. Its top item buildable with update_comb10's
+PGO profile (the GS thread's draw program / uniform work, `gpu/gs_hw_backend.cpp` only) is built as update_cpu1, ext
+`gow2-cpu1`, env `GOW_GS_DRAWCACHE` (off by default; =2 check mode). Not run; PC tee pending. port/cpu1/README.md.

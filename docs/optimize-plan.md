@@ -1156,3 +1156,34 @@ is measured. **Lowest realistic clocks for 50 fps** from the sweep data with the
   the worker (21.8 -> ~19.2); EMC 1331 only if a pair shows the GS thread's +1.8 ms fits.
 - Stock clocks remain the 30 fps profile (11.2 #2) unless A0's exact split (needs the build in the A0 section)
   shows A1 / A5 at their top ends.
+
+### 14.1 Ranking of the remaining worker / GS-thread items at CPU 1020 (agent cpu-cut1, 2026-12-25)
+Desk ranking, then the top buildable item built (no console, no PC run). MEASURED = sampled time of the code the item
+touches (its ceiling): the p1 sampler at 1785 (s.1a / 1b, update_comb3) and wprof (s.9, update_comb9), scaled by the
+measured 1785 -> 1020 factors of s.14 (worker x1.52, GS thread x1.51). ESTIMATED = the cut, from s.11.2 / 12.4 / 14
+unless marked new. Ordered by the low end of the estimate; "build" = can it be built with update_comb10's recipe
+(same PGO profile: the worker's PGO covers `vu/ps2_vu1_core.cpp` + its .inl and `ps2_vif1_interpreter.cpp`, and any
+change there makes the profile stale, so a worker item needs its own GEN session first).
+
+| # | item | thread | MEASURED ceiling at 1785 -> 1020 | ESTIMATED gain at 1020 | build with comb10's profile | note |
+|---|---|---|---|---|---|---|
+| 1 | W1 set-up into the mesh vertex stage | worker | set-up 2.78 + CPU vertex kernels 0.81 = 3.6 -> 5.5 | -1.5 .. -3.0 (GPU +0.3 .. +0.75) | no (PGO TU, GEN session) | medium-high risk (RZ bit-exactness of ERSQRT / DIV on the GPU) |
+| 2 | draw program / state delta (useDrawProgram 0.49, Impl::draw 0.73, bindProgramResources 0.25, meshWrapPlan 0.25, GSDrawState== 0.17, prepareDraw 0.11, flushPendingDraw 0.12) | GS thread | 2.12 -> 3.2 | -0.9 .. -1.3 whole group; **the useDrawProgram part built (update_cpu1): -0.3 .. -0.5** | **yes** | exact by construction (same GL calls); the Impl::draw part is one 1800-line function, no cheap delta found yet |
+| 3 | VIF segment plan replay | worker | walk / parse 1.18 + glue 1.21 = 2.4 -> 3.6 | -0.8 .. -1.2 | no (PGO TUs) | medium risk (stale plan = wrong state) |
+| 4 | output by reference | worker | memmove 0.93 (p1) -> 1.41 | -0.6 .. -0.9 | no (`vu/ps2_vu1_pkt.inl`) | the XGKICK copies cannot be by reference |
+| 5 | texture / CLUT bookkeeping on core 3 | GS thread | 2.69 -> 4.06 | s.14: -1.5 .. -2.3; **low end 0**: lot 1a moved 1.85 ms/f of set-up to GSStage and the GS thread did not drop (+0.23 ms/f, 3 pairs, gs-worker-lots.md s.5) | yes | ordering hand-off (store state per draw in stream order), M-H; gs-texbk.md: the in-thread variants (TEXBK) a tie |
+| 6 | CPU mesh model of the joined-CPU / seam / fallback batches (gsmesh::skin 0.67 + ExpandMesh 0.26) | GS thread | 0.93 -> 1.40 | 0 .. -0.7 (new) | yes | the joins exist for exactness (one batch's alpha passes, gow2-gpu9): a GPU form needs the same pass order |
+| 7 | particles on the GPU (tpart) | worker | tpart::run 0.98 -> 1.49 | 0 .. -1.4 | no | GPU cost unknown, and the GPU has no headroom at 307.2 |
+| 8 | deko3d submit / kernel (svcSendSyncRequest 0.37 + armDCacheFlush 0.18) | GS thread | 0.55 -> 0.83 | -0.1 .. -0.3 (new) | yes | fewer, larger submits; fence / ring rules |
+| - | PERF_DIAG per-batch clock reads | GS thread | 0.54 -> 0.82 | 0 for the shipped game (absent without `GOW_PERF_DIAG`) | - | present in every measured run, both arms: a measuring cost, not a gain |
+| - | submitMesh slot writes in place (lot 1b), setupRows on GSStage (lot 1a) | GS thread | - | measured 0 (lot 1 closed) | - | |
+
+**Top item by expected gain: W1 (worker), but it cannot be built with update_comb10's PGO profile** (it changes the VU1
+core TU: a GEN session first) and it costs GPU time the stock GPU clock does not have. **Top item buildable with the
+same profile: #2**, the GS thread's draw program / state work. Its first, contained part is built as **update_cpu1**
+(ext gow2-cpu1 9e64b57, `GOW_GS_DRAWCACHE`, off by default; exefs/main md5 2ef563c186d847669f59ce432e76a5d9): draw
+uniforms sent to the same variant by dirty bits instead of the 57-entry compare loop, the variant lookup through a
+direct-mapped node cache. Expected GS thread -0.2..-0.35 ms/f at 1785, -0.3..-0.5 at 1020 (ESTIMATED). Not run;
+PC tee check pending (PC busy). Flag, runs, verdict rule and parity test: port/cpu1/README.md.
+None of the items changes s.14's verdict: even at the top of #2 the GS thread at 1020 (23.25) needs #5 or #6 as well
+to reach 20 ms, and the worker (24.6) needs #1 + #3 + #4 at their top ends.
