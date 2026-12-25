@@ -12,10 +12,15 @@ commits; a fast-forward of the merge) + **cb5240e** = gow2-cpu1's GOW_GS_DRAWCAC
 
 | item | flag (reserved; off by default) | status | files (PGO TU = needs this session) |
 |---|---|---|---|
-| DRAWCACHE | `GOW_GS_DRAWCACHE=1` (=2 check) | **done** (cb5240e); PC tee pending; no console run before the tee shows 0 | `gpu/gs_hw_backend.cpp` (not PGO) |
+| DRAWCACHE | `GOW_GS_DRAWCACHE=1` (=2 check) | **done** (cb5240e); **PC gate passed** (cpu2-chk: =2 bad 0 on 14 routes, tee 0 / 121) | `gpu/gs_hw_backend.cpp` (not PGO) |
 | 4 output by reference | `GOW_GSOUT_REF=1` (=2 check) | **OREF written** (cpu-oref): PATH2 (VIF1 DIRECT) packets in guest RAM queued to GSStage as (pointer, size); only `-fsyntax-only` of the two TUs (aarch64, clean); not built, not run (section "OREF") | `gs/gs_stage.cpp`, `inc/gs/gs_stage.h`, one argument in `ps2_runtime.cpp`; **no PGO TU** (`ps2_vif1_interpreter.cpp`, `vu/ps2_vu1_pkt*.inl`, `ps2_memory.cpp`, gs_mesh.h untouched) |
 | 3 VIF segment plan replay | `GOW_VIF_PLAN=1` (=2 check) | **VIF-a written** (cpu-vif): span plans of the walk (`vu1pktGameWalk`); only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built, not run. Classify / MSCAL glue not written (section "VIF") | new `vu/ps2_vu1_pkt_plan.inl`, the hook in `vu/ps2_vu1_pkt.inl` (both in the PGO TU); `ps2_vif1_interpreter.cpp` **not** touched |
 | 1 W1 set-up into the vertex stage | `GOW_W1_SETUP=1` (=2 check, =3 poison) | **W1a written** (ext 875dd7c, cpu-w1): path A's float groups of Skin / Lit runs deferred to the first tag's record; only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built, not run. Rest of W1 (strip families, the last tag) not written | `vu/ps2_vu1_pkt_setup.inl`, `vu/ps2_vu1_pkt_mesh.inl`, `vu/ps2_vu1_pkt_lazy.inl`, `vu/ps2_vu1_pkt_batch.inl` (all in the PGO TU); **not** `gs_mesh.h`, the shaders or `vu/ps2_vu1_pkt.inl` |
+
+**PC gate passed for all four flags (cpu2-chk, 2026-12-25, exe of ext 1d6b2d0; section "PC gate"):** every =2 check
+mode bad 0 on the fight route plus 13 level / boss / movie routes, W1a =3 + VCHK 0 bad vertices, VIF-a off under GOW_VU1_LAZY,
+tees 121 / 0 for each flag alone and all four together (with and without RAWCPU). OREF verified only on the routes
+listed there. All four may be =1 in the GEN session.
 
 Why not written in this job: the plan's own efforts are M (item 4), M-H 4-6 days (item 3) and M-H 5-8 (item 1), each
 with its own check mode (chain-stream / KEYCHK-style walker-vs-plan, SETCHK + VCHK + RZCHK), and this agent's context
@@ -236,6 +241,76 @@ byte ..`. `bad` must be 0; `ref / path2` and the KB show how much of the PATH2 v
 range_insert / prepareAppend: worker **-0.2 .. -0.35 ms/f at 1785, -0.3 .. -0.5 at 1020**, times the `ref` byte share =2
 reports (lower if many DIRECTs are inline). Below s.14.1's -0.6 .. -0.9, which counted copies that cannot go by reference
 (the XGKICK / kick output, KeyTab::rehome). GSStage +0 .. +0.2 ms/f (in place reads miss more), on core 3's idle time.
+
+## PC gate (agent cpu2-chk, 2026-12-25): every flag passes, OREF included
+
+**Exe.** `port/cpu2/bin/ps2EntryRunner.exe` md5 fcbe1ad9bad446c5de12e41367bd2ce8 = ext gow2-cpu2 **1d6b2d0** = b749749 + one
+PC-only window change (`ps2_pad_rumble_win.cpp`, `GOW_WINDOW_HIDDEN`; not compiled for the Switch, no flag code touched).
+It was built by `port/cpu2/seedbuild.sh` (seed.sh from comb10's tree, pcbuild.sh = port/pwr's recipe: the seeded eenat
+lots deleted, MSVC -O2 -Ob1, no /Zi /DEBUG, -m:1, BelowNormal; first build 1835 s because the whole IOP lib and the 206
+runner unity files rebuilt, then 51 s). Every run went through `port/cpu2/checks.sh` / `levels.py`: GS worker on as on the
+Switch (`PS2X_GS_WORKER=1 GOW_GS_FINISH_ASINCRONO=1`; the walk, W1a, VIF-a and OREF only run on the worker),
+`GOW_GPU_MESH=0x3FFF35 TAIL=1 AFAIL=1 GOW_EE_PACE_STEPS=64`, audio off, no pad. Each run used the PC lock, the
+**separate hidden desktop** (port/hw/gowdesk, docs/pc-test-windows.md) and the outside window watcher. All 26 runs on the hidden desktop
+reported `visible 0`. Logs: port/gen/runs/cpu2*/, tee_cpu2*/, port/cpu2/fc/runs/cpu2_*/, port/cpu2/{chk_*,levels}.out.
+
+**Check modes, fight route (port/gen/run.sh, 330 s; last counter line):**
+
+| flag / mode | result |
+|---|---|
+| `GOW_GS_DRAWCACHE=2` (+ PERF_DIAG) | sends 5270479, fast 2717352, lookups 5270479, hits 4969248 (94 %): **bad 0, bad_lookup 0** |
+| `GOW_W1_SETUP=2` | armed 2490368, to record 2348585, finished at begin / flush 141782, dropped by a later tag 2348585, check 14789952: **bad 0**; SETCHK (`[gpu-mesh] .. setchk`) **bad 0** |
+| `GOW_W1_SETUP=3 GOW_GPU_MESH_VCHK=1` | armed 524288 (VCHK slows the run to ~13 fps); VCHK **0 bad verts** of 13.4 M (every component 0), 0 bad triangle lists, sprite / line 0 bad |
+| `GOW_VIF_PLAN=2` | spans 45056000: empty 6461631, hit 6734793, partial 111496, miss 31748080; steps 57.7 M of 209.5 M recorded; check 45056000: **bad 0** |
+| `GOW_VIF_PLAN=2 GOW_VU1_LAZY=1` | only the `span plans on` banner, **no counter line** (0 spans through the plan: the plan is off under LAZY, as designed) |
+| `GOW_GSOUT_REF=2` | path2 1638400, ref 466395 (8.5 GB), small 958585, outside 213420, check 466391: **bad 0** |
+
+**The four check modes together** (`GOW_GSOUT_REF=2 GOW_VIF_PLAN=2 GOW_W1_SETUP=2 GOW_GS_DRAWCACHE=2`, `levels.py`, the
+fullcheck reach and pad scripts: start-locator card, then 108 s of play or 182 s of fight, the movie 116 s). There were 13 runs on 9 start
+locations, 4 boss fights and a movie. **Every counter shows bad 0 in every run:**
+
+| route | OREF ref / path2 (KB by ref) | VIF-a check (hit) | W1a check | DRAWCACHE lookups |
+|---|---|---|---|---|
+| level RHOD10 | 210644 / 770048 (4.4 GB) | 17.3 M (2.79 M) | 4.89 M | 2.07 M |
+| level ISLE20 | 170124 / 622592 (2.7 GB) | 11.6 M (2.63 M) | 2.84 M | 1.78 M |
+| level BOG80 | 175448 / 655360 (2.6 GB) | 14.7 M (1.82 M) | 2.80 M | 1.87 M |
+| level PEGA50 | 184539 / 671744 (3.7 GB) | 12.3 M (2.02 M) | 2.11 M | 1.51 M |
+| level PAL17 | 254307 / 868352 (4.6 GB) | 11.6 M (2.03 M) | 2.54 M | 1.47 M |
+| level SPIR40 | 156999 / 573440 (6.1 GB) | 15.7 M (2.17 M) | 4.89 M | 1.40 M |
+| level ATLAS230 | 193556 / 704512 (4.7 GB) | 13.6 M (2.02 M) | 3.00 M | 1.58 M |
+| level ZEUS10 | 211587 / 770048 (5.2 GB) | 11.9 M (2.22 M) | 2.91 M | 1.66 M |
+| boss Colossus of Rhodes (RHOD10 card, fight script) | 407598 / 1458176 (7.7 GB) | 35.1 M (5.35 M) | 9.89 M | 4.45 M |
+| boss Kraken (PAL17 card, fight) | 526540 / 1720320 (8.0 GB) | 23.3 M (3.57 M) | 4.84 M | 2.89 M |
+| boss Theseus (ISLE20 card, fight) | 306789 / 1081344 (3.0 GB) | 23.2 M (5.07 M) | 5.47 M | 3.76 M |
+| boss Zeus / Blade of Olympus (RHOD50 card, fight) | 193816 / 720896 (2.8 GB) | 16.8 M (4.88 M) | 5.41 M | 2.11 M |
+| movie COLOSSUSEYE (GOW_MOVIE) | 215361 / 786432 (4.5 GB) | 17.1 M (2.78 M) | 5.20 M | 2.17 M |
+
+Every run reached gameplay (state 11). The reach is fullcheck's (start-locator cards `port/fullcheck/cards/st_<L>.ps2`, the
+same ones the fc10 suite PASSED with against PCSX2); the logs do not name the level, so the level is the card's.
+
+**Tees (port/gen/tee.sh, 121 shots, GS worker on, no RAWCPU unless marked):**
+
+| tee | flags | result |
+|---|---|---|
+| tee_cpu2z | none (control) | shots 121 nonzero 0, stale 0 |
+| tee_cpu2d | GOW_GS_DRAWCACHE=1 | shots 121 nonzero 0, stale 0 |
+| tee_cpu2w | GOW_W1_SETUP=1 | shots 121 nonzero 0, stale 0 |
+| tee_cpu2v | GOW_VIF_PLAN=1 | shots 121 nonzero 0, stale 0 |
+| tee_cpu2o | GOW_GSOUT_REF=1 | shots 121 nonzero 0, stale 0 |
+| tee_cpu2all | all four =1 (DRAWCACHE, W1_SETUP, VIF_PLAN, GSOUT_REF) | shots 121 nonzero 0, stale 0 |
+| tee_cpu2allr | all four =1 + GOW_GS_HW_RAWCPU=1 | shots 121 nonzero 0, stale 0 |
+
+**Verdict.** DRAWCACHE, W1a and VIF-a are exact on every route (they are exact by construction, and their check modes
+agree). **OREF survives**: 0 bad in 466391 (fight) + 3.21 M (13 routes) compared packets. Its assumption is that guest RAM under a by-reference
+PATH2 packet is not rewritten between the worker's push and the stage's process. That is **verified only on the routes
+tested**: the fight route of port/gen/run.sh (Rhodes card, arena fights, 330 s), the levels RHOD10, ISLE20, BOG80,
+PEGA50, PAL17, SPIR40, ATLAS230 and ZEUS10, the fights Colossus of Rhodes, Kraken, Theseus and Zeus / Blade of Olympus,
+and the movie COLOSSUSEYE. It is not exact by construction: a route that rewrites a chain block early would show as
+`[gs-out-ref] BAD`. Run the =2 check first on any new route class. Not tested: GOW_CHAIN_INPLACE=0 (the ref count should
+then be ~0) and RAWCPU with each flag alone. **All four flags may be used =1 for the GEN session.**
+Also noted: VIF-a's hit ratio is low on every route (15 % of spans on the fight, 12-29 % on the other routes; misses 57-76 %), so
+its gain will be at the low end of the estimate unless the slot keying is improved (most spans are seen with a new
+address or CYCLE).
 
 ## One profile for everything: yes, one console session, two arms per route
 

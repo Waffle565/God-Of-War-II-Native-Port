@@ -72,4 +72,7 @@ so the helper reads the primary flag every time.
 
 Afterwards the app group still saw PS2-Recomp windows several times. Only one of those cases was a cpu2-chk run
 (04:41:04-04:41:35). The separate desktop and the outside watcher make "never visible" checkable on every run.
-Trial on the hidden desktop: see port/cpu2/README.md "PC gate" (GL context, tee, watcher result).
+Hidden-desktop trial (05:02-05:09, flags-off tee tee_cpu2z): the GL context on the hidden desktop is the hardware
+one (NVIDIA RTX 3080 Ti, GL 3.3, 60 fps); tee shots 121 nonzero 0; the watcher took 9660 samples and saw 0 visible windows.
+The whole cpu2 gate then ran this way (26 runs, every one `visible 0`; port/cpu2/README.md "PC gate"). So the desktop is
+the default path, and the hidden window is the second layer.

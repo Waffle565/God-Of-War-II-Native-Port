@@ -9,6 +9,7 @@ os.environ['FC_OUT'] = os.path.join(H, 'fc')
 os.environ['FCBIN'] = os.path.join(H, os.environ.get('PCBIN', 'bin'))
 sys.path.insert(0, os.path.join(ROOT, 'port', 'fullcheck'))
 import fullcheck as fc  # noqa: E402
+fc.ppm_to_jpg = lambda paths: []  # no shots are taken here (caps empty); the login shell python may lack PIL
 
 ITEMS = ['level:RHOD10', 'level:ISLE20', 'level:BOG80', 'level:PEGA50', 'level:PAL17', 'level:SPIR40',
          'level:ATLAS230', 'level:ZEUS10', 'boss:Colossus_of_Rhodes', 'boss:Kraken', 'boss:Theseus',
