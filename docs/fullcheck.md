@@ -361,3 +361,32 @@ per-item lines port/fc10/results.txt. fps numbers are dirty (other jobs on the P
   paths (0x4ac8 with bank 0 / -1, 0x2ea0 stream evict).
 - Also seen in the comb10 logs (ISLE15, Atropos): `[gs-hw] mesh program (stage family N) link failed` after a cgc
   "vertex shader ... too many instructions" (gp5vp); not judged by the suite, not in the comb8 ISLE15 record: open.
+
+## Level-to-level walking probe (gow2-walkprobe, 2026-12-25, PC only)
+Question: can a test reach a real level exit and cross it by walking (fair: the first thing a good visitor meets)?
+- **No game-made save past the opening exists.** Every GoW II card / store in the repo, `D:\Claude Archive\GoW-Archive\gow2`
+  and the protected user-save backup (129 distinct card contents scanned, .ps2 / .mcd / .saves) is the Rhodes debug save
+  (`port/pcsx2cmp/cards/rhodes.ps2`: RHOD10, hero at -1744,3712,-5248, "Not A Save Point") or a `cardlevel.py` edit of
+  it (level name + hero matrix only; the entity state blocks stay RHOD10's). The 4 PCSX2 .p2s states in the archive
+  (`port/pcsx2cmp/runs/R1`, `R2`) cannot be loaded by the port. The GoW II folder of the user-save backup holds no save.
+- **Start-locator cards leave Kratos without control** outside the opening: st_RHOD16 (run tr_r16b) shows no HUD and
+  Kratos stays in place under 50 s of stick input; PCSX2's capture of the same card is identical (fc10 montage), so
+  this is the card edit, not the port (also the console r28 PEGA42 symptom). A card with Kratos placed inside RHOD16's
+  `ESC_goloadcheck20` (tr_r16a) stays in game state 5 (never 6 / 9 / 11) with the level drawn and Kratos idle; PCSX2 not
+  tried with that card.
+- **A forced warp gives a controllable Kratos, and from there a real walk crossed into the next level** (tr_r16w:
+  Rhodes card, `GOW_WARP=RHOD16 GOW_WARP_STAY=300`, then stick input): HUD on, Kratos moved, dropped off the RHOD16
+  ledge into the water and arrived in RHOD15 (its swim tutorial message on screen, 26 s after the warp). EE RAM:
+  'rhod15' strings 2 -> 30 and 'rhod20' 2 -> 22 between 68 s and 121 s, so both neighbours were streamed in.
+  59.5-60 fps throughout, no error lines after the warp; the game then waits on the tutorial message (paused, no fps
+  line). Three `989 ERROR 32 / 26 / 18` lines come at the warp request itself (60.0 s, before the arrival): the forced
+  warp's sound teardown, absent in the walk.
+- **Test helper for a bot from New Game: none exists.** No env flag, pnach or debug variable makes Kratos invulnerable
+  or enemies weak. `GOW_PNACH` takes plain EE data writes only (no pointer codes), and the hero's health is behind a
+  pointer (`*0x2D8734` -> object, float at +0x178). Cost of a test-only `GOW_TEST_GOD=1`: ~20 lines in
+  `gow2VsyncWait` (port/overrides/gow2_overrides.cpp, beside the warp hook that already reads that health: keep the
+  health at its first gameplay value), one runner rebuild and one PC check; for the console one package build. Limits:
+  scripted deaths (death zones, failed QTEs) could get stuck with the health held up, and invulnerability alone does
+  not get a blind-mashing bot through the opening's scripted parts.
+- Runs (gitignored): `port/cpu2/fc/runs/tr_r16a`, `tr_r16b`, `tr_r16w` (port/cpu2/bin, hidden desktop, watcher
+  `visible 0` each, audio off).
