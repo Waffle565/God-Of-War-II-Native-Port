@@ -56,4 +56,6 @@ the fragment side of the mesh draws.
 
 - PC oracle tee check of gow2-stg1 with the flags off (PC busy: user playing). The change is deko3d-only (gs_dk.cpp is
   not built into the PC exe), so the PC tee can only confirm the shared sources are untouched.
-- Console session (another agent): the runs above, restore the default after each.
+- Console session: done 2026-12-25 by sw-clk3 (runs port/clk3/r07_g1_fs, r08_g2_vs, r09_g3_off; FS and VSDIAG=1 at
+  1785 / 307.2 / 1331.2, flags off at default clocks): results in docs/performance.md "update_stg1: per-stage fragment
+  and vertex-only GPU time". VSDIAG=2 not run.

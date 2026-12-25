@@ -8,5 +8,7 @@ cd "/c/Users/lovas/Claude/God Of War" || exit 1
 IP=$(tr -d ' \r\n' < port/switch/bot_ip.txt | sed 's/:.*//; s/[.]/[.]/g')
 export TRANSFER=ftp AGENT=sw-clk1 CARD_SRC="$G2/port/hw/con1/hw_test.mcd" MIG_SRC="${MIG_SRC:-$G2/port/hw/con1/hw_mig.mcd}" EXTRA_ENV="${3//,0x222780/}" EXTRA_ENV2="${4:-}" EXTRA_ENV3="${5//,0x222780/}"
 echo "C: free $(powershell -NoProfile -c "[int]((Get-PSDrive C).Free/1GB)" | tr -d '\r') GB"
+# NOTE (sw-clk3, 2026-12-25): the powershell free-space check above can flash a console window on the PC; port/clk3/runcon.sh
+# replaces it with python -I shutil.disk_usage (windowless). Copy that line when reusing this script.
 bash "${CONSOLE_HW:-$G2/port/ram/console_hw_ram.sh}" ${UPD:?UPD} "$G2/port/clk1/$1" "$2" 2>&1 | python -u "$G2/port/hw/redact_run.py" | sed -u -E "s/$IP/<console>/g; s/(user|USER|pass|PASS)[^ ]*/<redacted>/g" > "$G2/port/clk1/$1.log"
 echo "exit ${PIPESTATUS[0]}" >> "$G2/port/clk1/$1.log"

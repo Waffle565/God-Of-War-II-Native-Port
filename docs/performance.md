@@ -380,3 +380,46 @@ At ~52 fps, 1 fps is ~0.37 ms/f on the limiting thread, which the per-unit loads
 Applied to the past checks: sw-clk2's C (CPU 1581) fails rule 3 on every CPU thread (+0.76 / +1.77 / +1.53 raw;
 worker per 1000 runs +0.70 = +1.4 ms/f, GS thread CPU per draw +2.27 us = +1.3 ms/f) while the GPU passes (-0.2 us per
 draw); the per-unit forms give the same verdict as sw-clk2's fps rule, with a third of the spread.
+
+### update_stg1: per-stage fragment and vertex-only GPU time (sw-clk3, 2026-12-25)
+Job from the coordinator, package **update_stg1** (installed md5 c5802527, read back; port/stg1/README.md) as the test
+package, same fight / method / restore as above (`port/clk3/sess_j4.sh 4`, runs r07-r09 of hold 2; default
+update_comb10 restored and read back d3e05ae0 after each, env.txt removed, ACCEPT ok in all 3). r07 / r08 at stage A
+clocks **1785 / 307.2 / 1331.2**; `GOW_GS_GPU_TIME=2` not set. Summaries `python -I port/stg1/stgsum.py <run dir>`.
+
+| run | env | fps mean | min | GameThread | worker | GS thread (fence wait) | GPU busy (draw / vsdiag / shuffle) |
+|---|---|---|---|---|---|---|---|
+| r07 g1 | `GOW_DK_GPU_TIME=1 GOW_DK_GPU_FS=1` | 41.7 | 34.8 | 12.40 | 15.99 | 23.74 (9.27) | 22.54 (18.85 / - / 2.96) |
+| r08 g2 | `GOW_DK_GPU_TIME=1 GOW_DK_VSDIAG=1` | 36.1 | 30.4 | 12.43 | 15.68 | 27.52 (13.36) | 26.63 (19.09 / 3.92 / 2.90) |
+| r09 g3 | none (flags off), default clocks | 50.9 | 45.8 | 12.73 | 17.20 | 17.32 | (no GPU timer) |
+r07 matches sw-clk2's A0 runs at the same clocks (42.5 fps, GPU 22.3), so the FS print costs nothing visible; r08's
+fps / loads are not comparable (the serialised repeats add 3.9 ms/f of GPU time, as the README says). r09 (flags off)
+is inside today's comb10 A range (50.2-54.6 fps, worker 16.4-17.1, GS thread 15.4-18.4): it behaves like comb10.
+Montages: r07 / r08 correct; r09 correct up to s_12, its fight_end frame is a full-screen red radial blur (looks like the
+game's death transition; sw-clk1's comb10 r16 also ended on a death screen); not checked further.
+
+**Fragment stages** (r07, top-12 per window, ms/f; "mesh" = the part drawn behind a mesh vertex stage; spans hold the
+whole draw, vertex work included):
+| fragment stage | ms/f | M frag/f | ns/frag | behind mesh | instr |
+|---|---|---|---|---|---|
+| e38c6d18 | **5.49** | 1.06 | 5.18 | 5.49 | 204 |
+| 5f5948f7 (the shuffles: 2.96 ms, 1.16 M = A0's shuffle row) | 2.96 | 1.16 | 2.55 | 0 | 84 |
+| 38cf861d | 2.71 | 0.72 | 3.74 | 0 | 204 |
+| 47152b07 (uber) | 1.64 | 0.53 | 3.09 | 0 | 1020 |
+| a07bba2b | 1.48 | 0.14 | **10.90** | 1.28 | 180 |
+| 658ba1ce / 658f3721 / a5e58b3e / 159289b6 / 57fe5ca2 / b984cb0d / 2e2299cc / 00000002 | 1.16 / 1.04 / 0.66 / 0.63 / 0.51 / 0.51 / 0.45 / 0.19 | | | a5e5 0.66, 1592 0.35, 2e22 0.45 | |
+Top 5 by cost: e38c6d18 5.49, shuffle 2.96, 38cf861d 2.71, 47152b07 1.64, a07bba2b 1.48. Sum of the draw stages
+(shuffle excluded) 16.5 of the 18.85 ms/f draw time (the rest is outside the per-window top lists); behind mesh stages 8.24.
+
+**Vertex-only** (r08, mode 1 = each mesh draw repeated with the rasterizer off after a full barrier: an upper-side
+figure): **3.92 ms/f in total** (`vsdiag`); by vertex stage (vertex-only ms/f, K vertices/f, ns/vertex | that stage's
+normal draw ms/f): f4f8c0f6 0.87, 23.3 K, 37 | 3.26; 8ebd988b 0.57, 11.5 K, 50 | 1.48; 79502dfe 0.54, 24.8 K, 22 | 1.20;
+f41ff93c 0.53, 6.2 K, 85 | 0.79; 76afb2cc 0.42, 24.1 K, 18 | 0.12 (outside the normal top list); the rest <= 0.18.
+Top 5 vertex stages = these five.
+
+**What it means for A0's split** (performance.md "A0 at stage A clocks"): the mesh draws (~8.2 ms/f) split into **vertex
+<= 3.9** and **fragment >= 4.3** ms/f; with the plain draws' ~8.3 ms/f (fragment, vertex negligible) the fragment side
+is **~12.6 ms/f** (up to ~14.9 with the 2.3 ms outside the top lists) and the mesh vertex side **<= 3.9**, below A0's
+least-squares 5-7. So A5 (mesh vertex fetch) can win at most ~3.9 ms/f at 307.2 (s.14's 0..-2 stays plausible, its top
+end is near the ceiling); A1 (fragment work) is the larger pool, led by e38c6d18 behind mesh stages (5.5 ms/f,
+5.2 ns/fragment against 2.3-3.7 for the same 204-instruction count elsewhere) and a07bba2b (10.9 ns/fragment).
