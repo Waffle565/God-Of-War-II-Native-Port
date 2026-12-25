@@ -3,6 +3,23 @@
 Every PC game run (the fullcheck suites, tees, check modes) must never reach the user's screen: no window on the main
 monitor, no focus, no taskbar button, no sound. This page says how that is decided and why.
 
+## Layer 1: a separate hidden desktop (default since 2026-12-25)
+
+`port/hw/gowdesk/gowdesk.exe run <desktop> <exe> [args]` (source `gowdesk.cs`, built with the .NET Framework `csc.exe`)
+creates the desktop `WinSta0\<desktop>` (CreateDesktop; it is never switched to, so nothing on it is ever on the screen)
+and starts the exe there with `STARTUPINFO.lpDesktop`. The std handles, the environment and the exit code are passed
+through, and the child runs in a job object with KILL_ON_JOB_CLOSE, so killing gowdesk kills the run.
+`port/gen/run.sh` and `port/fullcheck/run_port.sh` use it when `PC_DESKTOP=<name>` is set (unset = the old direct
+start). `pc_window_setup` (below) exports `PC_DESKTOP=gow_hidden` unless `PC_WINDOW_MODE=screen`.
+
+The outside check: `gowdesk.exe watch <s> <log> [stopfile]` runs on the user's desktop. About every 50 ms (40 ms sleep plus
+the enumeration) it enumerates the top-level windows and logs each visible window of ps2EntryRunner.exe or gowdesk.exe,
+or with "PS2-Recomp" in its title (`VISIBLE <time> pid .. rect .. title ..`). It ends with
+`WATCH_END .. samples <n> visible <v>`. `pc_window_watch_start <log> <s>` / `pc_window_watch_stop <log>` wrap it, and a run
+passes only with `visible 0`. port/cpu2/checks.sh and levels.py start it for every run.
+
+## Layer 2: the window itself
+
 ## The rule (port/hw/pc_window_env.sh, since 2026-12-25)
 
 The window placement is decided **at every launch** from the monitors that are active right now, never fixed in a script:
@@ -20,7 +37,17 @@ The window placement is decided **at every launch** from the monitors that are a
   started.
 - Minimized windows (`GOW_WINDOW_BACKGROUND=1` alone, SW_SHOWMINNOACTIVE) are never chosen: they have a taskbar button.
 
-Usage in a run script (after `source port/hw/pc_lock.sh`, which still exports `GOW_WINDOW_DISPLAY2=1` /
+Usage in a run script (desktop + watcher + window rule):
+
+```bash
+source port/hw/pc_lock.sh; source port/hw/pc_window_env.sh
+pc_window_setup "$BIN" || exit 1                 # exports PC_DESKTOP (hidden desktop), sets WENV
+pc_window_watch_start w.log 1500
+bash port/gen/run.sh <name> <secs> ... $WENV      # run.sh / run_port.sh start the exe through gowdesk
+pc_window_watch_stop w.log || echo "a window was visible: stop"
+```
+
+Older form, without the desktop (after `source port/hw/pc_lock.sh`, which still exports `GOW_WINDOW_DISPLAY2=1` /
 `GOW_WINDOW_BACKGROUND=1`; the helper's words go after them on the runner's env line, so they win):
 
 ```bash
@@ -43,5 +70,6 @@ its window at 0,0 on the main screen. The run.log line read `[gow-window] DISPLA
 shown without activation`. The user saw the windows. The device name says nothing about which monitor is the main one,
 so the helper reads the primary flag every time.
 
-Not yet tried: running the game on a separate hidden Windows desktop (CreateDesktop), which keeps everything off the
-screen whatever the monitors. That is pending: whether the GL context works there and the tees stay identical.
+Afterwards the app group still saw PS2-Recomp windows several times. Only one of those cases was a cpu2-chk run
+(04:41:04-04:41:35). The separate desktop and the outside watcher make "never visible" checkable on every run.
+Trial on the hidden desktop: see port/cpu2/README.md "PC gate" (GL context, tee, watcher result).

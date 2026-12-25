@@ -14,8 +14,11 @@ for t in $(seq 50 3 $((END - 3))); do
   g="$g,$t:$b"
 done
 [ -n "${PAUSE_AT:-}" ] && g="$g,$PAUSE_AT:start*0.2"
+# cpu2-chk (2026-12-25, docs/pc-test-windows.md): PC_DESKTOP=<name> runs the exe on that separate hidden desktop
+# (port/hw/gowdesk/gowdesk.exe run: CreateDesktop + STARTUPINFO.lpDesktop, env / std handles / exit code passed through).
+LAUNCH=(); [ -n "${PC_DESKTOP:-}" ] && LAUNCH=("$ROOT/port/hw/gowdesk/gowdesk.exe" run "$PC_DESKTOP")
 env GOW_PC_NOPAD=1 GOW_AUDIO_OUT=0 GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_PAD_GUION="$g" GOW_FPS_LOG=5 \
-    GOW_MC0="$W\card.ps2" "$@" "${BIN:-$ROOT/port/gen/bin}/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
+    GOW_MC0="$W\card.ps2" "$@" "${LAUNCH[@]}" "${BIN:-$ROOT/port/gen/bin}/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
 pid=$!
 sleep 2; wp=$(cat /proc/$pid/winpid 2>/dev/null)
 trap '[ -n "$wp" ] && taskkill //PID $wp //F >/dev/null 2>&1; kill -9 $pid 2>/dev/null' EXIT INT TERM

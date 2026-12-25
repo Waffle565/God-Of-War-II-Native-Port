@@ -2,8 +2,9 @@
 # cpu2-chk: PC exactness gate of ext gow2-cpu2 b749749 (port/cpu2/README.md "PC gate") with port/cpu2/bin.
 # Every run: fight route (port/gen/run.sh / tee.sh), GS worker on as on the Switch (PS2X_GS_WORKER=1
 # GOW_GS_FINISH_ASINCRONO=1: the walk / W1a / VIF-a / OREF code runs only on the worker), the mesh env of port/cpu1/checks.sh,
-# under port/hw/pc_lock.sh, audio off, no pad; the window env from port/hw/pc_window_env.sh at every launch (hidden unless a
-# non-primary DISPLAY2 exists) + its watchdog pc_window_guard (a visible window is killed and the script stops).
+# under port/hw/pc_lock.sh, audio off, no pad; port/hw/pc_window_env.sh at every launch: the exe on the separate hidden
+# desktop gow_hidden (gowdesk) + the window rule, and the outside watcher on the user's desktop (~50 ms) for the whole
+# stage: any visible runner window stops the script (docs/pc-test-windows.md).
 # Stages (ONLY=<list of names>, space separated):
 #   chk: a (DRAWCACHE=2) w2 (W1_SETUP=2) w3 (W1_SETUP=3 + VCHK=1) v2 (VIF_PLAN=2) vl (VIF_PLAN=2 + VU1_LAZY=1) o2 (GSOUT_REF=2)
 #   tees (121 shots): td tw tv to (one flag =1 each), tall / tallr (all surviving =1, RAWCPU 0 / 1), tz (flags off control)
@@ -21,10 +22,10 @@ stage() { # <name> <command...>
   [ "$(larp)" != 0 ] && { echo "LARP running: stop before $s"; exit 9; }
   while ! ramok; do echo "free RAM < 6 GB: waiting"; sleep 60; done
   pc_lock_wait "cpu2-chk ($s)" 14400 || exit 1
-  WENV=$(pc_window_env "$BIN") || { pc_lock_release; echo "window rule refused: stop before $s"; exit 8; }
-  local g=port/cpu2/guard_$s.log; : > $g; local gp; gp=$(pc_window_guard "$BIN/ps2EntryRunner.exe" 900 $g)
-  echo "== stage $s $(date '+%T') ($WENV)"; "$@"; pc_lock_release; kill $gp 2>/dev/null
-  head -1 $g; grep -q KILLED $g && { cat $g; echo "WINDOW VISIBLE: stop"; exit 7; }
+  pc_window_setup "$BIN" || { pc_lock_release; echo "window rule refused: stop before $s"; exit 8; }
+  local g=port/cpu2/watch_$s.log; pc_window_watch_start $g 1500
+  echo "== stage $s $(date '+%T') (desktop ${PC_DESKTOP:-user} $WENV)"; "$@"; pc_lock_release
+  pc_window_watch_stop $g || { cat $g; echo "WINDOW VISIBLE: stop"; exit 7; }
 }
 run() { # <name> <env...>: one 330 s check run + its counter lines
   local n=cpu2$1; shift

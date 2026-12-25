@@ -28,26 +28,43 @@ HW = '/c/Users/lovas/Claude/God Of War II/port/hw'
 
 
 def window_env():
-    """port/hw/pc_window_env.sh at this launch: the env words, or None (refused)"""
-    r = subprocess.run([BASH, '-lc', 'source "%s/pc_window_env.sh"; pc_window_env "%s"' % (HW, os.environ['FCBIN'].replace('\\', '/'))],
-                       capture_output=True, text=True)
-    return r.stdout.split() if r.returncode == 0 and r.stdout.strip() else None
+    """port/hw/pc_window_env.sh pc_window_setup at this launch: (PC_DESKTOP, env words) or None (refused)"""
+    r = subprocess.run([BASH, '-lc', 'source "%s/pc_window_env.sh"; pc_window_setup "%s" && echo "$PC_DESKTOP|$WENV"' % (
+        HW, os.environ['FCBIN'].replace('\\', '/'))], capture_output=True, text=True)
+    if r.returncode or '|' not in r.stdout:
+        return None
+    d, w = r.stdout.strip().splitlines()[-1].split('|', 1)
+    return d, w.split()
 
 
-def guard(log, hidden):
-    exe = os.path.join(os.environ['FCBIN'], 'ps2EntryRunner.exe')
-    return subprocess.Popen(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-                             os.path.join(ROOT, 'port', 'hw', 'pc_window_guard.ps1'), '-ExePath', exe, '-Seconds', '1200',
-                             '-Hidden', '1' if hidden else '0'], stdout=open(log, 'w'), stderr=subprocess.STDOUT,
-                            creationflags=0x08000000)  # CREATE_NO_WINDOW
+GOWDESK = os.path.join(ROOT, 'port', 'hw', 'gowdesk', 'gowdesk.exe')
+
+
+def watch_start(log):
+    for f in (log, log + '.stop'):
+        if os.path.exists(f):
+            os.remove(f)
+    return subprocess.Popen([GOWDESK, 'watch', '1500', log, log + '.stop'], creationflags=0x08000000)
+
+
+def watch_stop(p, log):
+    open(log + '.stop', 'w').close()
+    try:
+        p.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        p.kill()
+    os.remove(log + '.stop')
+    t = open(log, errors='replace').read() if os.path.exists(log) else ''
+    return '\nVISIBLE ' not in '\n' + t and t.rstrip().endswith('visible 0'), t
 
 
 def one(it):
-    wenv = window_env()
-    if wenv is None:
+    we = window_env()
+    if we is None:
         print('window rule refused: stop', flush=True)
         raise SystemExit(8)
-    env = list(BASE) + wenv + FLAGS
+    os.environ['PC_DESKTOP'] = we[0]  # run_port.sh starts the exe through gowdesk on that hidden desktop
+    env = list(BASE) + we[1] + FLAGS
     card, secs, guion, caps = None, 108, fc.LOAD + ',' + fc.PLAY, []
     if it['kind'] in ('level', 'boss'):
         L = it['level']
@@ -64,15 +81,15 @@ def one(it):
         env += ['GOW_MOVIE=' + it['movie'], 'GOW_MOVIE_NOW=1']
         secs, guion = 116, fc.LOAD
     run = 'cpu2_' + fc.slug(it['id'])
-    glog = os.path.join(H, 'guard_%s.log' % run)
-    g = guard(glog, 'GOW_WINDOW_HIDDEN=1' in wenv)
+    wlog = os.path.join(H, 'watch_%s.log' % run)
+    w = watch_start(wlog)
     try:
         rc, out, d = fc.port_run(run, secs, guion, caps, env, card)
     finally:
-        g.kill()
-    gl = open(glog, errors='replace').read()
-    if 'KILLED' in gl:
-        print('WINDOW VISIBLE: stop\n' + gl, flush=True)
+        ok, wl = watch_stop(w, wlog)
+    print('  watcher: ' + (wl.strip().splitlines()[-1] if wl.strip() else 'no log'), flush=True)
+    if not ok:
+        print('WINDOW VISIBLE: stop\n' + wl, flush=True)
         raise SystemExit(7)
     text = open(os.path.join(d, 'run.log'), encoding='utf-8', errors='replace').read() if os.path.exists(os.path.join(d, 'run.log')) else ''
     last = {}

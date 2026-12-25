@@ -26,10 +26,13 @@ killmine() {
 rm -rf "$D"; mkdir -p "$D"; cd "$D"
 W="$(cygpath -w "$D")"
 [ -n "${CARD_FROM:-}" ] && { cp "$CARD_FROM" "$D/card.ps2" || exit 1; }
+# cpu2-chk (2026-12-25, docs/pc-test-windows.md): PC_DESKTOP=<name> runs the exe on that separate hidden desktop
+# (port/hw/gowdesk/gowdesk.exe run: CreateDesktop + STARTUPINFO.lpDesktop, env / std handles / exit code passed through).
+LAUNCH=(); [ -n "${PC_DESKTOP:-}" ] && LAUNCH=("$ROOT/port/hw/gowdesk/gowdesk.exe" run "$PC_DESKTOP")
 env GOW_PC_NOPAD=1 GOW_AUDIO_OUT=0 GOW_SILENT=1 GOW_WINDOW_BACKGROUND=1 GOW_PAD_TEST=1 GOW_FPS_LOG=5 \
     GOW_GPU_MESH=0x3FFF35 GOW_GPU_MESH_TAIL=1 GOW_GPU_MESH_AFAIL=1 GOW_NATIVE_MC2=0 GOW_DEBUG_SAVE=99999 GOW_THREAD_WATCH=${FC_WATCH:-15} \
     GOW_PAD_GUION="$GUION" GOW_PAD_CAPTURAS="$CAPS" GOW_MC0="$W\\card.ps2" "$@" \
-    "$BIN/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
+    "${LAUNCH[@]}" "$BIN/ps2EntryRunner.exe" "$(cygpath -w "$ROOT/disc/SCUS_974.81")" > "$D/run.log" 2>&1 &
 pid=$!
 WP=$(cat /proc/$pid/winpid 2>/dev/null || true)
 trap 'killmine; kill -9 $pid 2>/dev/null' EXIT INT TERM

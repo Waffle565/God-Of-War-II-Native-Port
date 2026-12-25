@@ -1,17 +1,23 @@
 #!/bin/bash
-# Shared window rule for every PC game run (cpu2-chk, coordinator 2026-12-25; docs/pc-test-windows.md). Decided at EVERY
-# launch from the monitors active right now, never fixed:
+# Shared window rule for every PC game run (cpu2-chk, coordinator 2026-12-25; docs/pc-test-windows.md).
+# 1. Separate hidden desktop (default, PC_WINDOW_MODE=desktop): pc_window_setup exports PC_DESKTOP=gow_hidden, and
+#    port/gen/run.sh / port/fullcheck/run_port.sh then start the exe through port/hw/gowdesk/gowdesk.exe run (CreateDesktop,
+#    STARTUPINFO.lpDesktop): the desktop is never switched to, so nothing reaches the user's screen whatever the monitors.
+# 2. The window itself, decided at EVERY launch from the monitors active right now (also on the hidden desktop, as a second
+#    layer; the only layer with PC_WINDOW_MODE=screen):
 #   - a \\.\DISPLAY2 that is NOT the primary monitor exists -> GOW_WINDOW_DISPLAY2=1 GOW_WINDOW_HIDDEN=0 (window on it,
 #     shown without activation at the bottom of the z-order);
 #   - otherwise (one monitor, or DISPLAY2 is the primary one, or no DISPLAY2) -> GOW_WINDOW_DISPLAY2=1 GOW_WINDOW_HIDDEN=1:
-#     the window is created hidden + unfocused and never shown (no taskbar button; rendering and the GS frame captures go
-#     on). Needs a runner with GOW_WINDOW_HIDDEN (ext gow2-cpu2 2026-12-25 or later: the exe contains that string). An
+#     the window is created hidden + unfocused and never shown (no taskbar button); rendering and the GS frame captures go
+#     on. Needs a runner with GOW_WINDOW_HIDDEN (ext gow2-cpu2 1d6b2d0 or later: the exe contains that string). An
 #     older runner stays hidden only when there is no DISPLAY2 at all; when DISPLAY2 exists and is the primary monitor it
-#     would put the window on the main screen -> REFUSED (exit 2, nothing to run).
+#     would put the window on the main screen -> REFUSED in screen mode (exit 2, nothing to run).
 #   Minimized windows (GOW_WINDOW_BACKGROUND alone) are never chosen: they have a taskbar button.
+# 3. The outside check: pc_window_watch_start / _stop = gowdesk.exe watch on the user's desktop, every ~50 ms, logs any
+#    visible window of ps2EntryRunner.exe / gowdesk.exe or titled PS2-Recomp; a run passes only with "visible 0".
 # usage: source port/hw/pc_window_env.sh
-#        WENV=$(pc_window_env "<dir or path of ps2EntryRunner.exe>") || exit 1   # then: env ... $WENV <exe> ...
-#        PC_WINDOW_GUARD: optional watchdog, see pc_window_guard below.
+#        pc_window_setup "<dir or path of ps2EntryRunner.exe>" || exit 1   # exports PC_DESKTOP, sets WENV
+#        pc_window_watch_start <log> <max seconds>; <the run, env ... $WENV>; pc_window_watch_stop <log> || exit 1
 pc_window_monitors() { # one line per active monitor: "<device> <primary 0/1> <x> <y> <w> <h>"
   powershell -NoProfile -c "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::AllScreens | % { '{0} {1} {2} {3} {4} {5}' -f \$_.DeviceName, [int]\$_.Primary, \$_.Bounds.X, \$_.Bounds.Y, \$_.Bounds.Width, \$_.Bounds.Height }" 2>/dev/null | tr -d '\r'
 }
@@ -45,4 +51,25 @@ pc_window_guard() {
   powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "/c/Users/lovas/Claude/God Of War II/port/hw/pc_window_guard.ps1")" \
     -ExePath "$(cygpath -w "$exe")" -Seconds "$secs" -Hidden $hid >> "$log" 2>&1 &
   echo $!
+}
+pc_window_setup() { # <exe>: PC_DESKTOP (exported) + WENV for this launch
+  if [ "${PC_WINDOW_MODE:-desktop}" = desktop ]; then
+    export PC_DESKTOP=${PC_DESKTOP_NAME:-gow_hidden}
+    WENV=$(pc_window_env "$1") || WENV="GOW_WINDOW_DISPLAY2=1"   # an old runner on the hidden desktop: never on screen
+  else
+    unset PC_DESKTOP
+    WENV=$(pc_window_env "$1") || return 2
+  fi
+  echo "pc_window_setup: desktop ${PC_DESKTOP:-none (user desktop)} window env $WENV" >&2
+}
+GOWDESK="/c/Users/lovas/Claude/God Of War II/port/hw/gowdesk/gowdesk.exe"
+pc_window_watch_start() { # <log> <max seconds>: outside watcher on the user's desktop until pc_window_watch_stop
+  rm -f "$1.stop"; : > "$1"
+  "$GOWDESK" watch "$2" "$(cygpath -w "$1")" "$(cygpath -w "$1.stop")" > /dev/null 2>&1 &
+  sleep 1
+}
+pc_window_watch_stop() { # <log>: stop the watcher; 0 only when it logged no visible window
+  touch "$1.stop"; local i; for i in $(seq 1 20); do grep -q WATCH_END "$1" && break; sleep 0.5; done; rm -f "$1.stop"
+  tail -1 "$1" >&2
+  grep -q 'WATCH_END.* visible 0$' "$1" && ! grep -q "^VISIBLE" "$1"
 }
