@@ -581,3 +581,50 @@ B vs A: 4 pairs (r02_f17_B/r01_f17_A, r05_f17_B/r06_f17_A, r08_f17_B/r09_f17_A, 
   log.txt open for writing, sys-ftpd 450). Since then (coordinator option (a)) the save-path test runs after close
   (finish(), log pulled; mismatch = run invalid + session stop), and every session ends with a read-back of the user's
   own saves against the protected backup manifests (port/cpu2ab/save_verify.sh; details in port/cpu2/README.md).
+
+### Long runs for the fair (agent sw-cpu2ab, 2026-12-25, console, handheld on the charger)
+Fair readiness (GoW1 repo docs/fair-readiness.md, "Console test order" item 4). update_irxfix (61d8e6a8) run as the
+test package = the installed default, runtime default clocks 1785 / 460.8 / 1600, profile Claude, Rhodes st_RHOD50
+card copy (phase 3), launch check + default read-back + user-save read-back after every session (port/cpu2ab/sess.sh).
+- **Part 1** (r15_r17_A, 61 min, LOAD_STAY 3000: X / Y attacks, death screen -> A by port/cpu2ab/death_loop.sh):
+  no progressive fps drop (58-60 fps per 5 min after the first 10 min), 15 death + continue loads fine, no errors.
+  Counts for stability and reloads only: **not** for worst case (a light section: 58-60 fps vs 51-53 in the measured
+  fights) and **not** for heat (update_irxfix has no power meter: GOW_PWR_LOG=1 prints nothing).
+- **Part 2** (r18_r17_A, 65 min, one game process): `STAY_CMD=port/cpu2ab/reload_cycle.sh` replaces the stay loop of
+  console_hw_ab.sh: 90 s of play (attacks, death screen -> A), then a menu reload, alternating pause menu -> Restart
+  from last checkpoint and pause menu -> Quit Game -> Yes -> title -> Load slot 1 (port/cpu2ab/cycle.cfg). The pause
+  menu cursor moves only with the left stick and a bot stick tap moves it 0-2 rows, so every step is checked on a
+  shot (port/cpu2ab/menu_sel.py: the highlighted row is the bright one) with adaptive tap length; a failed step
+  presses Back twice and play goes on. Calibration by hand first (port/cpu2ab/cal.sh, run r16, stopped after it).
+  A first try (r17) was stopped after 16 min to fix the cursor steps (it overshot). Results (`python -I
+  port/cpu2ab/load_report.py port/cpu2ab/r18_r17_A/run3`):
+  - **21 loads in 62 min of one process**: 1 first Load, 5 quit + Load (15.1-15.6 s from the slot choice to gameplay,
+    mean 15.3), 5 checkpoint restarts (0.4-0.5 s level load), 10 death + continue (0.4-0.5 s). 30 cycles were tried:
+    the menu steps fail while a story scene plays (no pause there), which happens for ~5 min after every quit + Load
+    (the save restarts at the opening of RHOD50). Load times did not grow.
+  - **Memory** (log at each load end): the deko3d image pool grew 1 -> 2 chunks at the first level change and to 3
+    chunks (16384 slots) at the second quit + Load (21 min), then stayed: used 62.9 MB at 21 min, 63.1 MB at 62 min;
+    free slots 14503 -> 14428; GS texture cache 1880 -> 1955 (+15-35 per quit + Load). No growth across checkpoint
+    restarts and deaths. A slow creep of the texture count only, far from the pool limit (~2 % of the slots per hour).
+  - **fps**: gameplay windows 54-58 fps from start to end (10-15 min 57.7, 45-50 min 58.4, 60-65 min 57.6); the ~30 fps
+    windows are the known RHOD50 in-engine sequence after each quit + Load (fair-readiness table 1 row 6), not a drop.
+  - **Errors**: none (no OUT OF BUFFERS / allocation / assert lines; IOP irx_reached 0 failsoft 0; native error paths 0;
+    audio missing_audible 0 dropped 0; only the known "no deko3d build of this shader (uber used)" notes, also in
+    the install run). Montage port/cpu2ab/r18_r17_A_montage.jpg looked at: picture correct (menus, title, load
+    screens, death screens, scenes, gameplay).
+  - Session: launch check ok, ACCEPT ok, LOADCHK ok, default read back 61d8e6a8, SD = log_prev / log / users / lang,
+    GoW II 2 and GoW 1 6 user files UNCHANGED against the protected manifests.
+  - Not covered: real level transitions (walking from one level into the next; the scripted play never reaches one).
+- **prof_fight.txt** (GoW 1 switch/gow, read only, port/cpu2ab/prof_read.sh -> port/cpu2ab/prof_read/): ours. 28629
+  bytes, 1771 lines, remote mtime 2025-01-10 22:20 in the console's clock (all SD files carry 2025 dates: the
+  console clock is behind; the user's saves show 2025-01-24 .. 02-10, so it predates them). Format = GoW 1's
+  `GOW_VU1N_BLOCKPROF` output (`<pc> <n> <n>` lines + `k <hash> <pc> <pairs> <runs> <cycles>`, GoW1 docs/vu1-gpu.md:805),
+  `python -I tools/vu1_hle/krank.py` reads it: 257 blocks, 3.46 M cycles, top block pc 38d0 31.9 %. Left in place.
+- **Heat-hour package update_irxpwr1** (not installed, not a default candidate): ext gow2-irxpwr **448be2a** =
+  gow2-irxfix 6947872 + merge gow2-pwr ad96bcc (disjoint files: the meter / governor runtime files vs the IOP sound
+  file; no conflicts), update_irxfix's recipe over irxfix's overlay (`bash port/irxpwr/build_sw_locked.sh
+  update_irxpwr1`, JOBS 2, only the three runtime files rebuilt), exefs main md5 **cc4be9d607b0981db7d611c075d093da**.
+  Run with `GOW_PWR_LOG=1` only (GOW_DYNCLK off). Session: port/cpu2ab/sess_heat.sh arm P, group h17 (phase 1 New Game
+  fight, kept going by checkpoint restarts: reload_cycle_heat.sh + cycle_heat.cfg); the log is readable only after the
+  game closes, so the hour runs as segments (`HPH="1 1 1 1"`) and port/cpu2ab/heat_check.py checks the limits over all
+  segments after each one (a FAIL stops the session; the default is restored as always).
