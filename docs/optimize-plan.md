@@ -1192,3 +1192,14 @@ to reach 20 ms, and the worker (24.6) needs #1 + #3 + #4 at their top ends.
 with the flags on and off and the counters are merged, so the same USE package serves as item build (flags on) and
 control (flags off). The items' code is not written yet (port/cpu2/README.md: status, handoff notes, scripts, build
 estimates); the heavy builds and the session wait for the coordinator.
+**Item 1, first slice W1a written (agent cpu-w1, 2026-12-25; ext gow2-cpu2 875dd7c, `GOW_W1_SETUP`, off by default; =2
+check, =3 poison):** path A's four float groups (second matrix, light rows, scaled matrices) of Skin / Lit runs with a
+later tag are deferred to the first tag's mesh record in gow2-gpu23's tagDefer format, so **gs_mesh.h, setupRows and the
+shaders are unchanged** (no generated-code rebuild) and `vu/ps2_vu1_pkt.inl` is not touched. Exact by construction: the
+same operations on the same inputs as the later tags' deferred groups (SETCHK-verified record), nothing in path A after
+a group reads its outputs, a bound failing mid-way computes the skipped groups on the spot, and the stale registers are
+either rewritten by the next tag's full set-up (same header flags) or finished (`tagFloat`) before any other reader.
+Only `-fsyntax-only` of the VU1 core TU so far (aarch64, clean); not built, not run. ESTIMATED worker -0.5 .. -0.7 ms/f at
+1020 (GPU +0.05 .. +0.15): a fraction of the -1.5 .. -3.0 ceiling, whose rest is the strip families' vertex kernels
+(need GLSL + very likely gs_mesh.h) and the last tag (needs `vu/ps2_vu1_pkt.inl` and a setLast change). Design,
+exactness argument, check modes and test plan: port/cpu2/README.md "W1a".
