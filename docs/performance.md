@@ -714,3 +714,19 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     cardlevel.py start cards of that chain have no start locator, docs/fullcheck.md); r29 group wn (New Game, driven
     after the debug save): the opening fight is not winnable by blind presses (death, checkpoint restart). All clean:
     ACCEPT ok, no errors, max PCB 45.8 (ceiling 48 not reached), default read back, user saves UNCHANGED.
+  - **Cold hour r32 (2026-12-25 23:24 - 00:30, update_irxpwr2, ceilings 52 / 52 / 38, user-approved once).** Start
+    after temperature probes r30 / r31 (`sess_walk.sh tp T`, boot reading t=5 PCB 39.2 then 39.1 C: < 0.5 C drop, so
+    ~39 C board / ~35 C SoC is this console's idle floor on the charger). `THERM_C=52 HSECS=3600 EST=4200 sess_walk.sh
+    h T` + hang_watch.py: r20's arena scene, 60 min of play CONTINUOUS (16 cycles, 11 menu reloads, 4 deaths answered,
+    no hang, no stop). Per 5 min (`pwr_curve.py <run> 300`, fixed for the tskin field): start t=5 SoC 34.9 / PCB 39.1 /
+    battery 31.2 C; PCB ~45 by minute 10, then a **plateau from minute ~10-15 to the end**: 5-min means SoC
+    42.0-43.7, PCB 44.3-45.6, tskin 40.9-41.8; **max SoC 45.6, PCB 46.8, tskin 42.8, battery 33.7 C** (minute 45-50).
+    The thermal stop never came near (52 / 38). Board - SoC gap 1.9-2.5 C throughout (3.1 at the end in the menus).
+    tskin (computed by the meter as tc does) stayed in the handheld fan band 40-43 C (20 % rate), below the 43-48 ramp,
+    far from holdable_tskin 47.5 (fan 100 %) and the 58 C sleep timer. Clocks 1785 / 460.8 / 1600 for all of the play
+    (min over t 60-3600), charger "enough", battery 100 % throughout. fps (5-s windows of the play) mean 53.2, min
+    38.2, below 25 only once (the 5-s window at boot). No SoC drop at equal load visible (the cycle load varies; SoC
+    5-min means at minute 10-15 vs 50-55: 42.95 vs 43.43). No error lines (989 ERROR 0). Compared with r20 (15 min,
+    started warm right after a trial, board slope pointing at 48 C by minute ~27) the cold start levels off ~1 C under
+    48. Applies to this delidded (PTM) console, handheld on the charger, at this night's room temperature only.
+    Default 61d8e6a8 read back, SD = log / users / lang, both games' user saves UNCHANGED, montage looked at.
