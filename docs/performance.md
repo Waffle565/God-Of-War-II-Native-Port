@@ -173,3 +173,95 @@ smpd-loader "0 as IRX code, 0 IRX error reports, native error paths 0", audio-st
 Not measured: power (the console stays on the charger, user decision 2026-12-24; the botbase `charge` read stayed
 100 % in every run). The GoW1 reduced-CPU pass was not run: GoW1's bench (`tools/switch_bench.sh` in the GoW1 repo)
 pushes an exefs over the installed GoW1 and deletes `switch/gow/env.txt`, which holds GoW1's default env.
+
+### Parity check A vs C on update_comb10 (sw-clk2, 2026-12-24/25)
+Agent sw-clk2, console (handheld, on the charger), measurement only, sw-clk1's method (scripts `port/clk2/sess.sh` =
+copy of `port/clk1/sess4.sh`, `runcon.sh`; tables from `port/clk1/tab.py` / `absum.py` / `gpusum.py`). Both arms run
+**update_comb10** (the installed default, md5 d3e05ae0) installed as the test package, `GOW_DK_GPU_TIME=1`:
+**A = 1785 / 460.8 / 1600** (runtime defaults), **C = 1581 / 460.8 / 1600** (`GOW_CPU_MHZ=1581`). Fight = phase 1b
+(sw-ab3's fight, hw_test.mcd card copy), 3 ABBA pairs (A C C A A C); Rhodes = phase 3 Load of the
+`port/fullcheck/cards/st_RHOD50.ps2` card copy, LOAD_STAY 150, 2 pairs (A C C A). Each run's start-up clock line
+checked (rc=0, the rates asked for); after every run CURRENT_DEFAULT re-read, the default restored, md5 read back
+d3e05ae0, env.txt removed; every montage looked at (correct; the Rhodes runs end on the Zeus FMV's first frame);
+ACCEPT ok in all 10, LOADCHK ok in the 4 Rhodes runs. The card-copy store download after the fight (`ftp_tree.py
+gettree`, a diagnostic copy) timed out / missed 3 files in some runs; the copy is removed from the SD anyway (final
+listing: logs, users, lang). **Parity rule, fixed before the runs: C within 1 fps of A on the mean AND on the min
+(worst 5 s window).**
+
+| run | arm | fps mean | min 5 s | GameThread | GS worker | GS thread | GPU busy | GPU fence wait | Rhodes gameplay / cutscene |
+|---|---|---|---|---|---|---|---|---|---|
+| r01 | A fight | 51.5 | 46.2 | 12.40 | 16.95 | 17.17 | 16.01 | 2.41 | |
+| r02 | C fight | 49.3 | 43.4 | 13.13 | 18.05 | 19.02 | 16.07 | 2.62 | |
+| r03 | C fight | 47.8 | 41.8 | 13.03 | 18.72 | 18.11 | 15.87 | 2.38 | |
+| r04 | A fight | 53.3 | 43.0 | 12.23 | 16.40 | 16.05 | 15.77 | 1.74 | |
+| r05 | A fight | 53.1 | 46.6 | 12.19 | 16.36 | 16.39 | 15.88 | 2.05 | |
+| r06 | C fight | 49.8 | 42.8 | 12.92 | 18.25 | 17.09 | 15.71 | 1.68 | |
+| r07 | A Rhodes | 44.9 | 30.6 | 16.27 | 7.30 | 11.03 | 9.34 | 0.14 | 56.3 / 31.8 |
+| r08 | C Rhodes | 43.9 | 30.0 | 17.21 | 8.66 | 11.47 | 9.33 | 0.11 | 55.9 / 31.1 |
+| r09 | C Rhodes | 44.2 | 29.8 | 16.94 | 8.68 | 12.19 | 9.66 | 0.11 | 55.9 / 31.0 |
+| r10 | A Rhodes | 44.6 | 30.4 | 16.37 | 7.25 | 10.95 | 9.42 | 0.10 | 56.0 / 31.7 |
+ms per frame; fight window t in (105, 330] s (44-45 windows), Rhodes the whole Load stay (29-30 windows).
+
+| | fps mean | min 5 s | GameThread | worker | GS thread | GPU | verdict |
+|---|---|---|---|---|---|---|---|
+| fight A (3 runs) | 52.63 | 45.27 | 12.27 | 16.57 | 16.54 | 15.89 | |
+| fight C (3 runs) | 48.97 | 42.67 | 13.03 | 18.34 | 18.07 | 15.88 | |
+| fight C - A | **-3.67** | **-2.60** | +0.76 | +1.77 | +1.53 | -0.01 | **FAIL** |
+| Rhodes A (2 runs) | 44.75 | 30.50 | 16.32 | 7.28 | 10.99 | 9.38 | |
+| Rhodes C (2 runs) | 44.05 | 29.90 | 17.08 | 8.67 | 11.83 | 9.50 | |
+| Rhodes C - A | -0.70 | -0.60 | +0.76 | +1.39 | +0.84 | +0.12 | pass |
+
+Run-to-run spread of the same setting (range over the runs): fight **A-A mean 1.8 fps (51.5-53.3), min 3.6 fps
+(43.0-46.6); C-C mean 2.0 (47.8-49.8), min 1.6 (41.8-43.4)**; Rhodes A-A 0.3 / 0.2, C-C 0.3 / 0.2. So in the fight
+the 1 fps threshold is **below the noise** on both the mean and the min (the min more so); in Rhodes it is above it.
+The fight result is not noise all the same: every pair goes the same way (A - C per pair: mean +2.2 / +5.5 / +3.3,
+min +2.8 / +1.2 / +3.8), the C mean range lies wholly below the A range, and the CPU threads are slower in every C run
+(worker +1.8, GS thread +1.5, GameThread +0.8 ms/f) with the GPU unchanged.
+
+**Verdict: C (CPU 1581) is not at parity with A on update_comb10: Rhodes passes, the fight fails (-3.7 fps mean, -2.6
+min).** This replaces sw-clk1's single comb10 r05 row (1581: 53.2 fps), which was inside the fight's noise. It agrees
+with sw-clk1's K pairs on irxfix (CPU 1581 + EMC 1331: -1.5 mean / -3.7 min): at 1581 the GS worker (~18.3 ms/f) and
+the GS thread (~18.1) both get close to the frame and the fight loses ~3-4 fps.
+
+### A0 at stage A clocks: fragment vs vertex GPU time (sw-clk2, 2026-12-25)
+optimize-plan.md s.12.3 A0 at **1785 / 307.2 / 1331.2** (`GOW_GPU_MHZ=307.2 GOW_EMC_MHZ=1331.2`), same fight, same
+package / method / restore as above. Only timing-only switches that do not change the picture: r11 `GOW_DK_GPU_TIME=1`,
+r12 also `GOW_GS_GPU_TIME=2` (the backend's per-kind GPU spans with the fragment / vertex shader invocation counters,
+pnames 0x7F01 / 0x7F02, gpu-sh7). Not used: `GOW_DK_DIAG_NOFILL=1` (mesh draws scissored to 1 px: wrong picture).
+
+| run | fps mean | min 5 s | GameThread | worker | GS thread (fence wait) | GPU busy (draw / shuffle / scale) |
+|---|---|---|---|---|---|---|
+| r11 z1 | 42.5 | 35.2 | 12.26 | 16.62 | 23.27 (9.35) | 22.27 (18.61 / 2.94 / 0.44) |
+| r12 z2 (+ counters) | 42.5 | 38.2 | 12.22 | 16.02 | 23.32 (9.19) | 22.36 (18.70 / 2.94 / 0.44) |
+(sw-clk1 r02 at the same clocks: 43.7 fps, GPU 21.92.) Montages correct, ACCEPT ok, default restored both times.
+
+What the shipped timers give (r11, `python -I port/clk2/fssum.py <run dir>`; r12, `python -I port/clk2/kindfit.py`):
+- **Draw time by vertex stage** (r11, ms/f, M fragments/f, ns per fragment): plain GS 3b5a0c37 6.19 / 2.75 / **2.26**;
+  family 8 f4f8c0f6 3.44 / 0.73 / 4.71; replay b277d635 3.17 / 0.76 / 4.18; shuffles 2.94 / 1.16 / 2.54; family 12
+  8ebd988b 1.48 / 0.24 / 6.12; Skin 79502dfe 1.11 / 0.06 / 17.4; particles f41ff93c 0.54 / 0.19 / 2.92.
+- **The same fragment stage costs more behind a mesh vertex stage**: fragment stage e38c6d18 (204 instructions) runs
+  at 4.71 ns/fragment behind family 8 and 6.12 behind family 12, against 2.26 for the plain draws' average.
+- **Time per fragment does not follow the fragment stage's static instruction count** (top-8 programs, r11): the
+  252-instruction variant 658f3721 runs at 2.22 ns/fragment, below the 3.20 ns that one instruction per lane per cycle
+  (256 lanes x 307.2 MHz) would need; the 1020-instruction uber stage 47152b07 at 3.09 (12.97 if it ran every
+  instruction); a time-weighted fit ns/frag = a + b x instructions has a negative slope. The fragment stages are
+  therefore not shown to be ALU-bound by their instruction counts: branches on uniforms skip, dual issue, or the cost
+  is elsewhere (texture fetch, ROP / blending, quad efficiency of small triangles).
+- **Fragment / vertex split, estimate** (r12, least squares over 45 windows x draw kinds, ms = a x fragments + b x
+  vertices, no intercept; spans are end-of-pipe to end-of-pipe so they hold some queued work): mesh kinds 11.58 ms/f
+  (2.39 M fragments, 180 K vertices): **3.28 ns/fragment + 26.7 ns/vertex = fragment ~7.8 + vertex ~4.8 ms/f**; the
+  other draws 7.01 ms/f (2.93 M fragments, 16 K vertices): **1.88 ns/fragment = fragment ~5.5, vertex ~0.2**.
+  Bracket: if a mesh fragment cost only the plain rate (1.88), the mesh vertex side would be 11.58 - 4.5 = ~7.1 ms/f.
+  So at 307.2 MHz **fragment work ~10-13 ms/f, mesh vertex / primitive work ~5-7 ms/f** of the 18.6 ms draw time
+  (shuffles 2.9 and scale 0.4 on top). 26.7 ns per mesh vertex is ~2100 lane-cycles for 470-640-instruction stages:
+  the vertex side looks fetch- / latency-bound (the 27 storage loads per vertex, s.12.3 A5), not ALU-bound.
+
+**Does the ~13 ms fragment estimate hold?** In size, roughly: the fit puts the fragment side at ~13 ms/f (upper end;
+~10 with the plain-rate bracket). Its premise does not: the data do not show the fragment stages to be ALU-bound (time
+per fragment does not scale with instructions), so A1's "fewer instructions = proportionally less time" is unproven,
+and the mesh vertex side is at the top of s.12.2's 4-6 ms range (~5-7), which makes A5 as large a candidate as A1.
+**An exact split needs a build** (not done, per brief): (i) `[gs-dk-gpu-fs]` = the top-10 by fragment stage key (data
+already in `progs`, gs_dk.cpp ~1340, print only); (iii) `GOW_DK_VSDIAG=1` = each mesh draw issued a second time with
+rasterizer discard (vertex-only time, picture unchanged if the extra draw is timing-only) - the exact vertex number;
+(ii) `GOW_DK_FSDIAG=1` (inexact picture, untextured fragment stage) only if (i)+(iii) leave the question open. Ext
+branch off gow2-comb10, flags off by default, one console session.

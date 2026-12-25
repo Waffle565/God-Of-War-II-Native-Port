@@ -1097,3 +1097,62 @@ the Skin runs on hot pages. The other kinds are no better as a target (unlit 2: 
 worker), for a page-trap layer on the GameThread plus a new exception entry. Reopen only if a cheap per-run content key
 is found for the per-frame Kratos blocks (what sub_0014EDA0 writes), which would lift T1 / T3. Kept for reuse: ext
 branch gow2-norgng (census + fault counter, off by default), `port/norgng/` (scripts, faulttest NRO source, results.txt).
+
+## 14. 50 fps at 1020 / 307.2 / 1331.2: the picture (agent sw-clk2, 2026-12-25)
+Question (coordinator): can the fight reach 50 fps at the stock clocks with the work still open in s.12 / s.13? The
+native object renderer (s.13, NO-GO) and T6 are closed and left out. Base = the one measured stock run, sw-clk1 r08
+(update_comb10, fight, ms per frame; performance.md "Clock sweep 2026-12-24"; a single run, the fight's run-to-run
+spread is ~2 fps on the mean). Item ranges from s.11.2 / s.12.3 / s.12.4. s.12.4 scaled the CPU items x1.75 from
+1785; the measured 1785 -> 1020 factor is **x1.52** for the worker (16.22 -> 24.60) and x1.51 for the GS thread's CPU
+part, so the CPU ranges below are s.12.4's x0.87. MEASURED = counted on the console; ESTIMATED = derived. No
+optimism: the sums use the **low end** of every ESTIMATED range (no item's top end is measured).
+
+| unit | at 1020 / 307.2 / 1331.2 (r08) | cut to < 20 ms | cut to s.12.4's real budget |
+|---|---|---|---|
+| GS worker | **24.60** | -4.6 | -6.1 (18.5) |
+| GS thread | **23.25** (of it GPU fence wait 1.90) | -3.25 | -4.75 (18.5) |
+| GPU busy | **21.71** (stage A r02 / r11: 21.9 / 22.3) | -1.7 | -4.7 (17.0) |
+| GameThread | 17.16 | fits | fits (18.5) |
+"< 20 ms" is necessary, not sufficient: the console shows fps ~ 1000 / (slowest thread + ~1.5-2 ms) (r03 b1: slowest
+18.4 -> 49.4 fps; fight A this session: 16.5-17 -> 52.6).
+
+**GS worker** (needs -4.6):
+| item | gain at 1020 | basis |
+|---|---|---|
+| W1 set-up into the mesh vertex stage (11.2 #4) | -1.5 .. -3.0 (and GPU +0.3 .. +0.75) | ESTIMATED |
+| VIF segment plan replay (11.2 #5) | -0.8 .. -1.2 | ESTIMATED |
+| output by reference, copies on core 3 (9a B) | -0.6 .. -0.9 | ESTIMATED |
+| particles on the GPU (tpart) | 0 .. -1.4 (GPU cost unknown) | ESTIMATED (tpart::run 0.98 ms/f at 1785 MEASURED = its ceiling) |
+| PGO where not yet in | unknown | - |
+Low-end sum **-2.9 -> 21.7 ms: does not get under 20** (top ends -6.5 -> 18.1, none measured).
+
+**GS thread** (needs -3.25):
+| item | gain at 1020 | basis |
+|---|---|---|
+| texture store / CLUT bookkeeping on core 3 (11.2 #6 / 12.4) | -1.5 .. -2.3 | ESTIMATED |
+| submitMesh slot / pool writes in place (12.4 #8) | -0.8 .. -1.5 | ESTIMATED |
+| draw-state / program-binding delta cache | -0.9 .. -1.3 | ESTIMATED |
+| PERF_DIAG clock reads (present in every measured run, absent in shipped runs) | ~-0.8 | ESTIMATED |
+Low-end sum **-4.0 -> 19.3 ms: under 20, not under 18.5**; the 1.9 ms fence wait shrinks only if the GPU gets faster.
+
+**GPU** (needs -1.7):
+| item | gain at 307.2 | basis |
+|---|---|---|
+| A1 fragment diet | 0 .. -5 | ESTIMATED; A0 (performance.md "A0 at stage A clocks") puts fragment work at ~10-13 ms/f but does not show it ALU-bound, so the low end is 0 |
+| A2 own-pixel barriers with DkBarrier_Tiles | -1.0 .. -2.3 | barrier cost 2.2-2.9 ms/f at 460.8 MEASURED (sh8 NOBARRIER); the share saved ESTIMATED |
+| A5 mesh vertex fetch from a constant block | 0 .. -2 | ESTIMATED; A0 puts the mesh vertex side at ~5-7 ms/f, so this is a real candidate |
+| A3 shuffles over the read region only | 0 .. -1.5 | ESTIMATED (census not done) |
+| A4 families 16 / 22 native RZ | ~-0.1 | ESTIMATED |
+| W1 (worker item above) | +0.3 .. +0.75 | ESTIMATED cost |
+Low-end sum **-1.1, +0.75 with W1 -> 20.6-21.4 ms: does not get under 20** (top ends ~-11, none measured).
+
+**Verdict: no.** With the low ends the worker (21.7) and the GPU (20.6-21.4) stay above 20 ms and the GS thread
+(19.3) above its real budget; 50 fps at 1020 / 307.2 / 1331.2 needs the top end of most items at once, none of which
+is measured. **Lowest realistic clocks for 50 fps** from the sweep data with the same low-end cuts:
+- **Today, no new work: 1785 / 460.8 / 1600** (fight 52.6 mean / 45.3 min). CPU 1581 fails parity in the fight
+  (-3.7 fps, performance.md "Parity check"), EMC 1331 costs -1.75 fps (sw-clk1 pairs), GPU 384 gave 49.4 (one run).
+- **After the low-end items: CPU 1428 / GPU 460.8 / EMC 1600** (worker 18.76 -> ~16.6, GS thread 17.65 -> ~14.6,
+  GPU 15.9), with **GPU 384** borderline (18.37 -> ~17.7-18.1 with the low-end GPU items and W1's cost). CPU 1224 stays borderline on
+  the worker (21.8 -> ~19.2); EMC 1331 only if a pair shows the GS thread's +1.8 ms fits.
+- Stock clocks remain the 30 fps profile (11.2 #2) unless A0's exact split (needs the build in the A0 section)
+  shows A1 / A5 at their top ends.
