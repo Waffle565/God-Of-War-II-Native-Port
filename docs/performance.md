@@ -570,7 +570,9 @@ B vs A: 4 pairs (r02_f17_B/r01_f17_A, r05_f17_B/r06_f17_A, r08_f17_B/r09_f17_A, 
   regression.
 - **Not run (coordinator, 2026-12-25, fair on 14 Jan first):** the whole 1020 part (fight C vs B and B vs A, Rhodes at
   1020) is deferred until after the fair. One run, r13_f10_A (A at CPU 1020: 37.8 fps, worker 24.73 ms/f), ran before
-  the change and has no pair. **Rhodes RHOD50 at 1785 (guard route) is still open** (handoff in port/cpu2/README.md).
+  the change and has no pair. **Rhodes RHOD50 at 1785 was not run either: the coordinator rejected update_cpu2 on
+  2026-12-25 after the fight result** (the default stays update_irxfix). After 14 Jan the line restarts as single-flag
+  A/B runs, GOW_VIF_PLAN first (port/cpu2/README.md "Parked").
 - From the next run on, the session uses a **launch check** (console_hw_ab.sh). Before each A press it compares
   screenshots: the first tile must be GoW II and the picker card must be "Claude". After launch it checks the title id
   and the boot log's test-card save path. Any mismatch closes the app and stops the session. (The fair review found that

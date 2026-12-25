@@ -439,3 +439,41 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   save_gap2.out (local). GoW II users (2 files), GoW 1 exefs (2 files) done with md5 x2; GoW 1 users and
   switch/gow env.txt / lang failed on sys-ftpd resets (10054): re-run those two lines of save_gap.sh (the retry loop
   in save_backup.py is new) in a gap, holding the lock.
+
+## Parked (coordinator, 2026-12-25 ~13:00): update_cpu2 rejected, Rhodes 1785 skipped; restart after 14 Jan
+- **Decision:** update_cpu2 is rejected (fight 1785: C vs B FAIL on the worker, B vs A parity, docs/performance.md
+  "cpu2 A/B 2026-12-25"); the default stays **update_irxfix (61d8e6a8)**. Rhodes r17 at 1785 is **not run** (removed
+  from the queue; `queue2.sh` must not be started again), the 1020 part stays deferred.
+- **Saved:** ext branch `gow2-cpu2` head **1d6b2d0** (ext/PS2Recomp-cpu2 worktree, clean), annotated tag
+  `cpu2-parked-2026-12-25` on it; master tag `cpu2-parked-2026-12-25` on adf1c9b (the cpu2 docs / scripts / results).
+  Local only, nothing pushed. **Keep** the update_cpu2 package and its WSL overlay `/root/cpu2-ov` (and the cpu2 profile)
+  until the restart: do not prune them.
+- **Restart point (after the fair, 14 Jan):** single-flag A/B runs, one flag per arm against update_cpu2 flags off (B),
+  same protocol and session scripts (port/cpu2ab/sess.sh: add arms per flag, e.g. `C=GOW_VIF_PLAN=1` only).
+  Order: **GOW_VIF_PLAN first** (the main suspect: VIF-a plans recorded at a ~14 % hit rate), then GOW_W1_SETUP,
+  GOW_GSOUT_REF (OREF), GOW_GS_DRAWCACHE. Fight at 1785 first (4 pairs, ABCCBA / CBAABC), then Rhodes as guard route.
+  The launch check runs from the first run (see below).
+- **Read-only save backup: done 2026-12-25 13:00-13:12** (port/cpu2ab/save_one.py / save_one.sh: one file per FTP
+  connection, up to 3 tries with 20 / 60 s pauses, unbuffered output through redact_run.py in filter mode).
+  `D:\Claude Archive\GoW-Saves-Backup\` (PROTECTED, GoW1 docs/storage.md): GoW1\2026-12-25_1259 = the 3 uid folders
+  of switch/gow/users (3 user.txt, 2 play.mcd) + the old switch/gow/play.mcd, 6 files 25.95 MB; gow1-installed\
+  2026-12-25_1310\switch_gow = env.txt; both downloaded twice, md5 equal, manifest.txt. lang/ (732 files, 1.24 GB of
+  regenerable game data) only as a LIST manifest (`switch_gow_lang_list\list_manifest.txt`): all 732 sizes equal the
+  local copies (GoW1 dist/.../data/lang, port/switch/nsp/out/lang_nx2). A full download was started and stopped
+  (~30 s per file with the resets = hours); its partial folder is `gow1-installed\2026-12-25_1259_INCOMPLETE_stopped`.
+  The earlier GoW2\2026-12-25_1223 and gow1-installed\2026-12-25_1223\exefs copies stay valid; GoW1\2026-12-25_1223 is
+  incomplete (no manifest). **FTP behaviour:** every failure was 0 bytes received (451, 10054 reset or 30 s timeout) on
+  the first try of a fresh connection, on different files (user.txt, play.mcd, env.txt, lang files, a LIST), and every
+  retry succeeded with identical md5s: sys-ftpd (banner "220 Hello!", SYST UNIX L8, uptime 651 h) refusing connections
+  that come too fast after the last one, not SD read errors.
+- **SD report (shallow, port/cpu2ab/sd_shallow.sh -> sd_shallow.out / sd_shallow2.out):** SD free / total: not
+  available over sys-ftpd (no AVBL, STAT has no space). Our leftovers: switch/gow fight.rec / menu.rec / vu1ship.rec
+  (66.9 MB each), prof_fight.txt (28.6 KB), bench.txt (3 KB); root ram_PAND03E / ATHN01E / ATHN01D / ARENA27 .bin
+  (33.5 MB each, GoW1 test dumps); empty folders mc0/, mc1/, Of/. Nothing deleted.
+  CFW tools: atmosphere/contents with boot2.flag: 00FF0000636C6BFF (sys-clk), 010000000000000D, 010000000000bd00
+  (MissionControl), 420000000000000B, 420000000007E51A (tesla / nx-ovlloader), 0000000000534C56 (SaltyNX), 420000000000000E
+  (sys-ftpd), **430000000000000B (the bot) boot2.flag present**; 054e4f4558454000 has an empty flags/ (not started at
+  boot); 0100000000001013 / 1000 / 1007 romfs mods; 0100D0D0600A0000 / 0100D0D0600C0000 = GoW 1 / GoW II exefs.
+  switch/.overlays: FPSLocker, ovlEdiZon, ovlmenu, ovlSysmodules, ReverseNX-RT, Status-Monitor, sys-clk-overlay,
+  DNS-MITM_Manager, Quick-Reboot, QuickNTP, sys-patch-overlay. SaltySD: core + bootstrap, plugins/FPSLocker.
+  config/sys-clk/config.ini (73 bytes). switch/gow2 = log.txt, log_prev.txt, users (2 uids), lang (default state).
