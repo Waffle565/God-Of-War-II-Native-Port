@@ -477,3 +477,15 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   switch/.overlays: FPSLocker, ovlEdiZon, ovlmenu, ovlSysmodules, ReverseNX-RT, Status-Monitor, sys-clk-overlay,
   DNS-MITM_Manager, Quick-Reboot, QuickNTP, sys-patch-overlay. SaltySD: core + bootstrap, plugins/FPSLocker.
   config/sys-clk/config.ini (73 bytes). switch/gow2 = log.txt, log_prev.txt, users (2 uids), lang (default state).
+- **Launch check, first console run (r14_f17_A, 13:20-13:25, update_irxfix as the test package, group f17; the run is
+  NOT in f17.lst):** check 1 (closed app none), 2 (first tile = GoW II, diff 4.5) and 3 (picker 5th card = "Claude",
+  diff 0.1) passed and the screenshots confirm them (r14_f17_A/run1b/0_tile.jpg, 0_user.jpg); the title after A was GoW
+  II. **Check 4 failed safe: "boot log not readable"**: three FTP RETRs of switch/gow2/log.txt 10 s after launch got
+  `450 failed to open file`. Cause: the running game holds log.txt open for writing (at boot it had already rotated the
+  old log.txt (562963 bytes) to log_prev.txt and created the new one), and Horizon's fs does not let sys-ftpd open a file
+  another process has open for write; every harness reads log.txt only after closing the game (finish()). So check 4
+  can never pass while GoW II runs. The game was HOME-closed, default restored, md5 read back 61d8e6a8, env.txt removed,
+  SD = log_prev.txt, log.txt, users, lang; the session stopped. **Not bypassed; needs the coordinator's choice:** (a)
+  move the save-path test to finish() (log pulled after close; a mismatch marks the run invalid and stops the session;
+  checks 1-3 + title still guard the launch), or (b) a runtime change that writes a small status file opened / closed
+  per line (new build). `port/cpu2ab/stop.req` is back in place.
