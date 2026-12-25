@@ -709,3 +709,8 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     card change), next boot: Load menu on slot 2 with the save, data01.bin read with fnv 317f6cefb1fb8e8d = the fnv
     written before the stop, game state 9 -> 11 at t=45.7 (LOADCHK ok), gameplay in the saved arena.** Default
     61d8e6a8 read back after each, SD = log / users / lang, both games' user saves UNCHANGED.
+  - **Level walk r27 / r28 / r29: no level transition reached (walk closed by the manager).** r27 st_RHOD15: Kratos in
+    an underwater shaft, hardly moves; r28 st_PEGA42: no move / attack input reaches Kratos (pause menu works; the
+    cardlevel.py start cards of that chain have no start locator, docs/fullcheck.md); r29 group wn (New Game, driven
+    after the debug save): the opening fight is not winnable by blind presses (death, checkpoint restart). All clean:
+    ACCEPT ok, no errors, max PCB 45.8 (ceiling 48 not reached), default read back, user saves UNCHANGED.

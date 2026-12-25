@@ -50,6 +50,7 @@ one() { # <group> <arm A|B|C>
     r17) ck=""; ph=3; cpu=1785000000 ;; h17) ck=""; ph=${HPH:-1}; cpu=1785000000 ;;
     t) ck=""; ph=3; cpu=1785000000; card="$PWD/port/fullcheck/cards/st_RHOD50.ps2"; export STAY_CMD="$PWD/$O/therm_stay.sh" ;;
     w) ck=""; ph=3; cpu=1785000000; card="${WCARD:?WCARD}"; export STAY_CMD="$PWD/$O/walk_stay.sh" ;;
+    tp) ck=""; ph=Tp; cpu=1785000000 ;; # (fair-heat4: temperature probe before the cold hour, console_hw_walk.sh phase Tp)
     wn) ck=""; ph=1; cpu=1785000000; export STAY_CMD="$PWD/$O/walk_stay.sh" ;; # (fair-heat4: walk from a New Game, after the debug save; the st_ cards gave no control, r27 / r28)
     h) ck=""; ph=${HPH:-1}; cpu=1785000000; export STAY_CMD="$PWD/$O/reload_cycle_heat2.sh" CYCLE_CFG="$PWD/$O/cycle_heat.cfg" STAY_SECS="${HSECS:-3600}" ;; *) echo "bad group $grp"; exit 2 ;; esac
   export CLOCK_ENV="$ck"

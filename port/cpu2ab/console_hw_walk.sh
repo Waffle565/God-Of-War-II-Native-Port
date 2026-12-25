@@ -253,6 +253,12 @@ P) S=$(rdir runP); mkdir -p "$S"
    envf "$S/env.txt" $CARD 60 1; run_save "$S"
    F get $CARD "$S/card.mcd" >/dev/null || echo "card not pulled"
    F rm $CARD >/dev/null 2>&1; F rm $CARD.bak >/dev/null 2>&1 ;;
+Tp) # fair-heat4 (2026-12-25): temperature probe for the cold hour: boot to the title menu (no game key), PROBE_S s
+   # (default 65) there, close; the meter lines of the pulled log give SoC / PCB / battery near idle
+   [ $installed = test ] || install "$TEST" test
+   S=$(rdir runTp); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 0 ${EXTRA_ENV:-}
+   start "$S" "$S/env.txt"; sleep ${PROBE_S:-65}; B shot "$S/title_end.jpg" >/dev/null
+   finish "$S"; grep -a "^\[switch-power\] t=" "$S/log.txt" | sed -n '1p;$p' ;;
 M) [ $installed = test ] || install "$TEST" test
    S=$(rdir runM); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 0 GOW_MOVIE_NOW=1 GOW_MPEG_DIAG=1 GOW_MOVIE_DIAG=1 GOW_SPR_DIAG=1 ${EXTRA_ENV:-}
    start "$S" "$S/env.txt"
