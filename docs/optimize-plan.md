@@ -641,6 +641,7 @@ TEXBK, second executor, fail-draw fragment skip, barrier-count reduction).
 Items #0 and #1 built 2026-12-24 (agent pwr-dyn, ext gow2-pwr, package update_pwr1, env GOW_PWR_LOG=1 / GOW_DYNCLK=1,
 both off by default): performance.md "Power". #1 became a two-axis governor that also lowers the fight clocks while
 the top-rate fps holds (scope 2026-12-24: 50-60 fps in fights at stock clocks; no battery tests).
+Desk estimate of the fight-clock steps (sw-clk3, performance.md "Estimate: CPU 1428, GPU 384"): 1428 / 460.8 / 1600 saves ~0.9-1.5 W (+3..+7 min on a 30-35 min battery), 1428 / 384 / 1600 ~1.2-2.2 W (+4..+11 min); no watts measured.
 ### 11.3 Order
 1. #0 (1 day) and the env-only tests #7 / #8 in one console session: they need no build and give the first mW figures.
 2. #1 governor (largest gain for normal play, no picture risk) and, if the user wants it, #2 as a menu / env.txt option.
@@ -1156,6 +1157,7 @@ is measured. **Lowest realistic clocks for 50 fps** from the sweep data with the
   the worker (21.8 -> ~19.2); EMC 1331 only if a pair shows the GS thread's +1.8 ms fits.
 - Stock clocks remain the 30 fps profile (11.2 #2) unless A0's exact split (needs the build in the A0 section)
   shows A1 / A5 at their top ends.
+- **Update 2026-12-25 (sw-clk3, 3 more stock runs, performance.md "All-stock repeats")**: the base was r08 alone; four stock runs average worker **25.9**, GS thread **24.6**, GPU **22.4** ms/f, 35.4 fps (33.3-37.8, bimodal by the fight's content). Gaps to < 20 ms: worker -5.9, GS thread -4.6, GPU -2.4; after the low-end items worker ~23.0, GS thread ~20.6, GPU ~21.3-22.1. Verdict unchanged (no), with a wider margin.
 
 ### 14.1 Ranking of the remaining worker / GS-thread items at CPU 1020 (agent cpu-cut1, 2026-12-25)
 Desk ranking, then the top buildable item built (no console, no PC run). MEASURED = sampled time of the code the item

@@ -88,6 +88,34 @@ Header comment of `ps2_switch_power.inl` is the reference; in short:
   the changes), the guard threads' u values (GameThread as a guard too: `GOW_DYNCLK_GUARD=GSWorker,GSStage,GSThread,GameThread`),
   movie sync at the floor rates, HOME-close with the switch on (process ends within ~1 s, log has the summary).
 
+### Estimate: CPU 1428, GPU 384 vs the default (sw-clk3, 2026-12-25, desk only)
+No power or battery test was run (user ban 2026-12-24; console on the charger, where the fuel gauge reads the charge
+current, not the draw). **MEASURED**: nothing in watts on this console. The only measured inputs are the user's
+**~30-35 min** on battery at the default clocks, the fps / thread loads of the sweep (fight: 1785 ~52.6 mean, 1428 49.2,
+one run; GPU 384 49.4, one run; 1428 + 384 together never run), and that the console is an Erista T210 (RCM /
+Lockpick_RCM, 16 Wh design battery). Everything below is **ESTIMATED** (P_dyn ~ f x V^2 plus a small leakage share).
+
+| item (fight, handheld) | at 1785 / 460.8 / 1600 | basis (ESTIMATED) |
+|---|---|---|
+| whole console | **9-11 W** | stock Erista handheld in heavy games ~7 W (BotW-class, public figures), + CPU 1020 -> 1785 and GPU 307.2 -> 460.8 / EMC 1600 below |
+| CPU cluster (4 x A57, 3 threads ~70-95 % busy) | 3.0-4.5 W | f x V^2 with T210 CPU DVFS ~1.10-1.23 V at 1785 |
+| GPU (busy ~15.7 of ~19 ms) | 2.0-3.0 W | f x V^2 from the TX1's GPU at full clock, ~0.86-0.90 V at 460.8 |
+
+| step | dynamic ratio (f x V^2) | saving | battery life from 30-35 min |
+|---|---|---|---|
+| CPU 1785 -> 1428 (V ~0.95-1.12) | 0.60-0.66 (-34..-40 %) | **~0.9-1.5 W** (8-17 % of the console) | x1.09-1.20: **~33-42 min (+3..+7)** |
+| + GPU 460.8 -> 384 (V ~0.83-0.85) | 0.74-0.80 (-20..-26 %) | + ~0.35-0.65 W | |
+| 1428 / 460.8 / 1600 total | | ~0.9-1.5 W | +3..+7 min |
+| 1428 / 384 / 1600 total | | **~1.2-2.2 W** (11-24 %) | x1.12-1.32: **~34-46 min (+4..+11)** |
+Battery life t' = t x P / (P - dP), P = 9-11 W. The low end pairs the small saving with the large total.
+
+- 30-35 min at 9-11 W is 4.5-6.4 Wh drawn, a third of the 16 Wh design: the battery is probably worn (s.11's note).
+  The gains in minutes scale with that capacity; the percentages do not.
+- These clocks are not free in fps: 1428 cost ~3 fps in the fight (r27, one run, inside the noise but the worker is
+  +2.2 ms/f), GPU 384 ~3-5 fps (r03, one run); together expect ~45-48 fps at today's code (not measured). The
+  saving also includes the lower frame rate's lower work per second (~5-10 % of the GPU / CPU share).
+- What would turn this into MEASURED: GOW_PWR_LOG=1 (update_pwr1) on battery, which the user ruled out.
+
 ## Clock sweep 2026-12-24
 Agent sw-clk1, console (handheld, on the charger), measurement only: the installed default **update_comb10**
 (main md5 d3e05ae0) in sw-ab3's fight (phase Pb of `port/comb8/console_hw_c8.sh`: hw_test.mcd card copy, pad-script
@@ -271,3 +299,84 @@ the share behind mesh vertex stages); (iii) as `GOW_DK_VSDIAG=1` (full barrier b
 (overlapped: lower bound) = `[gs-dk-gpu-vsonly]` by vertex stage with vertex invocations; both timing-only, picture
 unchanged (why: port/stg1/README.md). Flags, runs and `port/stg1/stgsum.py` in port/stg1/README.md. Not run yet; PC
 tee check pending (PC busy; the change is deko3d-only).
+
+### All-stock repeats, A S S A S A (sw-clk3, 2026-12-25)
+Agent sw-clk3, console (handheld, on the charger), sw-clk2's method (scripts `port/clk3/sess.sh` hold 1,
+`port/clk3/sess_j4.sh 4` hold 2 = copies of port/clk2/sess.sh; `runcon.sh`; tables `port/clk1/tab.py`, `absum.py`,
+`gpusum.py`, `port/clk3/content.py`). **update_comb10** (md5 d3e05ae0) as the test package, phase 1b fight,
+`GOW_DK_GPU_TIME=1`; **A = 1785 / 460.8 / 1600** (runtime defaults), **S = 1020 / 307.2 / 1331.2** (`GOW_CPU_MHZ=1020
+GOW_GPU_MHZ=307.2 GOW_EMC_MHZ=1331.2`). Start-up clock line checked in every run (rc=0, the rates asked for); after every
+run CURRENT_DEFAULT re-read, the default restored, md5 read back d3e05ae0, env.txt removed; every montage looked at
+(correct); ACCEPT ok in all 6; final SD listing logs, users, lang. ms per frame, fight window t in (105, 330].
+
+| run | arm | fps mean | min 5 s | GameThread | GS worker | GS thread (fence wait) | GPU busy | draws/f |
+|---|---|---|---|---|---|---|---|---|
+| r01 | A | 50.2 | 45.2 | 12.48 | 17.11 | 18.44 (3.34) | 16.49 | 585 |
+| r02 | S | 33.3 | 28.2 | 18.11 | 27.30 | 26.43 (3.58) | 23.31 | 560 |
+| r03 | S | 37.8 | 31.6 | 17.11 | 24.34 | 23.42 (1.94) | 21.74 | 538 |
+| r04 | A | 54.6 | 49.4 | 12.12 | 16.43 | 15.39 (1.21) | 15.63 | 567 |
+| r05 | S | 33.3 | 29.0 | 17.95 | 27.50 | 25.08 (2.81) | 22.87 | 555 |
+| r06 | A | 51.5 | 44.8 | 12.35 | 16.59 | 17.59 (2.92) | 16.15 | 576 |
+| A mean (3) | | 52.10 | 46.47 | 12.32 | 16.71 | 17.14 (2.49) | 16.09 | |
+| S mean (3) | | 34.80 | 29.60 | 17.72 | 26.38 | 24.98 (2.78) | 22.64 | |
+| S, with sw-clk1 r08 (4) | | 35.43 | 30.75 | 17.58 | 25.94 | 24.55 | 22.41 | |
+| S - A (3 pairs) | | **-17.3** | -16.9 | +5.41 | +9.67 | +7.84 | +6.55 | |
+
+- The stock fight is **bimodal**: r03 (37.8) matches sw-clk1's r08 (37.3), r02 / r05 sit at 33.3. Per-third windows
+  show why: the slow runs have stretches of 15-75 s where the worker rises to 28-30.5 ms/f (fps ~31) and the other
+  threads with it; the A runs show the same stretches at a smaller scale (r01's last two thirds: worker 17.0 / 18.5,
+  fps 49 / 47). It is the fight's content (how many enemies / effects at once, set by the pad script against the AI),
+  not the clocks: per unit of work the loads are flat (next section).
+- Worker per 1000 VU runs: A 7.94 / 8.53 / 8.02, S 13.25 / 13.29 / 13.60 (x1.64); GS thread CPU part per draw A 25.4
+  us, S 40.1 us (x1.58); GPU per draw A 27.95, S 41.10 us (x1.47).
+
+**Effect on optimize-plan.md s.14**: the base moves up. s.14 used r08 alone (worker 24.60, GS thread 23.25, GPU 21.71);
+the four stock runs average **worker 25.9, GS thread 24.6, GPU 22.4, GameThread 17.6, 35.4 fps** (33.3-37.8). Gaps to
+< 20 ms grow to worker -5.9 (was -4.6), GS thread -4.6 (-3.25), GPU -2.4 (-1.7); with s.14's low-end items the
+worker stays at ~23.0, the GS thread at ~20.6, the GPU at ~21.3-22.1. The verdict (no 50 fps at stock with the open
+items) holds, with a wider margin; in the heavy stretches the stock fight runs at ~31 fps.
+
+### Test protocol for console A/B (sw-clk3, 2026-12-25)
+For any env / clock / package comparison in the phase 1b fight. Noise data: sw-clk1 / sw-clk2 / sw-clk3 fight runs
+(`python -I port/clk3/noise.py` for raw metrics, `port/clk3/content.py` for the normalised ones).
+
+Measured noise (fight, update_comb10 / irxfix):
+| metric | single-run SD | SD of one A/B pair's difference |
+|---|---|---|
+| fps mean | 2.8-2.9 (quiet sessions ~1.0) | 3.1-3.6 |
+| fps min 5 s | 3.5-3.8 | 4.4-5.1 |
+| GameThread ms/f | 0.32-0.35 | 0.34 |
+| GS worker ms/f | 0.9-1.05 | 1.1-1.3 |
+| GS thread ms/f | 1.5 | 1.7-2.0 |
+| GPU busy ms/f | 0.5-0.56 | 0.56-0.61 |
+| worker ms per 1000 VU runs (clk2 + clk3) | 2.5 % (~0.42 ms/f) | ~3.5 % (~0.6 ms/f) |
+| GS thread CPU (busy - fence wait) per draw | 1.5 % (~0.22 ms/f) | ~2.1 % (~0.32 ms/f) |
+| GPU busy per draw | 1.1 % (~0.18 ms/f) | ~1.6 % (~0.26 ms/f) |
+fps cannot resolve 1 fps: with a pair SD of ~3.3 fps, detecting 1 fps (5 % two-sided, 80 % power) needs ~70-100 pairs.
+At ~52 fps, 1 fps is ~0.37 ms/f on the limiting thread, which the per-unit loads resolve with a few pairs.
+
+**Rules, fixed before the runs:**
+1. **Design**: A/B pairs in ABBA order (one block = 2 pairs, the next block starts with B: A B B A B A A B ...), same
+   package unless the package is the variable, same card copy / phase, `GOW_DK_GPU_TIME=1` in both arms.
+   **4 pairs** (8 runs, ~2 h, two holds). If any primary metric's mean difference falls in the grey zone +0.25 ..
+   +0.75 ms/f, add 4 more pairs (decided now, not after looking at fps).
+2. **Primary metric**: per-thread load, B - A per pair, mean over the pairs: GameThread ms/f, GS worker ms per 1000 VU
+   runs, GS thread CPU (busy - fence wait) per draw, GPU busy per draw, each converted to ms/f at the A arm's mean
+   runs/f or draws/f. **The per-unit forms are valid only when B does the same work**: B's runs/f and draws/f must lie
+   within 6 % / 3 % of A's (per-run SD 4.5 % / 1.7 %); a change that removes work (fewer draws, fewer VU
+   runs) is judged on the raw ms/f instead, with 8 pairs for the worker / GS thread.
+3. **Parity threshold**: B is at parity if **every** primary metric's mean difference is <= **+0.5 ms/f** (halfway
+   to a 1 ms/f effect, ~1.5 fps on the limiting thread at 52 fps). With 4 pairs the chance of a wrong verdict at a true
+   0 or a true +1 ms/f is <= ~1 % for GameThread / GS thread / GPU and ~5 % for the worker (pair SD / sqrt(4) =
+   0.17-0.3 ms/f against the 0.5 ms/f margin). A true 1 fps-sized effect (~0.37 ms/f) is caught with ~4-5 pairs on
+   the GS thread / GPU forms, ~17 on the worker form.
+4. **fps guard** (gross-loss check only): mean fps difference >= **-3.0** and min-window difference >= **-5.0** over
+   the 4 pairs (at a true 0 each fails <= ~4 % of the time); a B that passes the loads but fails the guard is re-run (4
+   more pairs) before any verdict.
+5. **Validity per run**: ACCEPT ok, start-up clock line = the rates asked for, montage correct, >= 42 windows in the
+   fight window; an invalid run is replaced by the same arm at the end of the session, never dropped silently.
+6. Report per run (fps, min, the four loads raw and per unit, runs/f, draws/f) and the pair means; the verdict line
+   names the metric that decided it.
+Applied to the past checks: sw-clk2's C (CPU 1581) fails rule 3 on every CPU thread (+0.76 / +1.77 / +1.53 raw;
+worker per 1000 runs +0.70 = +1.4 ms/f, GS thread CPU per draw +2.27 us = +1.3 ms/f) while the GPU passes (-0.2 us per
+draw); the per-unit forms give the same verdict as sw-clk2's fps rule, with a third of the spread.
