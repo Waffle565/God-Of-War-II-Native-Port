@@ -644,3 +644,37 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
   download) and deleted from the SD (port/cpu2ab/prof_del.sh; GoW1 docs/storage.md).
 - **GS texture slots** (from the code; GoW1 docs/fair-readiness.md "GoW II long runs and heat"): 16384 deko3d image
   descriptor slots; on exhaustion a log line and the dummy texture (wrong textures, no hang).
+- **Thermal stop** (test build only, 2026-12-25, coordinator): **update_irxpwr2** = ext gow2-irxpwr2 **0fe51e6**
+  (= gow2-irxpwr 448be2a + 9fded66 / 2beb1cf / 0fe51e6), exefs main md5 **22184cad9081856e9204aa76056f0f96**, built
+  with `bash port/irxpwr/build_sw_locked.sh update_irxpwr2 gow2-irxpwr2` (irxpwr's overlay, three objects); NOT a
+  default, never installed as one. With `GOW_PWR_LOG=1`: when SoC or PCB >= `GOW_THERM_STOP_C` (default 48, 0 = off)
+  or the battery >= `GOW_THERM_STOP_BAT_C` (default 38) in 3 meter readings in a row (5 s apart), `[switch-therm] STOP
+  t=.. reason: soc / pcb / battery (...)` goes to the log; the keeper then waits until no memory-card change (format /
+  write / create / delete / mkdir) ran for 10 s, closes the native save store (`ps2_native_mc2::closeForExit`: takes the
+  store lock, so a card command in progress finishes first; later changes return busy) and the main loop leaves through
+  the normal exit path (userAppExit: clocks restored, summary, log flushed). If the process still runs 20 s later the
+  keeper ends it (`svcExitProcess`, store already closed). Every `[switch-power]` line also carries **tskin**: the tc
+  sysmodule's skin estimate per sensor `(coef0 * T + 1000 * coef1) / 10000 + 500` mC, the higher of SoC and PCB, Erista
+  coefficients (handheld SoC 5464 / 174190, PCB 5817 / 129580; docked by the operation mode), no IIR filter (GoW1
+  docs/switch-thermal-limits.md). **The fair console is delidded with PTM: tskin from stock coefficients is indicative
+  only; the raw sensors count.** Session tools: port/cpu2ab/sess_walk.sh (arm T = update_irxpwr2 + `GOW_PWR_LOG=1
+  GOW_THERM_STOP_C=$THERM_C`; groups t = RHOD50 card + therm_stay.sh, w = level walk, h = r20's arena scene with
+  reload_cycle_heat2.sh), console_hw_walk.sh (no HOME-close when the game ended itself), walk_report.py (timeline:
+  fps, card-read sectors, temperatures, therm lines).
+  - **r21** (THERM_C=44, RHOD50 card, X / Y presses + death_loop2.sh): **no stop**: max PCB 43.9, SoC 42.2, battery 32.4,
+    tskin 41.0 C over 21.7 min; Kratos dies every ~80 s and the death screen / in-engine scene keep the load low (the
+    arena scene of r20 reached 46.6). `[switch-therm] armed` present. Default restored, user saves UNCHANGED.
+  - **r22 INVALID: hbmenu took over GoW II's title id at launch** (Atmosphere has no override_config.ini on this SD, so
+    its defaults apply: launching any title with R held opens the Homebrew menu under that title's id). Tile, picker
+    and title checks all passed; the menu keys then launched the homebrew **"90DNS Testing Utility"** by mistake (DDOWN +
+    A in the hbmenu grid) and the stay pressed X (retry) / Y in it for 20 min. That tool only tests DNS resolution of
+    Nintendo hosts; **that it changed no setting was NOT verified** on the console. The game never ran, so the SD still
+    held r21's log.txt, which passed the save-path check and ACCEPT. Afterwards default 61d8e6a8 read back, SD = logs /
+    users / lang, both games' user saves UNCHANGED. Who or what held R at 18:26 is open (the bot's virtual pad is
+    detached and re-attached neutral by `switch_bot.py pad pro` right before every launch; no script holds buttons).
+  - **Launch check after r22** (console_hw_walk.sh): switch/gow2/log.txt is deleted before every launch; **positive
+    check before any game key**: port/cpu2ab/gamecheck.py must recognise GoW II's title-menu logo (edge correlation vs
+    ref/title_gow2.jpg: 40 title-menu shots of r15-r21 >= 0.979, 223 other shots <= 0.128, hbmenu 0.0; threshold 0.7;
+    polled up to 30 s), else HOME-close + `LAUNCH CHECK FAIL` (shotcheck.py hbmenu names the Homebrew menu) and the
+    session stops; every env.txt carries `GOW_RUN_NONCE=<run>-<epoch>-<random>` and the pulled log must echo
+    `[switch] env GOW_RUN_NONCE=<it>` (tested offline: r21's log fails, the same log with the line passes).

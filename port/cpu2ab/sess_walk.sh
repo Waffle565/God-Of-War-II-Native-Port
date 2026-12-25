@@ -5,7 +5,9 @@
 #   t = thermal-stop test, st_RHOD50 card, STAY_CMD therm_stay.sh (attacks while the game runs, ends when it exits)
 #   w = level walk, card $WCARD (port/fullcheck/cards/st_<LEVEL>.ps2), STAY_CMD walk_stay.sh (the operator drives
 #       with drive.sh until port/cpu2ab/walk.end, WALK_MAX s (default 1140) or the game ends)
-# usage: [THERM_C=44] [WCARD=...] bash port/cpu2ab/sess_walk.sh <group> <arms>
+#   h = r20's heat scene: phase 1 New Game arena fight kept going by checkpoint restarts (reload_cycle_heat2.sh =
+#       reload_cycle_heat.sh + a title check before every press, cycle_heat.cfg), HSECS s of cycles (default 3600)
+# usage: [THERM_C=44] [WCARD=...] [HSECS=1200] bash port/cpu2ab/sess_walk.sh <group> <arms>
 # sw-cpu2ab heat hour (2026-12-25): copy of sess.sh with arm P = update_irxpwr1 (update_irxfix + power meter, ext gow2-irxpwr
 # 448be2a, NOT a default) + GOW_PWR_LOG=1, and group h17 = phase 1 (New Game fight, reload_cycle.sh via STAY_CMD) at 1785,
 # runcon_heat.sh / console_hw_heat.sh. The installed default is restored after every run as in sess.sh.
@@ -47,7 +49,8 @@ one() { # <group> <arm A|B|C>
   case $grp in f17) ck=""; ph=1b; cpu=1785000000 ;; f10) ck="GOW_CPU_MHZ=1020 GOW_GPU_MHZ=460.8 GOW_EMC_MHZ=1600"; ph=1b; cpu=1020000000 ;;
     r17) ck=""; ph=3; cpu=1785000000 ;; h17) ck=""; ph=${HPH:-1}; cpu=1785000000 ;;
     t) ck=""; ph=3; cpu=1785000000; card="$PWD/port/fullcheck/cards/st_RHOD50.ps2"; export STAY_CMD="$PWD/$O/therm_stay.sh" ;;
-    w) ck=""; ph=3; cpu=1785000000; card="${WCARD:?WCARD}"; export STAY_CMD="$PWD/$O/walk_stay.sh" ;; *) echo "bad group $grp"; exit 2 ;; esac
+    w) ck=""; ph=3; cpu=1785000000; card="${WCARD:?WCARD}"; export STAY_CMD="$PWD/$O/walk_stay.sh" ;;
+    h) ck=""; ph=1; cpu=1785000000; export STAY_CMD="$PWD/$O/reload_cycle_heat2.sh" CYCLE_CFG="$PWD/$O/cycle_heat.cfg" STAY_SECS="${HSECS:-3600}" ;; *) echo "bad group $grp"; exit 2 ;; esac
   export CLOCK_ENV="$ck"
   xe="$xe${XENV:+ $XENV}" # (long runs: XENV=GOW_PWR_LOG=1 etc.; RSTAY= LOAD_STAY of r17, default 150)
   [ $(( $(date +%s) - s0 + ${EST:-780} )) -le "${CAP:-5400}" ] || { echo "$(date +%T) skip $grp $arm: hold $(( $(date +%s) - s0 )) s, cap"; return 1; }

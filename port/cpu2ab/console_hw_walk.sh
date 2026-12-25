@@ -2,6 +2,11 @@
 # sw-cpu2ab level walk / thermal stop (2026-12-25): copy of console_hw_heat.sh; finish() closes the game only while it
 # still runs (the thermal stop of update_irxpwr2 ends it by itself: a HOME / X / A sequence on the bare HOME menu
 # would launch the first tile).
+# After r22_t_T (hbmenu took over GoW II's title id at launch, so tile / picker / title checks passed and the stale
+# log.txt of r21 passed the save-path check): (5) switch/gow2/log.txt is deleted before every launch; (6) a POSITIVE
+# check before any game key: the GoW II title-menu logo must be on screen (gamecheck.py; polled up to 30 s, hbmenu
+# named when shotcheck hbmenu matches), else HOME-close + LAUNCH CHECK FAIL (the session stops); (7) every env.txt
+# carries GOW_RUN_NONCE=<run>-<epoch>-<random>, and the pulled log must echo "[switch] env GOW_RUN_NONCE=<it>".
 # sw-cpu2ab heat hour (2026-12-25): copy of console_hw_ab.sh; phase 1 (New Game, debug save into the hw_test card copy,
 # fight) takes STAY_CMD in place of the FSECS attack loop (reload_cycle.sh: checkpoint restarts keep the fight going).
 # sw-cpu2ab (2026-12-25): copy of port/comb8/console_hw_c8.sh; NOSTORE=1 (default here) skips the save-store pulls
@@ -139,18 +144,35 @@ envf() { # <file> <card> <debug save s> [pnach: 1/0] [extra...]
   { printf '%s\n' ${CLOCK_ENV-GOW_EMC_MHZ=max GOW_GPU_MHZ=max} GOW_PERF_DIAG=1 "GOW_MC0=sdmc:/$card" PS2X_IOP_NATIVE_STATS=1 \
       GOW_AUDIO_STATS=1 GOW_MC2_TRACE=1 "GOW_DEBUG_SAVE=$ds"
     [ "$pn" = 1 ] && printf '%s\n' GOW_PNACH=sdmc:/switch/gow2/gow2.pnach "GOW_PNACH_SECTIONS=Skip Cutscenes"
-    for x in "$@"; do echo "$x"; done; } > "$f"
+    for x in "$@"; do echo "$x"; done
+    echo "GOW_RUN_NONCE=$(basename "$(dirname "$f")")-$(date +%s)-$RANDOM"; } > "$f"
+}
+GC="$G2/port/cpu2ab/gamecheck.py"
+game_check() { # <run dir>: the GoW II title menu must be on screen before any game key (r22_t_T: hbmenu under GoW II's id)
+  local S=$1 k
+  for k in 1 2 3 4 5 6 7 8 9 10; do
+    B shot "$S/0_game_$k.jpg" >/dev/null
+    if python "$GC" "$S/0_game_$k.jpg"; then echo "launch check ok: GoW II title menu on screen (shot $k)"; return 0; fi
+    if python "$SC" hbmenu "$S/0_game_$k.jpg" >/dev/null; then launch_fail "the Homebrew menu is on screen under GoW II's title id (hbmenu override; no key sent)" "$S"; return 1; fi
+    sleep 3
+  done
+  launch_fail "GoW II title menu not recognised within 30 s (no game key sent)" "$S"; return 1
 }
 start() { # <run dir> <env file>
   sw_ready "$1"; F put "$2" switch/gow2 >/dev/null || exit 1
+  F rm switch/gow2/log.txt >/dev/null 2>&1 # (5) no stale log can pass the checks after close
   B pad pro >/dev/null
   sw_launch "$1" || exit 1
   B pad pro >/dev/null
+  game_check "$1" || exit 1
 }
 savepath_check() { # <run dir>: check 4's save path, on the log of this run pulled after close (option (a))
   local want; want=$(grep -a '^GOW_MC0=' "$1/env.txt" | head -1 | sed 's/^GOW_MC0=//')
-  if [ -n "$want" ] && [ -s "$1/log.txt" ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$1/log.txt"; then
-    echo "save path check ok: $want"
+  local nonce; nonce=$(grep -a '^GOW_RUN_NONCE=' "$1/env.txt" | head -1 | sed 's/^GOW_RUN_NONCE=//')
+  if [ -z "$nonce" ] || ! grep -aq "^\[switch\] env GOW_RUN_NONCE=$nonce" "$1/log.txt" 2>/dev/null; then
+    echo "LAUNCH CHECK FAIL: run nonce: log.txt has no '[switch] env GOW_RUN_NONCE=${nonce:-<none>}' (not this run's log; run invalid)"
+  elif [ -n "$want" ] && [ -s "$1/log.txt" ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$1/log.txt"; then
+    echo "save path check ok: $want (run nonce ok)"
   else
     echo "LAUNCH CHECK FAIL: save path: log.txt of this run has no '[switch] saves: GOW_MC0=${want:-<none in env.txt>} (env.txt)' (run invalid)"
   fi
