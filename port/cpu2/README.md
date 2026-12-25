@@ -8,12 +8,12 @@ console, nothing was installed.
 ext **gow2-cpu2** (worktree `ext/PS2Recomp-cpu2`) = gow2-irxfix 6947872 (= gow2-comb10 3bffa1f + the two IOP-only SMPD
 commits; a fast-forward of the merge) + **cb5240e** = gow2-cpu1's GOW_GS_DRAWCACHE commit 9e64b57 cherry-picked.
 
-## Items: status (item 1: first slice written, W1a below; item 3: first slice written, VIF-a below; item 4: not written)
+## Items: status (item 1: first slice written, W1a below; item 3: first slice written, VIF-a below; item 4: written, OREF below)
 
 | item | flag (reserved; off by default) | status | files (PGO TU = needs this session) |
 |---|---|---|---|
 | DRAWCACHE | `GOW_GS_DRAWCACHE=1` (=2 check) | **done** (cb5240e); PC tee pending; no console run before the tee shows 0 | `gpu/gs_hw_backend.cpp` (not PGO) |
-| 4 output by reference | `GOW_GSOUT_REF=1` | **not written** | `gs/gs_stage.cpp`, `inc/gs/gs_stage.h`, `ps2_memory.cpp`, `ps2_vif1_interpreter.cpp` (PGO), `vu/ps2_vu1_pkt.inl` (PGO) |
+| 4 output by reference | `GOW_GSOUT_REF=1` (=2 check) | **OREF written** (cpu-oref): PATH2 (VIF1 DIRECT) packets in guest RAM queued to GSStage as (pointer, size); only `-fsyntax-only` of the two TUs (aarch64, clean); not built, not run (section "OREF") | `gs/gs_stage.cpp`, `inc/gs/gs_stage.h`, one argument in `ps2_runtime.cpp`; **no PGO TU** (`ps2_vif1_interpreter.cpp`, `vu/ps2_vu1_pkt*.inl`, `ps2_memory.cpp`, gs_mesh.h untouched) |
 | 3 VIF segment plan replay | `GOW_VIF_PLAN=1` (=2 check) | **VIF-a written** (cpu-vif): span plans of the walk (`vu1pktGameWalk`); only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built, not run. Classify / MSCAL glue not written (section "VIF") | new `vu/ps2_vu1_pkt_plan.inl`, the hook in `vu/ps2_vu1_pkt.inl` (both in the PGO TU); `ps2_vif1_interpreter.cpp` **not** touched |
 | 1 W1 set-up into the vertex stage | `GOW_W1_SETUP=1` (=2 check, =3 poison) | **W1a written** (ext 875dd7c, cpu-w1): path A's float groups of Skin / Lit runs deferred to the first tag's record; only `-fsyntax-only` of the VU1 core TU (aarch64, clean); not built, not run. Rest of W1 (strip families, the last tag) not written | `vu/ps2_vu1_pkt_setup.inl`, `vu/ps2_vu1_pkt_mesh.inl`, `vu/ps2_vu1_pkt_lazy.inl`, `vu/ps2_vu1_pkt_batch.inl` (all in the PGO TU); **not** `gs_mesh.h`, the shaders or `vu/ps2_vu1_pkt.inl` |
 
@@ -179,6 +179,63 @@ The rest of item 3's ceiling is **not written**:
 - VIF-c, the MSCAL glue of processVIF1Data's general loop (the loop top, the opcode chain, DBF / TOPS, the direct run):
   needs a span plan that crosses the MSCAL in `ps2_vif1_interpreter.cpp` (to be checked: that vu1AsyncWait / vif1RecFlush do
   nothing on the direct-run path); the 0.36 ms/f of processVIF1Data is mostly per-command overhead there.
+
+## OREF: worker output by reference (agent cpu-oref, 2026-12-25; code only)
+
+**What** (ext gow2-cpu2 b749749). On the GS worker every PATH2 packet (a VIF1 DIRECT / DIRECTHL payload: `processVIF1Data` ->
+`submitVif1DirectPayload` -> `submitGifPacket` -> `GifArbiter::submitAndDrain` -> the arbiter's process function in
+`ps2_runtime.cpp` -> `ps2_gs_stage::push`) was copied into the stage's packet buffer (`prepareAppend` + vector insert =
+the out-of-line memmove; profile.md / vu1.md: ~25-31 % of the worker's memmove). With in-place chains (GOW_CHAIN_INPLACE,
+default on) the payload pointer is already guest RAM whenever the DIRECT lies inside one RAM segment. With
+`GOW_GSOUT_REF=1` `push` queues such a packet as an entry (pointer, size, path, kRef) in the same `Packet::sizes` list and
+the stage passes the pointer to `GS::processGIFPacket` in order with the copied packets (whose running offset into
+`Packet::data` skips the kRef entries). Conditions, all tested in `push` (`refHow`): path == PATH2, size >= 128 bytes,
+`[data, data + size)` wholly inside `[rdram, rdram + PS2_RAM_SIZE)` (the range `start()` gets from
+`PS2Runtime::syncCoreSubsystems`). Everything else is copied as before: XGKICK output (already written straight into the
+stage buffer by `gifDirectBuffer`, and VU memory is overwritten by the next UNPACKs), PATH3, PATH2 packets the arbiter had
+to queue (its own copy, not guest RAM), DIRECTs split across segments (`m_vif1DirectPayload` / `m_vif1Join`), the inline
+bytes of a chain (small blocks, scratchpad: the job's DMA buffer, returned to the pool after the job) and non-in-place
+chains (`item.data`, same). A kRef entry adds `size` to `stagedBytes` / `inFlightBytes` exactly as the copy did, so the
+flush (16 KB), wake (64 KB) and queue bound (4 MB) points, and therefore the stage's processing times, are unchanged.
+No other file: `vu/ps2_vu1_pkt.inl` (W1a's and VIF-a's hooks), the PGO TUs and `gs_mesh.h` are untouched, so this item
+does **not** make the worker's PGO profile stale.
+
+**Exactness argument.**
+1. The stage calls `process(path, bytes, size)` with the same path, size and order for every packet; only where the
+   bytes are read changes, and the frontend takes them as `const uint8_t *` and keeps no pointer past the call (the copy
+   buffer is cleared and refilled right after each Packet, so any retention would already be wrong).
+2. The bytes in place equal the copy iff guest RAM `[data, data + size)` is not written between the worker's push and the
+   stage's `process`. Nothing on the worker or the stage writes guest RAM (VIF1 / VU1 / the GS frontend write VU memory,
+   GS state and the backend). The EE / IOP threads could: this is the assumption GOW_CHAIN_INPLACE already ships with
+   ("the game does not rewrite those blocks before the worker has read them", GOW_CHAIN_VERIFY: 0 changed blocks),
+   extended from the worker's read to the stage's. Every EE access that syncs with the worker (`waitGsWorkerIdle`) also
+   waits for the stage (`ps2_gs_stage::waitIdle`), so the extension is the stage's lag behind the worker only; it is the
+   same lag as with copies (point 3), which is what =2 measures. **So OREF is exact if =2 shows 0 bad** on the routes;
+   it is not exact by construction (there is no write tracking of guest RAM).
+3. Because the accounting is unchanged, =2 (copied + compared at the moment =1 would read) sees the same push -> process
+   windows as =1 would have.
+4. Mode 0 (default): `g_refMode` 0, `push` takes one never-taken branch more; entries carry `how = kCopy`.
+
+**Check mode.** `GOW_GSOUT_REF=2`: every eligible packet is copied (the stage processes the copy: the old result) and its
+entry carries the pointer (kCheck); right before `process` the stage compares the bytes in place with the copy
+(`refCheck`). `[gs-out-ref] mode .. path2 .. ref .. (KB) small .. outside .. check .. bad ..` every 2^14 PATH2 pushes (=2)
+/ 2^18 (=1) from the producer; the first 16 differences as `[gs-out-ref] BAD #n: guest <addr> size .. first differing
+byte ..`. `bad` must be 0; `ref / path2` and the KB show how much of the PATH2 volume goes by reference (the rest is
+`small` or `outside` = inline / split / queued).
+
+**Test plan (none run yet).**
+1. PC (gs worker on, the usual mesh env; fight + Rhodes Load + BOG80 + a menu / movie pass for PATH2 IMAGE): `GOW_GSOUT_REF=2`
+   -> bad 0 and the ref share; `GOW_GSOUT_REF=1` tees (`tee_ab.sh`, 121 shots) -> 0 px; with `GOW_CHAIN_INPLACE=0` the
+   `ref` count must be ~0 (nothing in guest RAM is pushed); `GOW_GSOUT_REF=2` together with `GOW_VIF_PLAN=2 GOW_W1_SETUP=2`:
+   all three check counters 0.
+2. Console (the cpu2 GEN session's arm ON already sets `GOW_GSOUT_REF=1`; =2 for one route of the USE package first):
+   worker ms/f ABBA vs flags off, `GOW_GSW_FINE=1` vif share, GSStage busy (the stage now reads guest RAM, colder than its
+   own buffer: it has idle time on core 3).
+
+**Expected (ESTIMATED).** PATH2 pushes ~25-31 % of the worker's memmove (0.93 ms/f at 1785, p1) plus their share of
+range_insert / prepareAppend: worker **-0.2 .. -0.35 ms/f at 1785, -0.3 .. -0.5 at 1020**, times the `ref` byte share =2
+reports (lower if many DIRECTs are inline). Below s.14.1's -0.6 .. -0.9, which counted copies that cannot go by reference
+(the XGKICK / kick output, KeyTab::rehome). GSStage +0 .. +0.2 ms/f (in place reads miss more), on core 3's idle time.
 
 ## One profile for everything: yes, one console session, two arms per route
 

@@ -1214,3 +1214,14 @@ resumable at any command; the key is only a hint). Only `-fsyntax-only` of the V
 not run. ESTIMATED worker -0.2 .. -0.5 ms/f at 1020 (the walk's own 0.54 ms/f at 1785 only); the classify memo (VIF-b,
 must replay codeInfoFor / isProgram side effects) and the MSCAL glue (VIF-c, interpreter) are the rest of the -0.8 .. -1.2
 and are not written. Design, exactness argument, check mode, test plan: port/cpu2/README.md "VIF-a".
+**Item 4 written as OREF (agent cpu-oref, 2026-12-25; ext gow2-cpu2, `GOW_GSOUT_REF`, off by default; =2 check):** on the
+GS worker a PATH2 packet (VIF1 DIRECT / DIRECTHL payload) of >= 128 bytes lying wholly in guest RAM (an in-place chain's
+RAM segment) is queued to GSStage as (pointer, size) and read in place by the stage, in order with the copied packets;
+the flush / wake / queue accounting counts it as the copy did. Only `gs/gs_stage.cpp`, `gs_stage.h` and one argument in
+`ps2_runtime.cpp`: **no PGO TU, no gs_mesh.h, `vu/ps2_vu1_pkt.inl` untouched** (so it does not stale the profile). Exact
+under GOW_CHAIN_INPLACE's own assumption (the game does not rewrite a chain's RAM blocks before they are read), extended
+from the worker's read to the stage's; not exact by construction, so =2 (copy processed, bytes in place compared right
+before the stage processes it, `[gs-out-ref] .. bad`) must show 0 on the routes before =1 is used. Only `-fsyntax-only`
+(aarch64, both TUs clean); not built, not run. ESTIMATED worker -0.3 .. -0.5 ms/f at 1020 (PATH2 pushes ~25-31 % of the
+memmove), below the row's -0.6 .. -0.9, which included copies that cannot go by reference (kick output, KeyTab::rehome).
+Design, exactness argument, check mode, test plan: port/cpu2/README.md "OREF" (ext b749749).
