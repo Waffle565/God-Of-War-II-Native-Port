@@ -429,8 +429,12 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   stops the session. Calibrated on 13 tiles / 13 pickers of this session (diff <= 5.1 / 9.8) and synthetic negatives
   (GoW 1 / hbmenu tile 60-62, other cards 32-45; threshold 20). Open risk: the boot log may not be flushed 10 s after
   launch (then the check fails safe and stops); watch the first run.
-- Console: lock file left by the read-only backup (pid 1683410) - remove it only if no process of this agent runs;
-  installed main = the default update_irxfix 61d8e6a8 (last readback after r13, 12:22; the backup only read).
+- Console at stop (~13:25): **no lock held**, installed main read back **61d8e6a8 = update_irxfix (the default)**,
+  switch/gow2 = log_prev.txt log.txt users lang, no title running, no env.txt. Queue processes stopped (queue2.sh /
+  sess.sh killed while waiting for the lock); `port/cpu2ab/stop.req` is still there.
+- SD report (sd_report.py: SD listing, leftovers, CFW tools, free space): **got no answer**. It was killed after ~45 min
+  without output (the recursive LISTs over sys-ftpd hang or crawl; its stdout is buffered, so nothing was saved).
+  Re-run it without the recursive sizes (only `-`/`+` arguments) and with `python -u`.
 - Read-only save backup (coordinator task): `port/cpu2ab/save_gap.sh` / `save_backup.py` / `sd_report.py`, output
   save_gap2.out (local). GoW II users (2 files), GoW 1 exefs (2 files) done with md5 x2; GoW 1 users and
   switch/gow env.txt / lang failed on sys-ftpd resets (10054): re-run those two lines of save_gap.sh (the retry loop
