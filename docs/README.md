@@ -13,7 +13,7 @@ The GoW1 repo is a **read-only reference** from here: copy from it, never modify
 ## Documents
 | File | Contents |
 |---|---|
-| [status.md](status.md) | Current state: the CURRENT_DEFAULT line (read by scripts), what is open per area (branch, worktree, next step), rules. **Read first.** |
+| [status.md](status.md) | Current state: the CURRENT_DEFAULT line (read by scripts and by port/hw/cur_default.sh; update_irxfix since 2026-12-25, rollback update_comb10), what is open per area (branch, worktree, next step), rules. **Read first.** |
 | [play.md](play.md) | Playability on PC: scripted play tests, what was verified, where the card lives, the save-menu debug hook, audio clipping, frame clock / pacing, movies in real time. |
 | [disc.md](disc.md) | Disc images found, layout (LSNs, layers), SYSTEM.CNF, IRX modules, extraction. |
 | [elf.md](elf.md) | SCUS_974.81 facts: sections, libraries, comparison with GoW1, function map, survey scripts. |

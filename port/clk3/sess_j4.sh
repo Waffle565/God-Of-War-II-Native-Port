@@ -1,5 +1,5 @@
 #!/bin/bash
-# sw-clk3 (2026-12-25): copy of port/clk2/sess.sh (output port/clk3). Arms on update_comb10 (installed default, md5 d3e05ae0)
+# sw-clk3 (2026-12-25): copy of port/clk2/sess.sh (output port/clk3). Arms on the installed default (CURRENT_DEFAULT; update_comb10 then, update_irxfix since 2026-12-25)
 # as the test package, GOW_DK_GPU_TIME=1, fight = phase 1b: A = 1785 / 460.8 / 1600 (runtime defaults),
 # S = all stock 1020 / 307.2 / 1331.2. Order A S S A (hold 1). Repeat of sw-clk1 r08 for optimize-plan.md s.14.
 # hold 3 = job 4: update_stg1 at 1785 / 307.2 / 1331.2 with GOW_DK_GPU_FS=1, then GOW_DK_VSDIAG=1, then flags off at defaults.
@@ -7,7 +7,7 @@
 cd "$(dirname "$0")/../.."
 source port/hw/console_lock.sh
 L=port/switch/console.lock
-DEFN=update_comb10; DEFM=d3e05ae087d0c4ada7425853f08e9b15
+source port/hw/cur_default.sh # DEFN / DEFM = the CURRENT_DEFAULT line (update_irxfix since 2026-12-25)
 t0=$(date +%s); el() { echo $(( $(date +%s) - t0 )); }
 free0=-1; last=""
 while :; do

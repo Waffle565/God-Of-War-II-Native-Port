@@ -3,6 +3,19 @@
 Where the console's clocks are set and how they move. The speed work itself (profiles, candidates, what was built
 and rejected) is in [optimize-plan.md](optimize-plan.md); this file is the clock / power side of it.
 
+## Console default and its clocks (2026-12-25)
+The console default is **update_irxfix** (main 61d8e6a8, the CURRENT_DEFAULT line of [status.md](status.md); user
+approval, installed by agent sw-inst with `UPD=update_irxfix bash port/irxdef/inst.sh`). It runs at the runtime's own
+default clocks **CPU 1785 / GPU 460.8 / EMC 1600 MHz**: the default leaves no `switch/gow2/env.txt` on the SD (the SD
+holds only logs, users, lang and the default's exefs), and the install run's log.txt shows `cpu 1020000000 ->
+1785000000, emc 1331200000 -> 1600000000, gpu 307200000 -> 460800000`. Install run i1 (handheld, card copies):
+phase 1b fight ACCEPT ok, 50.0 fps (worker 17.5, GS thread 18.0 ms/f); phase 3 Load on a st_RHOD50 card copy ACCEPT /
+LOADCHK ok; restore read back 61d8e6a8; montages port/irxdef/i1_run1b_montage.jpg, i1_run3_montage.jpg.
+Rollback copy: port/switch/out/update_comb10 (d3e05ae0, the previous default; put the CURRENT_DEFAULT line back and
+run any console script's restore). Every console script restores the CURRENT_DEFAULT build; the session scripts
+(port/ab1-3, port/clk1-3 sess*.sh) take DEFN / DEFM from `port/hw/cur_default.sh` at start, so their test arms and
+readback guard follow the line too. The sweep sections below were measured with update_comb10 / irxfix as named.
+
 ## Power
 Agent pwr-dyn, 2026-12-24, ext branch **gow2-pwr** (worktree `ext/PS2Recomp-pwr`, from gow2-comb10 3bffa1f), items 0
 and 1 of optimize-plan.md s. 11. Both features are **off by default** and Switch-only: with the switches off the
