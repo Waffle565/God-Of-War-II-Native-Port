@@ -1,0 +1,3 @@
+# read-only copy of sdmc:/switch/gow (LIST / MDTM / RETR, one file per connection), downloaded twice, md5 compared
+# relative path	size	remote mtime	md5
+prof_fight.txt	28629	20250110222030	dd4849feb5614a28a63d43c198bdfc9d
