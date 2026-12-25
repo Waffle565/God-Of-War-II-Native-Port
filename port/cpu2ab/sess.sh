@@ -23,7 +23,8 @@ while :; do
 done
 lock_take "$L" "sw-cpu2ab $(date '+%Y-%m-%d %H:%M') (cpu2 A/B $*)" >/dev/null || { echo "lock taken by someone else at go time"; exit 1; }
 export SESS_TOKEN="$LOCK_TOKEN"
-trap 'lock_release "$L"' EXIT
+verify_saves() { NOLOCK=1 bash $O/save_verify.sh || echo "USER SAVES: read-back failed or changed: STOP"; }
+trap 'verify_saves; lock_release "$L"' EXIT # (coordinator 2026-12-25: the user's saves read back after every session)
 trap 'exit 1' TERM INT
 s0=$(date +%s); echo "session lock taken $(date '+%H:%M') ($*)"
 GT="GOW_DK_GPU_TIME=1"

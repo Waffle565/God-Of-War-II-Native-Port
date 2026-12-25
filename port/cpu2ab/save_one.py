@@ -4,6 +4,8 @@ port/hw/redact_run.py). Never writes, renames or deletes anything on the console
 Each file: fresh connection, RETR, quit; up to TRIES attempts with growing pauses; every failure is printed with the
 exact error and bytes received vs the LIST size. Pass 2 downloads every file again to <dest>/../.verify_<name>; the md5s
 must match (and match the LIST size). manifest.txt in <dest>: relative path, size, remote mtime, md5.
+VERIFY=<manifest.txt>: read-back only: <dest> is a scratch folder; each file downloaded once, size + md5 compared
+with the manifest, new / missing files count as changes; exit 0 unchanged, 3 changed (port/cpu2ab/save_verify.sh).
 LIST_ONLY=1: only the LIST manifest list_manifest.txt (the 1.2 GB lang/ tree is regenerable game data; see
 docs/storage.md).
 usage: python -I save_one.py <sd dir> <dest dir> [top-level names to keep, comma separated]"""
@@ -53,8 +55,10 @@ def listing(sw, d):
     return out
 
 
-def walk(sw, d):
+def walk(sw, d, keep=None):  # keep: top-level names to enter / yield (None = all); the 732-file lang/ is never walked then
     for name, is_dir, size, date in listing(sw, d):
+        if keep is not None and name not in keep:
+            continue
         p = d.rstrip('/') + '/' + name
         if is_dir:
             yield from walk(sw, p)
@@ -102,6 +106,32 @@ def md5(f):
     return h.hexdigest()
 
 
+def verify(sw, files, rel, manifest, tmp):
+    want = {}
+    for ln in open(manifest, encoding='utf-8'):
+        if ln.startswith('#') or not ln.strip():
+            continue
+        f = ln.rstrip('\n').split('\t')
+        want[f[0]] = (int(f[1]), f[3])
+    have = {rel(p): (p, s) for p, s, _ in files}
+    bad = [f'new file {r}' for r in sorted(set(have) - set(want))] + [f'missing {r}' for r in sorted(set(want) - set(have))]
+    for r in sorted(set(have) & set(want)):
+        p, s = have[r]
+        if s != want[r][0]:
+            bad.append(f'size {r}: {s} vs {want[r][0]}'); continue
+        out = os.path.join(tmp, *r.split('/'))
+        fetch(sw, p, s, out)
+        m = md5(out)
+        if m != want[r][1]:
+            bad.append(f'md5 {r}: {m} vs {want[r][1]}')
+        time.sleep(2)
+    shutil.rmtree(tmp, ignore_errors=True)
+    for b in bad:
+        print('  CHANGED ' + b, flush=True)
+    print(f'USER SAVES {"UNCHANGED" if not bad else "CHANGED"}: {len(want)} files of {os.path.basename(os.path.dirname(manifest))} ({manifest.split("GoW-Saves-Backup")[-1]})', flush=True)
+    return 0 if not bad else 3
+
+
 def main(argv):
     root, dest = argv[1].rstrip('/'), argv[2].rstrip('/\\')
     keep = argv[3].split(',') if len(argv) > 3 else None
@@ -115,9 +145,11 @@ def main(argv):
     finally:
         sw.close()
     rel = lambda p: p[len(root):].strip('/')  # noqa: E731
-    files = [f for f in walk(sw, root) if keep is None or rel(f[0]).split('/')[0] in keep]
+    files = list(walk(sw, root, keep))
     names = ', '.join(f'{rel(p)}({s})' for p, s, _ in files)
     print(f'{root}: {len(files)} files listed: ' + (names if len(files) <= 20 else names[:300] + ' ...'), flush=True)
+    if os.environ.get('VERIFY'):  # read-back of the user's saves against a backup manifest (one download, md5)
+        sys.exit(verify(sw, files, rel, os.environ['VERIFY'], dest))
     if os.environ.get('LIST_ONLY'):  # LIST manifest only (sizes + LIST dates), nothing downloaded
         os.makedirs(dest, exist_ok=True)
         with open(os.path.join(dest, 'list_manifest.txt'), 'w', encoding='utf-8', newline='\n') as fh:

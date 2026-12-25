@@ -52,6 +52,9 @@ GAME_TID=0100D0D0600C0000
 #  4. the running title must be GoW II (0100D0D0600C0000) and the fresh log.txt must be GoW II's of this boot with the
 #     save path of the env.txt test card ("[switch] saves: GOW_MC0=sdmc:/switch/gow2/..."; with GOW_MC0 set no account is
 #     looked up, so the user folders under switch/gow2/users are never opened). Any failure: HOME-close whatever runs, exit.
+#     (sw-cpu2ab, coordinator option (a) 2026-12-25: the running game holds log.txt open for writing, sys-ftpd answers 450,
+#     so the save-path half of check 4 runs in finish() on the log pulled after close; a wrong / missing path prints
+#     "LAUNCH CHECK FAIL" there, which marks the run invalid and makes sess.sh stop the session.)
 SC="$G2/port/cpu2ab/shotcheck.py"
 launch_fail() { echo "LAUNCH CHECK FAIL: $1"; local t; t=$(B title); case "$t" in ""|0|0000000000000000) ;; *) sw_home_close "$2" ;; esac; return 1; }
 sw_launch() {
@@ -72,11 +75,7 @@ sw_launch() {
   B click A; sleep 6
   t=$(B title)
   [ "$t" = "$GAME_TID" ] || { B shot "$S/fail.jpg" >/dev/null; launch_fail "running title $t is not GoW II" "$S"; return 1; }
-  sleep 4; F get switch/gow2/log.txt "$S/log_boot.txt" >/dev/null || { launch_fail "boot log not readable" "$S"; return 1; }
-  local want; want=$(grep -a '^GOW_MC0=' "$S/env.txt" | head -1 | sed 's/^GOW_MC0=//')
-  { [ "$(stat -c %s "$S/log_boot.txt")" -lt 300000 ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$S/log_boot.txt"; } ||
-    { launch_fail "log.txt is not this boot's GoW II log with the test card ($want)" "$S"; return 1; }
-  echo "launch check ok: GoW II, user Claude, saves $want"
+  echo "launch check ok: GoW II (tile + title), user Claude (picker); save path checked after close"
 }
 mkdir -p "$R"
 source "$G2/port/hw/console_lock.sh" # gow2-gpu12: atomic take, owner-only release
@@ -143,9 +142,18 @@ start() { # <run dir> <env file>
   sw_launch "$1" || exit 1
   B pad pro >/dev/null
 }
+savepath_check() { # <run dir>: check 4's save path, on the log of this run pulled after close (option (a))
+  local want; want=$(grep -a '^GOW_MC0=' "$1/env.txt" | head -1 | sed 's/^GOW_MC0=//')
+  if [ -n "$want" ] && [ -s "$1/log.txt" ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$1/log.txt"; then
+    echo "save path check ok: $want"
+  else
+    echo "LAUNCH CHECK FAIL: save path: log.txt of this run has no '[switch] saves: GOW_MC0=${want:-<none in env.txt>} (env.txt)' (run invalid)"
+  fi
+}
 finish() { # <run dir>
   sw_close "$1"; sleep 2
   F get switch/gow2/log.txt "$1/log.txt" >/dev/null || echo "log not pulled"
+  savepath_check "$1"
   if grep -q "GOW_PC_SAMPLE" "$1/env.txt" 2>/dev/null; then # (gow2-nat30: a sampler run on a test build: its pcs files)
     for t in GameThread GSWorker GSStage GSThread; do F get switch/gow2/pcs_$t.txt "$1/pcs_$t.txt" >/dev/null 2>&1 && gzip -f "$1/pcs_$t.txt"; F rm switch/gow2/pcs_$t.txt >/dev/null 2>&1; done
   fi

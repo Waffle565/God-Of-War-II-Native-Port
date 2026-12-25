@@ -489,3 +489,28 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   move the save-path test to finish() (log pulled after close; a mismatch marks the run invalid and stops the session;
   checks 1-3 + title still guard the launch), or (b) a runtime change that writes a small status file opened / closed
   per line (new build). `port/cpu2ab/stop.req` is back in place.
+
+## Coordinator decisions 2026-12-25 afternoon (agent sw-cpu2ab)
+- **Launch check = option (a)** (console_hw_ab.sh): before any key past the tile, the closed app, the first tile (GoW II),
+  the picker card ("Claude") and, after A, the running title id are checked from screenshots / the bot; the save-path test
+  (`[switch] saves: GOW_MC0=<env.txt card> (env.txt)`) runs in `savepath_check` inside finish(), on the log pulled after
+  close. A wrong or missing path prints `LAUNCH CHECK FAIL: save path ...` and sess.sh stops the session (the run gets
+  no manifest line). Checked offline: r12_f17_C (hw_test.mcd) and clk1 r14_irxfix_rh (hw_mig.mcd) pass, r14_f17_A (no
+  log) fails.
+- **User-save read-back after every session** (sess.sh EXIT trap -> `port/cpu2ab/save_verify.sh`, NOLOCK inside the
+  session; standalone it takes the lock): GoW II switch/gow2/users and GoW 1 switch/gow/users + play.mcd are listed and
+  downloaded once (save_one.py `VERIFY=<manifest>`), size + md5 compared with the protected manifests (GoW2\2026-12-25_1223,
+  GoW1\2026-12-25_1259); a new, missing or different file prints `USER SAVES CHANGED`, sets stop.req and the caller
+  stops. First standalone read-back 13:40: both UNCHANGED. save_one.py's walk now enters only the kept top-level names.
+- **sys-clk** (`sdmc:/config/sys-clk/config.ini`, 73 bytes, read only): only a `[values]` section with
+  `gpu_dvfs=2`, `reversenx_sync=1`, `uncapped_clocks=1`, `gpu_dvfs_offset=0`. No title sections (neither
+  0100D0D0600C0000 nor 0100D0D0600A0000) and no global clock values, handheld or docked: sys-clk sets no clocks for our
+  games; the runtimes' own clock requests apply.
+- **SD leftovers deleted** (port/cpu2ab/sd_clean.sh, each `deleted`, re-listed after): switch/gow/vu1ship.rec (GoW1
+  docs/vu1-native-flags.md:177 `GOW_VU1N_RECORD=sdmc:/switch/gow/vu1ship.rec`, docs/vu1-hle.md:12 / 508),
+  switch/gow/fight.rec + menu.rec (GoW1 docs/native-render-study.md:270-284: our 2000-record VU1 recordings, same
+  GOW_VU1N_RECORD format and size as vu1ship.rec), switch/gow/bench.txt (GoW1 docs/benchmark.md:35, written by
+  tools/switch_bench.sh:26), SD root ram_PAND03E / ATHN01E / ATHN01D / ARENA27.bin (GoW1 tools/switch_sweep.py:406
+  `GOW_RAM_DUMP=g45:sdmc:/ram_{zone}.bin`). **Kept, origin not documented:** switch/gow/prof_fight.txt (28629 bytes,
+  lines `<hex address> <n> <n>`, looks like a VU1 address profile, but no doc or script names it). mc0/, mc1/, Of/
+  (empty) untouched. switch/gow now: log_prev.txt, log.txt, env.txt, prof_fight.txt, play.mcd, lang/, users/.
