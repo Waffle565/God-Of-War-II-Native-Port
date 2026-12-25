@@ -45,11 +45,11 @@ source tools/switch_lib.sh
 # output is filtered too (sw_* helpers of tools/switch_lib.sh call python directly).
 RED="$G2/port/hw/redact_run.py"
 exec > >(python -I "$RED") 2>&1
-B() { for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
+B() { local k; for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
 F() {
   local tool=tools/switch_mtp.py to=300 wait=10
   [ "$SW_T" = ftp ] && { tool=tools/switch_ftp.py; to=600; wait=3; }
-  for k in 1 2 3; do timeout $to python -I "$RED" python -I $tool "$@" && return 0; [ "$1" = rm ] && return 1; sleep $wait; done; return 1
+  local k; for k in 1 2 3; do timeout $to python -I "$RED" python -I $tool "$@" && return 0; [ "$1" = rm ] && return 1; sleep $wait; done; return 1
 }
 TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000

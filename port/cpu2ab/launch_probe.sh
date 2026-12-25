@@ -19,8 +19,8 @@ SC="$G2/port/cpu2ab/shotcheck.py"; GC="$G2/port/cpu2ab/gamecheck.py"
 cd "/c/Users/lovas/Claude/God Of War"
 source tools/switch_lib.sh
 exec > >(python -I "$RED") 2>&1
-B() { for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
-F() { for k in 1 2 3 4; do timeout 600 python -I "$RED" python -I tools/switch_ftp.py "$@" && return 0; [ "$1" = rm ] && return 1; sleep 3; done; return 1; }
+B() { local k; for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
+F() { local k; for k in 1 2 3 4; do timeout 600 python -I "$RED" python -I tools/switch_ftp.py "$@" && return 0; [ "$1" = rm ] && return 1; sleep 3; done; return 1; }
 TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000
 source "$G2/port/hw/console_lock.sh"
