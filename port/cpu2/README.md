@@ -393,6 +393,11 @@ store is only kept for inspection); they cost most of the per-run overhead.
 8 runs x 57 .gcda -> **`/root/pgo-data-cpu2` 57 files, 924 KB** (ps2_vu1_core.gcda 315 KB, ps2_vif1_interpreter.gcda
 16 KB); `/root/pgo-data` (update_comb10's profile) untouched. Log port/cpu2/merge.txt.
 
+**Profile caveat (manager, 2026-12-25):** route f2 (CMBT11 arena) stayed on the challenge text box the whole 180 s, so
+its quarter of the profile is a static arena scene, not combat; the combat counts come from f1 (and the in-place attacks
+of x). If the A/B of update_cpu2 against the rebuilt control shows a **combat regression**, suspect this profile first
+(re-run f2 with the text box dismissed, then merge again) before the items' code.
+
 **USE `update_cpu2`** (`PGO=1 bash port/cpu2/build_locked.sh update_cpu2`: worker-only PGO USE on `/root/pgo-data-cpu2`,
 PGO sources ps2_vu1_core.cpp + ps2_vif1_interpreter.cpp, overlay /root/cpu2-ov 1.3 GB over /root/irxfix-ov): EXIT 0, no
 coverage-mismatch warning, main md5 **52eea99dda1a1bbb92ad05d99216d26f** (`port/switch/out/update_cpu2`, ELF

@@ -251,7 +251,7 @@ Pb|1b|1x|1y|1c) # (gow2-pgo: 1c = the same fight on a second test package UPD2, 
    finish "$S"
    TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null
    F ls switch/gow2/hw_test.saves.bak/files/BASCUS-97481GOWII > "$S/bak_ls.txt" 2>&1; F ls switch/gow2 > "$S/gow2_ls.txt" 2>&1 ;;
-R) # (gow2-pgo) VU1 replay check on the test build: REC_SRC (a port/vu1rec recording, exact-engine hashes) uploaded,
+R) # (gow2-pgo) VU1 replay check on the test build: REC_SRC (a recording from D:\Claude Archive\GoW-Archive\gow2\port\vu1rec, was port/vu1rec, exact-engine hashes) uploaded,
    # GOW_VU1N_REPLAY runs every record through this build's native blocks at the first VU1 run ("[vu1n-replay] N records,
    # M differ"), then the title; the recording is deleted again
    [ $installed = test ] || install "$TEST" test

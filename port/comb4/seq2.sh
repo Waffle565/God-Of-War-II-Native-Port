@@ -8,7 +8,7 @@ export PATH="$PWD/port/comb4/shim:$PATH" GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1
 GAP_MAX=${GAP_MAX:-120} PCBIN=bin_fix TAG=f bash port/comb4/gapseq.sh "3 6"
 F=port/fullcheck
 cp $F/state.json port/comb4/state_before2.json
-FCBIN="$PWD/$F/bin_fix" nice -n 19 python -u $F/fullcheck.py run --quick --redo
+FCBIN="/d/Claude Archive/GoW-Archive/gow2/port/fullcheck/bin_fix" nice -n 19 python -u $F/fullcheck.py run --quick --redo
 python -u $F/fullcheck.py report
 cp $F/state.json port/comb4/quick5_state.json; cp $F/report.md port/comb4/quick5_report.md
 cp port/comb4/state_before2.json $F/state.json; python -u $F/fullcheck.py report > /dev/null

@@ -118,7 +118,7 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
     (checked) and lets the soft edges blend into the new sky. Variants in `port/switch/icons/`:
     `gow2_icon_v2_storm.png` (dark blue storm clouds, chosen), `gow2_icon_v2_olympus.png` (red-orange storm sky,
     mountains and a cliff city: the close second), `gow2_icon_v2_dark.png` (charcoal-bronze gradient).
-- **Control-only package** (new icon or name without moving 8.2 GB): `REUSE_NSP="../out/God of War II.nsp"
+- **Control-only package** (new icon or name without moving 8.2 GB; the base NSP is on D: since 2026-12-25, docs/storage.md): `REUSE_NSP="/mnt/d/Claude Archive/GoW-Archive/gow2/port/switch/out/God of War II.nsp"
   VERSION=<above the installed one> build_nsp.sh <keys>` -> `port/switch/out/God of War II control v<VERSION>.nsp`
   (~0.6 MB). As GoW1: its content meta lists the installed NSP's program NCA (read with hactool from the cnmt,
   `HBP_REUSE_PROGRAM` of the patched hacBrewPack, `pfs0.py`) as a 0-byte placeholder plus the new control NCA, so it
@@ -166,7 +166,7 @@ Free RAM first: ~6 GB with 10 jobs (each generated-code unit takes ~0.5-1 GB); W
 ## Built packages (2026-11-09, not installed)
 From ext `gow2-switch` ae99160, runner snapshot of 2026-11-09 00:30
 (6585 function starts), VU1 C++ of the PC build of 00:33:
-- `port/switch/out/God of War II.nsp`: 8 200.8 MB (8 599 198 936 bytes), title 0100D0D0600C0000, version 0, RomFS =
+- `port/switch/out/God of War II.nsp` (since 2026-12-25 at `D:\Claude Archive\GoW-Archive\gow2\port\switch\out\`): 8 200.8 MB (8 599 198 936 bytes), title 0100D0D0600C0000, version 0, RomFS =
   `disc/` without mc0/mc1 and screenshots (18 files, `make_romfs_links.sh`).
 - `port/switch/out/update/atmosphere/contents/0100D0D0600C0000/exefs/` (`main` 49.3 MB NSO + `main.npdm`): the
   same program as a code-only update, for after the NSP is installed.

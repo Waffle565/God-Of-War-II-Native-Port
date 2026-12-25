@@ -1,7 +1,7 @@
 #!/bin/bash
 # gow2-pkt: carried-state map (deps.cpp) of nrun kinds on par_f1 -> /root/g2pkd/deps<kind>.txt, plus a per-qword summary
 # (components merged). usage (WSL root): deps.sh <kind> [kind ...]   (DEPS_PKONLY=1: GIF packets only, output deps<kind>p.txt)
-REC='/mnt/c/Users/lovas/Claude/God Of War II/port/vu1rec'
+REC='/mnt/d/Claude Archive/GoW-Archive/gow2/port/vu1rec' # recordings moved to D: 2026-12-25 (docs/storage.md); skip.pnach stays in port/vu1rec
 mkdir -p /root/g2pkd
 for k in "$@"; do
   /root/vu1h/deps_pkx "$REC/par_f1.rec" "$REC/par_f1.mask" $k > /root/g2pkd/deps$k${DEPS_PKONLY:+p}.txt

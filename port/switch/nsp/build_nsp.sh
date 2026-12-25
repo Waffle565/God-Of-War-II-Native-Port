@@ -45,7 +45,7 @@ for lang in AmericanEnglish BritishEnglish Japanese French German LatinAmericanS
     cp "${ICON:-$HERE/icon.jpg}" "$WORK/control/icon_$lang.dat"
 done
 
-# REUSE_NSP=<the installed NSP of this title>: a control-only package (new icon or name, ~0.5 MB), as GoW1's
+# REUSE_NSP=<the installed NSP of this title>: a control-only package (new icon or name, ~0.5 MB), as GoW1's (archived copy: /mnt/d/Claude Archive/GoW-Archive/gow2/port/switch/out/God of War II.nsp)
 # build_nsp.sh. The content meta (VERSION above the installed one) lists that NSP's program NCA, not rebuilt: the
 # package holds a 0-byte placeholder of that name, so install it with sphaira, "skip if already installed" on.
 if [ -n "${REUSE_NSP:-}" ]; then

@@ -13,8 +13,8 @@ for step in ${STEPS:-rh_icarus rh_lava rh_quake rh_mirror_fx rh_icarus_fx r50b z
   rh_icarus) r rh_icarus - 116 load $MCAPS GOW_MOVIE=DEATHICARUS $M ;;
   rh_lava)   r rh_lava - 116 load $MCAPS GOW_MOVIE=SUMMONLAVAGEYSER $M ;;
   rh_quake)  r rh_quake - 116 load $MCAPS GOW_MOVIE=ITEMEARTHQUAKE $M ;;
-  rh_mirror_fx) FCBIN=$PWD/port/fullcheck/bin_fx r rh_mirror_fx - 116 load $MCAPS GOW_MOVIE=MIRRORPROTECT $M ;;
-  rh_icarus_fx) FCBIN=$PWD/port/fullcheck/bin_fx r rh_icarus_fx - 116 load $MCAPS GOW_MOVIE=DEATHICARUS $M ;;
+  rh_mirror_fx) FCBIN="/d/Claude Archive/GoW-Archive/gow2/port/fullcheck/bin_fx" r rh_mirror_fx - 116 load $MCAPS GOW_MOVIE=MIRRORPROTECT $M ;;
+  rh_icarus_fx) FCBIN="/d/Claude Archive/GoW-Archive/gow2/port/fullcheck/bin_fx" r rh_icarus_fx - 116 load $MCAPS GOW_MOVIE=DEATHICARUS $M ;;
   r50b) r r50b $C/st_RHOD50.ps2 130 play $CAPS GOW_RAMDUMP=70,110 ;;
   z50b) r z50b $C/st_RHOD50.ps2 182 "48:ldown,50:x,54:x,$FIGHT" 80,100,120,140,160,175 ;;
 esac; done

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 export PATH="$PWD/port/comb4/shim:$PATH" GOW_AUDIO_OUT=0 GOW_PC_NOPAD=1
 F=port/fullcheck
 cp $F/state.json port/comb4/state_before3.json
-FCBIN="$PWD/$F/bin_fix3" nice -n 19 python -u $F/fullcheck.py run --redo --only '^(level:PEGA10|level:PEGA50|level:RHOD50|boss:Colossus_of_Rhodes|boss:Zeus_Blade_of_Olympus)$'
+FCBIN="/d/Claude Archive/GoW-Archive/gow2/port/fullcheck/bin_fix3" nice -n 19 python -u $F/fullcheck.py run --redo --only '^(level:PEGA10|level:PEGA50|level:RHOD50|boss:Colossus_of_Rhodes|boss:Zeus_Blade_of_Olympus)$'
 cp $F/state.json port/comb4/quick6_state.json
 cp port/comb4/state_before3.json $F/state.json; python -u $F/fullcheck.py report > /dev/null
 echo SEQ3_DONE
