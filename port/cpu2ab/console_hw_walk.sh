@@ -306,7 +306,10 @@ Pb|1b|1x|1y|1c) # (gow2-comb8 / gow2-pgo: 1c = UPD2 as test2) (gow2-nat30: 1x = 
    [ "${NOSTORE:-1}" = 1 ] || { TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null; }
    F ls switch/gow2/hw_test.saves.bak/files/BASCUS-97481GOWII > "$S/bak_ls.txt" 2>&1; F ls switch/gow2 > "$S/gow2_ls.txt" 2>&1 ;;
 2) [ $installed = test ] || install "$TEST" test
-   S=$(rdir run2); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 1 ${EXTRA_ENV:-}; run_load "$S" 1 ;; # (gow2-iopn32: EXTRA_ENV in 2 / 3 too)
+   # fair-heat4 (2026-12-25): LOAD2_ENV replaces EXTRA_ENV in phase 2 and LOAD2_PLAIN=1 drops STAY_CMD there (plain LOAD_STAY
+   # X / Y stay): "1 2" in group h = auto-stop in phase 1, then the Load of phase 1's save proves the store survived the stop
+   S=$(rdir run2); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 1 ${LOAD2_ENV:-${EXTRA_ENV:-}}
+   if [ "${LOAD2_PLAIN:-0}" = 1 ]; then STAY_CMD= run_load "$S" 1; else run_load "$S" 1; fi ;; # (gow2-iopn32: EXTRA_ENV in 2 / 3 too)
 3) [ $installed = test ] || install "$TEST" test
    S=$(rdir run3); mkdir -p "$S"
    cp "${MIG_SRC:?MIG_SRC}" "$R/hw_mig.mcd"; F put "$R/hw_mig.mcd" switch/gow2 >/dev/null || exit 1
