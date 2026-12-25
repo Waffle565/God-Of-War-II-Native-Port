@@ -51,6 +51,8 @@ one() { # <group> <arm A|B|C>
   echo "run time $(( $(date +%s) - ts0 )) s" | tee -a "$O/$o.log"
   grep -E "^(installed|ACCEPT|LOADCHK|readback|restored|DEFAULT|session|exit|STORE)" "$O/$o.log"
   grep -q "readback md5 $DEFM default $DEFM" "$O/$o.log" || { echo "RESTORE NOT CONFIRMED in $o: stopping"; exit 1; }
+  grep -E "^(launch check|LAUNCH CHECK)" "$O/$o.log"
+  grep -q "LAUNCH CHECK FAIL" "$O/$o.log" && { echo "LAUNCH CHECK FAILED in $o: stopping the session (default restored)"; exit 1; }
   grep -q "game did not start" "$O/$o.log" && { echo "game did not start in $o: stopping"; return 1; }
   local rd ok=1; rd=$(ls -d $O/$o/run* 2>/dev/null | head -1)
   [ -n "$rd" ] || { echo "INVALID $o: no run dir"; echo "# invalid $arm $o (no run dir)" >> $O/$grp.lst; return 0; }

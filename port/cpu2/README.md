@@ -408,3 +408,30 @@ Not done here (separate steps): the A/B pairs (update_cpu2 flags on vs off vs up
 intermediates (/root/cpu2g-ov 1.4 GB, /root/elf_update_cpu2gen.elf, port/switch/out/update_cpu2gen) and D: moves.
 OREF stays verified only on the routes tested (PC gate section); the GEN session ran it =1 on the four console routes
 above without a check mode.
+
+## Console A/B of update_cpu2 (agent sw-cpu2ab, 2026-12-25): fight at 1785 done; HANDOFF
+Scripts `port/cpu2ab/` (sess.sh one hold = one block, queue*.sh, console_hw_ab.sh = c8 copy without the save-store
+pulls and with the launch check, ab.py = per-run loads + protocol verdicts, manifests `f17.lst` / `f10.lst`). Arms:
+A = update_irxfix (installed default, run as test package), B = update_cpu2 flags off, C = update_cpu2 +
+`GOW_GS_DRAWCACHE=1 GOW_W1_SETUP=1 GOW_VIF_PLAN=1 GOW_GSOUT_REF=1`; `GOW_DK_GPU_TIME=1` in all. ~10 min per fight run.
+Results: docs/performance.md "cpu2 A/B 2026-12-25". **Fight at 1785, 4 pairs each: C vs B FAIL (worker +0.96 ms/f per
+1000 VU runs; raw +0.34), B vs A PASS (parity, no grey zone).** C's flags are active (counters bad 0 on the console).
+OREF stays verified only on the routes tested (PC gate section; on the console only this fight ran it, no check mode).
+
+**Handoff (state at stop, 2026-12-25 ~12:50):**
+- Coordinator's plan now: finish 1785 = **Rhodes r17, two holds `bash port/cpu2ab/sess.sh r17 ABCCBA` then `r17 CBAABC`**
+  (or `queue2.sh` minus its f10 line). The **1020 part is dropped until after the fair** (r13_f10_A ran before the
+  change; it is in f10.lst but has no pair). Delete `port/cpu2ab/stop.req` first (it stops every session).
+- **Launch check (new, in console_hw_ab.sh, NOT yet run on the console):** before A on the tile the first tile must be
+  GoW II (shotcheck.py tile vs ref/tile_gow2.jpg); the picker's 5th card must be "Claude" (shotcheck user) before its A,
+  else B + stop; then title = 0100D0D0600C0000 and the boot log.txt (< 300 KB) must carry `[switch] saves: GOW_MC0=<test
+  card> (env.txt)`; any failure HOME-closes whatever runs (restore now closes any title, not only GoW II) and sess.sh
+  stops the session. Calibrated on 13 tiles / 13 pickers of this session (diff <= 5.1 / 9.8) and synthetic negatives
+  (GoW 1 / hbmenu tile 60-62, other cards 32-45; threshold 20). Open risk: the boot log may not be flushed 10 s after
+  launch (then the check fails safe and stops); watch the first run.
+- Console: lock file left by the read-only backup (pid 1683410) - remove it only if no process of this agent runs;
+  installed main = the default update_irxfix 61d8e6a8 (last readback after r13, 12:22; the backup only read).
+- Read-only save backup (coordinator task): `port/cpu2ab/save_gap.sh` / `save_backup.py` / `sd_report.py`, output
+  save_gap2.out (local). GoW II users (2 files), GoW 1 exefs (2 files) done with md5 x2; GoW 1 users and
+  switch/gow env.txt / lang failed on sys-ftpd resets (10054): re-run those two lines of save_gap.sh (the retry loop
+  in save_backup.py is new) in a gap, holding the lock.

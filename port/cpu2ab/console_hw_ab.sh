@@ -43,6 +43,41 @@ F() {
 }
 TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000
+# Launch check (coordinator 2026-12-25, fair review docs/fair-readiness.md of the GoW1 repo: switch_lib's sw_launch starts the
+# FIRST home tile and picks the profile by position). Replaces sw_launch (FTP only); no key is sent past a failed check:
+#  1. the app closed by sw_ready must be none / GoW II (else the tile order is unknown: stop, no key);
+#  2. the highlighted first tile must be GoW II's icon (port/cpu2ab/shotcheck.py tile vs ref/tile_gow2.jpg) before A;
+#  3. after A the picker must show with the 5th card = the test user "Claude" highlighted (shotcheck user) before its A;
+#     a mismatch backs out of the picker (B) and stops;
+#  4. the running title must be GoW II (0100D0D0600C0000) and the fresh log.txt must be GoW II's of this boot with the
+#     save path of the env.txt test card ("[switch] saves: GOW_MC0=sdmc:/switch/gow2/..."; with GOW_MC0 set no account is
+#     looked up, so the user folders under switch/gow2/users are never opened). Any failure: HOME-close whatever runs, exit.
+SC="$G2/port/cpu2ab/shotcheck.py"
+launch_fail() { echo "LAUNCH CHECK FAIL: $1"; local t; t=$(B title); case "$t" in ""|0|0000000000000000) ;; *) sw_home_close "$2" ;; esac; return 1; }
+sw_launch() {
+  local S=$1 t k
+  [ "$SW_T" = ftp ] || { echo "LAUNCH CHECK FAIL: transfer $SW_T (FTP only)"; return 1; }
+  case "$SW_CLOSED" in none|$GAME_TID) ;; *) echo "LAUNCH CHECK FAIL: app $SW_CLOSED was closed, tile order unknown (no key sent)"; return 1 ;; esac
+  B shot "$S/0_tile.jpg" >/dev/null
+  python "$SC" tile "$S/0_tile.jpg" || { echo "LAUNCH CHECK FAIL: first tile is not GoW II (no key sent)"; return 1; }
+  B click A; sleep 6
+  t=$(B title)
+  case "$t" in ""|0|0000000000000000) ;; *) launch_fail "title $t running before the picker (no picker shown)" "$S"; return 1 ;; esac
+  for k in $(seq ${SW_USER_RIGHTS:-4}); do B click DRIGHT; done
+  sleep 1; B shot "$S/0_user.jpg" >/dev/null
+  if ! python "$SC" user "$S/0_user.jpg"; then
+    B click B; sleep 3; echo "LAUNCH CHECK FAIL: picker card is not the test user Claude (backed out with B)"
+    launch_fail "profile" "$S"; return 1
+  fi
+  B click A; sleep 6
+  t=$(B title)
+  [ "$t" = "$GAME_TID" ] || { B shot "$S/fail.jpg" >/dev/null; launch_fail "running title $t is not GoW II" "$S"; return 1; }
+  sleep 4; F get switch/gow2/log.txt "$S/log_boot.txt" >/dev/null || { launch_fail "boot log not readable" "$S"; return 1; }
+  local want; want=$(grep -a '^GOW_MC0=' "$S/env.txt" | head -1 | sed 's/^GOW_MC0=//')
+  { [ "$(stat -c %s "$S/log_boot.txt")" -lt 300000 ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$S/log_boot.txt"; } ||
+    { launch_fail "log.txt is not this boot's GoW II log with the test card ($want)" "$S"; return 1; }
+  echo "launch check ok: GoW II, user Claude, saves $want"
+}
 mkdir -p "$R"
 source "$G2/port/hw/console_lock.sh" # gow2-gpu12: atomic take, owner-only release
 # gow2-iopnat: one lock for a whole session (port/iopnat/sess.sh takes it, SESS_TOKEN = its content): no take / release
@@ -77,7 +112,7 @@ cleanup_tests() {
 restore() {
   trap - EXIT INT TERM
   sw_transfer >/dev/null
-  t=$(B title); [ "$t" = $GAME_TID ] && sw_home_close "$R"
+  t=$(B title); case "$t" in ""|0|0000000000000000) ;; *) sw_home_close "$R" ;; esac # launch check: close any app (GoW 1 too), not only GoW II
   [ "${NOSTORE:-1}" = 1 ] || TREE gettree switch/gow2/hw_test.saves "$R/store_after" >/dev/null 2>&1
   local d DEF; d=$(def_now); DEF="$G2/port/switch/out/$d/$EX"
   [ -f "$DEF/main" ] || { echo "DEFAULT $d NOT FOUND: console left with $installed"; lock_release "$LOCK"; exit 1; }

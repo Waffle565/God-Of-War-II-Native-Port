@@ -509,3 +509,69 @@ is **~12.6 ms/f** (up to ~14.9 with the 2.3 ms outside the top lists) and the me
 least-squares 5-7. So A5 (mesh vertex fetch) can win at most ~3.9 ms/f at 307.2 (s.14's 0..-2 stays plausible, its top
 end is near the ceiling); A1 (fragment work) is the larger pool, led by e38c6d18 behind mesh stages (5.5 ms/f,
 5.2 ns/fragment against 2.3-3.7 for the same 204-instruction count elsewhere) and a07bba2b (10.9 ns/fragment).
+
+### cpu2 A/B 2026-12-25 (agent sw-cpu2ab, console, handheld)
+Uses the test protocol above. **A** = update_irxfix (61d8e6a8, the default, run as the test package), **B** = update_cpu2
+(52eea99d, PGO USE on the cpu2 profile) with the flags off, **C** = update_cpu2 + `GOW_GS_DRAWCACHE=1 GOW_W1_SETUP=1
+GOW_VIF_PLAN=1 GOW_GSOUT_REF=1`. `GOW_DK_GPU_TIME=1` in every arm; phase 1b fight (sw-ab3's), window t in (105, 330];
+blocks A B C C B A / C B A A B C (each B serves both comparisons). Scripts are in port/cpu2ab (console_hw_ab.sh =
+console_hw_c8.sh without the save-store pulls: ~10 min per run instead of ~12). Table and verdicts:
+`python -I port/cpu2ab/ab.py port/cpu2ab/f17.lst`.
+Every run: ACCEPT ok, clock line `cpu .. -> 1785000000, emc -> 1600000000, gpu -> 460800000` (handheld), montage looked
+at (correct), >= 43 windows, default restored and read back 61d8e6a8, env.txt removed. SD at the end: log.txt,
+log_prev.txt, users, lang. C's counters on the console: drawcache / vif-plan / w1-setup / gs-out-ref all `bad 0`.
+
+**Fight at 1785 / 460.8 / 1600 (4 pairs per comparison):**
+
+| run | arm | win | fps | min 5 s | GameThread | worker | wk/1000 runs | GS thread (wait) | GS us/draw | GPU | GPU us/draw | runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r01_f17_A | A | 44 | 51.9 | 45.6 | 12.30 | 16.63 | 8.16 | 17.16 (2.52) | 25.4 | 16.09 | 28.0 | 2037.5 | 576 |
+| r02_f17_B | B | 43 | 49.7 | 45.0 | 12.57 | 16.92 | 7.81 | 19.36 (3.79) | 26.1 | 16.54 | 27.7 | 2165.5 | 596 |
+| r03_f17_C | C | 45 | 52.0 | 45.8 | 12.05 | 17.12 | 8.62 | 16.86 (1.99) | 25.9 | 15.80 | 27.5 | 1984.8 | 575 |
+| r04_f17_C | C | 44 | 54.4 | 49.0 | 11.94 | 16.45 | 8.59 | 15.96 (1.37) | 25.9 | 15.48 | 27.5 | 1915.2 | 562 |
+| r05_f17_B | B | 44 | 54.7 | 45.4 | 12.16 | 16.09 | 8.25 | 16.20 (1.50) | 25.9 | 15.60 | 27.5 | 1950.2 | 568 |
+| r06_f17_A | A | 44 | 54.0 | 46.6 | 12.30 | 16.38 | 8.20 | 16.44 (1.83) | 25.3 | 15.94 | 27.6 | 1999.2 | 577 |
+| r07_f17_C | C | 44 | 54.6 | 52.4 | 11.76 | 16.42 | 9.16 | 14.21 (0.62) | 25.8 | 15.04 | 28.5 | 1792.7 | 528 |
+| r08_f17_B | B | 44 | 53.8 | 43.8 | 12.09 | 16.17 | 8.48 | 15.69 (1.49) | 25.6 | 15.53 | 28.0 | 1906.5 | 555 |
+| r09_f17_A | A | 44 | 48.4 | 44.4 | 12.52 | 17.97 | 8.27 | 18.20 (3.29) | 25.8 | 16.42 | 28.4 | 2174.2 | 577 |
+| r10_f17_A | A | 43 | 51.8 | 45.4 | 12.39 | 17.00 | 8.34 | 16.99 (2.30) | 25.4 | 15.94 | 27.6 | 2038.2 | 577 |
+| r11_f17_B | B | 44 | 54.0 | 47.2 | 12.31 | 16.11 | 8.10 | 16.80 (1.81) | 26.0 | 15.91 | 27.6 | 1988.1 | 577 |
+| r12_f17_C | C | 43 | 52.4 | 45.6 | 12.21 | 16.65 | 8.19 | 18.00 (2.51) | 26.5 | 16.01 | 27.4 | 2032.3 | 585 |
+| mean A (4) | | | 51.5 | 45.5 | 12.38 | 17.00 | | 17.19 (2.48) | | 16.10 | | | |
+| mean B (4) | | | 53.0 | 45.4 | 12.28 | 16.32 | | 17.01 (2.15) | | 15.90 | | | |
+| mean C (4) | | | 53.4 | 48.2 | 11.99 | 16.66 | | 16.26 (1.62) | | 15.58 | | | |
+C vs B: 4 pairs (r03_f17_C/r02_f17_B, r04_f17_C/r05_f17_B, r07_f17_C/r08_f17_B, r12_f17_C/r11_f17_B)
+  work: runs/f -3.6 % (per-unit), draws/f -2.1 % (per-unit); ref runs/f 2002.6 draws/f 574.3
+  raw ms/f diff: gt -0.29 worker +0.34 gsbusy -0.75 wait -0.53 gscpu -0.23 gpu -0.32
+  primary GameThread: -0.289 ms/f (pair SD 0.17; pairs -0.51 -0.22 -0.32 -0.10)
+  primary worker: +0.959 ms/f (pair SD 0.65; pairs +1.62 +0.67 +1.36 +0.19)
+  primary GS thread CPU: +0.082 ms/f (pair SD 0.18; pairs -0.14 +0.05 +0.11 +0.30)
+  primary GPU: +0.023 ms/f (pair SD 0.20; pairs -0.15 +0.05 +0.30 -0.11)
+  fps diff mean +0.31 (pairs +2.4 -0.3 +0.7 -1.6), min-window diff +2.85: guard ok
+  VERDICT C vs B: FAIL (worker +0.96); grey zone: none
+B vs A: 4 pairs (r02_f17_B/r01_f17_A, r05_f17_B/r06_f17_A, r08_f17_B/r09_f17_A, r11_f17_B/r10_f17_A)
+  work: runs/f -2.9 % (per-unit), draws/f -0.5 % (per-unit); ref runs/f 2062.3 draws/f 576.9
+  raw ms/f diff: gt -0.10 worker -0.67 gsbusy -0.18 wait -0.33 gscpu +0.15 gpu -0.20
+  primary GameThread: -0.097 ms/f (pair SD 0.29; pairs +0.27 -0.13 -0.44 -0.09)
+  primary worker: -0.163 ms/f (pair SD 0.54; pairs -0.72 +0.12 +0.44 -0.49)
+  primary GS thread CPU: +0.217 ms/f (pair SD 0.25; pairs +0.39 +0.33 -0.15 +0.30)
+  primary GPU: -0.126 ms/f (pair SD 0.11; pairs -0.13 -0.08 -0.27 -0.02)
+  fps diff mean +1.53 (pairs -2.2 +0.7 +5.4 +2.2), min-window diff -0.15: guard ok
+  VERDICT B vs A: PASS (parity); grey zone: none
+
+- **C vs B: FAIL** on the worker: +0.96 ms/f per 1000 VU runs at B's runs/f (raw +0.34 ms/f). C ran 3.6 % fewer
+  runs/f, inside the 6 % rule. The per-run cost is also higher in the deterministic stretches (title / cutscene t 30-60
+  and menus t 60-100, where runs/f are the same in both arms): C is +2-4 % per run in all four pairs. So the cost comes
+  from the flags' worker work, not from fight content. Suspects: VIF-a records plans at a ~14 % hit rate; W1a / OREF
+  bookkeeping. GameThread -0.29, GS thread fence wait -0.53, GPU and GS thread CPU at parity; fps +0.3, min window +2.9
+  (guard ok). C does not qualify for the default.
+- **B vs A: PASS** (parity; no metric in the grey zone: GS thread CPU +0.22, GameThread -0.10, worker -0.16, GPU -0.13
+  ms/f; fps +1.5). The PGO rebuild on the new profile is neutral, and route f2's static profile caused no combat
+  regression.
+- **Not run (coordinator, 2026-12-25, fair on 14 Jan first):** the whole 1020 part (fight C vs B and B vs A, Rhodes at
+  1020) is deferred until after the fair. One run, r13_f10_A (A at CPU 1020: 37.8 fps, worker 24.73 ms/f), ran before
+  the change and has no pair. **Rhodes RHOD50 at 1785 (guard route) is still open** (handoff in port/cpu2/README.md).
+- From the next run on, the session uses a **launch check** (console_hw_ab.sh). Before each A press it compares
+  screenshots: the first tile must be GoW II and the picker card must be "Claude". After launch it checks the title id
+  and the boot log's test-card save path. Any mismatch closes the app and stops the session. (The fair review found that
+  switch_lib.sh starts the first tile and picks the profile by position.)

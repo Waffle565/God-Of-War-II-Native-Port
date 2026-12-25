@@ -17,6 +17,14 @@ path); game data and save / card data are never deleted, only moved; disc data a
 (`.gitignore`). Agents clean their own run folders, bins and WSL copies when their branch is done (their handoff in
 status.md lists them).
 
+## PROTECTED: `D:\Claude Archive\GoW-Saves-Backup\` (since 2026-12-25)
+Read-only copies of the users' real Switch saves (GoW 1 `switch/gow/users/*`, the old shared `switch/gow/play.mcd`,
+GoW II `switch/gow2/users/*`) and of GoW 1's installed exefs / env.txt / lang (`gow1-installed\`). One folder per game
+and per copy time (`<game>\<YYYY-MM-DD_HHMM>\`, each with manifest.txt: path, size, remote mtime, md5, downloaded
+twice and compared). **No cleanup, archive move, dedup or prune script (prune_elf.sh included) may touch, move or
+delete anything below it**; only the user decides. Made by agent sw-cpu2ab (port/cpu2ab/save_backup.py in the GoW II
+repo, LIST / RETR only over FTP).
+
 ## Layout (after the gow2-tidy pass, 2026-11-21)
 | Path | Size | In git | What |
 |---|---|---|---|
