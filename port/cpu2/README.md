@@ -514,3 +514,21 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   `GOW_RAM_DUMP=g45:sdmc:/ram_{zone}.bin`). **Kept, origin not documented:** switch/gow/prof_fight.txt (28629 bytes,
   lines `<hex address> <n> <n>`, looks like a VU1 address profile, but no doc or script names it). mc0/, mc1/, Of/
   (empty) untouched. switch/gow now: log_prev.txt, log.txt, env.txt, prof_fight.txt, play.mcd, lang/, users/.
+- **Long run part 1 (r15_r17_A, 13:39-14:40, update_irxfix as the test package = installed md5, Rhodes st_RHOD50 card
+  copy, profile Claude, LOAD_STAY 3000 (300 attack / shot cycles, 3655 s run, 3461 s game time), env GOW_DK_GPU_TIME=1
+  GOW_PWR_LOG=1):** launch check ok (tile / Claude / title before keys, save path hw_mig.mcd after close), ACCEPT ok,
+  LOADCHK ok, handheld 1785 / 1600 / 460.8, default read back 61d8e6a8, env.txt removed, SD = log_prev, log, users, lang;
+  user-save read-back after the session: GoW II 2 files and GoW 1 6 files UNCHANGED.
+  **Temperatures were NOT logged: update_irxfix has no power meter** (it accepts the env line but prints no
+  `[switch-power]` lines; the meter is in update_pwr1 / gow2-pwr, docs/performance.md "GOW_PWR_LOG=1"). Checking the
+  installed build first would have caught this. So the temperature / battery / charger limits could not be checked
+  (`python -I port/cpu2ab/longrun.py port/cpu2ab/r15_r17_A/run3 300 180` -> LIMITS FAIL: not logged).
+  fps per 5 min (game time): 0-5 35.5 (min 30.2), 5-10 39.7 (30.2; menus, load, arena fight and the story scenes),
+  then 58.1-59.8 every bucket to 60 min (min windows 53.4-58.4): **no progressive fps drop**; fps < 25 for 60 s: never.
+  Play: the attack presses moved the story on from the arena into a climbing section where Kratos dies about every
+  2-4 min; `death_watch.py` (ref/death_it.jpg) + `death_loop.sh` press A on the "you died" screen (17 presses), the
+  game reloads from the checkpoint: 15 loads (state 9 -> 11), 14 deaths (11 -> 14 -> 9), all fine; the first death
+  sat ~4 min on the screen before the loop was started. Twice the "switch to Easy?" prompt came up and was answered "No"
+  (the default). No OUT OF BUFFERS / allocation errors in the 4.6 MB log. Montage port/cpu2ab/r15_r17_A_montage.jpg looked
+  at: picture correct throughout. The load-heavy second half is in effect also a death / continue load test.
+  Part 2 not started (part 1 not judged on temperature): needs the coordinator's choice of a build with the meter.

@@ -37,6 +37,7 @@ one() { # <group> <arm A|B|C>
   case $grp in f17) ck=""; ph=1b; cpu=1785000000 ;; f10) ck="GOW_CPU_MHZ=1020 GOW_GPU_MHZ=460.8 GOW_EMC_MHZ=1600"; ph=1b; cpu=1020000000 ;;
     r17) ck=""; ph=3; cpu=1785000000 ;; *) echo "bad group $grp"; exit 2 ;; esac
   export CLOCK_ENV="$ck"
+  xe="$xe${XENV:+ $XENV}" # (long runs: XENV=GOW_PWR_LOG=1 etc.; RSTAY= LOAD_STAY of r17, default 150)
   [ $(( $(date +%s) - s0 + ${EST:-780} )) -le "${CAP:-5400}" ] || { echo "$(date +%T) skip $grp $arm: hold $(( $(date +%s) - s0 )) s, cap"; return 1; }
   [ -f $O/stop.req ] && { echo "$(date +%T) stop.req: skip $grp $arm"; return 1; }
   local cdl; cdl=$(grep '^CURRENT_DEFAULT:' docs/status.md | head -1)
@@ -47,7 +48,7 @@ one() { # <group> <arm A|B|C>
   local c0 ts0; c0=$(chg); ts0=$(date +%s)
   [ -n "$c0" ] && [ "$c0" -lt 20 ] 2>/dev/null && { echo "battery $c0 % < 20: stopping"; exit 1; }
   echo "$(date +%T) run $o ($u $ph, clocks '${CLOCK_ENV:-runtime default}', env '$xe') battery $c0 %"
-  if [ "$ph" = 3 ]; then UPD=$u LOAD_STAY=150 MIG_SRC="$PWD/port/fullcheck/cards/st_RHOD50.ps2" bash $O/runcon.sh "$o" 3 "$xe"
+  if [ "$ph" = 3 ]; then UPD=$u LOAD_STAY=${RSTAY:-150} MIG_SRC="$PWD/port/fullcheck/cards/st_RHOD50.ps2" bash $O/runcon.sh "$o" 3 "$xe"
   else UPD=$u bash $O/runcon.sh "$o" 1b "$xe"; fi
   echo "run time $(( $(date +%s) - ts0 )) s" | tee -a "$O/$o.log"
   grep -E "^(installed|ACCEPT|LOADCHK|readback|restored|DEFAULT|session|exit|STORE)" "$O/$o.log"
