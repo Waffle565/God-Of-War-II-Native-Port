@@ -628,3 +628,19 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
   fight, kept going by checkpoint restarts: reload_cycle_heat.sh + cycle_heat.cfg); the log is readable only after the
   game closes, so the hour runs as segments (`HPH="1 1 1 1"`) and port/cpu2ab/heat_check.py checks the limits over all
   segments after each one (a FAIL stops the session; the default is restored as always).
+- **Heat (coordinator's plan: 2-min trial, 15 min, then 60 min continuous only if the 15-min curve stays clear).**
+  update_irxpwr1 + `GOW_PWR_LOG=1`, New Game arena fight (phase 1 of console_hw_heat.sh, checkpoint restarts every
+  150 s, 51-56 fps), handheld on the charger. Trial r19 (5 min incl. boot): `[switch-power]` lines present every 5 s
+  with SoC / PCB / battery temperature, charger, net battery power and clocks. 15-min run r20 (`python
+  port/cpu2ab/pwr_curve.py port/cpu2ab/r20_h17_P/run1`; started warm ~10 min after the trial): SoC 42.4 -> 45.6 C,
+  PCB 43.2 -> 46.6 C, battery 32.3 -> 33.4 C, charger "enough", battery 100 % with net ~0 W (the charger carries the
+  load), clocks 1785 / 460.8 / 1600 in every minute (no drop), fps 49-56 per minute. Slope after minute 7: PCB +0.12,
+  SoC +0.16, battery +0.07 C/min; on that slope PCB reaches the 48 C limit at about minute 27, so **the 60-min run was
+  not started** (the curve predicts a limit). Montages port/cpu2ab/r19_h17_P_montage.jpg / r20_h17_P_montage.jpg
+  looked at (fight active throughout). heat_check.py LIMITS ok on both (no limit reached yet). External picture watch
+  for the 60-min run: port/cpu2ab/hang_watch.py (same picture for ~60 s -> stop.req). Handheld on the charger only;
+  docked untested.
+- **prof_fight.txt** moved to the GoW 1 repo (`port/swvu1/prof_fight_sd.txt`, size + md5 equal to a third fresh
+  download) and deleted from the SD (port/cpu2ab/prof_del.sh; GoW1 docs/storage.md).
+- **GS texture slots** (from the code; GoW1 docs/fair-readiness.md "GoW II long runs and heat"): 16384 deko3d image
+  descriptor slots; on exhaustion a log line and the dummy texture (wrong textures, no hang).
