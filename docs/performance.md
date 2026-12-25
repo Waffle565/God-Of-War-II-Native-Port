@@ -678,3 +678,14 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     polled up to 30 s), else HOME-close + `LAUNCH CHECK FAIL` (shotcheck.py hbmenu names the Homebrew menu) and the
     session stops; every env.txt carries `GOW_RUN_NONCE=<run>-<epoch>-<random>` and the pulled log must echo
     `[switch] env GOW_RUN_NONCE=<it>` (tested offline: r21's log fails, the same log with the line passes).
+  - **Launch probe lp1 (2026-12-25 20:05-20:21, agent fair-heat4): cause of r22 NOT found.** 10 launches + closes of
+    the installed default (port/cpu2ab/launch_probe.sh, r22's launch path: tile check, picker check on Claude, then
+    gamecheck.py on shots every 3 s, no game key; env.txt = only GOW_MC0 on a test card + nonce), alternating P (`switch_bot.py
+    pad pro` right before the tile shot and A, as in r22) and N (no pad step): **10 / 10 GoW II title menu after 9 s, no
+    hbmenu** (port/cpu2ab/lp1/probe.txt, montage port/cpu2ab/lp1_montage.jpg looked at). So the pad re-attach does not
+    reproduce it. What differed in r22: nothing in the launch itself (tile -> picker 11-12 s, picker -> first menu shot
+    8 s, the same as r19-r21); r22 began 1.5 min after r21's session ended and ~7 min after r21's game was closed (the
+    install ran ~35 s before the launch, as in r21). Open possibilities, none shown: an R press from outside the
+    scripts (e.g. the right Joy-Con's R pressed by how the console lay; the user did not touch it), or a bot input
+    glitch. The positive title check catches it either way (no key reaches hbmenu). Afterwards default 61d8e6a8 read
+    back, SD = log_prev / log / users / lang, both games' user saves UNCHANGED.
