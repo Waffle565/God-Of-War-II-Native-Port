@@ -265,3 +265,9 @@ already in `progs`, gs_dk.cpp ~1340, print only); (iii) `GOW_DK_VSDIAG=1` = each
 rasterizer discard (vertex-only time, picture unchanged if the extra draw is timing-only) - the exact vertex number;
 (ii) `GOW_DK_FSDIAG=1` (inexact picture, untextured fragment stage) only if (i)+(iii) leave the question open. Ext
 branch off gow2-comb10, flags off by default, one console session.
+**Built (gpu-stg1, 2026-12-25): update_stg1** (ext gow2-stg1 3b1a05e, exefs/main md5 c5802527, comb10's recipe and PGO
+profile, incremental over comb10's build): (i) as `GOW_DK_GPU_FS=1` = `[gs-dk-gpu-fs]` (top 12 by fragment stage, with
+the share behind mesh vertex stages); (iii) as `GOW_DK_VSDIAG=1` (full barrier before each repeat: isolated) or `=2`
+(overlapped: lower bound) = `[gs-dk-gpu-vsonly]` by vertex stage with vertex invocations; both timing-only, picture
+unchanged (why: port/stg1/README.md). Flags, runs and `port/stg1/stgsum.py` in port/stg1/README.md. Not run yet; PC
+tee check pending (PC busy; the change is deko3d-only).
