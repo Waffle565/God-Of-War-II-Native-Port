@@ -29,6 +29,9 @@ nav() { # <row> [yn] (copy of reload_cycle_heat2.sh's nav)
     r=${r%% *}; [ "$r" = "$1" ] && return 0
     if [ -n "$p" ]; then case $(( p > r ? p - r : r - p )) in 0) TAP=$(python -c "print(min(0.4, $TAP + 0.04))") ;; 1) ;; *) TAP=$(python -c "print(max(0.08, $TAP - 0.04))") ;; esac; fi
     p=$r; if [ "$r" -lt "$1" ]; then d=-0x7FFF; else d=0x7FFF; fi
+    if [ $((i % 2)) = 0 ]; then # (r44: the masked left stick alone missed row 3 in QUIT 1 / END CHECK: every 2nd step the d-pad)
+      if [ "$r" -lt "$1" ]; then Bt click DDOWN || return 1; else Bt click DUP || return 1; fi; sl 0.8; continue
+    fi
     Bt cmd setStick LEFT 0 $d || return 1; sl "$TAP"; Bt0 cmd setStick LEFT 0 0; sl 0.8
   done
   return 1

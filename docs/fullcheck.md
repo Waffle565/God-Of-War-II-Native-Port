@@ -523,3 +523,21 @@ games, GoW1 g1_verify OK, GoW1 env.txt b9e9aa2a with no extra name in switch/gow
   UNCHANGED, GoW1 post_check. **So all four untested audio items (PEGA30 with its boss item's level, SPIR37, SPIR38) have
   now run on the console without a hang or an audio error** (the PEGA30 boss fight itself was not reached: the warp
   lands at the level's warp point).
+
+## Console random keys r44 (fair-series, 2026-12-26 15:55-16:16, INSTALLED default update_irxfix, profile Claude)
+`UPD=update_irxfix CLOCK_ENV= STAY_CMD=port/cpu2ab/rand_stay.sh RAND_SECS=1080 QUIT_EVERY=300 CARD_PATH=<claude's
+folder>/hw_test.mcd bash port/cpu2ab/runcon_walk.sh r44_k_D K` (new phase K of console_hw_walk.sh: no install, env.txt
+with only the test card path in claude's folder + diagnostics, no pnach, no debug save, runtime default clocks).
+18 min of visitor-style random keys (319 actions: attacks, jump, MINUS / PLUS, shoulders, d-pad, stick flicks, mash
+bursts; never HOME / Capture; the title checked before every press), a quit to the title every 5 min.
+- Game states (log): title menus, Load on the empty card (states 5 / 7, twice), New Game twice, the opening's
+  in-engine sequences, gameplay with many pause menus (12) and Power Up menus (13), one quit to the title through the
+  pause menu, the Power Up screen opened by the keys. Alive to the end (`[gow-perf]` to t=1150 s), closed normally.
+- No hang, no crash, no error line, IRX errors 0, audio missing only in the boot window (missing_audible 0), dropped 0.
+  fps 52-58 in gameplay, ~31 in the opening's in-engine sequences (known), lowest gameplay minutes 44-47 in fights.
+- Quit to the title: QUIT 2 ok (title menu reached and New Game again); QUIT 1 and the END CHECK did not reach the
+  pause menu's last row (the menu was open: the bot's masked left stick did not move the cursor; rand_stay.sh's nav now
+  uses the d-pad on every second step). The game kept reacting to input in the last shots (combat, HUD changes) and
+  closed on HOME / X at the end.
+- No meter on the default build: temperatures not logged. Read-back after: default 61d8e6a8, switch/gow2 = log /
+  users / lang, save_verify UNCHANGED both games, GoW1 post_check (see below).
