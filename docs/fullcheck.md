@@ -541,3 +541,24 @@ bursts; never HOME / Capture; the title checked before every press), a quit to t
   closed on HOME / X at the end.
 - No meter on the default build: temperatures not logged. Read-back after: default 61d8e6a8, switch/gow2 = log /
   users / lang, save_verify UNCHANGED both games, GoW1 post_check (see below).
+
+## Console save / quit / reopen / load x3, r46 (fair-series, 2026-12-26 17:00-17:23, INSTALLED default, profile Claude)
+`UPD=update_irxfix ON_DEFAULT=1 CLOCK_ENV= STAY_CMD= PB_TAIL=20 LOAD_STAY=20 LOAD2_MOVES=0
+CARD_PATH=switch/gow2/users/<claude uid>/play.mcd bash port/cpu2ab/runcon_walk.sh r46_sv_D "Pb 2 Pb 2 Pb 2"`: no
+install (the installed default, only the end's restore re-puts the same 61d8e6a8), the card at claude's own per-account
+path, so the store is claude's real `users/<claude uid>/play.saves` (docs/saves.md). Each Pb: a copy of
+port/hw/con1/hw_test.mcd put there (migrated to play.saves), New Game, the save menu opened by `GOW_DEBUG_SAVE=60` (the
+call a save altar makes, docs/play.md: the bot cannot walk to an altar on the default build) and the guest pad script
+saving into slot 2, a short fight, close. Each 2: the game reopened, Load (the menu opens on the newest save, "Not A Save
+Point", the time of the save), gameplay, close.
+| cycle | save (game states) | slot 2 written (data01.bin fnv) | reopen + Load | read back (fnv) | errors |
+|---|---|---|---|---|---|
+| 1 | 11 -> 17 -> 19 -> 20 -> 11 (Save complete) | a3879badf3712789 | LOADCHK ok (5 -> 6 -> 9 -> 11) | a3879badf3712789 | none |
+| 2 | same | 59b3d22c32c3d6ae | LOADCHK ok | 59b3d22c32c3d6ae | none |
+| 3 | same | 97aaea55f2f66439 | LOADCHK ok | 97aaea55f2f66439 | none |
+Every save loaded on a fresh boot with the exact bytes written. fps 51-56 per minute in gameplay, audio missing only
+in each boot window (missing_audible 0), dropped 0, IRX 0, no 989 lines. A first try (r45, LOAD2_MOVES=1) moved the Load
+cursor past the newest save onto an empty slot (no load, LOADCHK FAIL, stopped by TERM after cycle 1, default restored):
+the GoW II Load menu opens ON the newest save. At the end the restore removed play.mcd / play.saves(.bak) from claude's
+folder (back to user.txt only); save_verify (2026-12-26_1149) UNCHANGED both games, so the user's GoW II folder
+(user.txt only, no saves) was never written.
