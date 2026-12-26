@@ -390,3 +390,13 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   not get a blind-mashing bot through the opening's scripted parts.
 - Runs (gitignored): `port/cpu2/fc/runs/tr_r16a`, `tr_r16b`, `tr_r16w` (port/cpu2/bin, hidden desktop, watcher
   `visible 0` each, audio off).
+- **Console try (r33 / r34, 2026-12-26 00:38-00:57, fair-heat5): GOW_WARP does nothing on the Switch builds.**
+  Rhodes card (Load slot 1 = "Not A Save Point", LOADCHK ok, state 9 -> 11) + env.txt `GOW_WARP=RHOD16
+  GOW_WARP_STAY=600`, group w of port/cpu2ab/sess_walk.sh: r33 on the installed update_irxfix, r34 on update_irxpwr2.
+  Kratos stayed in RHOD10's arena for 60-70 s of gameplay in both, and neither log has any `[gow2-warp]` /
+  `[gow2-hero]` line (the hook prints `request` as soon as it fires), although env.txt carried the keys and the pad
+  override is set up (`[gow2-pad2] socket`). So docs/native-inventory.md:309 holds in practice: the warp is PC-only.
+  Cause not traced (the hook in ext gow2_overrides.cpp:1142 / 1268 has no build guard; the Switch build compiles its
+  own eegen inputs, which may reach the pad read without the override). No level crossed, nothing walked. fps in the
+  arena 46-56 (5-s windows), no error lines beyond the known `no deko3d build of draw variant (uber used)` fallback
+  (4-8 per run in every run). Default restored, user saves UNCHANGED after each.
