@@ -461,6 +461,22 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   (left stick up 3 s by the arena gate) with `GOW_PAD_P1_ONLY=1`: Kratos walks = hypothesis confirmed (then the fix
   for bot tests is this flag; visitors docked with a Pro Controller are unaffected either way); still only turns = the
   cause is elsewhere. In P1-only mode the Joy-Cons do nothing, so a person cannot take over in that run.
+- **Console r38 / r39 / r40 (2026-12-26 11:57-12:33, fair-long2, update_irxp1, handheld on the charger, Joy-Cons
+  attached; port/cpu2ab/sess_walk_w.sh arms X = `GOW_PAD_P1_ONLY=1`, Y = without; `GOW_THERM_STOP_C=48`): the masking
+  is CONFIRMED.** r38_wn_X (New Game arena, log `[pad-sw] GOW_PAD_P1_ONLY=1: P1 (No1) only, handheld ignored`,
+  handheld=0): 3-s left-stick holds walked Kratos up (to the far railing), down (back to the camera) and left (to the
+  pillar), montages r38_wn_X/run1/probe/m03.jpg, m08_12.jpg. r39_wn_Y (same package, no flag, handheld=1): the same
+  holds left him turning in place, as r37 (r39_wn_Y/run1/probe/mY.jpg). **r40_w_X (Rhodes card copy + `GOW_WARP=RHOD16
+  GOW_WARP_STAY=600`, arm X): first console level crossing by walking.** Warp RHOD16 in 0.6 s; left stick walked
+  Kratos left to the platform's ladder (ladder tutorial, 4 pages dismissed with A), on along the edge and down into the
+  water; the swim tutorial came up (the RHOD15 arrival as on PC tr_r16w) with a CD burst of 2736 sectors at that time.
+  The way back was not found blind: from the water the stone step under the tower ladder could not be climbed (swim
+  holds, A / Y), so **one crossing, no return** (the PC run did not return either). fps (5-s windows) 56.4-58.8 after
+  the load, 56.8 in the crossing window, mean 57.5; max SoC 41.9 / PCB 43.0 C; no error lines (the warp's three
+  `989 ERROR` and the known shader-fallback lines apart). Default 61d8e6a8 read back after every run, switch/gow2 =
+  log / users / lang, both games' user saves UNCHANGED (new reference backup D:\Claude Archive\GoW-Saves-Backup\
+  GoW*/2026-12-26_1149). Drive shots r40_w_X/run3/drive/s1-s15.jpg. The launch check now finds GoW II's tile when GoW 1
+  is first (console_hw_walk.sh with GoW1 port/g1long/tile_g1.py `ICON=icon_gow2.png`).
 
 ## Forward walk probe (visitors' direction, warp-sw, 2026-12-26, PC only)
 port/cpu2/fwdwalk.py: Rhodes card, `GOW_WARP=<level>` (arrives ~61 s), then a blind 110-s pad script (walk a: long
