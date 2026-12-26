@@ -37,8 +37,8 @@ EX=atmosphere/contents/0100D0D0600C0000/exefs
 def_now() { grep "^CURRENT_DEFAULT:" "$G2/docs/status.md" | head -1 | sed "s/^CURRENT_DEFAULT: *//; s/ .*//"; }  # only the CURRENT_DEFAULT line (coordinator rule)
 def_md5() { grep "^CURRENT_DEFAULT:" "$G2/docs/status.md" | head -1 | sed "s/.*main_md5=//; s/ .*//"; }
 # TREE: defined after tools/switch_lib.sh (redacted)
-CARD=switch/gow2/hw_test.mcd
-MIG=switch/gow2/hw_mig.mcd
+CARD=${CARD_PATH:-switch/gow2/hw_test.mcd}
+MIG=${MIG_PATH:-switch/gow2/hw_mig.mcd} # (fair-series 2026-12-26: MIG_PATH / CARD_PATH put the test cards in claude's own folder, e.g. switch/gow2/users/<claude uid>/hw_mig.mcd; the stores sit next to them)
 source tools/switch_lib.sh
 # privacy (gow2-iopn33): the console address / FTP login never reach the terminal or a run file. Every console tool
 # runs through port/hw/redact_run.py (its stdout / stderr redacted, exit code kept), and all of this script's own
@@ -122,7 +122,7 @@ cleanup_tests() {
     s=${c%.mcd}.saves
     for d in $s $s.bak $s.tmp; do # (gow2-nat19: retried until gone: an FTP 451 left a store that changed the next save menu)
       gone=0 # (gow2-nat23: gone only on a listing that worked: a timed-out LIST had left con1's store, the next save hit "Overwrite?")
-      for t in 1 2 3 4 5; do TREE rmtree $d >/dev/null 2>&1; out=$(F ls switch/gow2 2>/dev/null) && [ -n "$out" ] || { sleep 3; continue; }
+      for t in 1 2 3 4 5; do TREE rmtree $d >/dev/null 2>&1; out=$(F ls ${d%/*} 2>/dev/null) && [ -n "$out" ] || { sleep 3; continue; }
         echo "$out" | grep -qE " ${d##*/}[[:space:]]*$" || { gone=1; break; }; sleep 2; done
       [ $gone = 1 ] || echo "STORE NOT VERIFIED GONE: $d"
     done
@@ -258,7 +258,7 @@ U) mkdir -p "$U_DIR"; F ls switch/gow2/users > "$U_DIR/users_ls.txt" 2>&1
    cat "$U_DIR/tree.txt" ;;
 P) S=$(rdir runP); mkdir -p "$S"
    F get $EX/main "$R/pre_main" >/dev/null; echo "installed before P: $(md5sum "$R/pre_main" | cut -d' ' -f1), default $(def_now) $(md5sum "$G2/port/switch/out/$(def_now)/$EX/main" | cut -d' ' -f1)"; rm -f "$R/pre_main"
-   cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
+   cp "${CARD_SRC:?CARD_SRC}" "$R/${CARD##*/}"; F put "$R/${CARD##*/}" ${CARD%/*} >/dev/null || exit 1
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
    envf "$S/env.txt" $CARD 60 1; run_save "$S"
    F get $CARD "$S/card.mcd" >/dev/null || echo "card not pulled"
@@ -279,7 +279,7 @@ M) [ $installed = test ] || install "$TEST" test
    finish "$S" ;;
 1) [ $installed = test ] || install "$TEST" test
    S=$(rdir run1); mkdir -p "$S"
-   cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
+   cp "${CARD_SRC:?CARD_SRC}" "$R/${CARD##*/}"; F put "$R/${CARD##*/}" ${CARD%/*} >/dev/null || exit 1
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
    envf "$S/env.txt" $CARD 60 1 ${EXTRA_ENV:-}; run_save "$S"
    [ "${NOSTORE:-1}" = 1 ] || { TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null; }
@@ -297,7 +297,7 @@ Pb|1b|1x|1y|1c) # (gow2-comb8 / gow2-pgo: 1c = UPD2 as test2) (gow2-nat30: 1x = 
    elif [ $ph = 1c ]; then [ $installed = test2 ] || install "$G2/port/switch/out/${UPD2:?UPD2}/$EX" test2; S=$(rdir run1c); cleanup_tests
    else [ $installed = test ] || install "$TEST" test; S=$(rdir run$ph); cleanup_tests; fi
    mkdir -p "$S"
-   cp "${CARD_SRC:?CARD_SRC}" "$R/hw_test.mcd"; F put "$R/hw_test.mcd" switch/gow2 >/dev/null || exit 1
+   cp "${CARD_SRC:?CARD_SRC}" "$R/${CARD##*/}"; F put "$R/${CARD##*/}" ${CARD%/*} >/dev/null || exit 1
    F put "$G2/port/switch/logs/gpu4/gow2.pnach" switch/gow2 >/dev/null || exit 1
    # the guest pad script drives the menus relative to the save request (r1+<s>), then attacks for the fight
    g="15:x,20:x,25:x,30:x,35:x,40:x,45:x,50:x,r1+12:x,r1+20:lright*0.3,r1+23:x,r1+33:x,r1+37:x"
@@ -328,7 +328,7 @@ Pb|1b|1x|1y|1c) # (gow2-comb8 / gow2-pgo: 1c = UPD2 as test2) (gow2-nat30: 1x = 
    if [ "${LOAD2_PLAIN:-0}" = 1 ]; then STAY_CMD= run_load "$S" ${LOAD2_MOVES:-1}; else run_load "$S" ${LOAD2_MOVES:-1}; fi ;; # (gow2-iopn32: EXTRA_ENV in 2 / 3 too)
 3) [ $installed = test ] || install "$TEST" test
    S=$(rdir run3); mkdir -p "$S"
-   cp "${MIG_SRC:?MIG_SRC}" "$R/hw_mig.mcd"; F put "$R/hw_mig.mcd" switch/gow2 >/dev/null || exit 1
+   cp "${MIG_SRC:?MIG_SRC}" "$R/${MIG##*/}"; F put "$R/${MIG##*/}" ${MIG%/*} >/dev/null || exit 1
    envf "$S/env.txt" $MIG 9999 1 ${EXTRA_ENV:-}; run_load "$S" 0
    [ "${NOSTORE:-1}" = 1 ] || { TREE gettree switch/gow2/hw_mig.saves "$S/store" ; F get $MIG "$S/mig_after.mcd" >/dev/null; } ;;
 esac

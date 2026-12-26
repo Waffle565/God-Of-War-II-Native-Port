@@ -51,12 +51,15 @@ one() { # <group> <arm A|B|C>
   case $grp in f17) ck=""; ph=1b; cpu=1785000000 ;; f10) ck="GOW_CPU_MHZ=1020 GOW_GPU_MHZ=460.8 GOW_EMC_MHZ=1600"; ph=1b; cpu=1020000000 ;;
     r17) ck=""; ph=3; cpu=1785000000 ;; h17) ck=""; ph=${HPH:-1}; cpu=1785000000 ;;
     t) ck=""; ph=3; cpu=1785000000; card="$PWD/port/fullcheck/cards/st_RHOD50.ps2"; export STAY_CMD="$PWD/$O/therm_stay.sh" ;;
-    w) ck=""; ph=3; cpu=1785000000; card="${WCARD:?WCARD}"; export STAY_CMD="$PWD/$O/walk_stay.sh" ;;
+    w) ck=""; ph=3; cpu=1785000000; card="${WCARD:?WCARD}"; export STAY_CMD="${W_STAY:-$PWD/$O/walk_stay.sh}" ;; # (fair-series: W_STAY=play_stay.sh)
     tp) ck=""; ph=Tp; cpu=1785000000 ;; # (fair-heat4: temperature probe before the cold hour, console_hw_walk.sh phase Tp)
     wn) ck=""; ph=1; cpu=1785000000; export STAY_CMD="$PWD/$O/walk_stay.sh" ;; # (fair-heat4: walk from a New Game, after the debug save; the st_ cards gave no control, r27 / r28)
     h) ck=""; ph=${HPH:-1}; cpu=1785000000; export STAY_CMD="$PWD/$O/reload_cycle_heat2.sh" CYCLE_CFG="$PWD/$O/cycle_heat.cfg" STAY_SECS="${HSECS:-3600}" ;; *) echo "bad group $grp"; exit 2 ;; esac
   export CLOCK_ENV="$ck"
-  xe="$xe${XENV:+ $XENV}" # (long runs: XENV=GOW_PWR_LOG=1 etc.; RSTAY= LOAD_STAY of r17, default 150)
+  xe="$xe${XENV:+ $XENV}"
+  if [ -n "${WARP_SEQ:-}" ]; then # (fair-series 2026-12-26: one warp level per run, e.g. WARP_SEQ="PEGA30 SPIR37 SPIR38" with "w XXX")
+    local wl; wl=${WARP_SEQ%% *}; WARP_SEQ=${WARP_SEQ#"$wl"}; WARP_SEQ=${WARP_SEQ# }; xe="$xe GOW_WARP=$wl GOW_WARP_STAY=${WARP_STAY:-600}"
+  fi # (long runs: XENV=GOW_PWR_LOG=1 etc.; RSTAY= LOAD_STAY of r17, default 150)
   [ $(( $(date +%s) - s0 + ${EST:-780} )) -le "${CAP:-5400}" ] || { echo "$(date +%T) skip $grp $arm: hold $(( $(date +%s) - s0 )) s, cap"; return 1; }
   [ -f $O/stop.req ] && { echo "$(date +%T) stop.req: skip $grp $arm"; return 1; }
   local cdl; cdl=$(grep '^CURRENT_DEFAULT:' docs/status.md | head -1)
