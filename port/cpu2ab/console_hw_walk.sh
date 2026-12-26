@@ -317,11 +317,16 @@ Pb|1b|1x|1y|1c) # (gow2-comb8 / gow2-pgo: 1c = UPD2 as test2) (gow2-nat30: 1x = 
      if [ "$i" = "${BURST_AT:-0}" ] && [[ " ${BURST_RUNS:-} " == *" ${S##*/} "* ]]; then
        for j in $(seq 1 ${BURST_N:-10}); do B shot "$S/b_$j.jpg" >/dev/null; done; fi
    done
-   sleep 200; B shot "$S/fight_end.jpg" >/dev/null
+   sleep ${PB_TAIL:-200}; # (fair-series: PB_TAIL shortens the fight after the save)
+   B shot "$S/fight_end.jpg" >/dev/null
    finish "$S"
    [ "${NOSTORE:-1}" = 1 ] || { TREE gettree switch/gow2/hw_test.saves "$S/store" ; F get $CARD "$S/card_after.mcd" >/dev/null; }
    F ls switch/gow2/hw_test.saves.bak/files/BASCUS-97481GOWII > "$S/bak_ls.txt" 2>&1; F ls switch/gow2 > "$S/gow2_ls.txt" 2>&1 ;;
-2) [ $installed = test ] || install "$TEST" test
+K) # fair-series (2026-12-26): visitor-style random keys on the INSTALLED default (no install; test card path $CARD, which
+   # CARD_PATH puts in claude's folder; no pnach, no debug save), STAY_CMD (rand_stay.sh) does the keys
+   S=$(rdir runK); mkdir -p "$S"; cleanup_tests; envf "$S/env.txt" $CARD 9999 0 ${EXTRA_ENV:-}
+   start "$S" "$S/env.txt"; bash "${STAY_CMD:?STAY_CMD}" "$S"; finish "$S" ;;
+2) [ "${ON_DEFAULT:-0}" = 1 ] && [ $installed = default ] || { [ $installed = test ] || install "$TEST" test; } # (fair-series: ON_DEFAULT=1 loads on the installed default after Pb)
    # fair-heat4 (2026-12-25): LOAD2_ENV replaces EXTRA_ENV in phase 2 and LOAD2_PLAIN=1 drops STAY_CMD there (plain LOAD_STAY
    # X / Y stay; LOAD2_MOVES = DRIGHT presses in the Load menu, default 1: it opens on the newest save, r25): "1 2" in group h = auto-stop in phase 1, then the Load of phase 1's save proves the store survived the stop
    S=$(rdir run2); mkdir -p "$S"; envf "$S/env.txt" $CARD 9999 1 ${LOAD2_ENV:-${EXTRA_ENV:-}}
