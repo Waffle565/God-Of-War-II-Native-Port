@@ -396,7 +396,43 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   Kratos stayed in RHOD10's arena for 60-70 s of gameplay in both, and neither log has any `[gow2-warp]` /
   `[gow2-hero]` line (the hook prints `request` as soon as it fires), although env.txt carried the keys and the pad
   override is set up (`[gow2-pad2] socket`). So docs/native-inventory.md:309 holds in practice: the warp is PC-only.
-  Cause not traced (the hook in ext gow2_overrides.cpp:1142 / 1268 has no build guard; the Switch build compiles its
-  own eegen inputs, which may reach the pad read without the override). No level crossed, nothing walked. fps in the
+  (Cause found later, see "Warp on the Switch" below: the Switch builds do not contain the hook at all.) No level crossed, nothing walked. fps in the
   arena 46-56 (5-s windows), no error lines beyond the known `no deko3d build of draw variant (uber used)` fallback
   (4-8 per run in every run). Default restored, user saves UNCHANGED after each.
+
+## Warp on the Switch: cause, test package (warp-sw, 2026-12-26, PC / WSL only, no console)
+- **Cause: no Switch build contains the hook.** The Switch recipe (tools/switch/build_switch.sh) copies the runner
+  folder, `gow2_overrides.cpp` included, from a runner SNAPSHOT (`INPUTS`, for update_irxfix / update_irxpwr2
+  `/root/g2sw/inputs-ee2`, taken 2026-11-15/16) over the ext branch; the ext branches do not track that file, and
+  port/overrides/ is never read. The hook came later (6981d05, 2026-11-28), so it is absent: `grep "gow2-warp] request"`
+  on `/root/elf_update_irxpwr2.elf` = 0. Not an eegen bypass and not the env: the pad override 0x2B7AE0 is set up on the
+  console (`[gow2-pad2] socket`) and env.txt keys reach getenv (GOW_PWR_LOG works). The snapshot copy = port/overrides at
+  5108cf5 without GOW_RAMDUMP, plus the ee1 `gow2_ee_native.inc` include. Any other PC-only addition to
+  port/overrides after 2026-11-16 is missing on the console for the same reason.
+- **Test package update_irxwarp1** (NOT installed, not a default candidate): ext **gow2-irxwarp** = gow2-irxpwr2
+  **0fe51e6** (no source change: the branch only names the build), + `port/irxwarp/warp_hook.patch` (= `git diff 5108cf5
+  6981d05 -- port/overrides/gow2_overrides.cpp`, the hook only) applied to the snapshot's gow2_overrides.cpp in an
+  overlay over inputs-ee2 (snapshot not written). `bash port/irxwarp/build_sw_locked.sh update_irxwarp1` (irxpwr's
+  recipe and overlays: PGO, release deko3d, -j2; 1 TU recompiled + link, ~12 min). exefs main md5
+  **84bda8c1a272171ef7737be117838250**, output port/switch/out/update_irxwarp1, ELF /root/elf_update_irxwarp1.elf
+  (contains `[gow2-warp] request` and the thermal stop `[switch-therm] STOP`). Untested on the console; env as r34
+  (`GOW_WARP=RHOD16 GOW_WARP_STAY=600`). Cleanup: `rm -rf /root/irxwarp-ov /root/elf_update_irxwarp1.elf`.
+
+## Forward walk probe (visitors' direction, warp-sw, 2026-12-26, PC only)
+port/cpu2/fwdwalk.py: Rhodes card, `GOW_WARP=<level>` (arrives ~61 s), then a blind 110-s pad script (walk a: long
+`lup` pushes, `x` jumps, small left / right turns), RAM dumps (count of each `rhodNN` name) and 9 frame shots
+(montage.jpg). Level order assumed from the TOC (RHOD10, 15, 16, 20, 23, ...) and from the streaming: RHOD16 loads
+rhod15 + rhod20. port/cpu2/bin, hidden desktop, watcher `visible 0` on all three, audio off, 59.7-60.2 fps after the
+load in all.
+- **fw_rhod15_a**: Kratos lands in water, swim-dash tutorial, then swims against an underwater grate for the rest of
+  the run; rhod16 strings 5 -> 74 (streamed in at ~90 s), no crossing visible.
+- **fw_rhod16_a**: drops off the ledge into the fire-lit flooded hall (the same direction as tr_r16w, i.e. back toward
+  RHOD15: rhod15 3 -> 46, rhod20 3 -> 28, rhod23 0 -> 2); swims at the hall's edge, no forward exit.
+- **fw_rhod20_a**: walks into a railing on a balcony, later stands by a pillar; level strings unchanged, nothing
+  streamed.
+- **Result: blind walking does not get through a forward transition** (needs real swimming / climbing / puzzle
+  inputs); skipped as the task allowed. The one walked crossing remains tr_r16w (RHOD16 -> RHOD15, backward). For the
+  fair, a person playing one real forward transition in the dock session stays the only check (docs/fair-readiness.md).
+- Same three `989 ERROR 32 / 26 / 18` lines at each forced warp as before (absent for the RHOD15 warp); one
+  `assembly compile error for vertex shader ... too many instructions` at boot in every run (also in tr_r16w; PC GL
+  driver, the game runs on). Runs (gitignored): port/cpu2/fc/runs/fw_rhod15_a, fw_rhod16_a, fw_rhod20_a.

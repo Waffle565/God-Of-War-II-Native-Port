@@ -306,8 +306,9 @@ as gow2-rz and C: after both. #7-#13 are parked (low value or high exactness ris
   right after the load) and level:PEGA35 (log gone). Console 2026-12-22 (update_vis1, handheld, runtime clocks,
   `port/vu1vis/c1/`): ATLAS235 load (card `port/fullcheck/cards/st_ATLAS235.ps2`, 150 s) **~60 declined runs/s, all
   k1.r30** (11 835 of 11.5 M runs by the end), from state 9 -> 11 on; the Rhodes load (card `port/pcsx2cmp/cards/rhodes.ps2`)
-  and the pad-script fight: **0**. `GOW_WARP` is a PC override (`port/overrides/gow2_overrides.cpp`, not in the Switch
-  build), so PEGA35 stays on the PC queue below.
+  and the pad-script fight: **0**. `GOW_WARP` is a PC override (`port/overrides/gow2_overrides.cpp`; the Switch builds
+  take gow2_overrides.cpp from the 2026-11-16 runner snapshot, which predates it: test package update_irxwarp1 adds it,
+  docs/fullcheck.md "Warp on the Switch"), so PEGA35 stays on the PC queue below.
 - **Cause**: one module the native code did not know, entry hash 679e9ed6 (216 bytes, prime count 2), loaded at 7
   addresses (0x28c0 .. 0x3ca0, every 0x350) for top 0 / 341 / 683, ITOP 246. Its loop is two passes deep: pass A at
   entry + 0x18 and pass B at entry + 0x80 are the same code with vf2 / vf3 and vf7 / vf8 swapped, each with its own exit
