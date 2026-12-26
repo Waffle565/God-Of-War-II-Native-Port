@@ -66,7 +66,8 @@ one() { # <group> <arm A|B|C>
   [[ "$cdl" == "CURRENT_DEFAULT: $DEFN main_md5=$DEFM"* ]] || { echo "CURRENT_DEFAULT changed: ${cdl:0:80}"; exit 1; }
   n=$((n + 1)); local o; o=$(printf 'r%02d_%s_%s' $n "$grp" "$arm")
   local ti; ti=$(bash port/clk1/bot.sh title | tr -d '\r\n ')
-  case "$ti" in ''|0|0000000000000000) bash port/clk1/bot.sh click HOME; sleep 2 ;; esac
+  case "$ti" in ''|0|0000000000000000) bash port/clk1/bot.sh click HOME; sleep 2 ;;
+    *) [ -n "${USERCHK:-}" ] && { echo "$(date +%T) a title is running before $grp $arm (user?): stopping, console left as is"; exit 1; } ;; esac # (perf-bench: USERCHK=1)
   local c0 ts0; c0=$(chg); ts0=$(date +%s)
   [ -n "$c0" ] && [ "$c0" -lt 20 ] 2>/dev/null && { echo "battery $c0 % < 20: stopping"; exit 1; }
   echo "$(date +%T) run $o ($u $ph, clocks '${CLOCK_ENV:-runtime default}', env '$xe') battery $c0 %"
