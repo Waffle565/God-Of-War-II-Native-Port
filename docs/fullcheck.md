@@ -496,3 +496,22 @@ load in all.
 - Same three `989 ERROR 32 / 26 / 18` lines at each forced warp as before (absent for the RHOD15 warp); one
   `assembly compile error for vertex shader ... too many instructions` at boot in every run (also in tr_r16w; PC GL
   driver, the game runs on). Runs (gitignored): port/cpu2/fc/runs/fw_rhod15_a, fw_rhod16_a, fw_rhod20_a.
+
+## Console audio levels r41 / r42 (fair-series, 2026-12-26 14:42-15:00, update_irxp1 arm X)
+The four never-console-run audio items (SMPD 0x4ac8 bank 0 / -1 path; docs/iop-native.md gow2-irxfix): reached as on PC
+(Rhodes card copy `port/pcsx2cmp/cards/rhodes.ps2`, Load slot 1, `GOW_WARP=<level>`), test package update_irxp1 as the
+session's temporary exefs (`GOW_PAD_P1_ONLY=1` so the bot's left stick walks, `GOW_THERM_STOP_C=48`), handheld on the
+charger. Tooling: `sess_walk_w.sh w XXX` with `WARP_SEQ="PEGA30 SPIR37 SPIR38"` (one warp per run),
+`W_STAY=play_stay.sh` (240 s: left-stick holds + Y / X attacks, rolls, A; shot every 30 s), `MIG_PATH` = the test card
+inside claude's own folder `switch/gow2/users/<claude uid>/hw_mig.mcd` (removed with its store at the restore), summary
+`port/cpu2ab/aud_sum.py <log>`.
+| run | level | warp | 989 ERROR lines | native error paths | IRX errors | audio missing / dropped | fps per min (mean) | soc / pcb max |
+|---|---|---|---|---|---|---|---|---|
+| r41_w_X | PEGA30 (flight level) | 1.5 s | 32 / 26 / 18 at the warp (as on PC), then 32 / 26 + 2 x `20 0 0 0 0` (= PC's PEGA30 pair) | **2 reports** (expected > 0) | 0 | 0 after the first (boot) window / 0 | 56.1-57.9, worst 5 s 50.4 | 43.4 / 45.8 C |
+| r42_w_X | SPIR37 (fight with many enemies) | 1.1 s | warp triple, two more 32 / 26 pairs, 3 x `20` / 3 x `18` | 0 | 0 | 0 after the boot window / 0 | 53.2 -> 43.7 (min 38.8) while the crowd fight went on; clocks steady 1785 / 460.8 / 1600 | 44.9 / **47.6 C** |
+No hang, no crash, no thermal stop, LOADCHK ok, ACCEPT ok, 4-5 known shader-fallback lines per run; picture fine in the
+shots (PEGA30: flying through a cave, some shots dark at the cave wall; SPIR37: Kratos fighting a crowd). The boot window's
+`missing=33024 missing_audible=0` is the same as r40. **SPIR38 skipped in this session** (stop.req): the PCB reached 47.6 C,
+too close to the 48 C stop for a third run; it runs alone after cooling. After the session: default 61d8e6a8 read back,
+switch/gow2 = log / users / lang, claude's folder back to user.txt only, save_verify (2026-12-26_1149) UNCHANGED both
+games, GoW1 g1_verify OK, GoW1 env.txt b9e9aa2a with no extra name in switch/gow.
