@@ -515,3 +515,11 @@ shots (PEGA30: flying through a cave, some shots dark at the cave wall; SPIR37: 
 too close to the 48 C stop for a third run; it runs alone after cooling. After the session: default 61d8e6a8 read back,
 switch/gow2 = log / users / lang, claude's folder back to user.txt only, save_verify (2026-12-26_1149) UNCHANGED both
 games, GoW1 g1_verify OK, GoW1 env.txt b9e9aa2a with no extra name in switch/gow.
+- **r43_w_X SPIR38 (15:23-15:33, alone after ~23 min of cooling, 300 s of play):** warp 1.1 s (arrival in the same
+  stained-glass hall as SPIR37, crowd fight, a block tutorial page on screen once), 989 lines: the warp triple, two more
+  32 / 26 pairs, 3 x `20` / 3 x `18`; **native error paths 4 reports**, IRX errors 0, audio missing 0 after the boot
+  window / dropped 0; fps per minute 53.3 -> 43.0 (min 36.2) as the crowd grew, clocks steady; soc 44.1 / pcb 46.6 C max;
+  no hang, LOADCHK / ACCEPT ok. Read-back after: default 61d8e6a8, switch/gow2 = log / users / lang, save_verify
+  UNCHANGED, GoW1 post_check. **So all four untested audio items (PEGA30 with its boss item's level, SPIR37, SPIR38) have
+  now run on the console without a hang or an audio error** (the PEGA30 boss fight itself was not reached: the warp
+  lands at the level's warp point).
