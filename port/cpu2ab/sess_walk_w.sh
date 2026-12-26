@@ -1,4 +1,5 @@
 #!/bin/bash
+# fair-long2 (2026-12-26): arms X = update_irxp1 + GOW_PAD_P1_ONLY=1 (bot pad No1 only), Y = update_irxp1 without it (TEST package, NOT a default).
 # fair-heat5 (2026-12-26): copy of sess_walk.sh with arm W = update_irxwarp1 (irxpwr2 + warp hook, port/irxwarp, NOT a default).
 # sw-cpu2ab level walk + thermal-stop test (2026-12-25): copy of sess_heat.sh. Arms: A = the default (update_irxfix),
 # T = update_irxpwr2 (update_irxpwr1 + the thermal stop, ext gow2-irxpwr2, NOT a default) + GOW_PWR_LOG=1
@@ -46,7 +47,7 @@ n=$(ls -d $O/r[0-9][0-9]_*/ 2>/dev/null | wc -l)
 chg() { bash port/clk1/bot.sh cmd charge | tr -d '\r\n '; }
 one() { # <group> <arm A|B|C>
   local grp=$1 arm=$2 u xe ck ph cpu card=""
-  case $arm in A) u=$DEFN; xe=$GT ;; B) u=update_cpu2; xe=$GT ;; P) u=update_irxpwr1; xe="$GT GOW_PWR_LOG=1" ;; T) u=update_irxpwr2; xe="$GT GOW_PWR_LOG=1 GOW_THERM_STOP_C=${THERM_C:-48}" ;; W) u=update_irxwarp1; xe="$GT GOW_PWR_LOG=1 GOW_THERM_STOP_C=${THERM_C:-48}" ;; C) u=update_cpu2; xe="$GT $FL" ;; *) echo "bad arm $arm"; exit 2 ;; esac
+  case $arm in A) u=$DEFN; xe=$GT ;; B) u=update_cpu2; xe=$GT ;; P) u=update_irxpwr1; xe="$GT GOW_PWR_LOG=1" ;; T) u=update_irxpwr2; xe="$GT GOW_PWR_LOG=1 GOW_THERM_STOP_C=${THERM_C:-48}" ;; W) u=update_irxwarp1; xe="$GT GOW_PWR_LOG=1 GOW_THERM_STOP_C=${THERM_C:-48}" ;; X) u=update_irxp1; xe="$GT GOW_PWR_LOG=1 GOW_THERM_STOP_C=${THERM_C:-48} GOW_PAD_P1_ONLY=1" ;; Y) u=update_irxp1; xe="$GT GOW_PWR_LOG=1 GOW_THERM_STOP_C=${THERM_C:-48}" ;; C) u=update_cpu2; xe="$GT $FL" ;; *) echo "bad arm $arm"; exit 2 ;; esac
   case $grp in f17) ck=""; ph=1b; cpu=1785000000 ;; f10) ck="GOW_CPU_MHZ=1020 GOW_GPU_MHZ=460.8 GOW_EMC_MHZ=1600"; ph=1b; cpu=1020000000 ;;
     r17) ck=""; ph=3; cpu=1785000000 ;; h17) ck=""; ph=${HPH:-1}; cpu=1785000000 ;;
     t) ck=""; ph=3; cpu=1785000000; card="$PWD/port/fullcheck/cards/st_RHOD50.ps2"; export STAY_CMD="$PWD/$O/therm_stay.sh" ;;

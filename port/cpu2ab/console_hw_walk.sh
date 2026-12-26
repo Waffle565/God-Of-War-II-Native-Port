@@ -72,7 +72,17 @@ sw_launch() {
   [ "$SW_T" = ftp ] || { echo "LAUNCH CHECK FAIL: transfer $SW_T (FTP only)"; return 1; }
   case "$SW_CLOSED" in none|$GAME_TID) ;; *) echo "LAUNCH CHECK FAIL: app $SW_CLOSED was closed, tile order unknown (no key sent)"; return 1 ;; esac
   B shot "$S/0_tile.jpg" >/dev/null
-  python "$SC" tile "$S/0_tile.jpg" || { echo "LAUNCH CHECK FAIL: first tile is not GoW II (no key sent)"; return 1; }
+  if ! python "$SC" tile "$S/0_tile.jpg"; then # (fair-long2 2026-12-26: GoW 1 was the first tile after the user's play; find GoW II's
+    # tile among the 4 visible slots with GoW1 port/g1long/tile_g1.py ICON=icon_gow2.png, move the selection there, check again)
+    local TG="/c/Users/lovas/Claude/God Of War/port/g1long/tile_g1.py" o g s ok=0
+    for k in 1 2 3 4 5 6; do B shot "$S/0_home.jpg" >/dev/null; o=$(ICON=icon_gow2.png python "$TG" "$S/0_home.jpg"); echo "$o"
+      g=$(printf '%s' "$o" | sed -n 's/.*g1=\(-\?[0-9]\+\).*/\1/p'); s=$(printf '%s' "$o" | sed -n 's/.*sel=\(-\?[0-9]\+\).*/\1/p')
+      [ "${g:--1}" -ge 0 ] && [ "${s:--1}" -ge 0 ] && break; sleep 0.7; done
+    [ "${g:--1}" -ge 0 ] && [ "${s:--1}" -ge 0 ] && [ "$g" -ge "$s" ] || { echo "LAUNCH CHECK FAIL: GoW II tile or the selection not found (no key sent)"; return 1; }
+    for k in $(seq $((g - s))); do B click DRIGHT; sleep 0.8; done
+    for k in 1 2 3 4 5 6; do B shot "$S/0_tile.jpg" >/dev/null; ICON=icon_gow2.png python "$TG" "$S/0_tile.jpg" && { ok=1; break; }; sleep 0.7; done
+    [ $ok = 1 ] || { echo "LAUNCH CHECK FAIL: GoW II tile not selected (no A sent)"; return 1; }
+  fi
   B click A; sleep 6
   t=$(B title)
   case "$t" in ""|0|0000000000000000) ;; *) launch_fail "title $t running before the picker (no picker shown)" "$S"; return 1 ;; esac
