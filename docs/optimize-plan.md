@@ -1235,3 +1235,4 @@ per run is +2-4 % in the deterministic stretches too. GameThread -0.29, GS threa
 the items cost the worker more than they save. VIF-a's low hit rate is the first suspect; the flags were not run one at
 a time. **update_cpu2 flags off vs update_irxfix: PASS** (parity): the new PGO profile is neutral. The 1020 part is
 deferred until after the fair; Rhodes at 1785 is still open.
+**Restart 2026-12-26 (agent perf-cpu2s, port/cpu2/README.md "Restart 2026-12-26"):** VIF_PLAN dropped (its 1024-slot table thrashes: ~4500 spans per frame, 4 steps recorded per step replayed); console A/B of W1 + OREF + DRAWCACHE together vs flags off (group g17, decision rule fixed before the runs), then split or close; the worst scene (SPIR37 / SPIR38 crowd fights, worker 19.5-21.3 ms/f at 2200-2440 VU runs/f, 43 fps) gets its own package update_cpu2w (prepared, not built).

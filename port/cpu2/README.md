@@ -634,3 +634,40 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   port/switch/out/update_irxp1, recipe port/irxp1/build_sw_locked.sh. Next: console r37 probe with the flag (env.txt),
   then without it in the same package; details docs/fullcheck.md "Bot left stick". Kept in WSL: /root/elf_update_irxp1.elf
   only.
+
+## Restart 2026-12-26 (agent perf-cpu2s): desk findings, the session plan and its decision rule
+Back on the main line after the fair work (goal order of 2026-12-24: item 0, IRX audio + the boss recheck, is done:
+the SMPD 0x4ac8 paths are native in the default and console r41-r43 ran the four audio items with 0 IRX / audio
+errors, docs/fullcheck.md; item 1 = this line).
+- **Why update_cpu2 lost: VIF_PLAN thrashes.** r03_f17_C (fight, 1785): ~4500 spans walked per frame against 1024
+  direct-mapped slots; per frame 600 hits, 3220 misses; 221 M steps recorded vs 56 M replayed (4 : 1). Every miss
+  records, so as built it is pure cost. **VIF_PLAN dropped** (coordinator OK); a fix would need >= 8x the slots (MBs
+  of table, defeating the prefetch) or a second-sighting admission, and stays unwritten. W1a fires as designed (98 %
+  of armed set-ups go to the record), drawcache hits 95 %.
+- **Worst scene = SPIR37 / SPIR38 crowd fights** (r42 / r43, update_irxp1, 1785 / 460.8 / 1600, per frame in the 40-44
+  fps stretches): GS worker 19.5-21.3 ms/f at 2200-2440 VU runs/f, GS thread 15-23 (fence wait 1-8), GPU 15.6-17.6,
+  GameThread 14-15. The worker is the limit and scales with the VU1 runs (more enemies), so per-run worker cost is the
+  lever. GPU there: draw time is most of it (r43 window: draw 609 of 685 ms busy; clear / upload / shuffle / scale
+  small); by the earlier A0 split (docs/performance.md "A0 at stage A clocks") the draw time is mostly per-pixel
+  fragment work (~10-13 of ~16 ms/f at 307.2) with the mesh vertex side ~5-7, which matters for docked 1080p
+  (2.25x the pixels at 1.67x the GPU clock: the fragment share does not transfer).
+- **Arms** (port/cpu2ab/sess.sh, group **g17** = f17's fight at 1785, own manifest g17.lst): B = update_cpu2 flags
+  off, **T = GOW_W1_SETUP=1 GOW_GSOUT_REF=1 GOW_GS_DRAWCACHE=1**, W / O / D = one of them each.
+- **Order (coordinator 2026-12-26):** (1) `g17 BTTB` (2 pairs); (2) if T gains on the worker, split W / O / D to
+  find the carrier; if even or worse, one pair W (`g17 BW`) and one pair O (`g17 OB`), then close the line if
+  nothing emerges.
+- **Decision rule, fixed before the runs.** Metric = ab.py's primaries (worker per 1000 VU runs x the reference's
+  runs/f; GS thread CPU per draw x draws/f), `python -I port/cpu2ab/ab.py port/cpu2ab/g17.lst T-B`. A gain counts only
+  if the mean primary is <= -max(2 x |B1 - B2|, 0.5 ms/f) (B1, B2 = the two B runs' value of the same normalised
+  metric), both pairs have the gain's sign, and the cross-check `python -I port/cpu2ab/ab_res.py port/cpu2ab/g17.lst`
+  (residual vs the pooled f17 A/B fit, worker ~= 5.01 + 5.73 ms per 1000 runs/f; the per-run normalisation
+  over-corrects because the worker has a fixed per-frame part) agrees in sign. Guards: fps mean >= -3, min 5-s window
+  >= -5, GameThread and GPU primaries <= +0.5 ms/f, no new error lines. GPU ms/f is recorded in every run (handheld 460.8).
+  For scale: on f17 the A/B residual SD is ~0.3 ms/f; the expected gains are worker -0.3..-0.5 (W1a) and -0.2..-0.35
+  (OREF), GS thread -0.2..-0.35 (drawcache) at 1785, so T alone may sit inside the spread.
+- **Worst-scene package (prepared, not built): update_cpu2w** = ext **gow2-cpu2w 4993086** (gow2-cpu2 1d6b2d0 + merge
+  of gow2-irxwarp-p1 ef35a63: power meter, thermal stop, GOW_PAD_P1_ONLY; clean merge, only ps2_runtime.cpp touched by
+  both, disjoint hunks) + the warp hook patch, update_cpu2's recipe and PGO profile (the PGO sources are unchanged
+  by the merge): `bash port/cpu2w/build_sw_locked.sh update_cpu2w` (JOBS 2, own overlay over /root/cpu2-ov; only on a
+  build slot from the coordinator). Use: B and T arms in this one package on SPIR38 (`GOW_WARP=SPIR38`, Rhodes card,
+  as r43), so the worst scene is judged with the same code layout in both arms.

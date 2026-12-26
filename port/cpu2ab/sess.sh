@@ -2,6 +2,8 @@
 # sw-cpu2ab (2026-12-25): console A/B of the cpu2 line (docs/performance.md "cpu2 A/B 2026-12-25"), session template
 # port/clk3/sess.sh. Arms: A = update_irxfix (the installed default, run as the test package), B = update_cpu2 flags off,
 # C = update_cpu2 + GOW_GS_DRAWCACHE=1 GOW_W1_SETUP=1 GOW_VIF_PLAN=1 GOW_GSOUT_REF=1; GOW_DK_GPU_TIME=1 in every arm.
+# Restart 2026-12-26 (agent perf-cpu2s, port/cpu2/README.md "Restart 2026-12-26"): T = update_cpu2 + W1 + OREF +
+# DRAWCACHE (no VIF_PLAN: its 1024-slot table thrashes), W / O / D = one flag each; group g17 = f17's fight, own manifest.
 # Groups: f17 = fight (phase 1b) at 1785 / 460.8 / 1600 (runtime defaults), f10 = fight at CPU 1020 / 460.8 / 1600,
 # r17 = Rhodes (phase 3, st_RHOD50 card copy, LOAD_STAY 150, LOADCHK) at 1785. One hold = one block "<group> <arms>",
 # e.g. "f17 ABCCBA"; every valid run is appended to port/cpu2ab/<group>.lst (the pair manifest of ab.py).
@@ -29,12 +31,15 @@ trap 'exit 1' TERM INT
 s0=$(date +%s); echo "session lock taken $(date '+%H:%M') ($*)"
 GT="GOW_DK_GPU_TIME=1"
 FL="GOW_GS_DRAWCACHE=1 GOW_W1_SETUP=1 GOW_VIF_PLAN=1 GOW_GSOUT_REF=1"
+FT="GOW_GS_DRAWCACHE=1 GOW_W1_SETUP=1 GOW_GSOUT_REF=1"
 n=$(ls -d $O/r[0-9][0-9]_*/ 2>/dev/null | wc -l)
 chg() { bash port/clk1/bot.sh cmd charge | tr -d '\r\n '; }
-one() { # <group> <arm A|B|C>
+one() { # <group> <arm A|B|C|T|W|O|D>
   local grp=$1 arm=$2 u xe ck ph cpu
-  case $arm in A) u=$DEFN; xe=$GT ;; B) u=update_cpu2; xe=$GT ;; C) u=update_cpu2; xe="$GT $FL" ;; *) echo "bad arm $arm"; exit 2 ;; esac
-  case $grp in f17) ck=""; ph=1b; cpu=1785000000 ;; f10) ck="GOW_CPU_MHZ=1020 GOW_GPU_MHZ=460.8 GOW_EMC_MHZ=1600"; ph=1b; cpu=1020000000 ;;
+  case $arm in A) u=$DEFN; xe=$GT ;; B) u=update_cpu2; xe=$GT ;; C) u=update_cpu2; xe="$GT $FL" ;;
+    T) u=update_cpu2; xe="$GT $FT" ;; W) u=update_cpu2; xe="$GT GOW_W1_SETUP=1" ;; O) u=update_cpu2; xe="$GT GOW_GSOUT_REF=1" ;;
+    D) u=update_cpu2; xe="$GT GOW_GS_DRAWCACHE=1" ;; *) echo "bad arm $arm"; exit 2 ;; esac
+  case $grp in f17|g17) ck=""; ph=1b; cpu=1785000000 ;; f10) ck="GOW_CPU_MHZ=1020 GOW_GPU_MHZ=460.8 GOW_EMC_MHZ=1600"; ph=1b; cpu=1020000000 ;;
     r17) ck=""; ph=3; cpu=1785000000 ;; *) echo "bad group $grp"; exit 2 ;; esac
   export CLOCK_ENV="$ck"
   xe="$xe${XENV:+ $XENV}" # (long runs: XENV=GOW_PWR_LOG=1 etc.; RSTAY= LOAD_STAY of r17, default 150)
