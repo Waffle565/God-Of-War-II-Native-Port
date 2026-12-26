@@ -735,3 +735,32 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     7-8), then 44.6-46.0; SoC max 45.4, tskin 42.7, battery 32.6. At t 300-1100 s it equals r32 (460.8): SoC mean 42.82 vs
     42.85, PCB 44.66 vs 44.86, gap 1.84 vs 2.01, fps 54.1 vs 54.2 (5-s min 46.2). GPU 768 adds no heat and no fps in this
     handheld scene (GPU not the limit); prediction under 48 by ~1.5 C. No stop, no hang; saves UNCHANGED.
+
+### cpu2 restart: combined A/B g17 (agent perf-cpu2s, 2026-12-26/27, console, handheld on the charger) - HANDOFF
+Plan, desk findings and the decision rule (fixed before the runs): port/cpu2/README.md "Restart 2026-12-26". Arms in
+update_cpu2 (one package): B = flags off, T = `GOW_W1_SETUP=1 GOW_GSOUT_REF=1 GOW_GS_DRAWCACHE=1` (VIF_PLAN dropped:
+its 1024-slot table thrashes); `GOW_DK_GPU_TIME=1` in both; f17's fight (phase 1b) at 1785 / 460.8 / 1600; block
+`RGAP=120 bash port/cpu2ab/sess.sh g17 BTTB` (23:38-00:26), manifest port/cpu2ab/g17.lst.
+| run | arm | fps | min 5 s | GameThread | worker | wk / 1000 runs | GS thread (wait) | GPU | runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|---|
+| r47 | B | 49.5 | 45.2 | 12.48 | 17.87 | 8.38 | 17.67 (2.48) | 16.35 | 2132 | 578 |
+| r48 | T | 51.6 | 44.8 | 12.08 | 17.53 | 8.83 | 15.73 (1.31) | 15.70 | 1984 | 560 |
+| r49 | T | 48.9 | 42.8 | 14.24 | 17.33 | 8.22 | 18.42 (3.13) | 16.14 | 2108 | 554 |
+| r50 | B | 54.4 | 46.4 | 12.16 | 16.19 | 8.29 | 16.05 (1.45) | 15.72 | 1953 | 570 |
+- Threshold (rule written before the runs): gain only if the mean primary <= -max(2 x |B1 - B2|, 0.5) ms/f; B1 - B2 on
+  the worker metric = (8.38 - 8.29) x 2.04 = 0.18, so the bar was **-0.5 ms/f**.
+- **ab.py T vs B (2 pairs): worker +0.40 (pairs +0.92 / -0.13), GS thread CPU +0.42 (-0.30 / +1.13), GameThread +0.85,
+  GPU +0.37 (-0.15 / +0.89); fps -1.7 (pairs +2.1 / -5.4), min window -2.0. VERDICT FAIL** (no gain anywhere; ab.py's own
+  rule also flags GameThread). Cross-check ab_res.py (residual vs the f17 A/B fit): worker B +0.31 / T +0.69, GS CPU
+  B +0.17 / T +0.66: same sign, T not better. Pair 2 (r49) looks like a heavier fight stretch (GameThread +2.1, GS wait
+  3.1), so the size is noise-inflated, but no pair shows the expected worker -0.5.
+- GPU ms/f (handheld 460.8, for the docked 1080p estimate): 15.7-16.35 in all four runs, flags change nothing on it.
+- Stability: 4 / 4 ACCEPT ok, launch checks ok (GoW II tile found with GoW 1 first, title menu on shot 1, nonce and
+  save path after close), default **61d8e6a8 read back after every run**, GoW II user saves UNCHANGED after the session
+  and GoW 1 (7 files) UNCHANGED too; console lock released. No temperature data (update_cpu2 has no meter).
+- **Next (coordinator's order, not started here):** T even or worse -> one pair W (`g17 BW`) and one pair O (`g17 OB`),
+  same rule; if neither shows <= -0.5 ms/f on the worker, **close the cpu2 line** (tag the branch, keep the package until
+  closed). Worst-scene package update_cpu2w (ext gow2-cpu2w 4993086, recipe port/cpu2w/build_sw_locked.sh) is only worth
+  building if W or O passes; it needs a build slot from the coordinator.
+- Tool changes this step (master e0154ce and before): console_hw_ab.sh carries console_hw_walk.sh's launch fixes;
+  sess.sh arms T / W / O / D, group g17, `RGAP` cooling gap; port/cpu2ab/ab_res.py.
