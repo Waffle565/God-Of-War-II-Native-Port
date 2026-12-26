@@ -624,3 +624,13 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   stick holds do not translate Kratos there (PC fwdwalk `lup` pushes did); next idea = replay fwdwalk.py's exact pad
   script timings on the console.
 - After every session: default 61d8e6a8 read back, SD = log / users / lang, both games' user saves UNCHANGED.
+
+## irxp1 (bot left stick test package, 2026-12-26, PC only) - HANDOFF
+- Build guard first (manager): tools/switch/inputs_guard.sh, run by build_switch.sh before the snapshot copy: manifest
+  tools/switch/manifests/inputs-ee2.md5 + gow2_overrides.cpp = port/overrides 7e454d3 + EE-native include + only the
+  patches in GOW2_OVR_PATCHES (warp builds: port/irxwarp/warp_hook.patch). docs/frozen-source-audit.md "Build guard".
+- **update_irxp1** (NOT installed): ext gow2-irxwarp-p1 ef35a63 = update_irxwarp1 + env `GOW_PAD_P1_ONLY=1` -> P1 (No1,
+  the bot) only, handheld Joy-Cons ignored (ps2_pad.cpp:64-74). main md5 be76f513bd719bd89e521861a915f824,
+  port/switch/out/update_irxp1, recipe port/irxp1/build_sw_locked.sh. Next: console r37 probe with the flag (env.txt),
+  then without it in the same package; details docs/fullcheck.md "Bot left stick". Kept in WSL: /root/elf_update_irxp1.elf
+  only.

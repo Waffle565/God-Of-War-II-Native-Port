@@ -445,6 +445,23 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   playing). Default 61d8e6a8 read back, switch/gow2 = log / users / lang, both games' user saves UNCHANGED. Shots
   port/cpu2ab/r37_wn_A/run1/probe*.
 
+- **Bot left stick: test package update_irxp1 (irxp1, 2026-12-26, PC / WSL only, no console, NOT installed, not a
+  default candidate).** To confirm the masking above without taking the Joy-Cons off: ext branch **gow2-irxwarp-p1**
+  **ef35a63** = gow2-irxwarp 0fe51e6 + one change in `ps2xRuntime/src/lib/ps2_pad.cpp:64-74`: with env
+  **`GOW_PAD_P1_ONLY=1`** (env.txt) the pad is set up with `padInitialize(&pad, HidNpadIdType_No1)` instead of
+  `padInitializeDefault` (No1 + Handheld), so buttons and both sticks come from P1 (the usb-botbase bot) only and the
+  attached Joy-Cons are ignored; start line `[pad-sw] GOW_PAD_P1_ONLY=1: P1 (No1) only, handheld ignored`, and the
+  `[pad-sw]` lines then show handheld=0. Without the flag the package behaves as update_irxwarp1 (same package, with /
+  without). Built with `bash port/irxp1/build_sw_locked.sh update_irxp1` (irxwarp's recipe and its overlay layers +
+  the warp patch, PGO, -j2; ps2_pad.cpp + link; build guard OK). exefs main md5
+  **be76f513bd719bd89e521861a915f824**, output port/switch/out/update_irxp1, ELF /root/elf_update_irxp1.elf (kept for
+  crash addresses; overlay /root/irxp1-ov deleted after the build). Strings in the NSO (tools/switch/nso_strings.py):
+  `gow2-warp] request` 1, `[switch-therm] STOP` 1, `GOW_PAD_P1_ONLY` 2, `P1 (No1) only, handheld ignored` 1,
+  `GOW_EE_NATIVE` 2, `smpdOpenByName out of buffers` 1. Console test (next agent with the console): r37's probe
+  (left stick up 3 s by the arena gate) with `GOW_PAD_P1_ONLY=1`: Kratos walks = hypothesis confirmed (then the fix
+  for bot tests is this flag; visitors docked with a Pro Controller are unaffected either way); still only turns = the
+  cause is elsewhere. In P1-only mode the Joy-Cons do nothing, so a person cannot take over in that run.
+
 ## Forward walk probe (visitors' direction, warp-sw, 2026-12-26, PC only)
 port/cpu2/fwdwalk.py: Rhodes card, `GOW_WARP=<level>` (arrives ~61 s), then a blind 110-s pad script (walk a: long
 `lup` pushes, `x` jumps, small left / right turns), RAM dumps (count of each `rhodNN` name) and 9 frame shots
