@@ -429,6 +429,22 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   fw_rhod16_a drop into the water was not reproduced blind; the walk back and forth was not possible. Default
   61d8e6a8 read back, user saves UNCHANGED. Shots port/cpu2ab/r36_w_W/run3/drive/s1-s15.jpg.
 
+- **Console stick probe r37 (2026-12-26 02:06-02:21, fair-stick, `sess_walk.sh wn A` = installed update_irxfix, New Game
+  arena, `port/cpu2ab/stickprobe.py`): the bot's LEFT stick does not move Kratos, its RIGHT stick does.** Full deflection
+  (0x7FFF, PS2 byte 1 / 255), holds of 3-5 s timed in python, shots during the hold; the same with one usb-botbase
+  connection kept open and with one connection per command (drive.sh style), so neither the connection close nor a
+  short shell sleep is the cause. Clean case (probe8): Kratos alone by the gate after a roll, left stick up 3 s, no
+  movement at all; right stick (evade roll) 0.6-1.5 s moved him across the arena every time (probe7 / probe8). Likely
+  cause (from the code, not proven): `ps2_pad.cpp` reads libnx `padGetStickPos` on a pad set to handheld + P1, and libnx
+  `padUpdate` takes the **handheld** stick first and uses P1's (the bot) only when the handheld stick reads exactly 0;
+  the log has handheld=1 with the bot's P1 active (`[pad-sw] p1_style=0x20000001 p1_active=1 handheld=1`). A slightly
+  non-zero left Joy-Con (drift) masks the bot's left stick on most frames: Kratos turns, never walks; menu taps need the
+  adaptive tap length. The same as GoW 1's "usb-botbase setStick does not reach the game" (GoW1 docs/switch-sweep.md:92).
+  Fair: docked with a Pro Controller no handheld device exists, so this masking does not apply; the PC walks with the same
+  game code. Still open: a console shot of Kratos walking with a real stick (Joy-Cons off the console or a person
+  playing). Default 61d8e6a8 read back, switch/gow2 = log / users / lang, both games' user saves UNCHANGED. Shots
+  port/cpu2ab/r37_wn_A/run1/probe*.
+
 ## Forward walk probe (visitors' direction, warp-sw, 2026-12-26, PC only)
 port/cpu2/fwdwalk.py: Rhodes card, `GOW_WARP=<level>` (arrives ~61 s), then a blind 110-s pad script (walk a: long
 `lup` pushes, `x` jumps, small left / right turns), RAM dumps (count of each `rhodNN` name) and 9 frame shots
