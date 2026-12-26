@@ -671,3 +671,13 @@ errors, docs/fullcheck.md; item 1 = this line).
   by the merge): `bash port/cpu2w/build_sw_locked.sh update_cpu2w` (JOBS 2, own overlay over /root/cpu2-ov; only on a
   build slot from the coordinator). Use: B and T arms in this one package on SPIR38 (`GOW_WARP=SPIR38`, Rhodes card,
   as r43), so the worst scene is judged with the same code layout in both arms.
+
+## Closed 2026-12-27 (coordinator): guadagno non dimostrato, sotto il rumore del metodo
+The cpu2 line is closed. Wording on purpose: **guadagno non dimostrato, sotto il rumore del metodo** (gain not
+demonstrated, below the method's noise), not "useless". g17 BTTB (r47-r50, docs/performance.md "cpu2 restart") gave
+T vs B worker +0.40 ms/f with pairs +0.92 / -0.13: the two pairs disagree by ~1 ms/f, while the expected gains
+(W1a -0.3..-0.5, OREF -0.2..-0.35, drawcache -0.2..-0.35 on the GS thread) are 0.2-0.5 ms/f. A fight scene is not
+repeatable enough to see them, so neither a gain nor its absence is shown. The W / O pairs were not run; update_cpu2w
+stays unbuilt. Branch gow2-cpu2 / gow2-cpu2w and the code stay as they are (W1a, OREF, drawcache all pass the PC gate)
+and can be re-judged once a bench with launch-to-launch spread < 0.2 ms/f exists (perf-bench, docs/performance.md
+"Repeatability bench").

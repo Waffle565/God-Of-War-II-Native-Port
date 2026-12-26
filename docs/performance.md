@@ -764,3 +764,7 @@ its 1024-slot table thrashes); `GOW_DK_GPU_TIME=1` in both; f17's fight (phase 1
   building if W or O passes; it needs a build slot from the coordinator.
 - Tool changes this step (master e0154ce and before): console_hw_ab.sh carries console_hw_walk.sh's launch fixes;
   sess.sh arms T / W / O / D, group g17, `RGAP` cooling gap; port/cpu2ab/ab_res.py.
+- **Closed 2026-12-27 (coordinator): guadagno non dimostrato, sotto il rumore del metodo** (gain not demonstrated,
+  below the method's noise; not "useless"). The two T-B pairs differ by ~1 ms/f on the worker (+0.92 / -0.13), the
+  expected gains are 0.2-0.5 ms/f: the fight is not repeatable enough. W / O pairs not run, update_cpu2w not built;
+  code kept on gow2-cpu2 / gow2-cpu2w for a re-judge on a bench with spread < 0.2 ms/f (next section).
