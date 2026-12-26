@@ -438,3 +438,26 @@ that wants its own old ELFs gone lists them with --execute.
   of each package holds the ELF's GNU build-id as ModuleId (g1pb1 66299943b0b2c6dcf0e284244f5b2bbb28d29b5c, g1base
   17d4137ba4440ef7d70bfc0c9fd51f558977f9db); a rebuilt ELF is the same binary when its `.note.gnu.build-id` equals that
   (the exefs md5 equal too). Same toolchain + same inputs should reproduce it, not verified.
+
+## irx test-package cleanup (2026-12-26, agent cleanup)
+Superseded test packages update_irxpwr1 / update_irxpwr2 / update_irxwarp1: their source is all inside update_irxp1's ext
+branch gow2-irxwarp-p1 ef35a63 (gow2-irxpwr 448be2a, gow2-irxpwr2 0fe51e6 and gow2-irxwarp are ancestors; irxp1 = irxwarp1
++ the GOW_PAD_P1_ONLY change, docs/fullcheck.md). No WSL process or mount used the paths.
+- **Deleted in WSL:** `/root/elf_update_irxpwr1.elf`, `elf_update_irxpwr2.elf`, `elf_update_irxwarp1.elf` (0.77 GB each;
+  never needed for a crash) and the empty mount points `src-irxpwr`, `irxpwr-switch-build`, `src-irxwarp`,
+  `irxwarp-switch-build`.
+- **Archived to D, then deleted:** `/root/irxpwr-ov` (1.2 GB) + `/root/irxwarp-ov` (0.9 GB) ->
+  `D:\Claude Archive\GoW-Archive\wsl\gow2\root-irxpwr-irxwarp-ov-20261226.tar` (+ `.list.txt`; uncompressed, 317 entries,
+  `tar -d` against the tree clean before the delete). They are the middle lower layers of `port/irxp1/build_sw.sh`
+  (irxp1 over irxwarp over irxpwr over irxfix over comb9): **before rebuilding update_irxp1, untar it in `/root`**
+  (`cd /root && tar -xf "/mnt/d/Claude Archive/GoW-Archive/wsl/gow2/root-irxpwr-irxwarp-ov-20261226.tar"`), or rerun
+  port/irxpwr then port/irxwarp first.
+- **Moved to D:** 1289 untracked raw shots (165 MB) of the console runs `port/cpu2ab/r01..r43` that have a
+  `<run>_montage.jpg` -> `D:\Claude Archive\GoW-Archive\gow2\port\cpu2ab\` (same relative paths, each file compared after
+  the copy). Kept on C: the montages, every log / summary / .mcd / .out, git-tracked shots, and the shots of the runs the
+  docs cite or that have no montage (r14, r18/run3, r20/run1, r24, r36, r37, r44, r45, r46).
+- Kept: the packages `port/switch/out/update_irxpwr1`, `update_irxpwr2`, `update_irxwarp1` (39 MB each; arms of
+  port/cpu2ab/sess_walk*.sh / console_hw_walk.sh), update_irxp1 + its ELF, irxfix-ov, the comb9 pair, src-mlang,
+  g2sw/inputs-ee2.
+- Not touched (named keep in the 2026-12-25 audit until their lines close): `/root/{cpu2,een2,pwr,stg1,comb10}-ov` and the
+  ELFs of cpu2 / een2 / pwr1 / stg1 (~10 GB together).

@@ -7,6 +7,7 @@
 # port/irxwarp/warp_hook.patch on gow2_overrides.cpp. NOT a default candidate.
 # usage (Git Bash): bash port/irxp1/build_sw_locked.sh update_irxp1 ; output port/switch/out/<name>, log port/irxp1/build_<name>.log
 # cleanup: rm -rf /root/irxp1-ov /root/elf_<name>.elf; rmdir /root/src-irxp1 /root/irxp1-switch-build
+# 2026-12-26: /root/irxwarp-ov + /root/irxpwr-ov (lower layers) are archived on D: untar first (docs/storage.md "irx test-package cleanup")
 G2="/mnt/c/Users/lovas/Claude/God Of War II"
 LOG="$G2/port/irxp1/build_$1.log"
 cd /root

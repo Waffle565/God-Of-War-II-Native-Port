@@ -416,7 +416,7 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   recipe and overlays: PGO, release deko3d, -j2; 1 TU recompiled + link, ~12 min). exefs main md5
   **84bda8c1a272171ef7737be117838250**, output port/switch/out/update_irxwarp1, ELF /root/elf_update_irxwarp1.elf
   (contains `[gow2-warp] request` and the thermal stop `[switch-therm] STOP`). Untested on the console; env as r34
-  (`GOW_WARP=RHOD16 GOW_WARP_STAY=600`). Cleanup: `rm -rf /root/irxwarp-ov /root/elf_update_irxwarp1.elf`.
+  (`GOW_WARP=RHOD16 GOW_WARP_STAY=600`). Cleaned 2026-12-26: ELF deleted, `/root/irxwarp-ov` (+ irxpwr-ov) archived to D (docs/storage.md "irx test-package cleanup").
 - **Console run r36 (2026-12-26 01:39-01:48, fair-heat5, port/cpu2ab/sess_walk_w.sh arm W, ceilings 48 / 48 / 38): the
   warp WORKS on the Switch.** Rhodes card slot 1, state 9 -> 11 at t=45.4, `[gow2-warp] request RHOD16 at 47.3 s`, the
   same three `989 ERROR 32 / 26 / 18` lines as on PC at the request (the forced warp's sound teardown), `arrived RHOD16
