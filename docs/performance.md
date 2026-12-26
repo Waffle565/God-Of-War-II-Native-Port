@@ -730,3 +730,8 @@ card copy (phase 3), launch check + default read-back + user-save read-back afte
     started warm right after a trial, board slope pointing at 48 C by minute ~27) the cold start levels off ~1 C under
     48. Applies to this delidded (PTM) console, handheld on the charger, at this night's room temperature only.
     Default 61d8e6a8 read back, SD = log / users / lang, both games' user saves UNCHANGED, montage looked at.
+  - **GPU 768 r35 (2026-12-26 01:11-01:33, update_irxpwr2 + `GOW_GPU_MHZ=768`, ceilings 48 / 48 / 38, 15 min arena).**
+    Clock line gpu -> 768000000 (rc=0), CPU 1785, EMC 1600, handheld on the charger, boot PCB 39.3. PCB max 46.4 (minute
+    7-8), then 44.6-46.0; SoC max 45.4, tskin 42.7, battery 32.6. At t 300-1100 s it equals r32 (460.8): SoC mean 42.82 vs
+    42.85, PCB 44.66 vs 44.86, gap 1.84 vs 2.01, fps 54.1 vs 54.2 (5-s min 46.2). GPU 768 adds no heat and no fps in this
+    handheld scene (GPU not the limit); prediction under 48 by ~1.5 C. No stop, no hang; saves UNCHANGED.

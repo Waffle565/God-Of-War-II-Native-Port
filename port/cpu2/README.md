@@ -609,3 +609,18 @@ OREF stays verified only on the routes tested (PC gate section; on the console o
   probe closed ~22:59); if PCB at t=5 drops < 0.5 C vs 39.2, start the hour. Default 61d8e6a8 read back, SD = log /
   users / lang, both games' user saves UNCHANGED, lock free. NOTE: in this shell `sleep` once returned at once; use
   `python -c "import time; time.sleep(N)"` for waits.
+
+## fair-heat5 (fair-heat4 successor, 2026-12-25/26 night) - HANDOFF
+- Probe 2 r31 (23:15): boot PCB 39.1 vs 39.2 -> idle floor reached, hour started.
+- **Cold hour r32** (23:24-00:30, update_irxpwr2, 52/52/38): 60 min continuous, plateau from min ~10-15, max SoC 45.6 /
+  PCB 46.8 / tskin 42.8 / battery 33.7, gap 1.9-2.5, 1785/460.8/1600, fps mean 53.2 (5-s min 38.2), no stop / hang.
+  pwr_curve.py fixed for the tskin field (adds a tskin column). docs/performance.md "Cold hour r32".
+- **GPU 768 r35** (15 min arena, 48/48/38, `XENV="GOW_GPU_MHZ=768"`): identical to r32 at equal minutes (PCB max 46.4,
+  fps 54.1): GPU not the limit in this handheld scene. Marked INVALID in h.lst only because the clock check expects 460.8.
+  Full hour at 768 NOT started (coordinator: report first).
+- **Warp**: r33 (update_irxfix) / r34 (update_irxpwr2) no warp (hook absent from Switch builds, cause in
+  docs/fullcheck.md "Warp on the Switch"); **r36 update_irxwarp1** (port/cpu2ab/sess_walk_w.sh arm W): warp works
+  (RHOD16 in 0.6 s, 56-59 fps), but Kratos only turns with the stick on RHOD16's platform: no crossing. Open: why
+  stick holds do not translate Kratos there (PC fwdwalk `lup` pushes did); next idea = replay fwdwalk.py's exact pad
+  script timings on the console.
+- After every session: default 61d8e6a8 read back, SD = log / users / lang, both games' user saves UNCHANGED.

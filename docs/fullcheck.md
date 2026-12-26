@@ -417,6 +417,17 @@ Question: can a test reach a real level exit and cross it by walking (fair: the 
   **84bda8c1a272171ef7737be117838250**, output port/switch/out/update_irxwarp1, ELF /root/elf_update_irxwarp1.elf
   (contains `[gow2-warp] request` and the thermal stop `[switch-therm] STOP`). Untested on the console; env as r34
   (`GOW_WARP=RHOD16 GOW_WARP_STAY=600`). Cleanup: `rm -rf /root/irxwarp-ov /root/elf_update_irxwarp1.elf`.
+- **Console run r36 (2026-12-26 01:39-01:48, fair-heat5, port/cpu2ab/sess_walk_w.sh arm W, ceilings 48 / 48 / 38): the
+  warp WORKS on the Switch.** Rhodes card slot 1, state 9 -> 11 at t=45.4, `[gow2-warp] request RHOD16 at 47.3 s`, the
+  same three `989 ERROR 32 / 26 / 18` lines as on PC at the request (the forced warp's sound teardown), `arrived RHOD16
+  at 47.9 s (0.6 s)`, hero matrix unchanged (-1744, 3712, -5248) as on PC. fps around the warp 56.0-58.8 (5-s windows),
+  after it min 55.8, mean 57.4. GS image memory 24.9 -> 31.9 MB of the 32 MB chunk, slots 604 -> 1119 over the run.
+  No other error lines (the known `no deko3d build ... (uber used)` x3 and two `no native code for` IOP notices,
+  present in r34 too). **No crossing:** Kratos on RHOD16's grated platform turned with the stick in every direction
+  but did not translate (8 holds of 1.5-6 s: up, down, left, right; jumps with a held stick; B rolled him a step); R
+  at the save beam opened the save prompt (answered No, state 17 -> 20 -> 11, no write). So the PC tr_r16w /
+  fw_rhod16_a drop into the water was not reproduced blind; the walk back and forth was not possible. Default
+  61d8e6a8 read back, user saves UNCHANGED. Shots port/cpu2ab/r36_w_W/run3/drive/s1-s15.jpg.
 
 ## Forward walk probe (visitors' direction, warp-sw, 2026-12-26, PC only)
 port/cpu2/fwdwalk.py: Rhodes card, `GOW_WARP=<level>` (arrives ~61 s), then a blind 110-s pad script (walk a: long
