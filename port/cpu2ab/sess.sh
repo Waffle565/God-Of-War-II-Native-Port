@@ -76,7 +76,9 @@ one() { # <group> <arm A|B|C|T|W|O|D>
 }
 while [ $# -ge 2 ]; do
   g=$1; seq=$2; shift 2
-  for (( i = 0; i < ${#seq}; i++ )); do one "$g" "${seq:i:1}" || break 2; done
+  for (( i = 0; i < ${#seq}; i++ )); do
+    [ $i -gt 0 ] && [ "${RGAP:-0}" -gt 0 ] && { echo "$(date +%T) cooling gap ${RGAP} s"; sleep "$RGAP"; } # (perf-cpu2s: no meter in update_cpu2)
+    one "$g" "${seq:i:1}" || break 2; done
 done
 cat "$(ls -d $O/r*/ | tail -1)final_ls.txt" 2>/dev/null
 echo "session done $(date '+%H:%M') ($(( $(date +%s) - s0 )) s)"

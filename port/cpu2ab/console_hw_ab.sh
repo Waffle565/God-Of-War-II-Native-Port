@@ -35,11 +35,11 @@ source tools/switch_lib.sh
 # output is filtered too (sw_* helpers of tools/switch_lib.sh call python directly).
 RED="$G2/port/hw/redact_run.py"
 exec > >(python -I "$RED") 2>&1
-B() { for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
+B() { local k; for k in 1 2 3; do timeout 60 python -I "$RED" python -I tools/switch_bot.py "$@" 2>/dev/null && return 0; sleep 3; done; return 1; }
 F() {
   local tool=tools/switch_mtp.py to=300 wait=10
   [ "$SW_T" = ftp ] && { tool=tools/switch_ftp.py; to=600; wait=3; }
-  for k in 1 2 3; do timeout $to python -I "$RED" python -I $tool "$@" && return 0; [ "$1" = rm ] && return 1; sleep $wait; done; return 1
+  local k; for k in 1 2 3; do timeout $to python -I "$RED" python -I $tool "$@" && return 0; [ "$1" = rm ] && return 1; sleep $wait; done; return 1
 }
 TREE() { python -I "$RED" python -I "$G2/port/hw/ftp_tree.py" "$@"; }
 GAME_TID=0100D0D0600C0000
@@ -62,7 +62,17 @@ sw_launch() {
   [ "$SW_T" = ftp ] || { echo "LAUNCH CHECK FAIL: transfer $SW_T (FTP only)"; return 1; }
   case "$SW_CLOSED" in none|$GAME_TID) ;; *) echo "LAUNCH CHECK FAIL: app $SW_CLOSED was closed, tile order unknown (no key sent)"; return 1 ;; esac
   B shot "$S/0_tile.jpg" >/dev/null
-  python "$SC" tile "$S/0_tile.jpg" || { echo "LAUNCH CHECK FAIL: first tile is not GoW II (no key sent)"; return 1; }
+  if ! python "$SC" tile "$S/0_tile.jpg"; then # (fair-long2 2026-12-26: GoW 1 was the first tile after the user's play; find GoW II's
+    # tile among the 4 visible slots with GoW1 port/g1long/tile_g1.py ICON=icon_gow2.png, move the selection there, check again)
+    local TG="/c/Users/lovas/Claude/God Of War/port/g1long/tile_g1.py" o g s ok=0
+    for k in 1 2 3 4 5 6; do B shot "$S/0_home.jpg" >/dev/null; o=$(ICON=icon_gow2.png python "$TG" "$S/0_home.jpg"); echo "$o"
+      g=$(printf '%s' "$o" | sed -n 's/.*g1=\(-\?[0-9]\+\).*/\1/p'); s=$(printf '%s' "$o" | sed -n 's/.*sel=\(-\?[0-9]\+\).*/\1/p')
+      [ "${g:--1}" -ge 0 ] && [ "${s:--1}" -ge 0 ] && break; sleep 0.7; done
+    [ "${g:--1}" -ge 0 ] && [ "${s:--1}" -ge 0 ] && [ "$g" -ge "$s" ] || { echo "LAUNCH CHECK FAIL: GoW II tile or the selection not found (no key sent)"; return 1; }
+    for k in $(seq $((g - s))); do B click DRIGHT; sleep 0.8; done
+    for k in 1 2 3 4 5 6; do B shot "$S/0_tile.jpg" >/dev/null; ICON=icon_gow2.png python "$TG" "$S/0_tile.jpg" && { ok=1; break; }; sleep 0.7; done
+    [ $ok = 1 ] || { echo "LAUNCH CHECK FAIL: GoW II tile not selected (no A sent)"; return 1; }
+  fi
   B click A; sleep 6
   t=$(B title)
   case "$t" in ""|0|0000000000000000) ;; *) launch_fail "title $t running before the picker (no picker shown)" "$S"; return 1 ;; esac
@@ -134,18 +144,35 @@ envf() { # <file> <card> <debug save s> [pnach: 1/0] [extra...]
   { printf '%s\n' ${CLOCK_ENV-GOW_EMC_MHZ=max GOW_GPU_MHZ=max} GOW_PERF_DIAG=1 "GOW_MC0=sdmc:/$card" PS2X_IOP_NATIVE_STATS=1 \
       GOW_AUDIO_STATS=1 GOW_MC2_TRACE=1 "GOW_DEBUG_SAVE=$ds"
     [ "$pn" = 1 ] && printf '%s\n' GOW_PNACH=sdmc:/switch/gow2/gow2.pnach "GOW_PNACH_SECTIONS=Skip Cutscenes"
-    for x in "$@"; do echo "$x"; done; } > "$f"
+    for x in "$@"; do echo "$x"; done
+    echo "GOW_RUN_NONCE=$(basename "$(dirname "$f")")-$(date +%s)-$RANDOM"; } > "$f"
+}
+GC="$G2/port/cpu2ab/gamecheck.py"
+game_check() { # <run dir>: the GoW II title menu must be on screen before any game key (r22_t_T: hbmenu under GoW II's id)
+  local S=$1 k
+  for k in 1 2 3 4 5 6 7 8 9 10; do
+    B shot "$S/0_game_$k.jpg" >/dev/null
+    if python "$GC" "$S/0_game_$k.jpg"; then echo "launch check ok: GoW II title menu on screen (shot $k)"; return 0; fi
+    if python "$SC" hbmenu "$S/0_game_$k.jpg" >/dev/null; then launch_fail "the Homebrew menu is on screen under GoW II's title id (hbmenu override; no key sent)" "$S"; return 1; fi
+    sleep 3
+  done
+  launch_fail "GoW II title menu not recognised within 30 s (no game key sent)" "$S"; return 1
 }
 start() { # <run dir> <env file>
   sw_ready "$1"; F put "$2" switch/gow2 >/dev/null || exit 1
+  F rm switch/gow2/log.txt >/dev/null 2>&1 # (5) no stale log can pass the checks after close
   B pad pro >/dev/null
   sw_launch "$1" || exit 1
   B pad pro >/dev/null
+  game_check "$1" || exit 1
 }
 savepath_check() { # <run dir>: check 4's save path, on the log of this run pulled after close (option (a))
   local want; want=$(grep -a '^GOW_MC0=' "$1/env.txt" | head -1 | sed 's/^GOW_MC0=//')
-  if [ -n "$want" ] && [ -s "$1/log.txt" ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$1/log.txt"; then
-    echo "save path check ok: $want"
+  local nonce; nonce=$(grep -a '^GOW_RUN_NONCE=' "$1/env.txt" | head -1 | sed 's/^GOW_RUN_NONCE=//')
+  if [ -z "$nonce" ] || ! grep -aq "^\[switch\] env GOW_RUN_NONCE=$nonce" "$1/log.txt" 2>/dev/null; then
+    echo "LAUNCH CHECK FAIL: run nonce: log.txt has no '[switch] env GOW_RUN_NONCE=${nonce:-<none>}' (not this run's log; run invalid)"
+  elif [ -n "$want" ] && [ -s "$1/log.txt" ] && grep -aq "^\[switch\] saves: GOW_MC0=$want (env.txt)" "$1/log.txt"; then
+    echo "save path check ok: $want (run nonce ok)"
   else
     echo "LAUNCH CHECK FAIL: save path: log.txt of this run has no '[switch] saves: GOW_MC0=${want:-<none in env.txt>} (env.txt)' (run invalid)"
   fi
