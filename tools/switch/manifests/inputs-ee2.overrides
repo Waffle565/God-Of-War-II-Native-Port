@@ -1,0 +1,6 @@
+# expected runner/gow2_overrides.cpp of the snapshot /root/g2sw/inputs-ee2 (2026-11-16), tools/switch/inputs_guard.sh
+# = port/overrides/gow2_overrides.cpp at base + the tail lines (the EE-native include, port/ee1); verified 2026-12-26
+base 7e454d3
+tail
+tail // gow2-ee1: hand-written native EE functions (port/ee1/gow2_ee_native.cpp, docs/ee-native.md)
+tail #include "gow2_ee_native.inc"

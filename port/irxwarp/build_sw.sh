@@ -23,11 +23,11 @@ echo "PS2X_PGO=$PS2X_PGO PS2X_PGO_DIR=$PS2X_PGO_DIR PS2X_PGO_SOURCES=$PS2X_PGO_S
 unshare -m bash -c "set -euo pipefail; mount --make-rprivate /
   mount -t overlay overlay -o lowerdir=/root/g2sw/inputs-ee2,upperdir=$O/iu,workdir=$O/iw /root/g2sw/inputs-ee2
   F=/root/g2sw/inputs-ee2/runner/gow2_overrides.cpp
-  if ! grep -q gow2WarpPoll \$F; then patch \$F < '$G2/port/irxwarp/warp_hook.patch'; fi
+  if ! grep -q gow2WarpPoll \$F; then patch --no-backup-if-mismatch \$F < '$G2/port/irxwarp/warp_hook.patch'; fi
   grep -c gow2WarpPoll \$F
   mount -t overlay overlay -o lowerdir=/root/irxpwr-ov/su:/root/irxfix-ov/su:/root/src-comb9,upperdir=$O/su,workdir=$O/sw /root/src-$T
   mount -t overlay overlay -o lowerdir=/root/irxpwr-ov/bu:/root/irxfix-ov/bu:/root/comb9-switch-build,upperdir=$O/bu,workdir=$O/bw /root/$T-switch-build
-  KEEP=99 INPUTS=/root/g2sw/inputs-ee2 JOBS=2 nice -n 19 bash '$G2/tools/switch/build_private.sh' $T ${2:-gow2-irxwarp}"
+  GOW2_OVR_PATCHES=port/irxwarp/warp_hook.patch KEEP=99 INPUTS=/root/g2sw/inputs-ee2 JOBS=2 nice -n 19 bash '$G2/tools/switch/build_private.sh' $T ${2:-gow2-irxwarp}"
 ELF=/root/elf_$T.elf bash "$G2/port/switch/nsp/make_update.sh" "$1"
 mv /root/elf_$T.elf /root/elf_$1.elf
 md5sum "$G2/port/switch/out/$1/atmosphere/contents/0100D0D0600C0000/exefs/main"

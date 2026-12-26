@@ -66,10 +66,23 @@ runs are the only evidence.
 
 So irxfix's own fixes are in the installed program; the warp / RAM-dump test hooks are not, as expected.
 
-## For later (not implemented): the build should check its inputs
-build_switch.sh should fail when the snapshot does not match the expected source, e.g.: (1) a manifest
-`$INPUTS/MANIFEST.md5` written by SNAP=1 and checked before the copy; (2) gow2_overrides.cpp compared with
-port/overrides/gow2_overrides.cpp (the snapshot adds only the gow2_ee_native.inc include, so the check can strip that
-line), stopping or warning on any other difference; (3) the plain EE code that the RL output was made from compared
-with the ext worktree's runner (CR/LF-normalised). The IOP part already works this way (iopn_sync.sh stops on a
-difference).
+## Build guard (since 2026-12-26)
+`tools/switch/build_switch.sh` runs `tools/switch/inputs_guard.sh check "$INPUTS"` right after the snapshot exists
+check, before anything is copied; a mismatch stops the build (so every recipe on top of it, build_private.sh and
+the port/*/build_sw.sh scripts, is covered).
+1. **Manifest**: `tools/switch/manifests/<snapshot name>.md5` = md5 of every file under runner/, include/, vu1pregen/
+   (inputs-ee2: 6673 files, written 2026-12-26 from the snapshot audited above). Changed, extra or missing files stop
+   the build. Not covered: iopn*/ (regenerated and checked by iopn_sync.sh) and runner/gow2_overrides.cpp (check 2).
+   A snapshot without a manifest is not built (today only inputs-ee2 has one; the older inputs / inputs-een1 / -hw /
+   -iop / -iopn6 snapshots need `inputs_guard.sh write` after a check before they can be built again).
+2. **gow2_overrides.cpp**: must equal `port/overrides/gow2_overrides.cpp` at the base commit in
+   `tools/switch/manifests/<name>.overrides` (inputs-ee2: 7e454d3) + that file's `tail` lines (the EE-native include,
+   3 lines), CR/LF-normalised, + the patches listed in `GOW2_OVR_PATCHES` applied in order. Allowed differences are
+   exactly these: the include tail (always) and the patches the build script names (the warp test builds:
+   `GOW2_OVR_PATCHES=port/irxwarp/warp_hook.patch`, set in port/irxwarp/build_sw.sh and port/irxp1/build_sw.sh).
+   Anything else (e.g. port/overrides' later GOW_RAMDUMP commit f2d6004, which is not in the snapshot) stops the build.
+Tested on an overlay of inputs-ee2: unpatched OK; warp-patched without the patch named FAIL, with it OK; one changed
+sub_*.cpp FAIL; an extra and a missing file FAIL. Found on the way: plain `patch` left a `gow2_overrides.cpp.orig`
+in the runner overlay of update_irxwarp1 (fuzz backup, harmless, not compiled); the warp recipes now use
+`patch --no-backup-if-mismatch`. Not implemented: comparing the plain EE code the RL output was made from with the
+ext runner (item 3 of the earlier plan).

@@ -8,7 +8,7 @@
 #      and the generated IOP code (iopn_*.cpp) regenerated from this repo by tools/iop/iopn_sync.sh (fails if stale);
 #   3. runs switch/build.sh with the GoW II settings into BUILD_DIR (default /root/gow2-switch-build).
 # usage (Git Bash): MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -u root -- bash "/mnt/c/.../God Of War II/tools/switch/build_switch.sh"
-# env: JOBS (default 10: ~6 GB), BRANCH (default gow2-switch), SNAP=1, CLEAN=1
+# env: JOBS (default 10: ~6 GB), BRANCH (default gow2-switch), SNAP=1, CLEAN=1, GOW2_OVR_PATCHES (inputs_guard.sh)
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EXT="$REPO/ext/PS2Recomp"
@@ -28,6 +28,11 @@ if [ "${SNAP:-0}" = "1" ]; then
     cp -a "$EXT/out/build/ps2xRuntime/vu1_generado" "$EXT/out/build/ps2xRuntime/vu1n_generado" "$INPUTS/vu1pregen/"
 fi
 [ -f "$INPUTS/runner/register_functions.cpp" ] && [ -f "$INPUTS/include/ps2_recompiled_functions.h" ] ||{ echo "error: no runner snapshot in $INPUTS (SNAP=1)" >&2; exit 1; }
+# input guard (docs/frozen-source-audit.md "Build guard"): the snapshot must match tools/switch/manifests/<name>.md5 and
+# its gow2_overrides.cpp must be port/overrides @ the recorded base + EE-native include + only the patches named in
+# GOW2_OVR_PATCHES; otherwise stop. After SNAP=1 the new snapshot has no valid manifest: check it, then
+# tools/switch/inputs_guard.sh write <INPUTS> <base> (with the .overrides file) before building.
+bash "$REPO/tools/switch/inputs_guard.sh" check "$INPUTS"
 
 STAGE="$(mktemp -d /root/g2sw/stage.XXXXXX)"
 trap 'rm -rf "$STAGE"' EXIT
