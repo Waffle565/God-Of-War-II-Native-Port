@@ -1633,3 +1633,43 @@ function list, OLD's counters added where (ident, lineno_checksum, cfg_checksum)
 runs / sum_max summed as gcov-tool does (parser round trip byte-identical; gcov-dump check: 4554 common functions = new +
 old, 77 changed / new-only = new). ps2_vif1_interpreter.gcda merges normally (same function set). Lesson for later PGO
 merges after a source change: a plain gcov-tool merge with an older profile silently drops one side for every changed object.
+
+### GPU split on the GS chain bench: vertex vs fragment, per mesh family (agent perf-gpuvs, 2026-12-27, console) - HANDOFF
+**Code**: ext branch **gow2-gpuvs** (worktree ext/PS2Recomp-gpucut, now on gow2-gpuvs; switch back with `git -C
+ext/PS2Recomp-gpucut checkout gow2-gpucut`) = gow2-gpucut 0b8750e + ee569ef (gow2-stg1's `GOW_DK_GPU_FS=1` /
+`GOW_DK_VSDIAG=1|2` cherry-picked; one conflict: the bench draw counter kept) + 650faac / e3062fc / 31f3149:
+`GOW_DK_DIAG_NOFILL=2` = every draw gets a 1x1 scissor (the GPU time left without fragment work), `=3` every draw without a
+mesh vertex stage, `=1` (gpu-sh7's) the mesh draws; with the bench on, every mode acts only while the replay runs (the
+title menu must draw for the launch check). All diagnostics, wrong picture with NOFILL, off by default, deko3d only (gs_dk.cpp).
+Package **update_gpuvs4** (port/switch/out/update_gpuvs4, main 30f7774ae3feeef94cd5edb62b368284, ELF
+/root/elf_update_gpuvs4.elf; overlay /root/gpuvs-ov 1.2 GB on /root/gpucut-ov; recipe port/gpuvs/build_sw.sh + _locked),
+test only. Session script port/gpuvs/sess_gpuvs.sh (letters B / V / W / N / M / P, the kept cuts ATNEVER + KEYS and
+`GOW_DK_GPU_FS=1` in every letter), chain.sh (session + post_check), summaries absum.py (bench lines) and **dksum.py** (the
+`[gs-dk-gpu*]` 5 s windows **of the replay only**: draws / present >= 350; the title screen around the replay has ~200 and
+must not be counted: an earlier dksum that took every window measured the title screen). Console: handheld on the charger,
+profile claude, K=10 (sessions 2-4) / 15 (session 5), heat <= 40.2 / 42.4 / 32.2 C, every launch hash_bad 0 / 740 checked
+(K=10), draws_pf 421.2; default restored + read back 61d8e6a8 after every run, capture removed, user saves of both games
+unchanged, POSTCHECK OK after every session. (Session 1: the script still named update_slotubo1, nothing launched;
+session 3 / 4: NOFILL from boot blanked the title, launch check failed and stopped cleanly: fixed by the replay gate.)
+**Bench GPU** (bench gpu_mspf, ms/f; the replay draws ~0.93 presents per bench frame, so dk ms/present x 0.93 = ms/f):
+
+| run | variant | GPU ms/f | delta vs B | reading |
+|---|---|---|---|---|
+| g01 / g04 / g05 / g06 B | cuts | 13.530 / 13.550 / 13.560 / 13.557 | - | |
+| g02 V | + `GOW_DK_VSDIAG=1` | 16.439 | +2.90 | each mesh draw again, rasterizer off, after a full barrier: vertex-only spans 2.59 ms/present (incl. the drain per repeat) |
+| g03 W | + `GOW_DK_VSDIAG=2` | 14.508 | **+0.97** | the same repeat overlapped: the mesh vertex work as it costs inside the frame |
+| g07 N | + `GOW_DK_DIAG_NOFILL=2` | **3.684** | **-9.87** | no fragment anywhere: vertex stages + per-draw cost + barriers + present scale |
+
+**Split**: of the 13.55 ms/f, **fragment work ~9.9 ms/f (73 %)**, the rest 3.7 ms/f (mesh vertex ~1.0 overlapped / <= 2.4
+isolated, the other ~1.3-2.7 per-draw cost, barrier drains, the 0.3 ms present scale). The mesh vertex side cannot give
+2 ms/f even if it were free; the fragment side is where the 384 MHz goal's time is.
+**Mesh vertex-only by family** (V, isolated, ms/present | K vertices / present | ns/vertex): family 8 store 0.54 | 20.8 | 26;
+family 16 (particles) 0.34 | 5.1 | 66 (+ 16 store 0.10 | 0.7 | 141); family 12 store 0.33 | 8.3 | 39; family 0 store
+(Skin / Lit) 0.31 | 19.5 | 16; family 11 0.27 | 21.8 | 12; family 9 0.13 | 0.4 | 375; family 13 0.12 + 13 store 0.08;
+family 14 store 0.11; total 2.59 ms for 99.5 K vertices (~32 mesh draws / present). Overlapped (W) total 0.91 ms/present.
+**Fragment side by fragment stage** (B g06, replay windows, ms/present | M fragments | ns/fragment; spans of mesh draws hold
+their vertex work): e38c6d18 (mesh pass draws, TME linear pass 1 tfx 0) **3.21** | 0.98 | 3.3; the replay stage's fail
+draws (vertex stage b277d635: 2.74 | 1.36 M); shuffles 5f5948f7 **1.90** | 1.12 | 1.7; 38cf861d (TME linear pass 2 = plain
+fail draws) 1.66 | 0.68 | 2.4; a07bba2b (mesh, tfx 3) 0.99 | 0.16 | 6.0; 470c6d28 0.87; bf98ceed (mesh) 0.87; 658ba1ce 0.74;
+658f3721 0.67; a5e58b3e 0.46; 159289b6 0.38; 57fe5ca2 0.35 (8.6 ns/frag); b984cb0d 0.34. The alpha-tested mesh batches'
+two passes (pass draw e38c6d18 + its fail draw on the replay stage) are **~6 ms/present (~40 % of the GPU)**.
