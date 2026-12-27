@@ -7,6 +7,8 @@
 #   port/bench1/bench_stay.sh, capture of 300 full frames at GOW_GSW_CAPTURE_AT s, GOW_GSW_HASH=1, the file on the SD at
 #   $CAPSD, pulled to port/gswb/cap/ (gitignored)); R = replay (phase Tp: boot to the title, no game key, the replay starts
 #   at 40 s, K=5, hash on); W = R + GOW_GSW_FAKE_WORKER_US=$FAKE_US; G = R + GOW_GSW_FAKE_GST_US=$FAKE_US.
+# g01 (2026-12-27 02:38): the crowd fight is ~3.4 MB per frame on the console (in-place REF segments; PC scene 76 KB):
+#   300 frames would be ~1 GB, so the capture is 40 frames (~136 MB, GOW_GSW_CAPTURE_MB 160) until the format dedups pages.
 # Every run: GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48, runtime default clocks (1785 / 460.8 / 1600), handheld.
 # After each run: [gsw-*] lines -> port/gswb/<run>.gsw, SoC / PCB / battery maxima (stop above 48 / 48 / 38).
 # At the end: the capture is deleted from the SD (the local copy stays, gitignored). Not a default, never installed as one.
@@ -48,7 +50,7 @@ chg() { bash port/clk1/bot.sh cmd charge | tr -d '\r\n '; }
 one() { # <C|R|W|G>
   local k=$1 xe ph o rd
   case $k in
-    C) ph=3; xe="$BASE GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GSW_CAPTURE=sdmc:/$CAPSD GOW_GSW_CAPTURE_AT=${CAP_AT:-88} GOW_GSW_CAPTURE_MB=128 GOW_GSW_HASH=1" ;;
+    C) ph=3; xe="$BASE GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GSW_CAPTURE=sdmc:/$CAPSD GOW_GSW_CAPTURE_AT=${CAP_AT:-88} GOW_GSW_CAPTURE_FRAMES=${CAP_FRAMES:-40} GOW_GSW_CAPTURE_MB=${CAP_MB:-160} GOW_GSW_HASH=1" ;;
     R) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=5 GOW_GSW_HASH=1" ;;
     W) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=5 GOW_GSW_HASH=1 GOW_GSW_FAKE_WORKER_US=$FAKE_US" ;;
     G) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=5 GOW_GSW_HASH=1 GOW_GSW_FAKE_GST_US=$FAKE_US" ;;
@@ -75,14 +77,14 @@ one() { # <C|R|W|G>
   rd=$(ls -d $GS/$o/run* 2>/dev/null | head -1)
   [ -n "$rd" ] && [ -s "$rd/log.txt" ] || { echo "INVALID $o: no log"; return 1; }
   grep -a -h -E "^\[switch\] mode .*clocks" "$rd/log.txt" | head -1
-  grep -a -E "^\[gsw-|gow2-warp\]|game state 9 -> 11" "$rd/log.txt" | tee "$GS/$o.gsw" | cut -c1-330
+  grep -a -E "^\[gsw-(cap|rep)\]|gow2-warp\]|game state 9 -> 11" "$rd/log.txt" | tee "$GS/$o.gsw" | cut -c1-330
   python -I -c "
 import sys; sys.path.insert(0, '$O'); from longrun import parse
 w, p = parse('$rd'); s = max((x[3] for x in p), default=0); c = max((x[4] for x in p), default=0); b = max((x[2] for x in p), default=0)
 print('HEAT soc %.1f pcb %.1f bat %.1f C (%d lines)%s' % (s, c, b, len(p), ' OVER LIMIT' if s > 48 or c > 48 or b > 38 or not p else ''))" | tee -a "$GS/$o.log"
   grep -q "OVER LIMIT" "$GS/$o.log" && { echo "heat limit / meter missing: stopping"; exit 1; }
   if [ $k = C ]; then
-    grep -aq "^\[gsw-cap\] wrote sdmc:/$CAPSD .* full=300" "$rd/log.txt" || { echo "CAPTURE NOT WRITTEN: stopping"; exit 1; }
+    grep -aq "^\[gsw-cap\] wrote sdmc:/$CAPSD .* full=${CAP_FRAMES:-40} " "$rd/log.txt" || { echo "CAPTURE NOT WRITTEN: stopping"; exit 1; }
     mkdir -p $GS/cap; Fg get $CAPSD "$G2/$GS/cap/con_spir38.gswb" >/dev/null && ls -la $GS/cap/con_spir38.gswb | awk '{print "capture pulled " $5 " bytes"}'
   else
     grep -aq "^\[gsw-rep\] done" "$rd/log.txt" || { echo "REPLAY DID NOT FINISH in $o: stopping"; exit 1; }
