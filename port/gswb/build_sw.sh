@@ -30,6 +30,7 @@ echo "PS2X_PGO=$PS2X_PGO PS2X_PGO_DIR=$PS2X_PGO_DIR PS2X_PGO_SOURCES=$PS2X_PGO_S
 unshare -m bash -c "set -euo pipefail; mount --make-rprivate /
   mount -t overlay overlay -o lowerdir=/root/irxwarp-ov/iu:/root/g2sw/inputs-ee2,upperdir=$O/iu,workdir=$O/iw /root/g2sw/inputs-ee2
   F=/root/g2sw/inputs-ee2/runner/gow2_overrides.cpp
+  rm -f \$F.orig  # irxwarp-ov/iu holds patch's .orig (the input guard refuses it): a whiteout in gswb's upper only
   if ! grep -q gow2WarpPoll \$F; then patch --no-backup-if-mismatch \$F < '$G2/port/irxwarp/warp_hook.patch'; fi
   grep -c gow2WarpPoll \$F
   mount -t overlay overlay -o lowerdir=/root/irxwarp-ov/su:/root/irxpwr-ov/su:/root/irxfix-ov/su:/root/src-comb9,upperdir=$O/su,workdir=$O/sw /root/src-$T
