@@ -1440,7 +1440,7 @@ user saves UNCHANGED (2 files vs 2026-12-26_1149), post_check (after 11:41) **PO
 log.txt / users / lang, G1VERIFY OK incl. both games' user saves, GoW 1 env.txt b9e9aa2a; port/gswwk/post_sk1.out). No package built, nothing installed; /root overlays and
 ELFs of perf-gswwk kept for the next agent (/root/gswb-ov, /root/gswwk-ov, /root/elf_update_gswb2.elf, elf_update_gswwk1.elf).
 
-### Clip codes in SoA (GOW_VU1_CULLSOA), step 1: code + PC proof (agent perf-cullsoa, 2026-12-27, PC + console) - IN PROGRESS
+### Clip codes in SoA (GOW_VU1_CULLSOA), step 1: code, PC proof, bench A/B (agent perf-cullsoa, 2026-12-27, PC + console) - HANDOFF
 **Code**: ext branch **gow2-cullsoa** (worktree ext/PS2Recomp-cullsoa, on gow2-gswwk 1a25cb7): commits 8ba13e6 (the two
 paths), e057661 (CMake: env `PS2X_PGO_NOMISMATCH=1` adds `-Wno-error=coverage-mismatch` to ps2_vu1_core.cpp under PGO USE,
 for exploratory Switch builds), 6cb0b24 (strips that wrap the 1 KB ring taken too). PC branch tmp-cullsoa-pc = tmp-gswb-pc +
@@ -1537,3 +1537,38 @@ extra draw calls (+11 per frame from the window splits) cannot explain 1.4 ms; t
 indexed constant loads (LDC with a per-vertex register index: the slot comes from the vertex's tag) serialize over the
 distinct addresses within a warp, where the storage loads went through the L1 / texture path at full rate. The A5 estimate
 ("up to -2.6 ms/f") assumed warp-uniform constants; the mesh slots are not. Split by family below (session 3).
+- **v2** (ext 69a7d66): the closings as a vector test (per 4 passes the AND / OR of three neighbouring codes and the
+  flags >= 0 mask from the transposed w lane: a vertex's w word is written only by its own closing pass), so only the
+  storing passes (cull) / the rejections and the first clipper pass (strip test) reach scalar code; groups whose four
+  vertices are all on the normal (behind) path skip the front codes and the F test (exact: ACC.xy = +0 is checked, so
+  -A / -B.xy have A / B's magnitudes for FastOpsF). PC: chk bad 0 (cull 234 340 strips, strip test 74 881), hash_bad 0
+  (port/cullsoa/pchash3.out). Package **update_cullsoa2** (main 0897154c908e0a7d7be1d82c93fc3d7a, ELF
+  /root/elf_update_cullsoa2.elf; update_cullsoa1 and its ELF deleted).
+- **Console A/B, session s2** (15:55-16:22, same conditions, update_cullsoa2, BXXB, every launch hash_bad 0 / 1110 checked,
+  draws_pf 484.1, heat <= 39.4 / 41.0 / 31.4 C):
+
+  | run | wall | worker | worker on-core | GS thread | GS wait | GS busy | GPU |
+  |---|---|---|---|---|---|---|---|
+  | g05 B | 16.044 | 15.584 | 15.560 | 14.927 | 1.512 | 13.414 | 14.658 |
+  | g06 X | 15.712 | 15.194 | 15.158 | 15.271 | 1.755 | 13.516 | 14.659 |
+  | g07 X | 15.716 | 15.194 | 15.148 | 15.377 | 1.865 | 13.512 | 14.655 |
+  | g08 B | 16.038 | 15.598 | 15.558 | 14.974 | 1.500 | 13.474 | 14.637 |
+
+  X - B: **worker -0.40, worker on-core -0.41, wall -0.33**, GS busy +0.07, GPU +0.01 (B-B 0.01, X-X 0.00 apart): at the 0.4
+  rule on the worker (v1 was -0.33). The wall gains less than the worker because the GS thread is now the limiter (15.3
+  vs worker 15.19; its fence wait +0.30): wall ~ max(worker, GS) + ~0.4. Session checks as s1: default 61d8e6a8 read back
+  after every run, capture removed, USER SAVES UNCHANGED (both games), post_check: see the line below.
+- **Remaining SoA declines** (PC count): cull ~5 % of strips by layout (n V >= 0x400, a strip qword = 929, or V <= 0: not
+  split further), strip test 0.8 % (the clipper within the first 6 passes). Not done: the setupRows hoist in the particle
+  quads (in mesh::tag, a PGO function: left for a PGO-trained build).
+- **Next (fresh agent)**: (1) the PC pause of 16:00 (the user's PC game) blocked the PGO step: when the PC is free, a GEN
+  build of the bench package (update_cullsoa2's source, PS2X_PGO=GEN as port/cpu2/build_bg.sh) + one replay launch per arm
+  (K=15, B and X so both paths are trained) with the .gcda pulled (console_hw_pgo.sh's pull), gcov-tool merge with
+  /root/pgo-data (port/cpu2/merge.sh pattern, OUT to a new folder), a USE build without PS2X_PGO_NOMISMATCH, BXXB again;
+  (2) the GS thread now limits the bench, so pair CULLSOA with lot 1a (GOW_GS_SETUP_STAGE=1, GS thread -0.65 ms/f, ext
+  gow2-gswl1, carried in gow2-gpucut) in one package: the wall should then follow the worker; (3) in-game A/B on the
+  same scene and clocks plus the worst scene (min fps, audio, temperature). Flag stays default 0; nothing installed.
+  Kept on disk: /root/cullsoa-ov (overlay on gswwk-ov / gswb-ov), /root/elf_update_cullsoa2.elf,
+  port/switch/out/update_cullsoa2, port/cullsoa/bin (PC exe). Files: port/cullsoa/ (pcbuild.sh, pchash.py, pchash_all.sh,
+  build_sw.sh, build_sw_locked.sh, sess_cullsoa.sh, chain1.sh, absum.py; logs pchash1-3.out, sess_s1/s2.out,
+  post_s1/s2.out; run dirs g01-g08 and .gsw local).
