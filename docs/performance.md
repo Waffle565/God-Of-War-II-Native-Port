@@ -1016,3 +1016,35 @@ written), expected well under 0.5 MB/f. Until then the validation runs on 40-fra
   scene ~2.6 ms/f, GS thread -1.06. ps2_vu1_pkt_mesh.inl is in the VU1 core TU: **a PGO GEN session comes with it**.
   Order: lever 2 first (small, exact by construction), then lever 1 (larger, needs the GPU-completion back-pressure);
   both judged on the bench, then together in game (see the limit above).
+- **GPU: where the fragment work comes from, and what can be cut without changing the image** (desk, from sw-clk2's A0
+  r11 / r12 and sw-clk3's update_stg1 r07 / r08 at 307.2 MHz, arena fight; the crowd fight's GPU 16.1-17.5 ms/f at 460.8
+  has not been split by stage). Goal at 384 MHz: ~3.2 ms/f off ~19.8 (16 %). At 307.2 the 22.3 ms/f are: draws 18.85
+  (fragment ~12.6, mesh vertex <= 3.9, rest outside the per-window top lists ~2.3), shuffles 2.96, present scale 0.44.
+  **Fragments per frame ~6.5 M on a 640 x 448 target (287 K pixels): ~22 shaded fragments per pixel** (mesh 2.39 M,
+  other draws 2.93 M, shuffles 1.16 M). The per-pixel count, not the shader length, is the lever (A0: time per fragment
+  does not follow instruction counts). Sources by stage (r07): e38c6d18 behind mesh vertex stages 5.49 ms (1.06 M frags,
+  5.18 ns), 38cf861d plain 2.71 (0.72 M, 3.74), shuffles 2.96 (1.16 M, 2.55), uber 47152b07 1.64 (0.53 M, 3.09),
+  a07bba2b 1.48 (0.14 M, **10.9 ns**, 1.28 behind mesh), eight more 0.2-1.2 each.
+  What each source most likely is and the exact cut it allows:
+  1. **Self-reading barrier runs** (a07bba2b's 10.9 ns/fragment = 3-4x the plain rate; DATE / shader blend / Z-alias
+     batches drawn as runs with a full fragment barrier between them): `DkBarrier_Tiles` for own-pixel runs (A2,
+     optimize-plan 11.2 #3): -0.7 .. -1.5 ms/f at 460.8. Exact (same order of the same fragments); console compare only.
+  2. **Mesh fragments cost 1.4-2.9 ns more than the same stage behind plain draws** (e38c6d18 5.18 vs 3.74): the span
+     holds the vertex work (r08 vertex-only 3.92 ms/f for all mesh stages) and the fragment side pays for small
+     triangles (2 x 2 quads half empty on character meshes). The exact cut is on the vertex side: the 27 storage loads per
+     vertex from a constant buffer (A5). Lever 1 above makes that cheap: once slot rows live in the ring in GPU memory,
+     a draw's slots can be bound as a uniform-buffer range at their address (no copy) and read through the constant
+     cache: up to -2.6 ms/f at 460.8 (A5's ceiling), likely half.
+  3. **Shuffles 1.16 M fragments = ~4 full-target passes per frame** (`A <- Z[15:8]`, `A <- G` over the whole frame):
+     limit each to the rectangle its consumer reads (A3; needs the census of the fog / bloom consumers): 0 .. -1.0.
+  4. **Uber stage 0.53 M fragments**: draws whose key has no specialised variant; add their keys from a crowd-fight
+     census (dk_variant_keys.txt; A1's exact part): ~-0.3 (3.09 -> ~2.3 ns).
+  5. **Passes that write nothing** (colour mask off and no Z write, or a blend that returns the destination: A = B with
+     D = Cd, alpha FIX 0 with Cd): skippable exactly; their share is unknown. Census, not guess.
+  6. The alpha-test fail passes (AFAIL: the bodies drawn twice, pass + RGB-only fail draw) cannot be merged into one
+     draw without a destination read (per-fragment Z / A write masks do not exist in fixed function): not exact, skip.
+  Sum of the exact items: **-1.5 .. -5 ms/f at 460.8** (-1.8 .. -6 at 384): the 3.2 needed is reachable only with (1)
+  and (2) both landing near mid-range. **Next measurement (no new code beyond a print)**: a per-draw census on the PC
+  replay of one bench capture (fragment invocations, target, draw state, variant key per draw; the same GLSL on GL), so
+  (3) / (4) / (5) get real numbers, then the crowd-fight split on the console with update_stg1's `GOW_DK_GPU_FS=1` /
+  `GOW_DK_VSDIAG=1` prints carried into the bench build. Docked is not the wall (render work / 1.67 at 768 MHz).
