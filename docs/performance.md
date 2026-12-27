@@ -1272,6 +1272,11 @@ The GPU cuts take **1.06 ms/f off the GPU** at 460.8 MHz (both G launches -1.03 
 the GS thread's fence wait drops with it (-0.43). Lot 1a adds its GS-busy -0.65 (as in gswl1) and costs the GPU nothing.
 The wall does not move: on the bench the worker (15.4-15.5) is the limiter (wall ~ worker + 0.45). Next: per-cut split
 (A / T / K) and the in-game A/B (b / x, crowd fight).
+**Per cut (session 3, 12:43-13:03, `ATKB`, K=15, one launch each, same conditions; hash_bad 0)**, delta vs the 4 B launches
+(GPU 14.627): **A (ATST NEVER) GPU -0.43**, **K (keys) GPU -0.68** (more than the census's 0.23: the uber stage costs more
+than the per-fragment estimate), **T (tile barrier level 2) GPU +0.03 = nothing**; A + K = -1.11 ~ G -1.05. So on the
+Maxwell / deko3d the `DkBarrier_Tiles` own-pixel barrier costs what the Fragments barrier costs: cut 2 gains nothing here
+(exact, but no reason to ship it; keep `GOW_GPU_CUT_TILEBAR` off). Kept cuts: **1a + 4 (-1.1 ms/f GPU at 460.8)**.
 
 ### Worker levers on the GS chain bench, step 1: real worker CPU and the bench worker profile (agent perf-gswwk, 2026-12-27, console) - HANDOFF
 **Bench CPU field fixed.** The old `cpu_*_mspf` read -1 / frames (-0.025) because the kernel refuses `svcGetInfo
