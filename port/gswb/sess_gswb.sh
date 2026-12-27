@@ -18,7 +18,7 @@ G2="$PWD"; O=port/cpu2ab; GS=port/gswb
 source port/hw/console_lock.sh
 L=port/switch/console.lock
 source port/hw/cur_default.sh
-CAPSD=switch/gow2/gswb1.gswb; U=update_gswb1; FAKE_US=${FAKE_US:-500}
+CAPSD=switch/gow2/gswb1.gswb; U=${U:-update_gswb1}; FAKE_US=${FAKE_US:-500}
 UIDD=$(grep -a '^GOW_MC0=' $O/r54_w_X/run3/env.txt | sed 's#.*/switch/gow2/users/##; s#/.*##')
 [ ${#UIDD} = 32 ] || { echo "claude's folder id not found"; exit 1; }
 export MIG_PATH=switch/gow2/users/$UIDD/hw_mig.mcd CARD_PATH=switch/gow2/users/$UIDD/hw_test.mcd CLOCK_ENV=""
