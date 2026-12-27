@@ -277,6 +277,11 @@ def mesh_slot_ubo_texts(full, fams):
     return [x for x in (slot_ubo_text(t) for t in base) if x]
 
 
+def slot_ubo_in(ext):
+    """perf-gpualpha: the ext tree's backend builds the slot-window stages (gow2-slotubo, GOW_GPU_MESH_SLOTUBO)"""
+    return 'uSlotWin' in open(os.path.join(ext, 'ps2xRuntime', 'src', 'lib', 'gs', 'gpu', 'gs_hw_backend.cpp'), encoding='utf-8').read()
+
+
 def sf_text(k):
     """gpu-spr3: kVsMeshKindsSource from '// sf-begin' up to '// sf-end' (gs_hw_backend.cpp sprSfText())"""
     t = k.get('kVsMeshKindsSource', '')
@@ -313,8 +318,10 @@ def programs(ext, keys):
          ([('vert', x) for x in mesh_native_texts(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], mesh_fams)]
           if 'MESH_NATIVE_RZ' in k.get('kVsMeshHead', '') else []) +
          # gow2-slotubo: the same stages with the slot rows from a uniform window (GOW_GPU_MESH_SLOTUBO)
+         # (perf-gpualpha: only when the backend has them: they add uSlotWin to the draw family's block, which changes
+         # every draw-family binary of a branch without GOW_GPU_MESH_SLOTUBO)
          ([('vert', x) for x in mesh_slot_ubo_texts(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], mesh_fams)]
-          if 'kVsMeshHead' in k and 'MESH_FAM' in k['kVsMeshKindsSource'] else []) +
+          if 'kVsMeshHead' in k and 'MESH_FAM' in k['kVsMeshKindsSource'] and slot_ubo_in(ext) else []) +
          # gow2-gpu11: the vertex stage over raw GS vertices (GPU conversion), its own uniforms in the block
          ([('vert', k['kVsRawHead'] + k['kRawConvGlsl'] + k['kVsRawMain'])] if 'kVsRawHead' in k else []) +
          # gow2-gpu20: the pulled-run stage (kVsPullHead + kRawWordsGlsl + kRawConvGlsl + the raw main renamed + kVsPullMain)
