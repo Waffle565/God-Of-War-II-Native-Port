@@ -1574,3 +1574,21 @@ distinct addresses within a warp, where the storage loads went through the L1 / 
   post_s1/s2.out; run dirs g01-g08 and .gsw local).
 - Session s2 post_check 16:22-16:27 **POSTCHECK OK** (exefs main 61d8e6a8, switch/gow2 = log.txt / users / lang, G1VERIFY OK, GoW 1
   env.txt b9e9aa2a; port/cullsoa/post_s2.out).
+
+### Combined package comb11: CULLSOA + lot 1a + GPU cuts, fresh PGO (agent perf-comb11, 2026-12-27, PC + console) - HANDOFF
+**Code**: ext branch **gow2-comb11** (worktree ext/PS2Recomp-comb11) = gow2-gpucut 0b8750e (lot 1a `GOW_GS_SETUP_STAGE`, cuts
+`GOW_GPU_CUT_ATNEVER` / `GOW_GPU_CUT_KEYS` / `GOW_GPU_CUT_TILEBAR`) merged with gow2-cullsoa 69a7d66 (`GOW_VU1_CULLSOA`, gswwk's
+bench CPU) without conflict (disjoint files), merge 363a79f, + 30081ff: the particle-quad `gsmesh::setupRows` hoisted out of
+mesh::tag's covering-vertex loop (computed once per tag at the first covering vertex; `c` is the tag's record, unchanged
+in the loop: exact). All flags off by default. "ON" below = `GOW_VU1_CULLSOA=1 GOW_GS_SETUP_STAGE=1 GOW_GPU_CUT_ATNEVER=1
+GOW_GPU_CUT_KEYS=1` (TILEBAR dropped). PC branch tmp-comb11-pc = tmp-gpucut-pc + lot 1a's four commits (one include
+conflict in gs_hw_backend.cpp: both kept) + the keys commit + the three cullsoa PC commits + the hoist.
+**Step 1, PC replay exactness** (port/comb11/pcbuild.sh: heavy lock, seeded tree ext/PS2Recomp-cpu2 on tmp-comb11-pc and
+back on gow2-cpu2, 8 TUs rebuilt, exe port/comb11/bin md5 bcd847de; port/comb11/pchash_all.sh: con_spir38 replayed K=3
+with the Switch settings `GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1` + `GOW_GSW_HASH=1
+GOW_GPU_IMGHASH=1`, heavy build lock held, hidden desktop (watcher visible 0), audio off; run dirs port/comb11/runs):
+off / ON / check (`GOW_VU1_CULLSOA=2 GOW_GS_SETUP_STAGE=2` + the two cuts): **hash_checked 74 / hash_bad 0 in every pass
+of all three**; **images off vs ON identical 126 / 126, off vs check 126 / 126** (port/gpucut/imgcmp_con.py, 42 per pass);
+check mode: `[cullsoa]` 233 965 SoA strips **bad 0** (12 605 declined by layout), `[stripsoa]` 74 756 **bad 0** (600
+declined by a bound), `[gs-setstage-chk]` 65 536 tags **differing 0**. ON counters `[gpu-cut]` per 600 presents ~10 466
+ATST-NEVER batches without a pass draw, 5 506 fail-draw barriers dropped.
