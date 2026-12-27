@@ -1217,3 +1217,33 @@ Cmd in cached memory: the "write in order, never read back" rule holds.
   the package port/switch/out/update_gswl1 stays (its source is ext gow2-gswl1; lot 1a is carried on in gow2-gpucut).
   Lesson: editing a session script while bash runs it corrupts the rest of the run (bash reads the file as it goes):
   session 1 ended with a syntax error after its last run (the EXIT trap still ran: capture removed, saves verified).
+
+### GPU census cuts on the Switch: cuts 1a / 2 / 4 (agent perf-gpucut, 2026-12-27, PC + console) - HANDOFF
+**Code**: ext branch **gow2-gpucut** (worktree ext/PS2Recomp-gpucut) = gow2-gswb d1549a3 + lot 1a (the four gow2-c3 / gsw/lot1
+commits of gow2-gswl1 without lot 1b's 5b63b2d: GOW_GS_SETUP_STAGE) + 5f652cb (the cuts) + 0b8750e (keys + deko3d table).
+Every cut has its own flag, all off by default (the package behaves as update_gswb2 + lot 1a's flag):
+- `GOW_GPU_CUT_ATNEVER=1` (cut 1a, gs_hw_backend.cpp `cutAtNeverOn`): a batch with TEST ATE and ATST NEVER draws no pass
+  draw in any path (barrier runs, wrap groups, plain, fail split) and no barrier for it: the barrier runs are not drawn at
+  all, and the fail draw's own-target barrier is dropped when the pass draw was skipped (the batch's start barrier
+  barDest / barSelf, unconditional for DATE / shader blend / Z alias / texSelf, already orders the earlier writes; nothing
+  was drawn since). Kept: the fail-reuse store draw (its vertex stage stores what the fail draw replays), stencil volumes,
+  traced batches. The fail draw (AFAIL) is unchanged.
+- `GOW_GPU_CUT_TILEBAR=1|2` (cut 2): own-pixel barriers (not texSelf) as `DkBarrier_Tiles` + image invalidate (gs_dk.cpp
+  `dkTileBarrier`, new `GSGL::Api::TileBarrier`, null on GL = the texture barrier as before): 1 = the barriers between
+  the batch's own draws (barrier runs, fail draw), 2 = also the batch's start barrier (barDest: earlier batches' writes).
+- `GOW_GPU_CUT_KEYS=1` (cut 4): keys 020000 / 00cc21 appended to switch/dk_variant_keys.txt, deko3d table regenerated
+  (tools/switch/dk_shaders.py: 195 shaders, 0 failed, the source-hash set = before + 2); without the flag gs_dk.cpp holds
+  the two builds back (`[gpu-cut] key=... held back`, uber as before), with it `[gpu-cut] key=... deko3d build used`.
+- Check mode `GOW_GPU_IMGHASH=1` (PC and console): while the bench replays, FNV-64 of the displayed target at every
+  present (`[gpu-img] n=...`), compared run against run by port/gpucut/imgcmp_con.py. `[gpu-cut]` counters every 600 presents.
+**PC proof of cut 1a** (light build port/gpucut/pcbuild.sh: ext tmp-gpucut-pc = gow2-census + the cut commit (697d377), in the
+seeded tree ext/PS2Recomp-cpu2, back on gow2-cpu2 after; exe port/gpucut/bin): port/gpucut/pcrun.py replays con_spir38 K=3
+with the Switch settings, census on, hidden desktop (watcher visible 0), audio off. base vs `GOW_GPU_CUT_ATNEVER=1`:
+**images identical 126 / 126** (census image hash, every pass; the GOW_GPU_IMGHASH lines agree: 126 / 126), bench
+hash_bad 0 in both. Last pass per frame: draws 463.1 -> 403.3 (-59.8), fragments 6.860 M -> 6.644 M (-0.216 M), draws that
+change nothing 165.9 -> 106.0, texture barriers 229.9 -> 169.1 (-60.8): the census estimate (62.9 draws, 0.227 M, 62.9 barriers).
+**Switch build** port/gpucut/build_sw.sh (+ _locked; overlay on /root/gswb-ov as gswl1 did; gs_frontend / gs_dk /
+gs_dk_shaders_gen / gs_hw_backend + link) -> **update_gpucut1** (port/switch/out/update_gpucut1, main
+**fb1fafc2be99cc23af1413f8d69cd5b8**, ELF /root/elf_update_gpucut1.elf), test only, never a default.
+Console sessions: port/gpucut/sess_gpucut.sh (letters B / A / K / T / G / L / C, see its header), summaries
+port/gpucut/absum.py, image check port/gpucut/imgcmp_con.py. Results below (in progress).
