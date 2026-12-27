@@ -1,0 +1,9 @@
+pass 3 frames 84..125, full frames 40; two-draw batches/f 90.1 pass frags 1.839 M fail frags 2.082 M
+per frame: batches | pass draws frags(M) samples dcol dz | fail draws frags(M) samples dcol dz dalpha | class
+  67.9 |  69.8  0.984  0.681 600938 601107 |  67.9  0.668  0.067   5015      0      0 | mesh RGB_ONLY GEQUAL 96 ZMSK0 ztst2 fbmsk00000000 abe1 alpha8000000044 date0 tme1 tcc1 failcm7 dm0
+   2.8 |   2.8  0.604  0.000      0      0 |   2.8  0.604  0.604  16800      0      0 | mesh RGB_ONLY GEQUAL 96 ZMSK1 ztst2 fbmsk00000000 abe1 alpha8000000048 date0 tme1 tcc0 failcm7 dm0
+   8.3 |  62.9  0.227  0.000      0      0 |  62.9  0.227  0.227 151850      0      0 | plain+run FB_ONLY NEVER 0 ZMSK1 ztst1 fbmskff000000 abe1 alpha8000000064 date0 tme1 tcc1 failcm7 dm0
+   7.4 |   0.0  0.000  0.000      0      0 |   7.4  0.307  0.307 249739      0      0 | plain FB_ONLY NEVER 0 ZMSK1 ztst1 fbmskff000000 abe1 alpha8000000064 date0 tme1 tcc1 failcm7 dm0
+   0.9 |   0.0  0.000  0.000      0      0 |   0.9  0.212  0.212 212096      0      0 | plain FB_ONLY NEVER 0 ZMSK1 ztst1 fbmskff000000 abe1 alpha5900000068 date0 tme1 tcc1 failcm7 dm0
+   0.9 |   0.0  0.000  0.000      0      0 |   0.9  0.061  0.061  60067      0      0 | plain FB_ONLY NEVER 0 ZMSK1 ztst1 fbmskff000000 abe1 alpha8000000088 date0 tme1 tcc1 failcm7 dm0
+   1.9 |   5.5  0.023  0.004   2420   2421 |   5.5  0.002  0.000      0      0      0 | plain RGB_ONLY GEQUAL 96 ZMSK0 ztst2 fbmsk00000000 abe1 alpha8000000044 date0 tme1 tcc1 failcm7 dm0

@@ -1718,3 +1718,39 @@ Kept for the follow-up: package port/switch/out/update_gpuvs4 + /root/elf_update
 (1.2 GB, upper on /root/gpucut-ov; delete with `rm -rf /root/gpuvs-ov /root/elf_update_gpuvs4.elf; rmdir /root/src-gpuvs
 /root/gpuvs-switch-build` when done); /root/gpucut-ov untouched. Deleted: update_gpuvs1-3 and their ELFs. Console run dirs
 port/gpuvs/g01-g08 local (not in git; the .dk / .gsw summaries are). No default change, nothing installed.
+
+### Alpha-tested batches in one draw: census of the two-draw batches, GOW_GPU_CUT_MESHSEL (agent perf-gpualpha, 2026-12-27, PC + console) - HANDOFF
+**Step 1, census** (no new instrumentation: the GPU census rows of the base run port/gpucensus/runs/cen_base3, last pass,
+already hold per draw the GS TEST / ALPHA / FBMSK / misc (ZMSK, TCC, ABE), the fail-draw bit and the pixels each draw
+changed; port/gpualpha/classify.py groups each batch's pass draw + fail draw by that state, port/gpualpha/classify_base3.txt).
+Every batch drawn as two draws, per frame (PC fragments; Switch ~0.9 x):
+
+| batches/f | pass draws: frags / samples | fail draws: frags / samples / pixels changed | class |
+|---|---|---|---|
+| 67.9 | 0.984 M / 0.681 M | 0.668 M / 0.067 M / **5 015** | mesh, AFAIL RGB_ONLY, ATST GEQUAL 0x60, **Z written** (ZMSK 0, ZTST GEQUAL), blend (Cs-Cd)As+Cd, texture alpha (TCC 1) |
+| 2.8 | 0.604 M / **0** | 0.604 M / 0.604 M / 16 800 | mesh, AFAIL RGB_ONLY, ATST GEQUAL 0x60, **no Z write** (ZMSK 1, ZTST ALWAYS), blend **Cs*As + Cd**, **vertex alpha** (TCC 0), alpha written |
+| 8.3 + 9.2 | (the ATST NEVER batches: cut 1a already drops their pass draws) | 0.81 M | plain, FB_ONLY, ATST NEVER |
+| 1.9 | 0.023 M | 0.002 M | plain, as the first class |
+
+Exactness against the reference (pass draw, then fail draw): one draw in the batch's own fragment order gives the same pixels
+only where the order does not matter. Where Z is written it does: a failing fragment in front of a passing one drawn later
+keeps its colour in the two passes (the passing one wrote Z first) but is overwritten in one draw (it wrote no Z). So the
+**first class (~1.65 M fragments, the ~6 ms/present pool's bulk) has no exact one-draw form** (nor a cheaper exact fail draw:
+GREATER for the fail draw / stencil marking differ where fragments of the batch are coplanar or overlap). The **second class
+is exact in one draw**: no Z write, and the colour blend Cs*As + Cd is a saturating UNORM addition, which commutes; the
+alpha (written by passing fragments only, kept by the fail draw) is the batch's last passing As in both forms (the Select
+form: second output's alpha = pass ? 1 : 0 selects As / Ad, nat-vu1o). The renderer had that plan but never gave it to GPU
+mesh batches with vertex alpha (`vertexAlphaUnknown` made them ineligible because the per-triangle CPU classification needs
+the vertices; the state-only rules do not). Its pass draw is 0.604 M fragments that are all discarded (the vertex alpha never
+reaches 0x60 here) + a mesh vertex stage with store: estimate **~0.5-1.5 ms/f at 460.8** (Switch ~0.54 M fragments at the
+mesh draws' 1-3 ns), the only exact class found.
+**Step 2, code**: ext branch **gow2-gpualpha** (worktree ext/PS2Recomp-gpucut, from gow2-gpucut 0b8750e) fa93833 +
+ffee165: `GOW_GPU_CUT_MESHSEL=1` (test flag, default off; gs_hw_backend.cpp `meshStatePlan`): a GPU mesh batch with
+vertex-stage alpha (no wrap groups / barrier runs / counting) takes only the state plans exact in any order: ATST ALWAYS or
+ZB_ONLY without Z write -> PassOnly (the fail draw writes nothing); RGB / FB_ONLY without Z write, alpha not written, blend
+Cs*C + Cd -> AllPass; RGB_ONLY without Z write, alpha written, Cs*C + Cd -> Select. Not ATST NEVER (cut 1a), Z writes,
+DATE, shader blend, ordered blends. Counters in the `[gpu-cut]` line (meshsel always / zbonly / allpass / select / kept).
+Key 206825 (the Select form) added to switch/dk_variant_keys.txt; gs_dk.cpp holds its deko3d build back without the flag.
+PC proof branch ext tmp-gpualpha-pc (= tmp-gpucut-pc + fa93833; recipes port/gpualpha/pcbuild.sh, pcrun.py, pcrun_all.sh);
+Switch recipe port/gpualpha/build_sw.sh (+ _locked, overlay /root/gpualpha-ov on /root/gpucut-ov); console session
+port/gpualpha/sess_gpualpha.sh (letters B / S / N / Q) + chain.sh. Results below (in progress).
