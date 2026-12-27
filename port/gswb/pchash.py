@@ -18,9 +18,10 @@ CAP = os.path.join(H, 'cap', os.environ.get('GSWB_CAP', 'pc_spir38.gswb'))
 CAP_AT = os.environ.get('GSWB_CAP_AT', '95')
 STAGES = {
     'cap': dict(secs=150, guion=fc.LOAD + ',62:l1*85', env=['GOW_WARP=SPIR38', 'GOW_WARP_STAY=600', 'GOW_GSW_CAPTURE=' + CAP,
-                'GOW_GSW_CAPTURE_AT=' + CAP_AT, 'GOW_GSW_HASH=1']),
+                'GOW_GSW_CAPTURE_AT=' + CAP_AT, 'GOW_GSW_HASH=1',
+                'GOW_GSW_CAPTURE_FRAMES=' + os.environ.get('GSWB_CAP_FRAMES', '300')]),
     'rep': dict(secs=int(os.environ.get('GSWB_REP_SECS', '150')), guion='',
-                env=['GOW_GSW_REPLAY=' + CAP, 'GOW_GSW_HASH=1', 'GOW_GSW_REPLAY_K=3']),
+                env=['GOW_GSW_REPLAY=' + CAP, 'GOW_GSW_HASH=1', 'GOW_GSW_REPLAY_K=3'] + os.environ.get('GSWB_REP_ENV', '').split()),
 }
 PAT = re.compile(r'\[gsw-(cap|rep)\]|\[gow2-warp\]|game state \d+ -> |ERROR|rror:|exception|crash', re.I)
 
