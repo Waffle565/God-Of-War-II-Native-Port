@@ -1536,7 +1536,30 @@ image-check runs gave the same +1.43), the GS thread's fence wait grows with it,
 extra draw calls (+11 per frame from the window splits) cannot explain 1.4 ms; the reads themselves are slower: the
 indexed constant loads (LDC with a per-vertex register index: the slot comes from the vertex's tag) serialize over the
 distinct addresses within a warp, where the storage loads went through the L1 / texture path at full rate. The A5 estimate
-("up to -2.6 ms/f") assumed warp-uniform constants; the mesh slots are not. Split by family below (session 3).
+("up to -2.6 ms/f") assumed warp-uniform constants; the mesh slots are not.
+**Split by family (session 3, 16:27-16:59, sess_slotubo2.sh `BFOOFB`, K=15, package update_slotubo2 = + cdba0d3: `GOW_GPU_MESH_SLOTUBO=2`
+family 0's stages only (Skin / Lit / Skin28), `=3` every stage but family 0's; same conditions, heat <= 40.2 / 41.4 / 31.6 C;
+every launch hash_bad 0; port/slotubo/absum3.txt)**: B GPU 13.552 (launches 13.563 / 13.542); **F (family 0 only) +0.40**
+(13.957 / 13.943); **O (the other families) +1.01** (14.557 / 14.573); F + O = +1.41 ~ T +1.43. Every family loses, the kinds
+(particles / sprites / unlit, family 0 excluded) most. GS thread follows the fence wait; worker and wall unchanged.
+**Verdict: rejected** (exact, but slower on the Maxwell for every family: the slot rows are per-vertex indexed, which the
+constant path serializes; storage loads stay). Not taken to the in-game A/B (the bench loss is 3.5 x the credible threshold
+in both launches of every arm, and no subset gains), no 384 MHz run (GPU totals not close). `GOW_GPU_MESH_SLOTUBO` stays in
+gow2-slotubo, off, not for the combined package. Post-checks after sessions 1-3: POSTCHECK OK each time (GoW II main
+61d8e6a8, switch/gow2 = log.txt / users / lang, G1VERIFY OK, GoW 1 env.txt b9e9aa2a); user saves of both games unchanged
+after every session; capture removed from the SD each time.
+**What this leaves for the 384 MHz goal (~2 ms/f still needed)**: the vertex side's lever is not the load path but the load
+count / divergence: (a) warp-uniform data only through constants (per-draw values: the backend's qwords 20-23 / uniforms
+are already), (b) fewer per-vertex row loads (the 27 qword loads per vertex: share a tag's rows across its vertices, e.g.
+a per-tag transform done once in a compute pre-pass into a small per-tag record, or the rows packed to half precision
+where exact: not exact for the RZ arithmetic, so (a) / pre-pass only), (c) the fragment side (~60-70 % of the GPU) is
+still the larger pool: the remaining census items were (1b) content-dependent killed fragments (no exact state rule) and
+(3) shuffles (no rectangle cut). Next measurement before code: `GOW_DK_VSDIAG`-style vertex-only split on the bench capture
+(update_stg1's mode 1 carried into the bench build) to know the mesh vertex ms per family at 460.8 now, after the cuts.
+Cleanup done: WSL /root/slotubo-ov, /root/elf_update_slotubo1.elf / 2.elf, the empty mount dirs; packages
+port/switch/out/update_slotubo1 / 2; PC exe and run dirs of the PC proof. Kept: ext gow2-slotubo (source), ext temp branch
+tmp-slotubo-pc (PC proof only), /root/gpucut-ov (gpucut's overlay, still the base for follow-up builds), console run dirs
+port/slotubo/g01-g12 (local, not in git).
 - **v2** (ext 69a7d66): the closings as a vector test (per 4 passes the AND / OR of three neighbouring codes and the
   flags >= 0 mask from the transposed w lane: a vertex's w word is written only by its own closing pass), so only the
   storing passes (cull) / the rejections and the first clipper pass (strip test) reach scalar code; groups whose four
