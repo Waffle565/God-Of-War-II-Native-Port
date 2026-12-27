@@ -944,3 +944,17 @@ port/gswb/build_sw.sh (+ build_sw_locked.sh) -> test package **update_gswb1**, n
 - Handoff / next: (1) coordinator: build slot for update_gswb1; (2) PC hash check (light build, ask first);
   (3) console validation (steps 2-3 above) before any A/B; (4) GS-thread levers in order: setupRows to the worker,
   ring / pool in place (lot 1a / 1b re-judge), index rebase in the vertex stage.
+
+### GS chain bench: PC hash check, Switch build, console validation (agent perf-gswb2, 2026-12-27) - HANDOFF
+**PC hash check (slot 1): clean.** Light PC build: ext/PS2Recomp-cpu2 on the temp branch `tmp-gswb-pc` (gow2-cpu2 1d6b2d0 +
+cherry-pick of gow2-gswb e4e745d, merged without conflict; the tree is back on gow2-cpu2 after the build), recipe
+port/gswb/pcbuild.sh (light build lock, MSVC -m:1: gs_frontend / gs_stage / gs_threaded_backend / ps2_memory / ps2_runtime +
+link, ~3 min, peak build RAM 1.69 GB), exe port/gswb/bin (md5 4fdf94ac). Runs port/gswb/pchash.py (hidden desktop, watcher
+visible 0, audio off, GS worker on): **cap** Rhodes card, `GOW_WARP=SPIR38` (arrived 61.1 s), L1 held, capture at 90 s:
+300 full frames, 604 jobs, 22.8 MB (76 KB/f), 604 hashed; **rep** at the title, K=3: **hash_checked 604 / hash_bad 0 in
+all 3 passes**, jobs / presents equal (604 / 300), warm wall 0.201 / worker 0.098 / GS 0.224 ms/f (SD 0.001).
+- The PC scene was light (the game's own [vu1-decl] counter: ~150 VU1 runs/f after the warp vs ~1200 at the title; the
+  console crowd fight had 1800-2200), so the PC check proves the worker reproduces the GS input, not timing.
+- **Bench defect found: `runs_pf` is always 0.** The counter sits in runVu1Native (ps2_runtime.cpp), but the game's VU1 runs
+  go through the packet path (ps2_vu1_pkt.inl, inside the PGO TU, `[vu1pkt] game VU1 path: packet path`), which does not
+  call it. Not fixed (would touch a PGO TU); use draws_pf (gs_dk, Switch) and hash_checked as the "same work" check.
