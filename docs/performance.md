@@ -1321,3 +1321,72 @@ replace it, and confirm in game on another scene too. Build on /root/gswwk-ov (o
 (`U=<package> XENV="<flags>" bash port/gswwk/sess_gswwk.sh BXXB`, B-X-X-B, K=15, A/B inside one package).
 Kept on disk: /root/gswb-ov (my overlay's lower layer: needed by gswwk builds), /root/gswwk-ov (1.2 GB),
 /root/elf_update_gswb2.elf (the profile's symbols), /root/elf_update_gswwk1.elf; delete with the line when it ends.
+
+### Fused SetA Skin / Lit routine, step 0: where the group's time is, and the clip skips on the bench (agent perf-gswfu, 2026-12-27, console) - HANDOFF
+**No fused routine built yet; nothing changed in the tree.** This step measured what a fused routine would have to beat.
+**Line split of the group** (the g01_W samples, update_gswb2 ELF with DWARF lines, `port/wprof/linesplit.py ... 46000
+56000 400 <regex>`; port/gswwk/g01_W_setA_lines.txt; sampled ms/f, real ~x1.1). The group is not one pipeline with
+re-reads to remove but six separate stages, each already tuned:
+- `clipTagsT<SetA>` 0.78: **90 % inside `cull::runSkip`** (the clip path's per-vertex cull_clip strip + the chunk box
+  classify, ps2_vu1_pkt_vtx.inl:2764); the per-tag set-up around it is ~10 %.
+- `tclip::stripSkip0<SetA>` 0.40 (kind 6's strip clip test): sClassify (the chunk boxes) 62 %, sSkipBody 35 %; plus
+  `tclip::strip<>` 0.10 for the passes that still run.
+- `tset::proChecked` 0.44: 94 % `tset::pro` (every run's prologue + sphere test: a pure function of ProIn, but ProIn holds
+  the batch's own sphere, so consecutive runs never repeat it); `tset::pathA` 0.57 and `tagCheckedA` 0.22 (tagT): the
+  per-run / per-tag set-up FMAC chains.
+- `mesh::tag<Skin,SetA>` 0.49 / `<Lit,SetA>` 0.41: kSetup 0.07 / 0.03, the vertex loads + key 0.1-0.15, and **the
+  particle-quad vertices (ps2_vu1_pkt_mesh.inl:773, `coversQuad`) 0.09 / 0.07**: a CPU `gsmesh::vertex` per covering
+  vertex, with `gsmesh::setupRows(c, rows)` recomputed for each one although `c` is the tag's (hoisting it out of the
+  loop is exact and trivial, ~0.03-0.05 ms/f: too small to measure alone).
+- `tagT<Skin28,SetA>` 0.37: the kind 6 vertex kernel on the CPU (strip-clip runs stay off the mesh path).
+
+**Bench A/B of the existing clip skips (update_gswwk1, no build; X = `GOW_VU1_CULLSKIP=0 GOW_VU1_STRIPSKIP=0`, K=15,
+B-X-X-B, 11:19-11:40, handheld on the charger, every launch hash_checked 74 / hash_bad 0, draws_pf 484.1, heat <= 37.8 /
+39.8 / 30.4 C; port/gswwk/g06-g09 .gsw / .log, sess_sk1.out):**
+
+| run | wall | worker | worker on-core | GS thread | GS wait | GPU |
+|---|---|---|---|---|---|---|
+| g06 B | 15.817 | 15.341 | 15.316 | 15.052 | 1.641 | 14.652 |
+| g07 X | 16.087 | 15.645 | 15.619 | 14.896 | 1.527 | 14.608 |
+| g08 X | 16.132 | 15.716 | 15.677 | 14.817 | 1.493 | 14.657 |
+| g09 B | 15.809 | 15.334 | 15.292 | 14.906 | 1.620 | 14.697 |
+
+- Skips off cost **worker +0.34, wall +0.30 ms/f** (B 15.338 / 15.813, X 15.681 / 16.110; B-B 0.01, X-X 0.07): below the
+  0.4 rule, but both X above both B. So on the A57 the skips pay (the m1 in-game A/B of 2026-11 could not see it), and the
+  cull / strip passes themselves are expensive: skipping 65-80 % of them saves ~0.3 net of the chunk classify. Defaults
+  stay (1 / 1).
+- **The wall ceiling of any worker lever on this bench is ~0.9 ms/f**: GS thread 14.8-15.05 and GPU 14.6-14.7 ms/f sit just
+  under the worker, so below ~14.9 ms/f of worker the GS thread limits again.
+
+**Design for the fused routine (next agent): exact clip codes in SoA, one pass, for both the clip path and the strip
+clip test** (the part of the group that is per-vertex: ~1.4 ms/f real = clipTagsT 0.85 + stripSkip0 0.44 + strip 0.11):
+- In the fast case (constOk, every bound test of strip<true> passing) a vertex's view / clip positions / outcodes depend
+  only on its own XYZ and the tag's constants (posA / posB / negA / negB = ACC +- view * scale with ACC.xy / z constant per
+  strip, code = (outcode A << 6 | B) or 3055 - (outcode -A << 6 | -B), the clip register's low 12 bits fresh every pass).
+  The build has `-ffp-contract=off`, so the same _mm_mul_ps / _mm_add_ps in SoA (4 vertices per op) give the same bits.
+- One strip: (1) the first 2 passes through the existing run() (entry pipe, first-pass specials, lean B1); (2) SoA for
+  passes [2, n - 3): view, depth, behind, positions, the 4 outcodes, the bound tests ORed (view vs M, front sum vs F) and
+  the exact-path trigger of the third FMAC (behind vertices use maddcM: if its fast test fails for any vertex, or any bound
+  fails, run the whole strip as today, nothing stored yet); (3) the triangle logic serially on the int codes with the
+  stores through the undo hook (reject 0x8001, partial: flags - 16384 and 929.z |= 2, read back from memory as now);
+  (4) resume the existing strip<true> for the last 3 passes with view, code, codeP of the resume vertex set (clip 0: the
+  three passes refresh all 24 bits; posB1 / posB2 are rewritten before the end, as skipBody's resume argues).
+  Decline (today's path) if any vertex qword aliases 929 or the strip wraps the 1 KB ring. This replaces both the chunk
+  classify and the remaining passes: ~18 SIMD ops per vertex for the codes + ~10 scalar for the triangle logic, against
+  today's ~100-op serial pass or the box test + skip bookkeeping.
+- The same for `tclip::strip` (its positions are already clip units: no view FMACs).
+- Proof: a mode-2-style check (`GOW_VU1_CULLSOA=2`: every strip also run the old way on copies, memory + pipe compared,
+  as GOW_VU1_CULLSKIP=2), then the PC replay hash check (Switch settings, hash_bad 0 every pass), then the bench.
+  Flag `GOW_VU1_CULLSOA` default 0. Target -0.4 .. -0.7 ms/f worker (of the 1.4); the bench can show at most ~0.9 of wall.
+- PGO: the code is in the VU1 core TU (ps2_vu1_core.cpp includes ps2_vu1_pkt*.inl): exploratory builds with
+  `-Wno-error=coverage-mismatch` (the changed functions then build without profile: the bench gain is a lower bound);
+  if it is real, one GEN build of the bench package + one replay launch (K=15) gives a profile of exactly these jobs,
+  merged with /root/pgo-data (gcov-tool merge), then an in-game A/B on another scene.
+- Not worth a lever: memo of `pro` (its input has the batch's sphere, no repeats between consecutive runs); a memo of
+  pathA / tagT would need the exact set of SetA fields each reads (not mapped yet; hit rate unknown: count first with a
+  PC counter of "same H + same matrix rows as the previous run").
+
+Session checks: default update_irxfix read back 61d8e6a8 after every run (4 launches), capture removed from the SD, GoW II
+user saves UNCHANGED (2 files vs 2026-12-26_1149), post_check (after 11:41) **POSTCHECK OK** (exefs main 61d8e6a8, switch/gow2 =
+log.txt / users / lang, G1VERIFY OK incl. both games' user saves, GoW 1 env.txt b9e9aa2a; port/gswwk/post_sk1.out). No package built, nothing installed; /root overlays and
+ELFs of perf-gswwk kept for the next agent (/root/gswb-ov, /root/gswwk-ov, /root/elf_update_gswb2.elf, elf_update_gswwk1.elf).
