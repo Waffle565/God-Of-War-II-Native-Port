@@ -1405,3 +1405,30 @@ Session checks: default update_irxfix read back 61d8e6a8 after every run (4 laun
 user saves UNCHANGED (2 files vs 2026-12-26_1149), post_check (after 11:41) **POSTCHECK OK** (exefs main 61d8e6a8, switch/gow2 =
 log.txt / users / lang, G1VERIFY OK incl. both games' user saves, GoW 1 env.txt b9e9aa2a; port/gswwk/post_sk1.out). No package built, nothing installed; /root overlays and
 ELFs of perf-gswwk kept for the next agent (/root/gswb-ov, /root/gswwk-ov, /root/elf_update_gswb2.elf, elf_update_gswwk1.elf).
+
+### Clip codes in SoA (GOW_VU1_CULLSOA), step 1: code + PC proof (agent perf-cullsoa, 2026-12-27, PC + console) - IN PROGRESS
+**Code**: ext branch **gow2-cullsoa** (worktree ext/PS2Recomp-cullsoa, on gow2-gswwk 1a25cb7): commits 8ba13e6 (the two
+paths), e057661 (CMake: env `PS2X_PGO_NOMISMATCH=1` adds `-Wno-error=coverage-mismatch` to ps2_vu1_core.cpp under PGO USE,
+for exploratory Switch builds), 6cb0b24 (strips that wrap the 1 KB ring taken too). PC branch tmp-cullsoa-pc = tmp-gswb-pc +
+the same commits (the VU1 .inl files are identical on both bases). Flags, default off: `GOW_VU1_CULLSOA=1` on, `=2` on +
+check (every SoA strip also run in full on copies: memory and pipe / registers / mac compared, `[cullsoa-chk]` /
+`[stripsoa-chk]` lines, `[cullsoa]` / `[stripsoa]` counts per 10 s), `=3` on + the count lines; `GOW_VU1_CULLSOA_SEL` 1 =
+clip path only, 2 = strip clip test only, 3 = both (default).
+- **cull::soaBody** (ps2_vu1_pkt_vtx.inl, the clip path's strips, called from cull::runSkip before the chunk classify):
+  passes [0, 2) and [n - 3, n) through cull::run (entry pipe, first-pass specials; the last three passes refresh all of the
+  pipe and the clip register), passes [2, n - 3) as SoA codes: per 4 vertices view = (((trans + 0) + row0 X) + row1 Y) +
+  row2 Z, depth = nrm(negB).w + view.z, posA / posB / negA / negB, the outcodes against |clampv(depth)|, the bound tests
+  of those passes (view vs M, the front sum vs F) ORed: any fails = declined before any store; then the triangle closings
+  serially on the int codes (flags read live, 0x8001 / partial stores through the undo hook in pass order), resume with
+  code / codeP / view / clip register exact. Taken when constOk, vf0.x = +0, cull30 and vu1hle::g_ab (the lean pass), n in
+  [12, 256], V > 0, n V < 0x400 and no strip qword = 929.
+- **tclip::soaStrip** (ps2_vu1_pkt_clip.inl, from tclip::stripSkip0 before the chunk classify): a stripT pass has no first
+  pass special, so passes [0, P1) are all SoA (FastOpsF's tracking on the SoA lanes: results <= 2^126, factors 0 or
+  >= 2^-32), the closings scanned on the codes from the entry vi10 / vi11 (rejections stored after the scan, vi6 = 0 if an
+  inside closing ran), P1 = min(n - 3, j - 2) with j the first closing that needs the clipper, then strip() from P1.
+- **PC proof** (port/cullsoa/pcbuild.sh: heavy lock, the shared ext/PS2Recomp-cpu2 switched to tmp-cullsoa-pc for the
+  build and back to gow2-cpu2; exe port/cullsoa/bin md5 see pcbuild2.out; port/cullsoa/pchash_all.sh: con_spir38 replayed
+  K=3 with the Switch settings, heavy build lock held, no other runner alive): chk / off / on **hash_checked 74 /
+  hash_bad 0 in every pass**; check mode over the replay (incl. boot): clip path 233 758 of 246 981 strips in SoA (13 223
+  declined by layout), strip clip test 74 881 of 75 483 (601 declined: the clipper within the first 6 passes or a bound),
+  **chk bad 0** in both. PC warm worker off 3.141 / on 3.116 ms/f (x86: small, as expected).
