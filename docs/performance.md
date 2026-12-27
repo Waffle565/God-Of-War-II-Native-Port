@@ -958,3 +958,61 @@ all 3 passes**, jobs / presents equal (604 / 300), warm wall 0.201 / worker 0.09
 - **Bench defect found: `runs_pf` is always 0.** The counter sits in runVu1Native (ps2_runtime.cpp), but the game's VU1 runs
   go through the packet path (ps2_vu1_pkt.inl, inside the PGO TU, `[vu1pkt] game VU1 path: packet path`), which does not
   call it. Not fixed (would touch a PGO TU); use draws_pf (gs_dk, Switch) and hash_checked as the "same work" check.
+
+**What the bench cannot see (its limit; manager 2026-12-27).** A replay pass runs the worker, GS stage, GS thread and GPU
+on recorded jobs with the EE (GameThread) parked, and passes 2..K start from the previous pass's caches. So (1) **warm
+passes do not include cache-fill (load) costs**: KeyTab / tpart memo / mesh-pool key hits, texture records, render
+targets and deko3d variants are all warm, while in game a level load, a new enemy wave or a camera cut fills them (the
+cold pass shows part of it, once); a change that shifts work into or out of those fills is judged wrongly on warm
+passes; (2) **without the EE there is no EE memory traffic**: GameThread's ~12 ms/f of loads / stores on core 1 compete
+with the worker and the GS thread for the same L2 / EMC bandwidth in game, not in the bench, so absolute ms/f are lower
+and memory-bound changes (copies, ring / pool writes) gain more on the bench than in game. **Any bench gain must
+therefore be confirmed in game, on the combined set of changes** (one package with all the kept levers, the usual
+console A/B against the default), never per lever from the bench alone; the bench ranks and rejects, the game decides.
+
+**Capture size on the console (g01, 02:38): the crowd fight is ~3.4 MB per frame, not ~210 KB.** update_gswb1's capture
+(`GOW_GSW_CAPTURE_MB=128`) stopped at 41 full frames (84 jobs, 141 MB): each job carries the RAM bytes of its in-place REF
+segments, and the game's chains reference ~930 MB of segments per 5 s (`[gsw-chain-seg]` lt1k 92 MB + lt16k 344 MB +
+ge16k 497 MB per 5 s window), mostly the same static mesh data every frame (the earlier estimate used chain_kb, the
+chain bytes without the referenced data). 300 frames would be ~1 GB. RAM check: the 128 MB capture (+ the 160 MB
+reservation, 4 MB GS image, 8 MB hash table) fitted, the game ran on (ACCEPT ok, LOADCHK ok), fps before the capture
+55-60 as r51-r55 (game behaviour unchanged until the capture starts); the SD write of 141 MB blocked the game ~10 s
+(`[gow-perf]` t=100 window ee_ms 0), expected and outside every measured window. **Fix for longer captures (not built)**:
+page-delta segments (a 32 MB RAM image at the start, then per job only the 4 KB pages that differ from the last copy
+written), expected well under 0.5 MB/f. Until then the validation runs on 40-frame captures (~136 MB).
+
+**Desk plans (no build; after / between the sessions).**
+- **Lever 1: remove submitMesh's copies** (gs_hw_backend.cpp submitMesh ~5436-5547; GS-thread memmove 2.33 + submitMesh
+  self 1.28 ms/f in r54). Today per GPU batch the GS thread copies (a) the new pool vertices (32 B each) from
+  `gsmesh::store().pool` (a std::vector the worker fills) into the GPU storage buffer (meshWrite), (b) per tag 448 B
+  of slot: the 20 set-up rows + the stage-2 record from the ring Cmd (`cmd.consts()`), plus 16 draw-time words, built in
+  `meshSlotStage` and written to the GPU slot ring, (c) every index, rebased one by one (`dst[i] = src[i] + add`) into
+  `pendingIdx`, later uploaded. Plan: (1) **pool, idx and ring storage in one deko3d memblock** (CpuCached | GpuCached)
+  on the Switch: Store's three vectors become views into it (PC: std::vector + today's upload path, unchanged); the
+  vertex stage reads the pool at its GPU address, the GS thread only flushes the CPU cache of [uploaded, need)
+  (dkMemBlockFlushCpuCache, ~1 dc op per 64 B line instead of a 32 B/vertex copy) and keeps meshUploaded as "flushed";
+  (2) **slot = pointer, not copy**: the vertex stage reads rows / stage-2 record from the Cmd in the ring (its offset in
+  a 16-byte slot tail with the 16 draw-time words, written by the GS thread: 64 B per tag instead of 448); (3) **index
+  rebase in the vertex stage**: one draw per command with `vertexOffset = add` and `firstIndex = cmd.idxOff` straight
+  from the idx block (deko3d dkCmdBufDrawIndexed's vertex offset adds to every index), or, where per-command draws cost
+  more than the rebase (many small commands), the add stored in the slot tail and applied in the shader from the tag
+  field of the index. (4) **Back-pressure moves to GPU completion**: the worker may reuse a pool segment / ring quarter
+  only when the GPU (not only the GS thread) is done with it: the GS thread publishes the last completed fence serial
+  (it already waits on them in meshReuse), the worker's waitConsumed checks that. Risks: the CPU fallbacks
+  (expandMeshRz, VCHK, CPU batches) read the pool from cached memory (fine), the flush must cover every range a draw
+  reads (a missed flush = stale vertices: a tee / VCHK on the PC cannot see it, the console GOW_GPU_MESH_VCHK=3 can).
+  This is lot 1a / 1b's "ring in place" plus the pool and index copies lot 1 kept; lot 1 was closed on the noisy fight
+  ("not demonstrated"): **judge it on the bench first** (lot 1 rebased on gswb, one bench A/B, same capture), and take
+  one `GOW_PC_SAMPLE_LR` bench replay of the GS thread to split memmove by caller (a/b/c) before writing code.
+  Expected: GS thread -1.5 .. -3 ms/f in the crowd fight (most of memmove 2.33 + the rebase share of 1.28), worker
+  +0..+0.3 (cache flush is on the GS thread; the worker's writes go to the same cached memory as today).
+- **Lever 2: setupRows on the worker** (GS thread 1.06 ms/f): Skin / Lit tags with kSetDefer get their 20 rows computed
+  on the GS thread at submitMesh (`gsmesh::setupRows` under `gsfp::RzScope`, ~5501-5513). Plan: compute them where the
+  worker finishes the tag (ps2_vu1_pkt_mesh.inl, where the CPU model already calls setupRows: ~575 / 773 / 819), under
+  the same RzScope, write the final rows into the Cmd's consts in the ring and clear kSetDefer there; submitMesh's
+  branch then never fires (keep it as the fallback for a tag that arrives still deferred). Exactness: the same function
+  in the same FP mode, so bit-equal by construction; checks GOW_GPU_MESH_VCHK on the PC and `[gs-hw-vchk]`, tees 0 /
+  121, console GOW_GPU_MESH_VCHK=3 window. Cost: worker +~1.1 ms/f (A57: the same work, other core), worker idle in the
+  scene ~2.6 ms/f, GS thread -1.06. ps2_vu1_pkt_mesh.inl is in the VU1 core TU: **a PGO GEN session comes with it**.
+  Order: lever 2 first (small, exact by construction), then lever 1 (larger, needs the GPU-completion back-pressure);
+  both judged on the bench, then together in game (see the limit above).
