@@ -1,5 +1,6 @@
 """perf-gpuvs: GPU split of a GS chain bench run from its [gs-dk-gpu*] lines (port/gpuvs/<run>.dk, sess_gpuvs.sh).
-Windows (5 s each) with >= MINPRES presents, the first SKIP skipped (cold pass); per present (ms/f): busy, draw, shuffle,
+Windows (5 s each) of the replay (draws / present >= MINDPP: the title screen around it has ~200; the cold pass is in the
+first one); per present (ms/f): busy, draw, shuffle,
 vsdiag (the GOW_DK_VSDIAG repeats, also inside busy); tables: normal draw time by vertex stage ([gs-dk-gpu-vs]),
 vertex-only time by vertex stage ([gs-dk-gpu-vsonly], with vertex invocations), draw time by fragment stage
 ([gs-dk-gpu-fs], m = part behind a mesh vertex stage). Stage names from the deko3d table log (port/slotubo/dkgen.log).
@@ -9,7 +10,7 @@ import re
 import sys
 
 H = os.path.dirname(os.path.abspath(__file__))
-MINPRES, SKIP = 200, 2
+MINDPP = 350
 NAMES = {}
 for ln in open(os.path.join(H, '..', 'slotubo', 'dkgen.log'), encoding='utf-8', errors='replace'):
     m = re.match(r'(rz|vert) ([0-9a-f]{16}) (.*)', ln)
@@ -47,7 +48,7 @@ def load(name):
         elif ln.startswith('[gs-dk-gpu-fs]'):
             cur['fs'] = {k: (float(a), float(b), float(c)) for k, a, b, c in
                          re.findall(r'([0-9a-f]{8})=([\d.]+)/([\d.]+)M/m([\d.]+)', ln)}
-    sel = [w for w in wins if w['pres'] >= MINPRES and 'gpu' in w][SKIP:]
+    sel = [w for w in wins if w['pres'] > 0 and w['draws'] / w['pres'] >= MINDPP and 'gpu' in w]
     return sel
 
 

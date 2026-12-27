@@ -1635,8 +1635,8 @@ old, 77 changed / new-only = new). ps2_vif1_interpreter.gcda merges normally (sa
 merges after a source change: a plain gcov-tool merge with an older profile silently drops one side for every changed object.
 
 ### GPU split on the GS chain bench: vertex vs fragment, per mesh family (agent perf-gpuvs, 2026-12-27, console) - HANDOFF
-**Code**: ext branch **gow2-gpuvs** (worktree ext/PS2Recomp-gpucut, now on gow2-gpuvs; switch back with `git -C
-ext/PS2Recomp-gpucut checkout gow2-gpucut`) = gow2-gpucut 0b8750e + ee569ef (gow2-stg1's `GOW_DK_GPU_FS=1` /
+**Code**: ext branch **gow2-gpuvs** (made in worktree ext/PS2Recomp-gpucut, which is back on gow2-gpucut; the build
+recipe archives the branch by name) = gow2-gpucut 0b8750e + ee569ef (gow2-stg1's `GOW_DK_GPU_FS=1` /
 `GOW_DK_VSDIAG=1|2` cherry-picked; one conflict: the bench draw counter kept) + 650faac / e3062fc / 31f3149:
 `GOW_DK_DIAG_NOFILL=2` = every draw gets a 1x1 scissor (the GPU time left without fragment work), `=3` every draw without a
 mesh vertex stage, `=1` (gpu-sh7's) the mesh draws; with the bench on, every mode acts only while the replay runs (the
@@ -1694,3 +1694,27 @@ port/comb11/imgcmp_s2.txt), hash_bad 0; X: `[gpu-cut] key=020000 / 00cc21 deko3d
 X - B: **wall -0.47, worker -0.41, worker on-core -0.41, GS thread -1.04, GS busy -0.60, GPU -1.12 ms/f**: every metric
 past the 0.4 ms/f threshold (B-B 0.03, X-X 0.02 apart). With the fresh profile B's worker is 15.32 (update_cullsoa2's B
 15.58 had lost PGO on the edited functions); the worker limits the bench again (X: worker 14.91 vs GS 13.88).
+**Not measured yet (session 5 `MPNB`, K=15, queued but not run: the console was held by perf-comb11's long in-game session;
+the queue was stopped before it took the lock)**: M (`NOFILL=1`, the mesh draws' fragments off) and P (`NOFILL=3`, the
+other draws' fragments off), i.e. how the 9.9 ms of fragment work splits between mesh and other draws. Run it first:
+`REP_K=15 MAXW=10800 bash port/gpuvs/chain.sh MPNB 5` (then `python -I port/gpuvs/absum.py g06_B g07_N gNN_M gNN_P gNN_B`
+and dksum.py on each). Also worth one letter: the existing `GOW_DK_NOBARRIER=3` (texture + render-target-change barriers
+skipped, wrong picture; gpu-mesh.md s. 20 sized them at ~2.2-2.9 ms/f with ~415 barriers, now ~170 per frame) to size the
+barrier drains inside the 3.7 ms floor (not replay-gated: check the title still passes the launch check).
+**Verdict for the 384 MHz goal (~2 ms/f more)**: the vertex side is too small to carry it (all mesh vertex work ~1.0 ms/f
+in the frame, <= 2.4 isolated; a per-tag pre-pass of the slot rows could take a part of that, not 2 ms). Step 2 (a lever)
+was not started: the measurement says it has to be a fragment-side cut. Ranked by the pool they act on (exactness still to
+be designed, none built):
+1. **The alpha-tested mesh batches' two passes, ~6 ms/present**: every fragment is shaded twice (the pass draw keeps the
+   passing ones, the fail draw on the replay stage the failing ones). Where AFAIL / ZMSK allow one draw (the dual-source
+   `uPass 3` form) the fail draw goes; a census of these batches' AFAIL / ZMSK / FBMSK on the PC replay (gow2-census,
+   port/gpucensus/) says how much of the ~2.7 ms/present of fail draws is eligible. Per-pixel stencil marking is not exact
+   (triangles of one batch overlap).
+2. **Shuffles, 1.90 ms/present** (1.12 M fragments, ~5 full-frame passes): fuse the chain (full A <- G, the 8 x 3 column
+   chain, A <- Z) into fewer passes where a later pass reads only what an earlier one wrote.
+3. **Fixed floor 3.7 ms/f** (N): mesh vertex ~1.0, the rest per-draw cost / barrier drains / the 0.3 ms present scale.
+4. The mesh vertex families (family 8 store, 16, 12 store, 0 store, 11: ~1.8 of the 2.6 ms/present isolated).
+Kept for the follow-up: package port/switch/out/update_gpuvs4 + /root/elf_update_gpuvs4.elf, overlay /root/gpuvs-ov
+(1.2 GB, upper on /root/gpucut-ov; delete with `rm -rf /root/gpuvs-ov /root/elf_update_gpuvs4.elf; rmdir /root/src-gpuvs
+/root/gpuvs-switch-build` when done); /root/gpucut-ov untouched. Deleted: update_gpuvs1-3 and their ELFs. Console run dirs
+port/gpuvs/g01-g08 local (not in git; the .dk / .gsw summaries are). No default change, nothing installed.

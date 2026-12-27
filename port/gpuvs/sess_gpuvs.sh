@@ -4,7 +4,7 @@
 # cuts (GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1) are on in EVERY letter, and GOW_DK_GPU_FS=1 (print only). B = cuts;
 # V = cuts + GOW_DK_VSDIAG=1 (each mesh draw repeated with the rasterizer off after a full barrier: isolated vertex-only time);
 # W = cuts + GOW_DK_VSDIAG=2 (the repeat overlapped: lower bound); X = cuts + GOW_GPU_MESH_xxx test lever (XENV).
-# update_gpuvs2 (+ 650faac): N / M / P = cuts + GOW_DK_DIAG_NOFILL=2 / 1 / 3 (1x1 scissor on every draw / mesh draws / the
+# update_gpuvs4 (+ 650faac, e3062fc, 31f3149: every NOFILL mode only while the replay runs): N / M / P = cuts + GOW_DK_DIAG_NOFILL=2 / 1 / 3 (1x1 scissor on every draw / mesh draws / the
 # other draws: diagnostic, wrong picture). Per run the [gs-dk-gpu*] lines -> port/gpuvs/<run>.dk. RXENV = extra env.
 # Original header (gswl1 / gswb):
 # Runs (letters): C = capture (phase 3: Rhodes card copy in claude's folder, GOW_WARP=SPIR38, L1 block held by
@@ -22,7 +22,7 @@ G2="$PWD"; O=port/cpu2ab; GS=port/gpuvs
 source port/hw/console_lock.sh
 L=port/switch/console.lock
 source port/hw/cur_default.sh
-CAPSD=switch/gow2/gswb1.gswb; U=${U:-update_gpuvs2}; FAKE_US=${FAKE_US:-500}
+CAPSD=switch/gow2/gswb1.gswb; U=${U:-update_gpuvs4}; FAKE_US=${FAKE_US:-500}
 UIDD=$(grep -a '^GOW_MC0=' $O/r54_w_X/run3/env.txt | sed 's#.*/switch/gow2/users/##; s#/.*##')
 [ ${#UIDD} = 32 ] || { echo "claude's folder id not found"; exit 1; }
 export MIG_PATH=switch/gow2/users/$UIDD/hw_mig.mcd CARD_PATH=switch/gow2/users/$UIDD/hw_test.mcd CLOCK_ENV=""
