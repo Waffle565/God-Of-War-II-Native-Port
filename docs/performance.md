@@ -1754,3 +1754,45 @@ Key 206825 (the Select form) added to switch/dk_variant_keys.txt; gs_dk.cpp hold
 PC proof branch ext tmp-gpualpha-pc (= tmp-gpucut-pc + fa93833; recipes port/gpualpha/pcbuild.sh, pcrun.py, pcrun_all.sh);
 Switch recipe port/gpualpha/build_sw.sh (+ _locked, overlay /root/gpualpha-ov on /root/gpucut-ov); console session
 port/gpualpha/sess_gpualpha.sh (letters B / S / N / Q) + chain.sh. Results below (in progress).
+**Step 4, in game (session s4, 21:16-22:49, cut by the PC blue screen at 22:49 during g21_x; run dirs kept locally in
+port/comb11/runs/s4_cut; every finished run: default 61d8e6a8 read back, launch check ok).** Crowd fight (Rhodes card copy,
+`GOW_WARP=SPIR38`, block held 230 s, runtime clocks 1785 / 460.8 / 1600, handheld on the charger), window (arrival + 30,
++ 180] s (port/bench1/spread.py), ms/f:
+
+| arm | launches | fps | min 5 s | GameThread | worker | GS thread (wait) | GPU | runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|
+| b (off) | g10 g13 g20 | 52.93 | 49.3 | 12.18 | 15.89 | 17.44 (2.89) | 16.86 | 1990 | 575 |
+| b without g10 | g13 g20 | 55.57 | 51.7 | 12.07 | 15.61 | 15.85 (1.69) | 16.50 | 1904 | 561 |
+| x (ON) | g11 g12 | 56.03 | 52.9 | 12.00 | 15.45 | 13.50 (0.81) | 15.24 | 1879 | 483 |
+| c (ON, GPU 384) | g17 | 47.04 | 42.4 | 12.31 | 15.90 | 20.99 (7.17) | 19.03 | 2117 | 532 |
+
+g10_b is a heavy stretch of the fight (2162 VU runs/f, GS wait 5.3: the scene's own noise, as g22 in perf-gpucut). x vs b
+without g10: fps +0.5, min +1.2, worker -0.16, GS thread -2.35, GPU -1.26 ms/f. At GPU 384 MHz (env.txt `GOW_GPU_MHZ=384`,
+test-launch line, sys-clk untouched) the frame is GPU-bound: 47 fps, GPU 19.0 ms/f, GS thread waits 7.2 ms/f.
+Worst scene (st_RHOD50 Load + 150 s: gameplay, then the in-engine cutscene at ~30 fps; port/cpu2ab/aud_sum.py, *.aud):
+r (off) g14 g19, s (ON) g15 g16 g18. Cutscene minute (3): mean 33.2 / 32.8 (r) vs 30.9 / 33.0 / 31.7 (s), worst 5-s window
+30.6 / 30.8 vs 29.4 / 27.0 / 30.6; audio: 989 ERROR none, IRX err 0, dropped 0, missing max 31-33 k (r) vs 31-36 k (s);
+heat soc / pcb max 42.8 / 45.1 (r) vs 42.6 / 44.8 (s). The cutscene minute of s is not better and its minimum is lower in 2
+of 3 launches (the scene is GameThread-bound, which no lever touches; the dips may be noise): **"worst scene not worse"
+is not shown yet** (needs more r / s pairs, ideally with per-window GameThread).
+**Restart after the crash (23:16) and the console fault it found.** The fresh s4 (port/comb11/chain_s4.sh, RGAP cooling gap)
+ran g10_b with update_comb11 installed (main read back 39e31506) but the game that ran was an OLD build: 79 deko3d shaders
+(comb11: 195), no power meter, no warp hook, no mc2 native store, clocks not raised, blue block corruption in the sky
+(runs/g10_b/run3/load_5.jpg). The session stopped itself (meter missing); default restored + read back, user saves of
+both games unchanged, POSTCHECK OK 23:3x (port/comb11/post_s4.out). Read-only diagnosis (port/comb11/diag_ro.sh, out
+diag_ro.out): exefs override folder correct (main 61d8e6a8 + main.npdm f5ea5ffb = update_irxfix's, nothing else in it),
+no override_config.ini (Atmosphere defaults: holding L at launch disables the content override), no new crash report /
+fatal error. **Cause**: bench_stay.sh holds L (block) through the bot for the fight and releases it in an EXIT trap; the PC
+blue screen at 22:49 killed g21_x's bench_stay while L was held, so L stayed pressed on the bot's virtual pad and the
+next launch (23:16) skipped the override and ran the installed title's own (old) exefs. g10_b's own bench_stay released L
+at 23:22, so the state is probably clear now (unverified: no launch made). Guard added: sess_comb11.sh sends `release L`
+before every launch.
+**Handoff / verdict**: bench (BXXB, one package, fresh merged PGO) passes every threshold (wall -0.47, worker -0.41, GS
+-1.04, GPU -1.12 ms/f) and the images are exact (PC 126 / 126, console 111 / 111). Default-change rule so far: crowd-fight
+A/B has 3 b / 2 x launches (x side short of a clean 2 + 2 after dropping the outlier: g21_x was lost to the crash), and the
+worst scene is not shown "not worse". Still missing: 2 more x (and b) crowd-fight launches, 2-3 more r / s pairs, a 20-30
+min and a 60 min session, the full rollback test. Not installed; default stays update_irxfix. Kept: /root/comb11-ov,
+/root/elf_update_comb11.elf, /root/pgo-data-comb11, port/switch/out/update_comb11, port/comb11/bin (PC exe). Deleted:
+update_comb11g (package, overlay, ELF), update_cullsoa2 (package + ELF), port/cullsoa/bin. Kept for others: /root/gpucut-ov,
+/root/cullsoa-ov (lower layer of comb11-ov), update_gpucut1. Next session: `S4=xbxbsrsr bash port/comb11/chain_s4.sh`
+only after the console launches the override again (first launch must show 195 shaders / the power meter).

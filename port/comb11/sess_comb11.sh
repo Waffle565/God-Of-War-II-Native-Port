@@ -84,6 +84,7 @@ one() { # <C|R|W|G>
   local ti; ti=$(bash port/clk1/bot.sh title | tr -d '\r\n ')
   case "$ti" in ''|0|0000000000000000) bash port/clk1/bot.sh click HOME; sleep 2 ;;
     *) echo "$(date +%T) a title is running before run $k (user?): stopping, console left as is"; exit 5 ;; esac
+  bash port/clk1/bot.sh cmd release L >/dev/null 2>&1 # (2026-12-27: a PC crash during bench_stay left L held on the bot pad: Atmosphere's default override key (!L) then launched the base build)
   local c0 ts0; c0=$(chg); ts0=$(date +%s)
   [ -n "$c0" ] && [ "$c0" -lt 20 ] 2>/dev/null && { echo "battery $c0 % < 20: stopping"; exit 1; }
   if [ $ph = Tp ] && ! Fg ls switch/gow2 2>/dev/null | grep -q "${CAPSD##*/}"; then # (the local copy back on the SD for the replays)
