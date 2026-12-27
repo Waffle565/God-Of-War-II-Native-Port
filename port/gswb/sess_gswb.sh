@@ -51,7 +51,7 @@ one() { # <C|R|W|G>
   local k=$1 xe ph o rd
   case $k in
     C) ph=3; xe="$BASE GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GSW_CAPTURE=sdmc:/$CAPSD GOW_GSW_CAPTURE_AT=${CAP_AT:-88} GOW_GSW_CAPTURE_FRAMES=${CAP_FRAMES:-40} GOW_GSW_CAPTURE_MB=${CAP_MB:-160} GOW_GSW_HASH=1" ;;
-    R) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=5 GOW_GSW_HASH=1" ;;
+    R) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-5} GOW_GSW_HASH=1${RXENV:+ $RXENV}" ;;
     W) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=5 GOW_GSW_HASH=1 GOW_GSW_FAKE_WORKER_US=$FAKE_US" ;;
     G) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=5 GOW_GSW_HASH=1 GOW_GSW_FAKE_GST_US=$FAKE_US" ;;
     *) echo "bad run $k"; exit 2 ;;
@@ -65,6 +65,11 @@ one() { # <C|R|W|G>
     *) echo "$(date +%T) a title is running before run $k (user?): stopping, console left as is"; exit 5 ;; esac
   local c0 ts0; c0=$(chg); ts0=$(date +%s)
   [ -n "$c0" ] && [ "$c0" -lt 20 ] 2>/dev/null && { echo "battery $c0 % < 20: stopping"; exit 1; }
+  if [ $k != C ] && ! Fg ls switch/gow2 2>/dev/null | grep -q "${CAPSD##*/}"; then # (the local copy back on the SD for the replays)
+    [ -s $GS/cap/con_spir38.gswb ] || { echo "no local capture: stopping"; exit 1; }
+    cp $GS/cap/con_spir38.gswb $GS/cap/${CAPSD##*/}; Fg put "$G2/$GS/cap/${CAPSD##*/}" ${CAPSD%/*} >/dev/null; rm -f $GS/cap/${CAPSD##*/}
+    Fg ls switch/gow2 2>/dev/null | grep -q "${CAPSD##*/}" && echo "capture put on the SD" || { echo "capture upload failed: stopping"; exit 1; }
+  fi
   n=$((n + 1)); o=$(printf 'g%02d_%s' $n "$k")
   echo "$(date +%T) run $o ($U phase $ph, env '$xe') battery $c0 %"
   if [ $ph = 3 ]; then UPD=$U LOAD_STAY=150 MIG_SRC="$G2/port/pcsx2cmp/cards/rhodes.ps2" STAY_CMD="$G2/port/bench1/bench_stay.sh" PLAY_SECS=${PLAY_SECS:-100} \
