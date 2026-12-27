@@ -1517,4 +1517,23 @@ both runs: pre-existing, a stage that falls back.)
 gs_dk_shaders_gen + link) -> **update_slotubo1** (port/switch/out/update_slotubo1, main **3d37b094d2a09f52038a5abb01435f20**,
 ELF /root/elf_update_slotubo1.elf, overlay /root/slotubo-ov 1.2 GB), test only, never a default.
 Console: port/slotubo/sess_slotubo.sh (B / T bench, b / t / c in game; the kept cuts ATNEVER + KEYS on in every letter),
-chain1.sh (image check, then BTTB K=15). Results below (in progress).
+chain1.sh (image check, then BTTB K=15).
+**Console image check (session 1, 15:03-15:18, `BT`, REP_K=3, `GOW_GPU_IMGHASH=1`, handheld on the charger, profile claude, heat
+<= 37.4 / 39.8 / 30.6 C, default restored + read back 61d8e6a8 after every run, capture removed, user saves of both games
+unchanged vs 2026-12-26_1149, POSTCHECK OK 15:23)**: T (`GOW_GPU_MESH_SLOTUBO=1`) vs B: **111 / 111 frame images identical**,
+hash_bad 0; `[gs-slotubo]` 68 096 mesh draws, 4 400 scanned, 6 605 windows, 72 498 runs; no "uniform buffer 1 range refused".
+**Console timing on the bench (session 2, 15:25-15:45, `BTTB`, K=15, same conditions; every launch 14 warm passes,
+hash_checked 1110 / hash_bad 0; port/slotubo/absum.txt)**, both arms with the kept cuts (ATNEVER + KEYS), ms/f:
+
+| variant | launches | wall | worker | GS thread | GS busy | GS wait | GPU | draws_pf |
+|---|---|---|---|---|---|---|---|---|
+| B (cuts) | 2 (g03 g06) | 16.018 | 15.620 | 14.482 | 13.388 | 1.094 | **13.551** | 421.2 |
+| T (cuts + SLOTUBO) | 2 (g04 g05) | 16.019 | 15.549 | 15.294 | 13.526 | 1.768 | **14.975** | 432.3 |
+| delta | | +0.00 | -0.07 | +0.81 | +0.14 | +0.67 | **+1.43** | +11.1 |
+
+**The uniform window is slower: GPU +1.43 ms/f** (both T launches +1.42 / +1.44, both B within 0.02 of each other; the
+image-check runs gave the same +1.43), the GS thread's fence wait grows with it, the wall stays (worker-limited). The
+extra draw calls (+11 per frame from the window splits) cannot explain 1.4 ms; the reads themselves are slower: the
+indexed constant loads (LDC with a per-vertex register index: the slot comes from the vertex's tag) serialize over the
+distinct addresses within a warp, where the storage loads went through the L1 / texture path at full rate. The A5 estimate
+("up to -2.6 ms/f") assumed warp-uniform constants; the mesh slots are not. Split by family below (session 3).
