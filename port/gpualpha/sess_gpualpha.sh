@@ -57,7 +57,7 @@ one() { # <C|R|W|G>
   case "$ti" in ''|0|0000000000000000) bash port/clk1/bot.sh click HOME; sleep 2 ;;
     *) echo "$(date +%T) a title is running before run $k (user?): stopping, console left as is"; exit 5 ;; esac
   # (2026-12-27 after the PC crash: a held virtual L made Atmosphere skip the exefs override): every virtual button released
-  local bt; for bt in A B X Y L R ZL ZR PLUS MINUS DLEFT DUP DRIGHT DDOWN LSTICK RSTICK HOME CAPTURE; do bash port/clk1/bot.sh cmd release $bt >/dev/null 2>&1; done
+  bash port/clk1/bot.sh release >/dev/null 2>&1
   local c0 ts0; c0=$(chg); ts0=$(date +%s)
   [ -n "$c0" ] && [ "$c0" -lt 20 ] 2>/dev/null && { echo "battery $c0 % < 20: stopping"; exit 1; }
   if [ $ph != 3 ] && ! Fg ls switch/gow2 2>/dev/null | grep -q "${CAPSD##*/}"; then # (the local copy back on the SD for the replays)
