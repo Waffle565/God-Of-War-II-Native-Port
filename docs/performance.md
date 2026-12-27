@@ -1466,3 +1466,25 @@ clip path only, 2 = strip clip test only, 3 = both (default).
   hash_bad 0 in every pass**; check mode over the replay (incl. boot): clip path 233 758 of 246 981 strips in SoA (13 223
   declined by layout), strip clip test 74 881 of 75 483 (601 declined: the clipper within the first 6 passes or a bound),
   **chk bad 0** in both. PC warm worker off 3.141 / on 3.116 ms/f (x86: small, as expected).
+- **Switch build** port/cullsoa/build_sw.sh (+ _locked): overlay /root/cullsoa-ov over gswwk's and gswb's uppers,
+  `PS2X_PGO_NOMISMATCH=1`; package **update_cullsoa1** (main 7d412f1d2ecc527d22ce2872058f33af, ELF
+  /root/elf_update_cullsoa1.elf), test only. The profile mismatch dropped PGO for clipTagsT<SetA / VU1State>,
+  cull::runSkip, tclip::stripSkip0<SetA> (and a static init): both arms lose it there (B reads worker 15.54 here vs
+  15.34-15.37 in update_gswwk1, a different package). Functions only shifted in line keep their profile (GCC warns
+  "source locations changed" and still uses the counts).
+- **Console A/B, session s1** (14:29-14:56, handheld on the charger, profile claude, `sess_cullsoa.sh BXXB`, K=15, the
+  40-frame crowd fight, X = `GOW_VU1_CULLSOA=1`; every launch hash_checked 1110 / hash_bad 0, draws_pf 484.1; heat <= 39.9
+  / 41.2 / 31.7 C; `python -I port/cullsoa/absum.py g01_B g02_X g03_X g04_B`):
+
+  | run | wall | worker | worker on-core | GS thread | GS wait | GS busy | GPU |
+  |---|---|---|---|---|---|---|---|
+  | g01 B | 15.993 | 15.557 | 15.514 | 14.912 | 1.517 | 13.395 | 14.647 |
+  | g02 X | 15.672 | 15.188 | 15.165 | 15.176 | 1.821 | 13.355 | 14.631 |
+  | g03 X | 15.707 | 15.226 | 15.185 | 15.155 | 1.776 | 13.379 | 14.637 |
+  | g04 B | 15.962 | 15.524 | 15.490 | 14.929 | 1.545 | 13.385 | 14.630 |
+
+  X - B: **worker -0.33, worker on-core -0.33, wall -0.29**, GS busy -0.02, GPU -0.01 (B-B 0.03, X-X 0.04 apart): below the
+  0.4 rule, both X under both B. The GS thread now waits on the GPU fence +0.27 and sits at the worker (15.17 vs 15.21):
+  the wall ceiling of a worker lever on this bench is reached at about this point. Session checks: default update_irxfix
+  read back 61d8e6a8 after every run, capture removed from the SD, USER SAVES UNCHANGED (GoW II 2 files, GoW 1 7 files vs
+  2026-12-26_1149), post_check 14:56-15:00 **POSTCHECK OK** (port/cullsoa/sess_s1.out, post_s1.out).
