@@ -981,6 +981,31 @@ reservation, 4 MB GS image, 8 MB hash table) fitted, the game ran on (ACCEPT ok,
 page-delta segments (a 32 MB RAM image at the start, then per job only the 4 KB pages that differ from the last copy
 written), expected well under 0.5 MB/f. Until then the validation runs on 40-frame captures (~136 MB).
 
+**Replay hang on the console (g03 / g04, update_gswb1) and its fix (update_gswb2, gow2-gswb 53b0220 + f069c4a + d1549a3).**
+Both console replays stopped right after `[gsw-rep] loaded` (no pass line, worker idle). Cause: the RAM write-back. Before
+queuing job N the replay writes its in-place segments' captured bytes back into guest RAM, and a 4 KB page an earlier
+queued job still reads is rewritten only after that job is done. The page table held the page's last reader, so a page
+that an earlier segment of job N had already named had last reader = N itself: the replay waited for job N, not queued
+yet, forever. The PC check did not show it (the PC fight capture has 0 RAM writes: 76-97 KB/f, the in-place data there
+equal to the parked game's RAM); the console capture replayed on PC hung the same way. Fix: the table also keeps the
+page's previous reader (gow_gsw_pages.h, a pure header), and a job waits only for earlier jobs. Every replay wait (RAM
+page, present throttle, serial check) is now bounded at 10 s: an `[gsw-rep] ERROR ... timed out` line and the replay
+stops instead of hanging. Unit test tools/gswb/pages_test.cpp (g++ -std=c++17, PAGES TEST OK): two segments of one job
+on one page, overlapping equal segments, three readers on a page, a page straddle, the old rule flagged as a self wait;
+each simulated job reads exactly its captured bytes at the moment it runs (the game's order). **PC check of the console
+capture** (124.7 MB, 40 frames, 74 jobs, K=3, all passes complete): hash_checked 74 / **hash_bad 0** in every pass,
+ram_writes 2532-2739 and ram_waits 23-26 per pass (the shared-page case exercised with the worker running). The PC replay
+must use the Switch's settings: `GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1` (PC defaults are a
+64 MB mesh ring and part keys off); without them 33 of 74 jobs differ (all streamed in-place jobs, kind 3), the same 33
+with `GOW_GSW_REPLAY_SERIAL=1` (each job run alone, 0 waits): a settings difference, not an ordering one. New check aids:
+`GOW_GSW_REPLAY_SERIAL=1`, and the first 12 differing jobs printed (`[gsw-rep] hash differs: job N kind K ram R`).
+
+**What 40 frames measure.** A 40-frame capture is under one second of play (40 presents at ~55-60 fps = ~0.7 s): the bench
+says whether a change gains at that point of the crowd fight, not over the whole scene or the whole game. Repeatability
+is judged on the passes (warm spread <= 0.2 ms/f); when the spread is above that, raise K (10-20 passes), not the frame
+count (the capture is RAM-bound at ~3.4 MB/f until page-delta segments exist). Several captures at different points
+are the way to cover a scene.
+
 **Desk plans (no build; after / between the sessions).**
 - **Lever 1: remove submitMesh's copies** (gs_hw_backend.cpp submitMesh ~5436-5547; GS-thread memmove 2.33 + submitMesh
   self 1.28 ms/f in r54). Today per GPU batch the GS thread copies (a) the new pool vertices (32 B each) from
