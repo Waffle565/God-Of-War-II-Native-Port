@@ -1490,7 +1490,7 @@ clip path only, 2 = strip clip test only, 3 = both (default).
   2026-12-26_1149), post_check 14:56-15:00 **POSTCHECK OK** (port/cullsoa/sess_s1.out, post_s1.out).
 
 ### Slot rows as a uniform window: the mesh vertex side (agent perf-slotubo, 2026-12-27, PC + console) - HANDOFF
-**Code**: ext branch **gow2-slotubo** (worktree ext/PS2Recomp-gpucut, now on this branch) = gow2-gpucut 0b8750e + bdf1593
+**Code**: ext branch **gow2-slotubo** (made in worktree ext/PS2Recomp-gpucut, which is back on gow2-gpucut) = gow2-gpucut 0b8750e + bdf1593
 (code) + 346836c (deko3d table). Flag `GOW_GPU_MESH_SLOTUBO=1` (default off, PC and Switch): the mesh vertex stages read a
 tag's set-up rows (kVsMeshHead's `C()`, qwords 0..27 of its slot; every `C(cb, k)` call of the kinds) from a uniform
 buffer at binding 1 bound over the slot ring's own storage (no copy: a 64 KB window from the 256-byte boundary at or below
