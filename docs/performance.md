@@ -1277,6 +1277,35 @@ The wall does not move: on the bench the worker (15.4-15.5) is the limiter (wall
 than the per-fragment estimate), **T (tile barrier level 2) GPU +0.03 = nothing**; A + K = -1.11 ~ G -1.05. So on the
 Maxwell / deko3d the `DkBarrier_Tiles` own-pixel barrier costs what the Fragments barrier costs: cut 2 gains nothing here
 (exact, but no reason to ship it; keep `GOW_GPU_CUT_TILEBAR` off). Kept cuts: **1a + 4 (-1.1 ms/f GPU at 460.8)**.
+**In game (session 4, 13:12-14:25, sess_gpucut2.sh `bxxbbxxb`, update_gpucut1, Rhodes card copy in claude's folder,
+`GOW_WARP=SPIR38` crowd fight, block held 230 s, runtime clocks 1785 / 460.8 / 1600 handheld on the charger; heat <= 44.6 /
+45.4 / 32.6 C; default restored + read back 61d8e6a8 after every run; user saves of both games unchanged)**. b = flags off,
+x = `GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1 GOW_GPU_CUT_TILEBAR=2 GOW_GS_SETUP_STAGE=1` (tile barrier still in: queued
+before the split showed it gains nothing; it is image-exact on the bench). Windows (arrival + 30, + 180] s
+(port/bench1/spread.py; port/gpucut/ingame_b.txt / ingame_x.txt), ms/f:
+
+| arm | launches | fps | min 5 s | GameThread | worker | GS thread (wait) | GPU | VU runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|
+| b | g16 g19 g20 g23 | 54.78 | 50.5 | 12.03 | 15.84 | 15.96 (1.87) | **16.55** (range 0.34) | 1910 | 558 |
+| x | g17 g18 g21 g22 | 53.90 | 50.6 | 12.09 | 16.30 | 14.24 (1.41) | **15.61** (range 1.16) | 1940 | 486 |
+| x without g22 | g17 g18 g21 | 55.03 | 51.8 | 11.93 | 15.93 | 13.31 (0.85) | 15.35 | 1861 | 476 |
+
+- **GPU -0.94 ms/f in game** (-1.20 without g22), the same as the bench's -1.07; draws/f -72 (the skipped pass draws).
+  g22 is the scene's own noise (Repeatability bench): 2178 VU runs/f, 14 % above the others, worker 17.4, and its GPU
+  16.38 is still below every b launch. **GS thread -1.7 ms/f** (-2.6 without g22): lot 1a's -0.65 plus the shorter
+  fence wait.
+- **fps does not move** (b 53.3-55.7, x 50.5-55.3; without g22 55.0 vs 54.8): in this fight the worker (15.8-16.3) and
+  the GameThread + GS thread chain hold the frame at ~18 ms, so 1 ms/f of GPU and 2 ms/f of GS thread do not show in fps
+  at 460.8 MHz. They are headroom for the clock-lowering goal (GPU 384 MHz: ~19.8 -> ~18.6 ms/f) and for the next worker
+  lever.
+**Verdict / handoff**: keep cut 1a (`GOW_GPU_CUT_ATNEVER`) and cut 4 (`GOW_GPU_CUT_KEYS`, i.e. the two keys in the table;
+the flag only exists to A/B it) for the combined package; drop cut 2 (`GOW_GPU_CUT_TILEBAR`: exact, no gain); lot 1a
+(`GOW_GS_SETUP_STAGE=1`) stays a GS-thread candidate. No default change (installed default stays update_irxfix).
+Post-checks after sessions 1-4: POSTCHECK OK each time. Cleanup done: PC exe and run dirs of the PC proof, the card
+copies in the in-game run dirs. Kept: WSL /root/gpucut-ov (1.2 GB) + /root/elf_update_gpucut1.elf (for a follow-up build
+on this overlay; delete with `rm -rf /root/gpucut-ov /root/elf_update_gpucut1.elf; rmdir /root/src-gpucut
+/root/gpucut-switch-build` when the combined package exists), package port/switch/out/update_gpucut1, ext temp branch
+tmp-gpucut-pc (PC proof only).
 
 ### Worker levers on the GS chain bench, step 1: real worker CPU and the bench worker profile (agent perf-gswwk, 2026-12-27, console) - HANDOFF
 **Bench CPU field fixed.** The old `cpu_*_mspf` read -1 / frames (-0.025) because the kernel refuses `svcGetInfo
