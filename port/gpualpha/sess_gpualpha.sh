@@ -56,6 +56,8 @@ one() { # <C|R|W|G>
   local ti; ti=$(bash port/clk1/bot.sh title | tr -d '\r\n ')
   case "$ti" in ''|0|0000000000000000) bash port/clk1/bot.sh click HOME; sleep 2 ;;
     *) echo "$(date +%T) a title is running before run $k (user?): stopping, console left as is"; exit 5 ;; esac
+  # (2026-12-27 after the PC crash: a held virtual L made Atmosphere skip the exefs override): every virtual button released
+  local bt; for bt in A B X Y L R ZL ZR PLUS MINUS DLEFT DUP DRIGHT DDOWN LSTICK RSTICK HOME CAPTURE; do bash port/clk1/bot.sh cmd release $bt >/dev/null 2>&1; done
   local c0 ts0; c0=$(chg); ts0=$(date +%s)
   [ -n "$c0" ] && [ "$c0" -lt 20 ] 2>/dev/null && { echo "battery $c0 % < 20: stopping"; exit 1; }
   if [ $ph != 3 ] && ! Fg ls switch/gow2 2>/dev/null | grep -q "${CAPSD##*/}"; then # (the local copy back on the SD for the replays)
@@ -76,6 +78,9 @@ one() { # <C|R|W|G>
   rd=$(ls -d $GS/$o/run* 2>/dev/null | head -1)
   [ -n "$rd" ] && [ -s "$rd/log.txt" ] || { echo "INVALID $o: no log"; return 1; }
   grep -a -h -E "^\[switch\] mode .*clocks" "$rd/log.txt" | head -1
+  # the expected build: deko3d shader count (update_gpualpha1 196, update_gpuvs4 195); else INVALID, stop
+  local want=196; [ "$u" = update_gpuvs4 ] && want=195
+  grep -aq "deko3d renderer: $want shaders" "$rd/log.txt" || { echo "INVALID $o: not the expected build ($(grep -a -o 'deko3d renderer: [0-9]* shaders' "$rd/log.txt" | head -1), want $want): stopping"; exit 1; }
   grep -a -E "^\[gsw-(cap|rep)\]|gow2-warp\]|game state 9 -> 11" "$rd/log.txt" | tee "$GS/$o.gsw" | cut -c1-330
   grep -a -E "^\[gs-dk-gpu|^\[gs-dk\] draws=|^\[gow-perf\]" "$rd/log.txt" > "$GS/$o.dk"; grep -a -E "^\[gpu-(img|cut)\]" "$rd/log.txt" > "$GS/$o.img"; echo "dk lines $(wc -l < "$GS/$o.dk")"; echo "gpu-img lines $(grep -ac "^\[gpu-img\]" "$GS/$o.img")"
   python -I -c "
