@@ -12,7 +12,7 @@ os.environ['PCBIN'] = os.path.join('..', 'gpucensus', 'bin')
 sys.path.insert(0, os.path.join(ROOT, 'port', 'cpu2'))
 import levels as lv  # noqa: E402
 fc = lv.fc
-os.environ['FCBIN'] = os.path.join(H, 'bin')
+os.environ['FCBIN'] = os.path.join(H, os.environ.get('CENSUS_BIN', 'bin'))
 fc.RUNS = os.path.join(H, 'runs')
 
 CAP = os.path.join(ROOT, 'port', 'gswb', 'cap', os.environ.get('CENSUS_CAP', 'con_spir38.gswb'))

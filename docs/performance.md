@@ -1096,3 +1096,40 @@ are the way to cover a scene.
   replay of one bench capture (fragment invocations, target, draw state, variant key per draw; the same GLSL on GL), so
   (3) / (4) / (5) get real numbers, then the crowd-fight split on the console with update_stg1's `GOW_DK_GPU_FS=1` /
   `GOW_DK_VSDIAG=1` prints carried into the bench build. Docked is not the wall (render work / 1.67 at 768 MHz).
+
+### GPU census: per-draw counts on the PC replay of the crowd-fight capture (agent perf-census, 2026-12-27, desk + PC) - HANDOFF
+**Tool.** ext branch **gow2-census** (worktree ext/PS2Recomp-census, on tmp-gswb-pc = gow2-cpu2 + the GS chain bench),
+`GOW_GPU_CENSUS=1` (PC GL only, measurement only, default off; the Switch build gets inline no-op stubs):
+gs_census.h / gs_census_impl.inl wrap the GL draw / clear / barrier / FBO-bind calls of the context (gs_gl.cpp) and, while
+the bench replays (`gsw_bench::g_replaying`), record per GL draw: target, colour / depth / stencil masks, blend, depth
+test, scissor, program + draw-variant key, textures on units 0..7, the renderer's GPU-span kind bits, the batch's GS TEST /
+ALPHA / FBMSK, fragment-shader invocations and samples passed (one query pool per target), and the pixels of colour / depth
+it changed (GPU copy of the target before the draw, compute compare after it). Per present: rows in `gpu_census.csv`,
+`[gpu-census] frame` and `[gpu-census-img] frame N ... hash` (FNV-64 of the composed image; `GOW_GPU_CENSUS_PPM=a:b`
+writes those frames). `GOW_GPU_CENSUS_SKIP=<mask>` drops the draws a candidate rule selects, so the image check of a cut is
+two replays compared frame by frame (port/gpucensus/imgcmp.py). Recipes: port/gpucensus/pcbuild.sh (light build lock, the
+seeded tree ext/PS2Recomp-cpu2 put on the census commit and back; ~3 TUs), census.py (replay with the Switch settings
+`PS2X_GS_HW_SCALE=1 GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1`, K=3, hidden desktop, audio off),
+analyze.py (the summary below). Capture con_spir38.gswb (console crowd fight, 40 frames, 42 presents), every run
+hash_bad 0, draws 486 / frame (the console bench's draws_pf 484.1), warm passes image-identical run to run.
+**Counts per frame** (pass 3; target 512 x 448): fragments **7.20 M** (PC invocations; the console counters gave ~6.5 M on
+the arena fight: PC / Switch ~1.1, so Switch ms below use counts x 0.9): mesh 3.28 M (196 draws), plain 1.11 M (34),
+barrier-run batches 1.52 M (229), shuffles 1.06 M (24), present 0.24 M. Texture barriers **241** (own-pixel reads 74.9,
+texSelf 157.2, shuffle of its own target 9.2), FBO changes 37 (on deko3d each is a Fragments barrier), memory / storage
+barriers 71. Switch ms from the per-fragment costs above (r07 at 307.2: plain 3.74 ns, uber 3.09 vs ~2.3 specialised;
+x 0.667 at 460.8, x 0.8 at 384) and ~6.7 us per barrier at 460.8 (sh8: 2.2-2.9 ms/f for 340-410 barriers).
+| item | per frame | Switch ms/f at 460.8 / 384 (est.) | image check (PC replay, flag on vs off) |
+|---|---|---|---|
+| (1) draws that change no pixel, all | 174 draws (36 %), 1.38 M frags (19 %) | - | - |
+| (1a) **pass draws of batches whose alpha test never passes** (ATE, ATST NEVER, key pass field 1: texSelf barrier runs of the glow passes, keys 2c61 / 22c61 / 22c21) | **62.9 draws, 0.227 M frags, 62.9 texture barriers** | **0.5-0.9 / 0.6-1.1** (frags ~0.5 + barriers <= 0.4) | **identical, 126 / 126 frames** (`GOW_GPU_CENSUS_SKIP=4`) |
+| (1b) the rest: every fragment killed by alpha / depth / DATE at run time (mesh pass draws storing for the fail draw 0.61 M, mesh fail draws 0.50 M, plain 0.27 M) | 111 draws, 1.15 M frags | no exact state rule (content-dependent) | rules 1 (blend keeps the destination) and 2 (fail set As == 0) match **0** draws here (images identical, nothing skipped) |
+| (2) own-pixel barriers for `DkBarrier_Tiles` (DATE 14.8, shader blend 29.6, Z alias 29.6: they read the target only through uDest at gl_FragCoord; no sampler in use holds the target) | 74.9 of 241 (31 %; 42 % once (1a) is in) | 0.15-0.35 / 0.18-0.42 (30-70 % of 0.50 ms of barrier cost) | not testable on PC (GL has no tile barrier): console compare mode |
+| (3) shuffles limited to the consumer rectangle | 24.1 draws, 1.06 M frags (full A <- G, 8 x 3 column chain, full A <- Z) | **0**: the consumers (Z-alias strips into target 22, reinterpret strips 200c03) read the whole 512 x 448 frame | - |
+| (4) generic-shader fallbacks: keys absent from switch/dk_variant_keys.txt | 0.485 M frags: **020000** (0.424 M, untextured Z alias, the glow strips into target 22) and **00cc21** (0.061 M) | 0.23 / 0.28 | `GOW_GS_HW_UBER=1` vs specialised: identical in the warm passes (84 / 84); one cold-pass frame differs (cold frames also differed once between two identical base runs) |
+**Ranked cuts**: (1a) skip the pass draw when ATST is NEVER in every path (alphaPlanFor's FailOnly already does it for
+eligible batches; texSelf barrier runs and Z-alias batches are not eligible, so they still draw a pass run that discards
+every fragment, each behind its own barrier; a mesh fail-reuse store draw must keep its vertex stage) -> (2) Tiles barrier
+for the 74.9 own-pixel barriers -> (4) the two keys in dk_variant_keys.txt (+ DKSH regeneration) -> (3) nothing. Sum
+**~0.9-1.5 ms/f at 460.8 (~1.1-1.8 at 384)**: about half of the 3.2 ms the 384 MHz goal needs; the rest has to come from
+the mesh vertex side (slot rows as a uniform range, after lever 1). Needs a Switch build: all three for the ms
+(1a is plain CPU-side renderer code, exact on the PC image; (2) also needs the console compare mode; (4) a WSL DKSH build).

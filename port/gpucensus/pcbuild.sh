@@ -27,6 +27,6 @@ L="$ROOT/port/gpucensus/pc_build.log"
 H="$(cygpath -m "${TEMP:-/tmp}")/gow2_msvc_builtin.h"; printf '#pragma once\n#ifdef _MSC_VER\n#define __builtin_expect(e, v) (e)\n#endif\n' > "$(cygpath -u "$H")"
 ( cd $T; CL="-FI$H" "$CMK" --build out/build --config RelWithDebInfo --target ps2EntryRunner -- -m:1 > "$L" 2>&1 ) || true
 if grep -q " error " "$L"; then grep " error " "$L" | head -5; echo BUILD_FAILED; exit 1; fi
-mkdir -p port/gpucensus/bin; cp $T/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe port/gpucensus/bin/
-md5sum port/gpucensus/bin/ps2EntryRunner.exe | cut -c1-8 > port/gpucensus/bin.md5
+OB=port/gpucensus/${CENSUS_BIN:-bin}; mkdir -p $OB; cp $T/out/build/ps2xRuntime/RelWithDebInfo/ps2EntryRunner.exe $OB/
+md5sum $OB/ps2EntryRunner.exe | cut -c1-8 > $OB.md5
 echo "BUILD_OK $SHA"
