@@ -1488,3 +1488,33 @@ clip path only, 2 = strip clip test only, 3 = both (default).
   the wall ceiling of a worker lever on this bench is reached at about this point. Session checks: default update_irxfix
   read back 61d8e6a8 after every run, capture removed from the SD, USER SAVES UNCHANGED (GoW II 2 files, GoW 1 7 files vs
   2026-12-26_1149), post_check 14:56-15:00 **POSTCHECK OK** (port/cullsoa/sess_s1.out, post_s1.out).
+
+### Slot rows as a uniform window: the mesh vertex side (agent perf-slotubo, 2026-12-27, PC + console) - HANDOFF
+**Code**: ext branch **gow2-slotubo** (worktree ext/PS2Recomp-gpucut, now on this branch) = gow2-gpucut 0b8750e + bdf1593
+(code) + 346836c (deko3d table). Flag `GOW_GPU_MESH_SLOTUBO=1` (default off, PC and Switch): the mesh vertex stages read a
+tag's set-up rows (kVsMeshHead's `C()`, qwords 0..27 of its slot; every `C(cb, k)` call of the kinds) from a uniform
+buffer at binding 1 bound over the slot ring's own storage (no copy: a 64 KB window from the 256-byte boundary at or below
+slot `uMeshSlot0 + uSlotWin`), i.e. constant-cache reads (LDC / constant operands) instead of storage loads. Text change
+only in the flag's texts (meshSlotUboText replaces the one `C()` line: the default texts and their DKSH are unchanged; the
+check stages and the replay stage keep storage reads). A window holds 145-146 slots (meshSlotUboCap); draw()'s family
+runs (meshRuns) also split where a triangle's slots leave the current window (MeshRun::win, a new window at its lowest
+slot; a batch whose slots fit the window at its first slot is not scanned), drawRange binds each run's window
+(meshSlotUboBind: glBindBufferRange(GL_UNIFORM_BUFFER, 1, meshBuf, base, 64 KB) + uSlotWin, sent by useDrawProgram).
+Same triangles, same order, same state: the image is the default path's by construction. gs_dk.cpp: glBindBufferRange for
+uniform buffer 1 (state vtxUbo1, bound in flushProgram for the vertex stage, rebound after a resource reset).
+tools/switch/dk_shaders.py builds the same texts (mesh_slot_ubo_texts: every family / store / all-kinds / native stage;
+uSlotWin sorted after uRnOne in the draw family's GSU block, no other uniform moved): **253 shaders, 0 failed** (58 new);
+the native UBO stages get the same RZ ops / tags / RN counts from dksh_rz as their storage twins, with fewer instructions
+(family 0: 708 -> 612, 11: 1380 -> 1284, 13: 780 -> 684: rows become constant operands). `[gs-slotubo]` counts (draws,
+scanned, runs, windows, binds) in the 10 s mesh print.
+**PC proof** (port/slotubo/pcbuild.sh: tmp-slotubo-pc = tmp-gpucut-pc + bdf1593 in the seeded tree ext/PS2Recomp-cpu2, back on
+gow2-cpu2; port/slotubo/pcproof.sh = pcrun.py under the heavy build lock, no runner alive): con_spir38 K=3 with the Switch
+settings, `GOW_GPU_IMGHASH=1`: base vs `GOW_GPU_MESH_SLOTUBO=1` **images identical 126 / 126** (port/gpucut/imgcmp_con.py,
+42 per pass), hash_bad 0 (74 / 74) in every pass of both. U: 32 060 mesh draws, 2 074 scanned (6.5 %), 3 116 windows, 34 136
+runs (so ~6 % more draw calls than runs today). (The PC GL prints one "too many instructions" vertex-stage compile error in
+both runs: pre-existing, a stage that falls back.)
+**Switch build** port/slotubo/build_sw.sh (+ _locked; overlay on /root/gpucut-ov + gswb's layers; gs_hw_backend / gs_dk /
+gs_dk_shaders_gen + link) -> **update_slotubo1** (port/switch/out/update_slotubo1, main **3d37b094d2a09f52038a5abb01435f20**,
+ELF /root/elf_update_slotubo1.elf, overlay /root/slotubo-ov 1.2 GB), test only, never a default.
+Console: port/slotubo/sess_slotubo.sh (B / T bench, b / t / c in game; the kept cuts ATNEVER + KEYS on in every letter),
+chain1.sh (image check, then BTTB K=15). Results below (in progress).
