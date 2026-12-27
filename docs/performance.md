@@ -1673,3 +1673,24 @@ draws (vertex stage b277d635: 2.74 | 1.36 M); shuffles 5f5948f7 **1.90** | 1.12 
 fail draws) 1.66 | 0.68 | 2.4; a07bba2b (mesh, tfx 3) 0.99 | 0.16 | 6.0; 470c6d28 0.87; bf98ceed (mesh) 0.87; 658ba1ce 0.74;
 658f3721 0.67; a5e58b3e 0.46; 159289b6 0.38; 57fe5ca2 0.35 (8.6 ns/frag); b984cb0d 0.34. The alpha-tested mesh batches'
 two passes (pass draw e38c6d18 + its fail draw on the replay stage) are **~6 ms/present (~40 % of the GPU)**.
+**USE build** (port/comb11/build_sw_locked.sh `MODE=USE`, PGO on the two sources with /root/pgo-data-comb11, **no
+`-Wno-error=coverage-mismatch`**, no coverage warning; overlay /root/comb11-ov over cullsoa's / gswwk's / gswb's uppers)
+-> **update_comb11** (port/switch/out/update_comb11, main **39e3150690c0686698f2488d1cbcacb6**, ELF
+/root/elf_update_comb11.elf), test only, never a default.
+**Step 3, console bench** (port/comb11/chain.sh, handheld on the charger, profile claude, one package for every letter).
+Session s2 (20:23-20:38, `BX`, REP_K=3, `GOW_GPU_IMGHASH=1`): **111 / 111 frame images identical** (X vs B,
+port/comb11/imgcmp_s2.txt), hash_bad 0; X: `[gpu-cut] key=020000 / 00cc21 deko3d build used`, B: held back. POSTCHECK OK
+20:44. Session s3 (20:45-21:06, `BXXB`, K=15; every launch 14 warm passes, hash_checked 1110 / hash_bad 0; heat <= 40.4 /
+42.6 / 32.3 C; default 61d8e6a8 read back after every run, capture removed, user saves of both games unchanged;
+`python -I port/comb11/absum.py g06_B g07_X g08_X g09_B`, port/comb11/absum_s3.txt), ms/f:
+
+| run | wall | worker | worker on-core | GS thread | GS wait | GS busy | GPU | draws_pf |
+|---|---|---|---|---|---|---|---|---|
+| g06 B | 15.776 | 15.313 | 15.296 | 14.912 | 1.614 | 13.298 | 14.659 | 484.1 |
+| g07 X | 15.315 | 14.894 | 14.870 | 13.881 | 1.177 | 12.704 | 13.546 | 421.2 |
+| g08 X | 15.333 | 14.928 | 14.896 | 13.885 | 1.185 | 12.700 | 13.539 | 421.2 |
+| g09 B | 15.810 | 15.331 | 15.296 | 14.942 | 1.631 | 13.311 | 14.663 | 484.1 |
+
+X - B: **wall -0.47, worker -0.41, worker on-core -0.41, GS thread -1.04, GS busy -0.60, GPU -1.12 ms/f**: every metric
+past the 0.4 ms/f threshold (B-B 0.03, X-X 0.02 apart). With the fresh profile B's worker is 15.32 (update_cullsoa2's B
+15.58 had lost PGO on the edited functions); the worker limits the bench again (X: worker 14.91 vs GS 13.88).

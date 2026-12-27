@@ -1,0 +1,7 @@
+g06_B warm 14 hash_checked 1110 hash_bad 0 draws_pf 484.1 | wall 15.776 worker 15.313 wk_cpu 15.296 gs 14.912 gswait 1.614 gsbusy 13.298 gpu 14.659 | range 0.23 0.13 0.07 0.99 0.72 0.28 0.14
+g07_X warm 14 hash_checked 1110 hash_bad 0 draws_pf 421.2 | wall 15.315 worker 14.894 wk_cpu 14.870 gs 13.881 gswait 1.177 gsbusy 12.704 gpu 13.546 | range 0.30 0.28 0.09 0.79 0.67 0.19 0.19
+g08_X warm 14 hash_checked 1110 hash_bad 0 draws_pf 421.2 | wall 15.333 worker 14.928 wk_cpu 14.896 gs 13.885 gswait 1.185 gsbusy 12.700 gpu 13.539 | range 0.28 0.22 0.08 0.73 0.58 0.23 0.13
+g09_B warm 14 hash_checked 1110 hash_bad 0 draws_pf 484.1 | wall 15.810 worker 15.331 wk_cpu 15.296 gs 14.942 gswait 1.631 gsbusy 13.311 gpu 14.663 | range 0.31 0.21 0.08 1.27 1.18 0.16 0.16
+B (2 launches): wall 15.793 worker 15.322 wk_cpu 15.296 gs 14.927 gswait 1.623 gsbusy 13.305 gpu 14.661
+X (2 launches): wall 15.324 worker 14.911 wk_cpu 14.883 gs 13.883 gswait 1.181 gsbusy 12.702 gpu 13.543 | delta vs B wall -0.469* worker -0.411* wk_cpu -0.413* gs -1.044* gswait -0.442* gsbusy -0.603* gpu -1.118*
+(* = |delta| >= 0.4 ms/f, the minimum credible difference)
