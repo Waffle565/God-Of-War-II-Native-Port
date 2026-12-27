@@ -854,3 +854,93 @@ pathA / pro / tagCheckedA 1.40 = **3.8 ms/f** for kinds 5 / 4) and runUnlit<K> +
   port/bench1/sess_b1.out, sess_b2.out, post_b1.out (gitignored), runs port/cpu2ab/r51-r55_w_X.
 - **Handoff / next**: no package was built, nothing installed; update_irxp1 stays a test package. Next step needs a
   build slot: the GSW_CAPTURE / GSW_REPLAY hooks (spec above) on the irxfix tree.
+
+### GS chain bench: capture / replay of the worker -> GS thread -> GPU chain (agent perf-gswb, 2026-12-27, desk + PC) - HANDOFF
+Code written, **not built yet** (WSL / Switch build waits for a slot from the coordinator; no console session). Ext branch
+**gow2-gswb** (ext/PS2Recomp-gswb, on gow2-irxwarp-p1 ef35a63 = update_irxp1's source), commit e4e745d; recipe
+port/gswb/build_sw.sh (+ build_sw_locked.sh) -> test package **update_gswb1**, never a default, never installed as one.
+**Design** (ps2xRuntime/src/lib/gow_gsw_bench.h / .inl; everything returns at once unless an env below is set):
+- **Capture** `GOW_GSW_CAPTURE=<file>` (`GOW_GSW_CAPTURE_AT=<s>` after the first DMA chain, default 60;
+  `GOW_GSW_CAPTURE_FRAMES`, default 300 full frames; `GOW_GSW_CAPTURE_MB` cap, default 400): at the three places the EE
+  queues a GS worker job (deliverDma, the end of a streamed in-place chain, the end of a streamed byte chain) each job is
+  written as it was queued: its kind (flat VIF1 / in-place segments / streamed in-place segments / PATH3), inline bytes,
+  segment list and the RAM bytes of the in-place segments (read at the queue time: GOW_CHAIN_VERIFY showed the game does
+  not rewrite them before the worker reads them). Every host present (GS::latchHostPresentationFrame) is an event with
+  the display registers. Snapshot at the start (EE, worker + stage + GS thread drained): VU1 code / data, VIF1 and GS
+  privileged registers, PATH3 mask, gsmesh ring position / quarter, the 4 MB GS memory image (refreshDisplaySnapshot =
+  the texture store's Snapshot). ~210 KB per frame (r54-class fight): 300 frames ~65 MB, 600 ~130 MB.
+- **Replay** `GOW_GSW_REPLAY=<file>` (`GOW_GSW_REPLAY_AT=<s>`, default 40 = title menu, no warp; `GOW_GSW_REPLAY_K`,
+  default 5; `GOW_GSW_REPLAY_AHEAD` presents in flight, default 2): the game thread stops running the game inside
+  sendDmaChain and feeds the real worker. Jobs are rebuilt with the same kind (a streamed chain as a fully published
+  GsChainStream, so runVif1SegStream / runVif1Segments / processVIF1Data run as in the game); in-place segment bytes are
+  written back to guest RAM at their addresses (only where they differ; a 4 KB page a queued job still reads is rewritten
+  only after that job is done: worker done counter + page table). A present is a marker job (no items): the worker spins
+  the fake slowdown, pushes a marker packet into the GS stage queue; the stage's process function (ps2_runtime.cpp)
+  restores the captured display registers and latches the frame, so the Present op reaches the GS thread right after
+  that frame's draws, in order. Host latches are suppressed while replaying. **So the worker, the GS stage, the GS thread
+  (draw / submitMesh / setupRows / texture store / Present) and the GPU all do the game's work; only the EE (GameThread)
+  is out.** A pass ends when the GS thread has executed its last present.
+- **Same state every pass**: before each pass: drain (worker, stage, GS thread round trip, mesh consumers), restore VU1
+  code (+ markVU1CodeModified) / data, VIF1 registers (+ the parser's pending state), GS privileged registers, mesh ring
+  position, then the 4 MB image is uploaded again through PATH3 (one 1024 x 1024 PSMCT32 transfer, not timed) and the
+  PATH3 mask restored. Not restorable from outside (private / PGO TU): GS frontend registers, content-keyed caches
+  (KeyTab, tpart memo, mesh pool, texture records, render targets): a pass starts from the previous pass's end, identical
+  from pass 2 on. **Pass 1 is printed as `cold`, passes 2..K as `warm` + mean / SD / range over the warm passes.**
+- **Output** `[gsw-rep] cold|warm pass=N frames presents jobs wall_mspf worker_mspf gs_mspf gswait_mspf gpu_mspf
+  cpu_worker_mspf cpu_stage_mspf cpu_gs_mspf runs_pf draws_pf ram_writes ram_waits hash_checked hash_bad`, then
+  `[gsw-rep] warm passes=... mean/sd/range`, then `[gsw-rep] done` (game thread parked: close the title). Frames = the
+  capture's full frames (presents with a job since the previous one); presents (incl. collect-only) are replayed as
+  captured. GPU ms needs `GOW_DK_GPU_TIME=1` (timestamps collected at fence waits: the last 1-2 frames of a pass land
+  in the next; equal for every warm pass). CPU = svcGetInfo ThreadTickCount (Switch only).
+- **Validation knobs**: `GOW_GSW_FAKE_WORKER_US=n` (busy-wait n us per present on the worker, at the marker),
+  `GOW_GSW_FAKE_GST_US=n` (n us per executed Present on the GS thread). Expected shift = n x presents / frames.
+  `GOW_GSW_HASH=1`: FNV hash of every job's GIF output at the GS stage input (job-end markers through the stage),
+  stored per job in the capture and compared per pass (`hash_bad` must be 0: the worker produced the game's GS input).
+- Files: gow_gsw_bench.h / .inl (new), ps2_memory.cpp (hooks + include), ps2_runtime.cpp (GS / memory pointers, stage
+  marker / hash, VU runs), gs_stage.cpp / gs_threaded_backend.cpp (thread handles, GS busy, presents, GS fake),
+  gs_frontend.cpp (present capture / suppression), gs_dk.cpp (fence wait, GPU ns, draws). **No PGO source**
+  (ps2_vu1_core.cpp, ps2_vif1_interpreter.cpp) and no widely included header touched: no PGO session, no runner rebuild.
+- Checks done: MSVC /Zs (syntax + semantics) of ps2_memory.cpp (+ .inl), ps2_runtime.cpp, gs_stage.cpp,
+  gs_threaded_backend.cpp, gs_frontend.cpp clean (cl 14.51, the cpu2 PC build's include paths; script in the agent's
+  scratchpad). Not checked by a compiler: the Switch-only lines (svcGetInfo / threadGetCurHandle, gs_dk.cpp).
+- **Not done yet: the PC hash check** (needs a PC exe: a fresh worktree build is heavy; light alternative = the bench
+  commit on a temp branch in an existing PC build tree, ~5 TUs + link). PC run: `PS2X_GS_WORKER=1` (+ the fullcheck env),
+  capture with `GOW_WARP=SPIR38 GOW_GSW_CAPTURE=port/gswb/cap/spir38.gswb GOW_GSW_HASH=1`, replay with
+  `GOW_GSW_REPLAY=... GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=3`; pass rule: hash_bad 0 in every pass, runs / draws per pass equal.
+- **Console plan** (needs the build slot + a console go; captures in sdmc:/switch/gow2/gswb/, deleted after the test,
+  gitignored port/gswb/cap/ on the PC): (1) capture: update_gswb1, `GOW_WARP=SPIR38`, block held, `GOW_GSW_CAPTURE_AT` =
+  arrival + 40 s, 300 frames, `GOW_DK_GPU_TIME=1`; (2) 5 replay launches K=5 (no warp): warm spread < 0.1-0.2 ms/f on
+  wall / worker / GS / GPU across passes and launches; (3) `GOW_GSW_FAKE_WORKER_US=500` and `GOW_GSW_FAKE_GST_US=500`
+  launches: the bench must show +0.5 x presents / frames ms/f on that thread (and on wall where it is the limiter);
+  (4) only then re-judge the parked flags (cpu2 W1 / OREF / DRAWCACHE, lot 1a / 1b) as A/B on one capture.
+- Expected WSL build (estimate): the 6 objects + link on irxp1's overlay, ~15-30 min at -j2, peak RAM ~3-4 GB; needs the
+  irxpwr / irxwarp layers untarred from D: first (docs/storage.md "irx test-package cleanup"), ~0.3 GB new overlay.
+
+**Desk: the GS thread items of r54 (14 ms/f busy).**
+- **memmove 2.33 ms/f is every memcpy on the GS thread**: in update_irxp1's ELF `memcpy` and `memmove` are one function
+  (both 0x3cc6c00, port/bench1/syms_update_irxp1.txt.gz: newlib's aarch64 memcpy.S enters memmove), so the sampler
+  names all copies memmove. GS-thread copies by code: submitMesh per batch (gs_hw_backend.cpp ~5460-5545) copies (a) new
+  pool vertices into the GPU storage buffer (meshWrite of S.pool), (b) per tag 400 B of constants from the ring Cmd into
+  meshSlotStage (+ k0, set-up record) which is then written to the GPU slots, (c) the batch's indices rebased one by one
+  into pendingIdx, later uploaded; Execute copies Kicks / VerticesRun payloads only when misaligned; UBO pushes are
+  ~31 KB/f and texture uploads ~1 KB/f (r54 [gs-dk] lines): negligible. So the bulk is the mesh path's double handling
+  (worker writes ring / pool / idx on the CPU, the GS thread copies them again into GPU memory). **Avoidable**: the ring
+  and pool in GPU-visible (CPU-cached) memory written by the worker in place, the vertex stage reading the Cmd constants
+  there (= lot 1a / 1b "ring in place", built on gsw/lot1, parked as not demonstrated), and the per-index rebase moved
+  into the vertex stage (a per-draw base). Exact split by caller still needs one `GOW_PC_SAMPLE_LR` launch (or the bench).
+- **submitMesh 1.28 ms/f (self)**: per-batch gates / slot and ring bookkeeping plus the index rebase loop
+  (`dst[i] = src[i] + add`, every index of every batch) and the slot fill loop; the rebase is the per-element part.
+- **setupRows 1.06 ms/f**: the deferred Skin / Lit tags' stage-2 set-up, computed on the GS thread once per tag at
+  submitMesh (gpu-fam, instead of per vertex on the GPU). The worker has ~2.6 ms/f idle in this scene: computing it
+  there (at the tag's finish) moves 1.06 ms/f off the limiter; judge on the bench.
+- **GPU once the GS thread drops** (r54 handheld 460.8: GPU 16.1-17.5 ms/f = at the 16.7 ms 60 fps budget): the next
+  wall is the GPU at ~57-60 fps handheld; at 384 MHz (clock-lowering goal) the same work is ~19.8 ms/f (~50 fps) unless
+  ~3.2 ms/f (~20 %) comes off. Split (A0 / update_stg1 at 307.2, scaled): fragment ~60-70 % (mesh-kind fragments 3.3
+  ns vs 1.9 ns plain), mesh vertex / primitive ~22-31 % (27 storage loads per vertex, fetch-bound), shuffles ~13 %,
+  present scale ~2 %. **Per-pixel work is per render-target pixel**: the Switch renders the PS2's own 640 x 448 targets
+  (PS2X_GS_HW_SCALE=1 handheld and docked) and only the present scale pass works per screen pixel. Docked 1080p at 768
+  MHz: render work / 1.67 -> ~10 ms/f, the scale pass x 2.25 / 1.67 (~+0.1 ms): the GPU is not the docked wall. Only a
+  higher internal scale docked (1.6 = 2.56x pixels) would make the per-pixel ~60-70 % grow: ~20 ms/f, no 60 fps.
+- Handoff / next: (1) coordinator: build slot for update_gswb1; (2) PC hash check (light build, ask first);
+  (3) console validation (steps 2-3 above) before any A/B; (4) GS-thread levers in order: setupRows to the worker,
+  ring / pool in place (lot 1a / 1b re-judge), index rebase in the vertex stage.

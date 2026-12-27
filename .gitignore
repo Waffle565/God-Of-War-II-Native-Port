@@ -71,3 +71,7 @@ port/fc10/hold.req
 port/fc10/guard_paused.txt
 port/fc10/wt/
 port/fc10/nop2.req
+
+# perf-gswb: GS chain bench captures hold game data: local only, never in git
+port/gswb/cap/
+*.gswb
