@@ -1572,3 +1572,5 @@ distinct addresses within a warp, where the storage loads went through the L1 / 
   port/switch/out/update_cullsoa2, port/cullsoa/bin (PC exe). Files: port/cullsoa/ (pcbuild.sh, pchash.py, pchash_all.sh,
   build_sw.sh, build_sw_locked.sh, sess_cullsoa.sh, chain1.sh, absum.py; logs pchash1-3.out, sess_s1/s2.out,
   post_s1/s2.out; run dirs g01-g08 and .gsw local).
+- Session s2 post_check 16:22-16:27 **POSTCHECK OK** (exefs main 61d8e6a8, switch/gow2 = log.txt / users / lang, G1VERIFY OK, GoW 1
+  env.txt b9e9aa2a; port/cullsoa/post_s2.out).
