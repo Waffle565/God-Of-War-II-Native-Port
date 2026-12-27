@@ -74,6 +74,8 @@ class Family:
                         raise SystemExit(f'{name}: unsupported uniform type {typ} ({var})')
         # gow2-rz: the native stages' tag factor last, so adding it moved no other uniform (every other stage's code unchanged)
         self.uniforms.sort(key=lambda u: u[0] == 'uRnOne')
+        # gow2-slotubo: the slot window's uniform after it (the same: no other uniform moves)
+        self.uniforms.sort(key=lambda u: u[0] == 'uSlotWin')
         self.layout = []  # (name, type, offset)
         offset = 0
         for var, typ in self.uniforms:
@@ -254,6 +256,27 @@ def mesh_native_texts(full, fams):
     return out
 
 
+# gow2-slotubo: gs_hw_backend.cpp meshSlotUboText (GOW_GPU_MESH_SLOTUBO): C() reads the slot rows from uniform buffer 1
+SLOT_STORAGE_C = 'vec4 C(uint b, uint k) { return uintBitsToFloat(mw4[(b >> 2) + k]); }'
+SLOT_UBO_C = ('layout(std140, binding = 1) uniform MeshSlotU { uvec4 su4[4096]; };\n'
+              'uniform int uSlotWin;\n'
+              'vec4 C(uint b, uint k) { return uintBitsToFloat(su4[(b >> 2) + k - (((4194304u + uint(uMeshSlot0 + uSlotWin) * 112u) & ~63u) >> 2)]); }')
+
+
+def slot_ubo_text(t):
+    return t.replace(SLOT_STORAGE_C, SLOT_UBO_C, 1) if SLOT_STORAGE_C in t else None
+
+
+def mesh_slot_ubo_texts(full, fams):
+    """gow2-slotubo: the shipping stages with the slot rows from the uniform window: each family's stage and store stage,
+    the all-kinds stage and its store stage, the native stages and their store stages (not the check stages, not replay)"""
+    base = [mesh_family_text(full, f) for f in fams] + [mesh_store_text(full, f) for f in fams] + [full, mesh_store_text(full)]
+    if 'MESH_NATIVE_RZ' in full:
+        for f in mesh_nat_fams(fams):
+            base += [after_version(mesh_family_text(full, f), NATIVE_RZ), after_version(mesh_store_text(full, f), NATIVE_RZ)]
+    return [x for x in (slot_ubo_text(t) for t in base) if x]
+
+
 def sf_text(k):
     """gpu-spr3: kVsMeshKindsSource from '// sf-begin' up to '// sf-end' (gs_hw_backend.cpp sprSfText())"""
     t = k.get('kVsMeshKindsSource', '')
@@ -289,6 +312,9 @@ def programs(ext, keys):
          # gow2-rz: the native round-toward-zero stages (+ store, + the two check stages), patched after uam (dksh_rz.py)
          ([('vert', x) for x in mesh_native_texts(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], mesh_fams)]
           if 'MESH_NATIVE_RZ' in k.get('kVsMeshHead', '') else []) +
+         # gow2-slotubo: the same stages with the slot rows from a uniform window (GOW_GPU_MESH_SLOTUBO)
+         ([('vert', x) for x in mesh_slot_ubo_texts(k['kVsMeshHead'] + k['kVsMeshKindsSource'] + k['kVsMeshMain'], mesh_fams)]
+          if 'kVsMeshHead' in k and 'MESH_FAM' in k['kVsMeshKindsSource'] else []) +
          # gow2-gpu11: the vertex stage over raw GS vertices (GPU conversion), its own uniforms in the block
          ([('vert', k['kVsRawHead'] + k['kRawConvGlsl'] + k['kVsRawMain'])] if 'kVsRawHead' in k else []) +
          # gow2-gpu20: the pulled-run stage (kVsPullHead + kRawWordsGlsl + kRawConvGlsl + the raw main renamed + kVsPullMain)
