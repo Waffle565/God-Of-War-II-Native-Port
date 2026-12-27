@@ -1133,3 +1133,84 @@ for the 74.9 own-pixel barriers -> (4) the two keys in dk_variant_keys.txt (+ DK
 **~0.9-1.5 ms/f at 460.8 (~1.1-1.8 at 384)**: about half of the 3.2 ms the 384 MHz goal needs; the rest has to come from
 the mesh vertex side (slot rows as a uniform range, after lever 1). Needs a Switch build: all three for the ms
 (1a is plain CPU-side renderer code, exact on the PC image; (2) also needs the console compare mode; (4) a WSL DKSH build).
+
+### Lever 1, step 1: lot 1a / 1b re-judged on the GS chain bench (agent perf-gswl1, 2026-12-27, PC + console) - HANDOFF
+**Code**: ext branch **gow2-gswl1** (worktree ext/PS2Recomp-gswl1) = gow2-gswb d1549a3 + the five lot-1 commits of gsw/lot1
+cherry-picked without conflict (gow2-c3 c3bcacb / bdd54c5 / ee22ed5 = lot 1a, d9dfbf0 = lot 1b, cbc6d54 = the mode map in
+gs_setstage.h; net change gs_frontend.cpp, gs_hw_backend.cpp, new gs_setstage.h, gs_mesh.h unchanged). No new code: the
+first step was to re-judge the parked lots on the bench. Flags (both off by default): `GOW_GS_SETUP_STAGE=1` (1a: the
+deferred Skin / Lit set-up rows resolved on GSStage in GS::meshDraw instead of on the GS thread; =2 check),
+`GOW_GS_LOT1_RING=1` (1b: submitMesh writes each tag's 448 B slot record straight into the mapped storage ring, ascending,
+every word once, never read back, instead of meshSlotStage + one memcpy; =2 check). Lot 1b's writer only writes the
+uncached ring (rows 320 B, k0 16 B, draw words 48 B, set-up record 64 B per tag, in that order) and reads only the ring
+Cmd in cached memory: the "write in order, never read back" rule holds.
+- **PC check** (port/gswl1/pcbuild.sh: ext/PS2Recomp-cpu2 on the temp branch tmp-gswl1-pc = tmp-gswb-pc + the five
+  commits, light lock, exe port/gswl1/bin md5 4b86b9a1; the tree is back on gow2-cpu2. Note: the cherry-picks rewrote
+  gs_mesh.h (same bytes, new time), so the PCH and all 206 runner unity files rebuilt: ~20 min instead of ~3).
+  port/gswl1/pchash_all.sh: the console capture con_spir38 replayed K=3 with the Switch settings (`GOW_GPU_MESH_RING_MB=8
+  GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1`), hidden desktop (watcher visible 0), audio off: flags off, on (=1) and check
+  (=2): **hash_checked 74 / hash_bad 0 in every pass of all three runs**; check mode `[gs-lot1-ring]` 524 288 batches /
+  1.11 M tags **0 differing words**, `[gs-setstage-chk]` 65 536 tags **0 differing**: the uploaded slot bytes are the
+  default path's, so the image is unchanged by construction (the bench has no image hash).
+- **Switch build** port/gswl1/build_sw.sh (+ _locked): overlay with gswb's upper (/root/gswb-ov) as the top lower layer,
+  only gs_frontend / gs_hw_backend recompiled + link (PGO USE as gswb, no PGO source touched), package **update_gswl1**
+  (port/switch/out/update_gswl1, main **cda80f8ff87df348144d80ac05ed7f9c**, ELF /root/elf_update_gswl1.elf), test only,
+  never a default.
+- **Console A/B on the bench** (2026-12-27 05:31-06:36, handheld on the charger, profile claude, two sessions
+  port/gswl1/sess_gswl1.sh `BTSSTB` and sess_gswl1p.sh `BAABP`, K=15 per launch, the 40-frame crowd-fight capture, same
+  package for every letter: B = flags off, T = 1b, S = 1a + 1b, A = 1a alone, P = B + GS-thread sampler; heat <= 36.6 /
+  38.3 / 28.3 C, default update_irxfix restored + read back 61d8e6a8 after every run, capture removed from the SD, user
+  saves unchanged after both sessions (GoW II 2 files, GoW 1 7 files vs 2026-12-26_1149); post_check 06:40-06:50
+  **POSTCHECK OK**: exefs main 61d8e6a8 = default, switch/gow2 = log.txt / users / lang (no env.txt, no capture, no
+  sampler file), G1VERIFY OK, GoW 1 env.txt b9e9aa2a). Every launch: 14 warm passes,
+  hash_checked 1110 / hash_bad 0, draws_pf 484.1. Means of launch means (`python -I port/gswl1/absum.py ...`,
+  port/gswl1/absum.txt), ms/f, GS busy = GS thread minus its GPU fence wait:
+
+  | variant | launches | wall | worker | GS thread | GS busy | GS wait | GPU | delta vs B (wall / worker / GS / GS busy / GPU) |
+  |---|---|---|---|---|---|---|---|---|
+  | B (off) | 4 (g01 g06 g07 g10) | 15.975 | 15.481 | 14.985 | 13.438 | 1.547 | 14.653 | - (launch wall 15.961-15.999) |
+  | T (1b) | 2 (g02 g05) | 16.312 | 15.821 | 15.484 | 14.066 | 1.418 | 14.748 | +0.34 / +0.34 / **+0.50** / **+0.63** / +0.10 |
+  | S (1a + 1b) | 2 (g03 g04) | 16.269 | 15.777 | 14.894 | 13.487 | 1.407 | 14.769 | +0.29 / +0.30 / -0.09 / +0.05 / +0.12 |
+  | A (1a) | 2 (g08 g09) | 15.927 | 15.496 | 14.304 | 12.789 | 1.516 | 14.644 | -0.05 / +0.01 / **-0.68** / **-0.65** / -0.01 |
+
+  Threshold 0.4 ms/f. **Lot 1b is worse**: GS busy +0.63 (both launches +0.58 / +0.68), and the wall and the worker
+  +0.34 (below the threshold, but both launches agree within 0.01 and the four B launches span 0.04). The worker's code is
+  the same in T and B, so the worker loses through the memory system: per-tag small stores into the uncached ring while
+  the GS thread computes in between, instead of one sequential memcpy of the whole batch's slots (which write-combines
+  full lines), cost the GS thread more and slow the other core's memory traffic. "Written in order, never read" is not
+  enough for uncached GPU memory: the stores must be long bursts. **Lot 1a** takes 0.65 ms/f off the GS thread (the
+  set-up rows on GSStage) and moves nothing visible elsewhere, but the wall stays (-0.05): in the bench the worker
+  (15.5) is the limiter, wall ~ worker + 0.45, and the GS thread (15.0, 13.4 busy) is behind it. A GS-thread-only gain
+  shows in the wall only after the worker drops (in game the two are within ~0.5 ms/f, r54). Verdict on the bench: **1b
+  rejected** (and 1a + 1b), **1a kept as a candidate** for the combined in-game package later (no wall change on its
+  own here; lever 2 on the worker would instead load the limiter, so 1a's GSStage placement is the better one while the
+  worker limits). No installed-version change.
+- **memmove on the GS thread by caller** (g11_P, flags off, `GOW_PC_SAMPLE=1000 GOW_PC_SAMPLE_THREADS=GSThread
+  GOW_PC_SAMPLE_LR=3ccea40-3ccec80` = memcpy / memmove in update_gswl1's ELF; the sampler cost GS +0.17 ms/f, wall
+  +0.02; file port/gswl1/g11_P.pcs from the run dir, `python -I port/gswl1/pcsum.py port/gswl1/g11_P.pcs
+  /root/elf_update_gswl1.elf --from 50000 --to 60100`, callers by addr2line -i on the ELF). In the replay window memmove
+  is 1026 of 14 781 GS-thread samples (~7642 busy): **~1.8 ms/f of the 13.6 busy**. Split by caller: **pool upload**
+  (submitMesh line 5467, meshWrite of S.pool into the uncached ring) 28.8 %; **slot build** (5535, the rows copied from the
+  ring Cmd into the cached meshSlotStage) 15.9 % + its **upload** (5635, meshWrite) 10.3 % + the deferred rows copy (5552)
+  1.2 %; **dkBufferSubData** (streamVertices: the stream vertex / index buffers, pendingIdx among them) 10.0 %; **texture
+  store** (UploadAligned 14.5 %, readRect 6.2 %, ClutHash / LoadClut 2.5 %); tryShuffle's vertex insert 3.2 %, setupRows
+  1.9 %, submitKicksBulk 1.6 %, dk command buffer 1.1 %. So the mesh path's copies are ~66 % of memmove (~1.2 ms/f):
+  pool ~0.5, slots ~0.5, indices / stream ~0.2.
+- **What this means for lever 1 (desk; no code yet).** The bytes that cross into uncached GPU memory, not the number of
+  copies, are the cost, and a pattern of small stores costs more than one burst (1b). So: (1) the worker writing the pool
+  / ring straight into the uncached ring would put 1b's pattern on the limiter thread (worker vertex finishes write 32 B
+  per vertex between kernels): **likely a loss**, not tried; (2) CPU-cached GPU memory + a cache clean instead of the copy
+  was already slower in game (`GOW_DK_CACHED_SSBO=1`, c3: GS thread +1.5 ms/f); (3) what can still gain: **fewer bytes**:
+  the slot rows (320 of 448 B per tag) duplicate the ring Cmd, so a GPU-visible ring read by the vertex stage would drop
+  the slot build and ~70 % of the slot upload (~0.4-0.5 ms/f GS thread), but the ring must then be GPU-visible, i.e.
+  written by the worker into uncached memory (the same risk as (1)) or cleaned from the cache (the risk of (2));
+  measure one cache clean of the pool range per batch on the bench before choosing (a small flag: S.pool's pages mapped
+  as a CpuCached memblock, the GS thread cleans [uploaded, need) instead of copying; needs a vertex-stage binding for the
+  pool and the GPU-completion back-pressure of the plan above). The index rebase (submitMesh self) was not split here.
+  Next in order: the worker is the bench's limiter, so worker levers come first for the wall; lot 1a is the GS-thread
+  item to carry into the combined in-game package.
+- Files: port/gswl1/ (pcbuild.sh, pchash.py, pchash_all.sh, build_sw.sh, build_sw_locked.sh, sess_gswl1.sh,
+  sess_gswl1p.sh (+ letters A / P), absum.py, pcsum.py, absum.txt; run dirs g01-g11 and .gsw / .pcs local).
+  Cleanup when done: /root/gswl1-ov (1.2 GB), /root/elf_update_gswl1.elf; rmdir /root/src-gswl1 /root/gswl1-switch-build.
+  Lesson: editing a session script while bash runs it corrupts the rest of the run (bash reads the file as it goes):
+  session 1 ended with a syntax error after its last run (the EXIT trap still ran: capture removed, saves verified).
