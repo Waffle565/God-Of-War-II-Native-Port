@@ -1257,6 +1257,21 @@ of a replay pass reach GSHwBackend::Present on the PC but not on the Switch's th
 the line-by-line compare holds. Counters (G): per 600 presents ~11 580 ATST-NEVER batches without a pass draw (5 486 of
 them barrier runs), 6 092 fail-draw barriers dropped, 42 932 tile barriers; `[gpu-cut] key=020000 / 00cc21 deko3d build
 used`. The readback makes the check runs slow (wall ~30 ms/f): their ms are not used.
+Post-check after session 1: POSTCHECK OK (11:55; GoW II main 61d8e6a8, switch/gow2 = log.txt / users / lang, G1VERIFY OK,
+GoW 1 env.txt b9e9aa2a).
+**Console timing on the bench (session 2, 11:56-12:32, sess_gpucut2.sh `BGGBXXB`, K=15, TILE=2, same conditions; heat <= 37.6 /
+39.8 / 30.5 C; every launch 14 warm passes, hash_checked 1110 / hash_bad 0)**: means of launch means (port/gpucut/absum.txt), ms/f:
+
+| variant | launches | wall | worker | GS thread | GS busy | GS wait | GPU | draws_pf | delta vs B (wall / worker / GS / GS busy / GPU) |
+|---|---|---|---|---|---|---|---|---|---|
+| B (off) | 3 (g05 g08 g11) | 15.905 | 15.443 | 14.839 | 13.286 | 1.553 | 14.637 | 484.1 | - (launch GPU 14.629-14.651) |
+| G (3 GPU cuts) | 2 (g06 g07) | 15.839 | 15.440 | 14.378 | 13.250 | 1.128 | 13.574 | 421.2 | -0.07 / -0.00 / -0.46 / -0.04 / **-1.06** |
+| X (G + lot 1a) | 2 (g09 g10) | 15.873 | 15.507 | 13.721 | 12.617 | 1.104 | 13.553 | 421.2 | -0.03 / +0.06 / -1.12 / **-0.67** / **-1.09** |
+
+The GPU cuts take **1.06 ms/f off the GPU** at 460.8 MHz (both G launches -1.03 / -1.09; the census estimate was 0.9-1.5);
+the GS thread's fence wait drops with it (-0.43). Lot 1a adds its GS-busy -0.65 (as in gswl1) and costs the GPU nothing.
+The wall does not move: on the bench the worker (15.4-15.5) is the limiter (wall ~ worker + 0.45). Next: per-cut split
+(A / T / K) and the in-game A/B (b / x, crowd fight).
 
 ### Worker levers on the GS chain bench, step 1: real worker CPU and the bench worker profile (agent perf-gswwk, 2026-12-27, console) - HANDOFF
 **Bench CPU field fixed.** The old `cpu_*_mspf` read -1 / frames (-0.025) because the kernel refuses `svcGetInfo
