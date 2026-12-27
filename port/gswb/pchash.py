@@ -14,7 +14,7 @@ import levels as lv  # noqa: E402  (FCBIN / FC_OUT, window helpers)
 fc = lv.fc
 os.environ['FCBIN'] = os.path.join(H, 'bin')
 
-CAP = os.path.join(H, 'cap', 'pc_spir38.gswb')
+CAP = os.path.join(H, 'cap', os.environ.get('GSWB_CAP', 'pc_spir38.gswb'))
 CAP_AT = os.environ.get('GSWB_CAP_AT', '95')
 STAGES = {
     'cap': dict(secs=150, guion=fc.LOAD + ',62:l1*85', env=['GOW_WARP=SPIR38', 'GOW_WARP_STAY=600', 'GOW_GSW_CAPTURE=' + CAP,
@@ -38,7 +38,7 @@ def one(name):
         raise SystemExit(8)
     os.environ['PC_DESKTOP'] = we[0]
     env = list(lv.BASE) + we[1] + st['env']
-    run = 'gswb_' + name
+    run = 'gswb_' + name + os.environ.get('GSWB_TAG', '')
     wlog = os.path.join(H, 'watch_%s.log' % run)
     w = lv.watch_start(wlog)
     try:
