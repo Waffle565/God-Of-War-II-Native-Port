@@ -1622,7 +1622,14 @@ P = ON bench replay K=40, Q = flags-off bench K=40 (dumps at 120 / 170 s; every 
 ON in game, st_RHOD50 Load + 150 s (ACCEPT / LOADCHK ok; dumps at 150 / 200 / 240 s). Heat <= 42.1 / 43.9 / 31.9 C.
 57 .gcda per run (P: 51, six non-PGO runtime files lost to a pull-path bug, fixed in the script; both PGO sources
 pulled). Default 61d8e6a8 read back after every run, capture + pgo folder removed from the SD, user saves of both games
-unchanged (2 + 7 files vs 2026-12-26_1149), **POSTCHECK OK** 19:05 (port/comb11/post_s1.out). Merge
-(port/comb11/merge.sh -> /root/pgo-data-comb11, log port/comb11/merge.txt): the three runs, then + /root/pgo-data
-(comb10's profile, untouched). gcov-tool reports "mismatched profiles" for the changed objects (ps2_vu1_core 4631 vs 4621
-functions) and skips functions whose cfg checksum differs: the old counts survive only for unchanged functions.
+unchanged (2 + 7 files vs 2026-12-26_1149), **POSTCHECK OK** 19:05 (port/comb11/post_s1.out).
+**Merge** (port/comb11/merge2.sh -> /root/pgo-data-comb11, log port/comb11/merge.txt; /root/pgo-data = comb10's profile,
+untouched): a first USE build on a plain gcov-tool merge failed with `-Werror=coverage-mismatch` (stripSkip0 / runSkip /
+outl::setup "profile data may be out of date"): **gcov-tool merge does not merge an object whose function count differs
+("mismatched profiles (4621 functions vs 4631 functions)"): it keeps the SECOND directory's file whole** (checked with
+gcov-dump: per-function counter sums of the result = the second input's). So merge2.sh merges OLD first, NEW second (a
+changed object then keeps NEW's file: right checksums), and replaces ps2_vu1_core.gcda by port/comb11/gcda_merge.py: NEW's
+function list, OLD's counters added where (ident, lineno_checksum, cfg_checksum) and the counter sizes match, summary
+runs / sum_max summed as gcov-tool does (parser round trip byte-identical; gcov-dump check: 4554 common functions = new +
+old, 77 changed / new-only = new). ps2_vif1_interpreter.gcda merges normally (same function set). Lesson for later PGO
+merges after a source change: a plain gcov-tool merge with an older profile silently drops one side for every changed object.
