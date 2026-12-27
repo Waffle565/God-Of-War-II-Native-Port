@@ -4,7 +4,8 @@
 # cuts (GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1) are on in EVERY letter, and GOW_DK_GPU_FS=1 (print only). B = cuts;
 # V = cuts + GOW_DK_VSDIAG=1 (each mesh draw repeated with the rasterizer off after a full barrier: isolated vertex-only time);
 # W = cuts + GOW_DK_VSDIAG=2 (the repeat overlapped: lower bound); X = cuts + GOW_GPU_MESH_xxx test lever (XENV).
-# Per run the [gs-dk-gpu*] lines -> port/gpuvs/<run>.dk. RXENV = extra env.
+# update_gpuvs2 (+ 650faac): N / M / P = cuts + GOW_DK_DIAG_NOFILL=2 / 1 / 3 (1x1 scissor on every draw / mesh draws / the
+# other draws: diagnostic, wrong picture). Per run the [gs-dk-gpu*] lines -> port/gpuvs/<run>.dk. RXENV = extra env.
 # Original header (gswl1 / gswb):
 # Runs (letters): C = capture (phase 3: Rhodes card copy in claude's folder, GOW_WARP=SPIR38, L1 block held by
 #   port/bench1/bench_stay.sh, capture of 300 full frames at GOW_GSW_CAPTURE_AT s, GOW_GSW_HASH=1, the file on the SD at
@@ -21,7 +22,7 @@ G2="$PWD"; O=port/cpu2ab; GS=port/gpuvs
 source port/hw/console_lock.sh
 L=port/switch/console.lock
 source port/hw/cur_default.sh
-CAPSD=switch/gow2/gswb1.gswb; U=${U:-update_slotubo1}; FAKE_US=${FAKE_US:-500}
+CAPSD=switch/gow2/gswb1.gswb; U=${U:-update_gpuvs2}; FAKE_US=${FAKE_US:-500}
 UIDD=$(grep -a '^GOW_MC0=' $O/r54_w_X/run3/env.txt | sed 's#.*/switch/gow2/users/##; s#/.*##')
 [ ${#UIDD} = 32 ] || { echo "claude's folder id not found"; exit 1; }
 export MIG_PATH=switch/gow2/users/$UIDD/hw_mig.mcd CARD_PATH=switch/gow2/users/$UIDD/hw_test.mcd CLOCK_ENV=""
@@ -56,6 +57,9 @@ one() { # <C|R|W|G>
     B) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS${RXENV:+ $RXENV}" ;;
     V) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS GOW_DK_VSDIAG=1${RXENV:+ $RXENV}" ;;
     W) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS GOW_DK_VSDIAG=2${RXENV:+ $RXENV}" ;;
+    N) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS GOW_DK_DIAG_NOFILL=2${RXENV:+ $RXENV}" ;;
+    M) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS GOW_DK_DIAG_NOFILL=1${RXENV:+ $RXENV}" ;;
+    P) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS GOW_DK_DIAG_NOFILL=3${RXENV:+ $RXENV}" ;;
     X) ph=Tp; xe="$BASE GOW_GSW_REPLAY=sdmc:/$CAPSD GOW_GSW_REPLAY_K=${REP_K:-15} GOW_GSW_HASH=1 $CUTS $XENV${RXENV:+ $RXENV}" ;;
     *) echo "bad run $k"; exit 2 ;;
   esac
