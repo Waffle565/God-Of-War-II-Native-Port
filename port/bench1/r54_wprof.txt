@@ -1,0 +1,101 @@
+# port/cpu2ab/r54_w_X/run3/pcs_GSWorker.txt.gz: 139421 samples, 30 windows, 8025 frames, 18.69 ms/f sampled
+
+sampled 18.69 ms/f, busy 16.07 ms/f (runs averaged: 1)
+
+## stages (first rule in priority order matching any frame of the inline chain)
+| stage | ms/f | % busy | top functions (ms/f) |
+|---|---|---|---|
+| mesh tag rest (constants, rows, checks, finish, lookups) | 3.96 | 24.6 | bool vu1pkt::tv::mesh::tag<> 1.36, vu1pkt::tv::meshu::tag 0.53, bool vu1pkt::tv::meshg::tag<> 0.40, vu1pkt::tv::mesh::finish 0.35, vu1pkt::tv::meshu::finish 0.31 |
+| wait (condvar / mutex / svc) | 2.62 | - | svcWaitProcessWideKeyAtomic 2.34, svcArbitrateLock 0.21, svcArbitrateUnlock 0.03, svcSignalProcessWideKey 0.02, PS2Memory::vu1AsyncWait 0.02 |
+| runUnlit<K> bodies (own code) | 2.50 | 15.6 | bool vu1pkt::runUnlit<> 1.79, vu1pkt::runUnlit<> 0.71 |
+| clip (cull, classify, strip clip, polyClip) | 1.57 | 9.8 | bool vu1pkt::tv::clipTagsT<> 1.03, unsigned int vu1pkt::tv::tclip::stripSkip0<> 0.28, vu1pkt::tv::cull::run 0.15, unsigned int vu1pkt::tv::tclip::strip<> 0.10, bool vu1pkt::tv::tclip::polyClipS<> 0.01 |
+| UNPACK expansion | 1.57 | 9.8 | void vu1pkt::unpackFastT<> 1.57, vu1pktGameUnpack 0.00 |
+| packet decode / set-up per run & tag (tset, pathA, pro, OnA::setup) | 1.57 | 9.8 | vu1pkt::tv::tset::pathA 0.69, vu1pkt::tv::tset::proChecked 0.48, vu1pkt::tv::tset::tagCheckedA 0.23, bool vu1pkt::tv::tset::namedCheckedA<vu1pkt::tv: 0.06, vu1pkt::tv::tset::p1120CheckedA 0.05 |
+| VIF walk / parse | 1.13 | 7.0 | vu1pktGameWalk 0.69, PS2Memory::processVIF1Data 0.35, PS2Memory::runVif1SegStream 0.08, PS2Memory::runVif1Segments 0.00 |
+| GIF emit / output copies | 1.12 | 7.0 | memmove 0.80, ps2_gs_stage::push 0.09, memset 0.08, ps2_gs_stage::commitDirect 0.05, PS2Memory::gifDirectBuffer 0.04 |
+| particles (tpart) | 1.06 | 6.6 | vu1pkt::tv::tpart::run 0.99, vu1pkt::tv::tpart::TRun::replay 0.07 |
+| classify / per-run glue | 0.69 | 4.3 | vu1pktGameRun 0.54, vu1nat::trackGen 0.06, vu1pktFpLeave 0.03, vu1nat::nrun::kindOf 0.03, bool vu1pkt::callbackLoop<> 0.02 |
+| CPU vertex kernels (tagT<>, d3::, nlit, vu1n, Skin28) | 0.53 | 3.3 | bool vu1pkt::tv::tagT<> 0.25, bool vu1pkt::tv::windTag<> 0.08, bool vu1pkt::tv::tagX<> 0.06, __Float32x4_t vu1n::maddExact<> 0.05, vu1pkt::d3::verticesColDiv 0.04 |
+| mesh key: compact + hash (key rounds, packV / packAll, KeyTab) | 0.22 | 1.4 | vu1pkt::tv::meshu::packAll 0.19, vu1pkt::tv::mesh::KeyTab::rehome 0.02, vu1pkt::tv::mesh::KeyTab::put 0.01 |
+| other | 0.16 | 1.0 | memcmp 0.05, __aarch64_read_tp 0.05, PS2Memory::syncGsWorkerIfOtherThread 0.02, GifArbiter::drain 0.01, GifArbiter::submitAndDrain 0.01 |
+
+## top 25 symbols (function containing the PC)
+   2.341 ms/f  12.5%  svcWaitProcessWideKeyAtomic
+   1.790 ms/f   9.6%  bool vu1pkt::runUnlit<>
+   1.565 ms/f   8.4%  void vu1pkt::unpackFastT<>
+   1.358 ms/f   7.3%  bool vu1pkt::tv::mesh::tag<>
+   1.027 ms/f   5.5%  bool vu1pkt::tv::clipTagsT<>
+   0.989 ms/f   5.3%  vu1pkt::tv::tpart::run
+   0.797 ms/f   4.3%  memmove
+   0.713 ms/f   3.8%  vu1pkt::runUnlit<>
+   0.694 ms/f   3.7%  vu1pkt::tv::tset::pathA
+   0.691 ms/f   3.7%  vu1pktGameWalk
+   0.536 ms/f   2.9%  vu1pktGameRun
+   0.533 ms/f   2.9%  vu1pkt::tv::meshu::tag
+   0.484 ms/f   2.6%  vu1pkt::tv::tset::proChecked
+   0.396 ms/f   2.1%  bool vu1pkt::tv::meshg::tag<>
+   0.353 ms/f   1.9%  PS2Memory::processVIF1Data
+   0.346 ms/f   1.8%  vu1pkt::tv::mesh::finish
+   0.312 ms/f   1.7%  vu1pkt::tv::meshu::finish
+   0.311 ms/f   1.7%  bool vu1pkt::tv::meshsa::tag<>
+   0.283 ms/f   1.5%  unsigned int vu1pkt::tv::tclip::stripSkip0<>
+   0.247 ms/f   1.3%  bool vu1pkt::tv::tagT<>
+   0.234 ms/f   1.3%  vu1pkt::tv::tset::tagCheckedA
+   0.206 ms/f   1.1%  svcArbitrateLock
+   0.190 ms/f   1.0%  vu1pkt::tv::meshu::packAll
+   0.149 ms/f   0.8%  vu1pkt::tv::cull::run
+   0.121 ms/f   0.6%  vu1pkt::tv::meshs::finish
+
+## top 25 symbols with template arguments
+   2.341 ms/f  12.5%  svcWaitProcessWideKeyAtomic
+   1.027 ms/f   5.5%  bool vu1pkt::tv::clipTagsT<vu1pkt::tv::tset::SetA>
+   0.989 ms/f   5.3%  vu1pkt::tv::tpart::run
+   0.902 ms/f   4.8%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Skin, vu1pkt::tv::tset::SetA>
+   0.797 ms/f   4.3%  memmove
+   0.694 ms/f   3.7%  vu1pkt::tv::tset::pathA
+   0.691 ms/f   3.7%  vu1pktGameWalk
+   0.536 ms/f   2.9%  vu1pktGameRun
+   0.533 ms/f   2.9%  vu1pkt::tv::meshu::tag
+   0.498 ms/f   2.7%  bool vu1pkt::runUnlit<5>
+   0.484 ms/f   2.6%  vu1pkt::tv::tset::proChecked
+   0.465 ms/f   2.5%  vu1pkt::runUnlit<6>
+   0.456 ms/f   2.4%  bool vu1pkt::tv::mesh::tag<vu1pkt::tv::Lit, vu1pkt::tv::tset::SetA>
+   0.396 ms/f   2.1%  bool vu1pkt::tv::meshg::tag<vu1pkt::tv::Ad23T<true>, vu1pkt::tv::tset::SetA>
+   0.386 ms/f   2.1%  void vu1pkt::unpackFastT<1u, 1u, false, 0u>
+   0.353 ms/f   1.9%  PS2Memory::processVIF1Data
+   0.346 ms/f   1.8%  vu1pkt::tv::mesh::finish
+   0.312 ms/f   1.7%  vu1pkt::tv::meshu::finish
+   0.311 ms/f   1.7%  bool vu1pkt::tv::meshsa::tag<vu1pkt::tv::tset::SetA>
+   0.300 ms/f   1.6%  void vu1pkt::unpackFastT<3u, 2u, true, 0u>
+   0.298 ms/f   1.6%  void vu1pkt::unpackFastT<2u, 2u, false, 0u>
+   0.283 ms/f   1.5%  unsigned int vu1pkt::tv::tclip::stripSkip0<vu1pkt::tv::tset::SetA>
+   0.270 ms/f   1.4%  bool vu1pkt::runUnlit<28>
+   0.253 ms/f   1.4%  void vu1pkt::unpackFastT<3u, 1u, false, 0u>
+   0.234 ms/f   1.3%  vu1pkt::tv::tset::tagCheckedA
+
+## top 25 inline-aware functions (innermost non-intrinsic frame)
+   2.341 ms/f  12.5%  svcWaitProcessWideKeyAtomic
+   1.790 ms/f   9.6%  bool vu1pkt::runUnlit<>
+   1.565 ms/f   8.4%  void vu1pkt::unpackFastT<>
+   1.358 ms/f   7.3%  bool vu1pkt::tv::mesh::tag<>
+   1.027 ms/f   5.5%  bool vu1pkt::tv::clipTagsT<>
+   0.989 ms/f   5.3%  vu1pkt::tv::tpart::run
+   0.797 ms/f   4.3%  memmove
+   0.713 ms/f   3.8%  vu1pkt::runUnlit<>
+   0.694 ms/f   3.7%  vu1pkt::tv::tset::pathA
+   0.691 ms/f   3.7%  vu1pktGameWalk
+   0.536 ms/f   2.9%  vu1pktGameRun
+   0.533 ms/f   2.9%  vu1pkt::tv::meshu::tag
+   0.484 ms/f   2.6%  vu1pkt::tv::tset::proChecked
+   0.396 ms/f   2.1%  bool vu1pkt::tv::meshg::tag<>
+   0.353 ms/f   1.9%  PS2Memory::processVIF1Data
+   0.346 ms/f   1.8%  vu1pkt::tv::mesh::finish
+   0.312 ms/f   1.7%  vu1pkt::tv::meshu::finish
+   0.311 ms/f   1.7%  bool vu1pkt::tv::meshsa::tag<>
+   0.283 ms/f   1.5%  unsigned int vu1pkt::tv::tclip::stripSkip0<>
+   0.247 ms/f   1.3%  bool vu1pkt::tv::tagT<>
+   0.234 ms/f   1.3%  vu1pkt::tv::tset::tagCheckedA
+   0.206 ms/f   1.1%  svcArbitrateLock
+   0.190 ms/f   1.0%  vu1pkt::tv::meshu::packAll
+   0.149 ms/f   0.8%  vu1pkt::tv::cull::run
+   0.121 ms/f   0.6%  vu1pkt::tv::meshs::finish

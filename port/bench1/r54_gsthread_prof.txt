@@ -1,0 +1,93 @@
+# port/cpu2ab/r54_w_X/run3/pcs_GSThread.txt.gz: 139421 samples, 30 windows, 8025 frames, 18.69 ms/f sampled
+
+sampled 18.69 ms/f, busy 13.92 ms/f (runs averaged: 1)
+
+## stages (first rule in priority order matching any frame of the inline chain)
+| stage | ms/f | % busy | top functions (ms/f) |
+|---|---|---|---|
+| other | 9.67 | 69.5 | GSHwBackend::Impl::submitMesh 1.28, GSHwBackend::Impl::draw 0.76, GSTextureStore::LoadClut 0.47, GSHwBackend::BeginTransfer 0.44, GSHwBackend::Impl::sendUniforms 0.44 |
+| wait (condvar / mutex / svc) | 4.77 | - | svcWaitProcessWideKeyAtomic 3.30, svcWaitSynchronization 1.40, svcArbitrateLock 0.04, svcSignalProcessWideKey 0.02, svcArbitrateUnlock 0.00 |
+| GIF emit / output copies | 2.53 | 18.2 | memmove 2.33, memset 0.20, std::vector<>::_M_default_append 0.00 |
+| mesh tag rest (constants, rows, checks, finish, lookups) | 1.71 | 12.3 | gsmesh::setupRows 1.06, gsmesh::skin 0.62, gsmesh::kinds::strip28Out 0.02, gsmesh::store 0.01, gsmesh::kinds::vertexK 0.00 |
+| CPU vertex kernels (tagT<>, d3::, nlit, vu1n, Skin28) | 0.00 | 0.0 | __Float32x4_t vu1n::maddExact<> 0.00 |
+
+## top 25 symbols (function containing the PC)
+   3.295 ms/f  17.6%  svcWaitProcessWideKeyAtomic
+   2.334 ms/f  12.5%  memmove
+   1.405 ms/f   7.5%  svcWaitSynchronization
+   1.280 ms/f   6.8%  GSHwBackend::Impl::submitMesh
+   1.056 ms/f   5.7%  gsmesh::setupRows
+   0.758 ms/f   4.1%  GSHwBackend::Impl::draw
+   0.624 ms/f   3.3%  gsmesh::skin
+   0.475 ms/f   2.5%  GSTextureStore::LoadClut
+   0.439 ms/f   2.4%  GSHwBackend::BeginTransfer
+   0.436 ms/f   2.3%  GSHwBackend::Impl::sendUniforms
+   0.357 ms/f   1.9%  GSHwBackend::LoadClut
+   0.277 ms/f   1.5%  std::chrono::_V2::steady_clock::now
+   0.274 ms/f   1.5%  GSTextureStore::recordHash
+   0.254 ms/f   1.4%  GSRasterBackend::ExpandMesh
+   0.250 ms/f   1.3%  GSThreadedBackend::Execute
+   0.214 ms/f   1.1%  (anonymous namespace)::bindProgramResources((anonymous namespace)::Program&, DkStage)
+   0.205 ms/f   1.1%  GSTextureStore::newRecord
+   0.202 ms/f   1.1%  GSTextureStore::BlockHash
+   0.197 ms/f   1.1%  memset
+   0.176 ms/f   0.9%  GSHwBackend::Impl::meshWrapPlan
+   0.164 ms/f   0.9%  armDCacheFlush_L0
+   0.145 ms/f   0.8%  GSDrawState::operator==
+   0.111 ms/f   0.6%  GSTextureStore::cellRecord
+   0.111 ms/f   0.6%  void GSTextureStore::readRect<>
+   0.109 ms/f   0.6%  (anonymous namespace)::prepareDraw() [clone .part.0]
+
+## top 25 symbols with template arguments
+   3.295 ms/f  17.6%  svcWaitProcessWideKeyAtomic
+   2.334 ms/f  12.5%  memmove
+   1.405 ms/f   7.5%  svcWaitSynchronization
+   1.280 ms/f   6.8%  GSHwBackend::Impl::submitMesh
+   1.056 ms/f   5.7%  gsmesh::setupRows
+   1.035 ms/f   5.5%  
+   0.758 ms/f   4.1%  GSHwBackend::Impl::draw
+   0.624 ms/f   3.3%  gsmesh::skin
+   0.475 ms/f   2.5%  GSTextureStore::LoadClut
+   0.439 ms/f   2.4%  GSHwBackend::BeginTransfer
+   0.436 ms/f   2.3%  GSHwBackend::Impl::sendUniforms
+   0.357 ms/f   1.9%  GSHwBackend::LoadClut
+   0.277 ms/f   1.5%  std::chrono::_V2::steady_clock::now
+   0.274 ms/f   1.5%  GSTextureStore::recordHash
+   0.254 ms/f   1.4%  GSRasterBackend::ExpandMesh
+   0.250 ms/f   1.3%  GSThreadedBackend::Execute
+   0.205 ms/f   1.1%  GSTextureStore::newRecord
+   0.202 ms/f   1.1%  GSTextureStore::BlockHash
+   0.197 ms/f   1.1%  memset
+   0.176 ms/f   0.9%  GSHwBackend::Impl::meshWrapPlan
+   0.164 ms/f   0.9%  armDCacheFlush_L0
+   0.145 ms/f   0.8%  GSDrawState::operator==
+   0.111 ms/f   0.6%  GSTextureStore::cellRecord
+   0.111 ms/f   0.6%  void GSTextureStore::readRect<unsigned int>
+   0.107 ms/f   0.6%  GSHwBackend::Impl::flushPendingDraw
+
+## top 25 inline-aware functions (innermost non-intrinsic frame)
+   3.295 ms/f  17.6%  svcWaitProcessWideKeyAtomic
+   2.334 ms/f  12.5%  memmove
+   1.405 ms/f   7.5%  svcWaitSynchronization
+   1.280 ms/f   6.8%  GSHwBackend::Impl::submitMesh
+   1.056 ms/f   5.7%  gsmesh::setupRows
+   0.758 ms/f   4.1%  GSHwBackend::Impl::draw
+   0.624 ms/f   3.3%  gsmesh::skin
+   0.475 ms/f   2.5%  GSTextureStore::LoadClut
+   0.439 ms/f   2.4%  GSHwBackend::BeginTransfer
+   0.436 ms/f   2.3%  GSHwBackend::Impl::sendUniforms
+   0.357 ms/f   1.9%  GSHwBackend::LoadClut
+   0.277 ms/f   1.5%  std::chrono::_V2::steady_clock::now
+   0.274 ms/f   1.5%  GSTextureStore::recordHash
+   0.254 ms/f   1.4%  GSRasterBackend::ExpandMesh
+   0.250 ms/f   1.3%  GSThreadedBackend::Execute
+   0.214 ms/f   1.1%  (anonymous namespace)::bindProgramResources((anonymous namespace)::Program&, DkStage)
+   0.205 ms/f   1.1%  GSTextureStore::newRecord
+   0.202 ms/f   1.1%  GSTextureStore::BlockHash
+   0.197 ms/f   1.1%  memset
+   0.176 ms/f   0.9%  GSHwBackend::Impl::meshWrapPlan
+   0.164 ms/f   0.9%  armDCacheFlush_L0
+   0.145 ms/f   0.8%  GSDrawState::operator==
+   0.111 ms/f   0.6%  GSTextureStore::cellRecord
+   0.111 ms/f   0.6%  void GSTextureStore::readRect<>
+   0.109 ms/f   0.6%  (anonymous namespace)::prepareDraw() [clone .part.0]

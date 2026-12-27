@@ -768,3 +768,89 @@ its 1024-slot table thrashes); `GOW_DK_GPU_TIME=1` in both; f17's fight (phase 1
   below the method's noise; not "useless"). The two T-B pairs differ by ~1 ms/f on the worker (+0.92 / -0.13), the
   expected gains are 0.2-0.5 ms/f: the fight is not repeatable enough. W / O pairs not run, update_cpu2w not built;
   code kept on gow2-cpu2 / gow2-cpu2w for a re-judge on a bench with spread < 0.2 ms/f (next section).
+
+### Repeatability bench (agent perf-bench, 2026-12-27, console, handheld on the charger) - HANDOFF
+Question: is any heavy scene repeatable enough (launch-to-launch spread < 0.2 ms/f) to judge 0.2-0.5 ms/f worker gains?
+**Answer for the crowd fight: no.** Tools port/bench1/: `bench_stay.sh` (STAY_CMD: `BENCH_KEYS=block` holds L = L1
+block for the whole stay so Kratos kills nothing, `none` presses nothing), `series.py` (per-5-s series of one run, warp
+arrival marked), `spread.py` (frame-weighted means over (arrival + 30, arrival + 180] s and mean / SD / range over runs),
+`sess_walk_w.sh` got `USERCHK=1` (a title already running before a launch stops the session, console left as is).
+Scene: update_irxp1 (temporary exefs, arm X: meter + `GOW_THERM_STOP_C=48` + `GOW_PAD_P1_ONLY=1`), Rhodes card,
+`GOW_WARP=SPIR38` (crowd fight in the stained-glass hall, as r43), block held 230 s, 1785 / 460.8 / 1600.
+Sessions `WARP_SEQ="SPIR38 ..." sess_walk_w.sh w XXX` 00:38-01:05 (r51-r53, identical) and 01:10-01:29 (r54-r55, +
+`GOW_PC_SAMPLE=1000 GOW_PC_SAMPLE_THREADS=GSWorker,GSThread GOW_PC_SAMPLE_CORE=3` for the profile).
+| run | fps | min 5 s | GameThread | worker | wk / 1000 runs | GS thread (wait) | GPU | VU runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|
+| r51 | 48.3 | 44.4 | 12.35 | 16.56 | 7.74 | 20.29 (5.07) | 17.51 | 2139 | 601 |
+| r52 | 47.4 | 44.2 | 12.44 | 18.35 | 8.36 | 17.75 (3.16) | 16.68 | 2196 | 571 |
+| r53 | 55.5 | 52.8 | 12.16 | 15.58 | 8.02 | 16.73 (2.17) | 16.67 | 1941 | 571 |
+| r54 (sampler) | 53.5 | 51.4 | 11.86 | 16.13 | 8.80 | 15.11 (1.41) | 16.41 | 1833 | 542 |
+| r55 (sampler) | 54.2 | 51.0 | 11.90 | 16.20 | 8.76 | 14.99 (1.02) | 16.12 | 1848 | 545 |
+- **Spread r51-r53 (same package, same env, nothing changed): worker range 2.77 ms/f (SD 1.41), GS thread 3.57
+  (wait 2.90), GPU 0.84, GameThread 0.28, worker per 1000 runs 0.61, fps 8.1, min window 8.6; VU runs/f 1941-2196
+  (range 255 = 12 %), draws/f 571-601.** All five: range worker 2.77, GS thread 5.30, GPU 1.39, runs/f 363. Target was
+  < 0.2: missed by 10x. The VU-run count itself moves 12 %, so the scene is not repeatable: holding block keeps the crowd
+  alive but Kratos is pushed around and the camera changes framing (r52's shots: close in, then a wide view; r51 stayed
+  close). r54 / r55 happen to agree (worker 0.07, GS 0.11, GPU 0.29 apart), as r42 / r43 did with play_stay (0.12):
+  two launches can coincide by chance, the next one can be 2 ms away, so pairs prove nothing.
+- Normalising does not rescue it: worker per 1000 runs still spans 7.74-8.36 (r51-r53), because the kind mix changes
+  with the framing; within r52 / r43 the per-window cost per run anticorrelates with the GS thread CPU (-0.6).
+- **What limits the frame here is not the worker**: GS thread busy ~99 % of wall time (CPU 14.6-15.2 + fence wait 1-5
+  ms/f), GPU 16.1-17.5, worker 15.6-18.4 with ~2.6 ms/f idle (sampler: svcWait 2.34). In the worst windows (r43 t 320-330)
+  the frame is 25-27 ms against worker 20 / GS 21.6 (wait 9.6) / GPU 19.6: GS thread and GPU serialise.
+- Heat: SoC <= 45.3, PCB <= 46.1, battery <= 32.9 C over the five runs (ceilings 48 / 48 / 38), no thermal stop.
+- Stability: 5 / 5 ACCEPT ok, LOADCHK ok, launch checks ok, default **61d8e6a8 read back after every run**, save_verify
+  after both sessions UNCHANGED (GoW II 2 files, GoW 1 7 files vs 2026-12-26_1149), post_check below.
+
+**Worker profile of the bench scene (r54, sampler on core 3, 8025 frames, busy 16.07 ms/f at 1833 runs/f;
+port/bench1/r54_wprof.txt, stage rules of port/wprof/wprof.py):** mesh tag rest 3.96 (mesh::tag<Skin,SetA> 0.90,
+<Lit,SetA> 0.46, meshu::tag 0.53, meshg::tag<Ad23T> 0.40, meshsa 0.31, finishes 0.78), runUnlit<K> bodies 2.50 (K 5 0.50,
+6 0.47, 28 0.27), clip 1.57 (clipTagsT<SetA> 1.03, stripSkip0 0.28), UNPACK 1.57, set-up 1.57 (pathA 0.69, pro 0.48,
+tagCheckedA 0.23), VIF walk 1.13, output copies 1.12 (memmove 0.80), tpart 1.06, glue 0.69, CPU vertex kernels 0.53, key
+compact 0.22. addr2line on /root/elf_update_irxp1.elf gives no source lines (`?`), so no per-line split (keysum.py's
+key-loop share could not be taken; the key loops sit inside "mesh tag rest"). **GS thread profile (r54, busy 13.92
+ms/f + waits; port/bench1/r54_gsthread_prof.txt):** memmove 2.33, submitMesh 1.28, gsmesh::setupRows 1.06, draw 0.76,
+gsmesh::skin 0.62, CLUT loads 0.83 (store 0.48 + backend 0.36), BeginTransfer 0.44, sendUniforms 0.44, texture-store
+hashing / records ~0.8.
+
+**Fixed-capture replay as a worker bench (desk; task 3).** What exists: `GOW_VIF1_REC` (PC recorder of the VIF1 stream
+between runs, tools/vu1/vifr2rec.py) and the VU1 replay harnesses (tools/vu1/harness, x86 + aarch64 qemu with A57
+instruction counts; tools/vu1/pkt reccheck: `vu1pktRunRec` runs the packet path on records). They replay single runs,
+not the production worker. Proposal `GOW_GSW_CAPTURE` / `GOW_GSW_REPLAY` on the Switch build:
+1. Capture (Switch or PC, one launch of the bench scene): at the worker-job queue in `PS2Memory::sendDmaChain`
+   (ps2_memory.cpp, not a PGO source) write each VIF1 job as flat bytes (inline bytes + the RAM segments of an in-place
+   chain, as `GOW_CHAIN_VERIFY` already copies them) with a frame marker per present, plus a snapshot of VU1 data / code
+   memory and the VIF1 registers at the first frame. ~210 KB per frame (chain_kb 38 MB / 5 s): 600 frames ~ 130 MB.
+2. Replay: env at boot, after the title menu: the EE thread parks, the snapshot is restored, the jobs are queued to
+   the real worker frame by frame (copied, not in place) K times, `[gsw-split]` per pass + a mean / SD line. The GS
+   thread and GPU consume the output as usual (the picture may be wrong without the GS memory state; the worker's work
+   is not), or a null sink for worker-only numbers.
+3. What it gives: identical input every pass and every launch, so the spread is clock / cache noise only (expected
+   well under 0.1 ms/f over 600 frames x K); A/B of two packages = two launches on one capture. It does not include
+   the EE's memory traffic (GameThread off): absolute worker ms/f will be lower than in game; fine for deltas of
+   worker-local changes, not for GS-thread / GPU interplay. Content caches (KeyTab, drawcache, tpart memo) see the same
+   sequence every pass: hit rates as in game after the first pass.
+4. Cost: ~300-500 lines in non-PGO files (ps2_memory.cpp, the switch runtime), PC check that a replayed pass emits the
+   same GS output hashes as the capture (existing tee machinery), one Switch build on a slot (no new PGO session: the
+   PGO TUs stay untouched), one console hold for capture + validation (3 launches, target spread < 0.1). ~2-3 agent
+   days. PC alone is not enough: x86 timings do not transfer and qemu icount ignores the memory system.
+
+**Lever (desk, task 4).** On this scene a worker gain alone buys no fps (GS thread is the limiter); the worker items
+>= 2 ms/f are only groups: the Skin / Lit SetA tag path (clipTagsT<SetA> 1.03 + mesh::tag<Skin / Lit,SetA> 1.36 +
+pathA / pro / tagCheckedA 1.40 = **3.8 ms/f** for kinds 5 / 4) and runUnlit<K> + meshu::tag / finish (3.3).
+- **Proposed worker lever: one fused native routine per Skin / Lit SetA tag** (clip test + record build + set-up in
+  one pass, no per-group dispatch / re-reads), target half of 3.8 = **-1.5 .. -2 ms/f** worker. Evidence: only the
+  function split above (no source lines in this ELF; a line split needs an ELF with DWARF lines, or wprof on a build
+  that keeps them). Risk medium; it is in the VU1 core TU, so a PGO GEN session comes with it. Not W1-style deferral:
+  that moves set-up onto the GS thread (setupRows is already 1.06 ms/f there), the limiter of this scene.
+- **For fps the GS thread has to move with it**: memmove 2.33 ms/f is its largest item (callers: `GOW_PC_SAMPLE_LR`
+  on the GS thread, one profiling launch), then submitMesh 1.28 / setupRows 1.06; lot 1 (1a + 1b ring in place, built
+  on gsw/lot1) was closed on the same noisy fight A/B (+0.23, pairs +1.36 / -0.32 / -0.36) as cpu2: both are
+  "not demonstrated", not "no gain".
+- **Order recommended**: (1) the capture / replay bench above (the only way to see < 2 ms/f); (2) re-judge the built,
+  parked flags on it at no build cost (cpu2 W1 / OREF / DRAWCACHE, lot 1a / 1b: all PC-gated); (3) the fused SetA path.
+- After the sessions: post_check (01:35-01:43) **POSTCHECK OK**: GoW II exefs main 61d8e6a8 = default, switch/gow2 =
+  log.txt / users / lang (no env.txt, no test card), G1VERIFY OK, ENVRESTORE OK (GoW 1 env.txt b9e9aa2a). Logs
+  port/bench1/sess_b1.out, sess_b2.out, post_b1.out (gitignored), runs port/cpu2ab/r51-r55_w_X.
+- **Handoff / next**: no package was built, nothing installed; update_irxp1 stays a test package. Next step needs a
+  build slot: the GSW_CAPTURE / GSW_REPLAY hooks (spec above) on the irxfix tree.
