@@ -1135,7 +1135,8 @@ the mesh vertex side (slot rows as a uniform range, after lever 1). Needs a Swit
 (1a is plain CPU-side renderer code, exact on the PC image; (2) also needs the console compare mode; (4) a WSL DKSH build).
 
 ### Lever 1, step 1: lot 1a / 1b re-judged on the GS chain bench (agent perf-gswl1, 2026-12-27, PC + console) - HANDOFF
-**Code**: ext branch **gow2-gswl1** (worktree ext/PS2Recomp-gswl1) = gow2-gswb d1549a3 + the five lot-1 commits of gsw/lot1
+**Code**: ext branch **gow2-gswl1** (worktree ext/PS2Recomp-gswl1, head **0900f42**, checked by perf-gpucut before the WSL
+cleanup) = gow2-gswb d1549a3 + the five lot-1 commits of gsw/lot1
 cherry-picked without conflict (gow2-c3 c3bcacb / bdd54c5 / ee22ed5 = lot 1a, d9dfbf0 = lot 1b, cbc6d54 = the mode map in
 gs_setstage.h; net change gs_frontend.cpp, gs_hw_backend.cpp, new gs_setstage.h, gs_mesh.h unchanged). No new code: the
 first step was to re-judge the parked lots on the bench. Flags (both off by default): `GOW_GS_SETUP_STAGE=1` (1a: the
@@ -1212,5 +1213,7 @@ Cmd in cached memory: the "write in order, never read back" rule holds.
 - Files: port/gswl1/ (pcbuild.sh, pchash.py, pchash_all.sh, build_sw.sh, build_sw_locked.sh, sess_gswl1.sh,
   sess_gswl1p.sh (+ letters A / P), absum.py, pcsum.py, absum.txt; run dirs g01-g11 and .gsw / .pcs local).
   Cleanup when done: /root/gswl1-ov (1.2 GB), /root/elf_update_gswl1.elf; rmdir /root/src-gswl1 /root/gswl1-switch-build.
+  **Done 2026-12-27 (perf-gpucut)**: /root/gswl1-ov and /root/elf_update_gswl1.elf deleted, the two empty dirs removed;
+  the package port/switch/out/update_gswl1 stays (its source is ext gow2-gswl1; lot 1a is carried on in gow2-gpucut).
   Lesson: editing a session script while bash runs it corrupts the rest of the run (bash reads the file as it goes):
   session 1 ended with a syntax error after its last run (the EXIT trap still ran: capture removed, saves verified).
