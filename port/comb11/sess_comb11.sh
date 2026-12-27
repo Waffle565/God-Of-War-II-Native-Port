@@ -50,7 +50,7 @@ pgo_pull() { # <run dir>: every .gcda by size from the listing (as port/pgo/cons
   lst=$(Fg ls switch/gow2/pgo 2>/dev/null | awk '$NF ~ /[.]gcda$/ {print $5, $NF}')
   want=$(echo "$lst" | grep -c gcda)
   while read -r sz n; do [ -n "$n" ] || continue
-    for t in 1 2 3; do [ "$(stat -c %s "$d/$n" 2>/dev/null)" = "$sz" ] && break; rm -f "$d/$n"; Fg get "switch/gow2/pgo/$n" "$d/$n" >>"$1/pgo_err.txt" 2>&1 </dev/null; done
+    for t in 1 2 3; do [ "$(stat -c %s "$d/$n" 2>/dev/null)" = "$sz" ] && break; rm -f "$d/$n"; Fg get "switch/gow2/pgo/$n" "$G2/$d/$n" >>"$1/pgo_err.txt" 2>&1 </dev/null; done
     [ "$(stat -c %s "$d/$n" 2>/dev/null)" = "$sz" ] && got=$((got + 1))
   done <<< "$lst"
   echo "pgo: $got of $want .gcda pulled ($d); $(grep -a 'pgo. dump' "$1/log.txt" 2>/dev/null | tr '\n' ' ')"

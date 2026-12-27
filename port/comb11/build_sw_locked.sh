@@ -14,5 +14,5 @@ free=$(MSYS_NO_PATHCONV=1 wsl.exe -u root -- free -g | awk '/^Mem:/{print $7}' |
 wf=$(powershell.exe -NoProfile -Command "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -d '\r')
 echo "free: WSL ${free} GB, Windows ${wf} GB"
 [ "${wf:-0}" -ge 6 ] || { echo "Windows free ${wf} GB < 6, stop"; exit 1; }
-MSYS_NO_PATHCONV=1 wsl.exe -u root -- env MODE=${MODE:-USE} PGO_DIR=${PGO_DIR:-} bash "$G/port/comb11/build_sw.sh" "$1"
+MSYS_NO_PATHCONV=1 wsl.exe -u root -- env MODE=${MODE:-USE} PGO_DIR=${PGO_DIR:-} bash "/mnt/c/Users/lovas/Claude/God Of War II/port/comb11/build_sw.sh" "$1"
 tail -6 "$G/port/comb11/build_$1.log"

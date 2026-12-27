@@ -1615,3 +1615,14 @@ of all three**; **images off vs ON identical 126 / 126, off vs check 126 / 126**
 check mode: `[cullsoa]` 233 965 SoA strips **bad 0** (12 605 declined by layout), `[stripsoa]` 74 756 **bad 0** (600
 declined by a bound), `[gs-setstage-chk]` 65 536 tags **differing 0**. ON counters `[gpu-cut]` per 600 presents ~10 466
 ATST-NEVER batches without a pass draw, 5 506 fail-draw barriers dropped.
+**Step 2, PGO.** GEN build (port/comb11/build_sw_locked.sh `MODE=GEN`: the whole ps2_runtime instrumented, overlay
+/root/comb11g-ov over cullsoa's / gswwk's / gswb's uppers, ~15 min at -j2) -> **update_comb11g** (main dd003aff, test
+only). Training session s1 (17:13-18:44, port/comb11/sess_comb11.sh `PQp`, handheld on the charger, profile claude):
+P = ON bench replay K=40, Q = flags-off bench K=40 (dumps at 120 / 170 s; every pass hash_bad 0; GEN worker ~23 ms/f), p =
+ON in game, st_RHOD50 Load + 150 s (ACCEPT / LOADCHK ok; dumps at 150 / 200 / 240 s). Heat <= 42.1 / 43.9 / 31.9 C.
+57 .gcda per run (P: 51, six non-PGO runtime files lost to a pull-path bug, fixed in the script; both PGO sources
+pulled). Default 61d8e6a8 read back after every run, capture + pgo folder removed from the SD, user saves of both games
+unchanged (2 + 7 files vs 2026-12-26_1149), **POSTCHECK OK** 19:05 (port/comb11/post_s1.out). Merge
+(port/comb11/merge.sh -> /root/pgo-data-comb11, log port/comb11/merge.txt): the three runs, then + /root/pgo-data
+(comb10's profile, untouched). gcov-tool reports "mismatched profiles" for the changed objects (ps2_vu1_core 4631 vs 4621
+functions) and skips functions whose cfg checksum differs: the old counts survive only for unchanged functions.
