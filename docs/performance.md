@@ -1247,3 +1247,67 @@ gs_dk_shaders_gen / gs_hw_backend + link) -> **update_gpucut1** (port/switch/out
 **fb1fafc2be99cc23af1413f8d69cd5b8**, ELF /root/elf_update_gpucut1.elf), test only, never a default.
 Console sessions: port/gpucut/sess_gpucut.sh (letters B / A / K / T / G / L / C, see its header), summaries
 port/gpucut/absum.py, image check port/gpucut/imgcmp_con.py. Results below (in progress).
+
+### Worker levers on the GS chain bench, step 1: real worker CPU and the bench worker profile (agent perf-gswwk, 2026-12-27, console) - HANDOFF
+**Bench CPU field fixed.** The old `cpu_*_mspf` read -1 / frames (-0.025) because the kernel refuses `svcGetInfo
+ThreadTickCount` for every handle (docs/vu1.md GOW_GSW_FINE). Ext branch **gow2-gswwk** (worktree ext/PS2Recomp-gswwk, on
+gow2-gswb d1549a3), commit 1a25cb7: each busy span reads its own core's `IdleTickCount` (which works) at both ends, so
+`cpu_X_mspf` = busy minus the time the core was idle inside the span (on-core time: the thread or a preempting one).
+Worker: always while the bench is on (2 svc per job, 74 jobs per pass). GS thread: only with **`GOW_GSW_CPU=1`** (2 svc per
+chunk). Core changes inside a span are counted (`[gsw-rep] cpu: ... core changes inside a span N`; 0 in every run).
+Package **update_gswwk1** (main 19e25a6eab9ad0cdb2fa2c4f0a4444ae, ELF /root/elf_update_gswwk1.elf, overlay /root/gswwk-ov on
+gswb's /root/gswb-ov, 6 objects + link, no PGO source; recipe port/gswwk/build_sw_locked.sh), test only.
+Console session BXXB (10:21-10:45, handheld on the charger, profile claude, K=15, the 40-frame crowd-fight capture, X =
+`GOW_GSW_CPU=1`; every launch hash_checked 1110 / hash_bad 0, draws_pf 484.1; heat <= 37.5 / 39.4 / 30.0 C):
+
+| run | wall | worker | **worker on-core** | GS thread | GS wait | **GS on-core** | GPU |
+|---|---|---|---|---|---|---|---|
+| g02 B | 15.818 | 15.366 | 15.336 | 14.895 | 1.560 | - | 14.643 |
+| g03 X | 15.868 | 15.404 | 15.359 | 14.989 | 1.608 | 11.750 | 14.646 |
+| g04 X | 15.871 | 15.375 | 15.345 | 15.004 | 1.600 | 11.779 | 14.622 |
+| g05 B | 15.828 | 15.369 | 15.337 | 15.004 | 1.660 | - | 14.639 |
+
+- **The worker is CPU-bound inside its jobs: on-core 15.34 of 15.37 ms/f (99.8 %).** No hidden wait (stage queue full,
+  mesh ring back-pressure, VU1 async) costs it anything on the bench: only less work lowers the wall.
+- The GS thread is on-core 11.77 of 15.0 ms/f: 1.6 ms/f fence wait plus **~1.6 ms/f of other off-core time** (driver mutex,
+  deko3d submit svcs, waits) inside its spans. `GOW_GSW_CPU=1` costs <= 0.05 ms/f (wall +0.05, GS +0.05: noise level).
+- update_gswwk1's base (B) reads wall 15.82 / worker 15.37, vs gswb2's 15.98 / 15.48 (gswl1 B): package-to-package
+  offset ~0.1-0.15 ms/f, so **A/B only inside one package** (flags), never across packages.
+
+**Bench worker profile** (g01_W, update_gswb2, `GOW_PC_SAMPLE=1000 GOW_PC_SAMPLE_THREADS=GSWorker GOW_PC_SAMPLE_LR=3ccd3c0-3ccd5ec`
+(memcpy in gswb2's ELF), blocks 46-56 s of the replay; port/gswwk/g01_W_wprof.txt, `MSYS_NO_PATHCONV=1 python -I
+port/wprof/wprof.py ... --elf /root/elf_update_gswb2.elf`; the sampler costs wall +0.2). In the window the worker is busy
+for the whole pass time (the svcWait samples are the inter-pass restore), so % of busy x 15.5 = ms/f: mesh tag rest 23.7 %
+(3.7 ms/f), set-up 13.1 % (2.0), clip 11.7 % (1.8), UNPACK 9.1 % (1.4), mesh key 8.8 % (1.4), GIF emit / copies 7.1 % (1.1),
+runUnlit bodies 6.1 % (1.0), VIF walk 5.7 % (0.9), tpart 4.9 % (0.8), CPU vertex kernels 4.7 % (0.7), glue 3.8 % (0.6).
+(The gswb2 ELF has DWARF lines, irxp1's had none: the stage split is not comparable to r54's line by line, only in total.)
+- **The SetA Skin / Lit group is ~3.5 ms/f on the bench** (clipTagsT<SetA>, mesh::tag<Skin / Lit,SetA>, pathA, proChecked,
+  stripSkip0<SetA>: 3.09 of the 14.01 sampled busy units = 22 %): the same size as in game (3.8). Still the only worker item
+  that can give >= 1 ms/f.
+- **memcpy on the worker ~0.78 ms/f**, by caller: `ps2_gs_stage::push` (gs_stage.cpp:298, the vector insert of each
+  submitted GIF packet: GifArbiter::submit from meshu / meshw finish and others) 38 % (~0.3), `KeyTab::rehome` (the
+  intended copy of an expired mesh key's records, cheaper than its miss) 25 % (~0.2), `Undo::put` (runUnlit<33>) 9 %,
+  meshp::flush / tpart, others. The stage-push copy could go through the existing zero-copy `directBuffer()` /
+  `commitDirect()` in the producers, but <= 0.3 ms/f is below the 0.4 threshold and the producers are in the PGO TU:
+  not built.
+- **setupRows onto the worker (lever 2) is ruled out while the worker limits**: the worker has no idle time on the bench
+  (99.8 % on-core), so 1.06 ms/f moved there would raise the wall by about that much. Lot 1a (rows on GSStage) stays the
+  placement for the combined package.
+- No env knob already in the tree moves worker work elsewhere without a cost (checked: REHOME, FPLAZY, CBMEMO, STRIPFAST,
+  FASTPOS, SEGSUBMIT, EARLYLAP, KEEPLIVE, GENFLUSH, FREUSE: all already at their measured best default).
+- Session checks: default update_irxfix read back 61d8e6a8 after every run (5 launches in 2 sessions: W 10:07-10:14, BXXB
+  10:21-10:45), capture removed from the SD, user saves UNCHANGED after both sessions (GoW II 2 files, GoW 1 7 files vs
+  2026-12-26_1149), post_check 10:47-10:56 **POSTCHECK OK** (exefs main 61d8e6a8, switch/gow2 = log.txt / users / lang,
+  G1VERIFY OK, GoW 1 env.txt b9e9aa2a). Logs port/gswwk/sess_w1.out / sess_w2.out / post_check.out (run dirs g01-g05 local).
+
+**Next (for a fresh agent).** The wall on the bench is the worker, CPU-bound, with work spread over ~12 groups; only
+the fused SetA Skin / Lit routine (~3.5 ms/f, target -1.5 .. -2) is large enough for one lever. It is in the VU1 core TU,
+so: (1) exploratory builds of it need `-Wno-error=coverage-mismatch` on the PGO sources (GCC treats a changed function's
+profile mismatch as an error; with -fprofile-partial-training the changed functions are built without profile, which biases
+the A/B against the change, so a bench gain there is a lower bound); (2) **a PGO GEN profile can be trained on the bench
+replay itself** (a GEN build of the bench package, one replay launch K=15: the worker runs exactly the game's crowd-fight
+jobs, no gameplay needed), but it covers only that scene: merge it with the existing /root/pgo-data profile rather than
+replace it, and confirm in game on another scene too. Build on /root/gswwk-ov (or gswb-ov), session port/gswwk/sess_gswwk.sh
+(`U=<package> XENV="<flags>" bash port/gswwk/sess_gswwk.sh BXXB`, B-X-X-B, K=15, A/B inside one package).
+Kept on disk: /root/gswb-ov (my overlay's lower layer: needed by gswwk builds), /root/gswwk-ov (1.2 GB),
+/root/elf_update_gswb2.elf (the profile's symbols), /root/elf_update_gswwk1.elf; delete with the line when it ends.
