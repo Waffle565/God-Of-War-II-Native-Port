@@ -1753,7 +1753,23 @@ DATE, shader blend, ordered blends. Counters in the `[gpu-cut]` line (meshsel al
 Key 206825 (the Select form) added to switch/dk_variant_keys.txt; gs_dk.cpp holds its deko3d build back without the flag.
 PC proof branch ext tmp-gpualpha-pc (= tmp-gpucut-pc + fa93833; recipes port/gpualpha/pcbuild.sh, pcrun.py, pcrun_all.sh);
 Switch recipe port/gpualpha/build_sw.sh (+ _locked, overlay /root/gpualpha-ov on /root/gpucut-ov); console session
-port/gpualpha/sess_gpualpha.sh (letters B / S / N / Q) + chain.sh. Results below (in progress).
+port/gpualpha/sess_gpualpha.sh (letters B / S / N / Q) + chain.sh.
+**PC proof** (2026-12-27 23:22-23:30, exe port/gpualpha/bin from tmp-gpualpha-pc 5a7157e, port/gpualpha/pcrun_all.sh under the
+heavy build lock: con_spir38 K=3, Switch settings `GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1`,
+`GOW_GSW_HASH=1`, census on, `GOW_GPU_IMGHASH=1`, hidden desktop, audio off; both arms with ATNEVER + KEYS): base vs
+`GOW_GPU_CUT_MESHSEL=1`: **images identical 126 / 126** (GOW_GPU_IMGHASH lines, port/gpucut/imgcmp_con.py, and the census
+image hashes 126 / 126), hash_bad 0 in every pass of both. Last pass per frame: the 2.8 vertex-alpha additive batches go
+to one draw: fragments 6.976 M -> 6.372 M (**-0.604 M**, all mesh), draws 423 -> 421, memory barriers 71 -> 68 (the
+store / replay pair); the Z-writing class unchanged. (The `too many instructions` line of the NV assembler is the
+all-kinds mesh stage, present in the earlier base runs too.)
+**deko3d table** (port/gpualpha/dkgen.sh): the one new source is the 206825 fragment stage (13d2c302cc0d0737). Two traps:
+(1) dk_shaders.py had started to build slotubo's slot-window stages for every branch, which adds uSlotWin to the draw
+family's uniform block (384 -> 400 B) and changes every draw-family binary: now only when the backend has uSlotWin (main
+27dae4a); (2) a fresh uam run gives 81 of the large mesh vertex stages a few different bytes for the same source and
+layout (not reproducible run to run here), so the committed table is gow2-gpucut's 195 binaries + the new one (ext 6ab930e).
+**Console**: 2026-12-27 ~23:35 the coordinator stopped all console use (the other agent found the console running an old
+build instead of the installed exefs override); session 1 (N / Q: the barrier share of the no-fragment floor) was still
+queued behind the lock and was stopped before it took it: nothing launched.
 **Step 4, in game (session s4, 21:16-22:49, cut by the PC blue screen at 22:49 during g21_x; run dirs kept locally in
 port/comb11/runs/s4_cut; every finished run: default 61d8e6a8 read back, launch check ok).** Crowd fight (Rhodes card copy,
 `GOW_WARP=SPIR38`, block held 230 s, runtime clocks 1785 / 460.8 / 1600, handheld on the charger), window (arrival + 30,
