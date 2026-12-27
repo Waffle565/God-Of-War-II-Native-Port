@@ -1000,6 +1000,29 @@ must use the Switch's settings: `GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GO
 with `GOW_GSW_REPLAY_SERIAL=1` (each job run alone, 0 waits): a settings difference, not an ordering one. New check aids:
 `GOW_GSW_REPLAY_SERIAL=1`, and the first 12 differing jobs printed (`[gsw-rep] hash differs: job N kind K ram R`).
 
+**Console validation (update_gswb2, 2026-12-27 03:40-04:36, handheld on the charger, profile claude, heat <= 36.8 / 40.1 /
+29.5 C, default restored + read back 61d8e6a8 after every run, user saves unchanged).** The 40-frame crowd-fight capture
+(g02, update_gswb1; the capture code is unchanged in gswb2) put back on the SD; replay at the title (port/gswb/sess_gswb.sh,
+summaries port/gswb/repsum.py). Every launch: all passes complete, hash_checked 74 / **hash_bad 0**, draws_pf 484.1 in every
+pass, ram_waits 35-36.
+| launches | warm wall | worker | GS thread | GS wait | GPU | per-launch warm range (wall / worker / GS / GPU) |
+|---|---|---|---|---|---|---|
+| g05-g09, K=5 | 15.90-16.00 | 15.48-15.51 | 14.77-14.97 | 1.42-1.60 | 14.43-14.64 | 0.10-0.20 / 0.07-0.18 / 0.27-0.64 / 0.14-0.77 |
+| g12-g13, K=15 | 15.94-16.00 | 15.49-15.56 | 14.87-14.89 | 1.50-1.53 | 14.57-14.60 | 0.24-0.31 / 0.16-0.30 / 0.77-0.81 / 0.29-0.90 |
+- **Repeatability: met on launch means, not on single passes.** The warm means of the 7 launches agree within wall 0.10,
+  worker 0.08, GS thread 0.20, GPU 0.21 ms/f (K=5: GS 0.195; the two K=15 launches: 0.015 / 0.015 / 0.06 / 0.03).
+  Single warm passes spread more on the GS thread (up to 0.8 ms/f) and the GPU (up to 0.9): the GS thread's spread is
+  its GPU fence wait (GS minus GS wait: 13.2-13.5, range 0.12-0.31), i.e. GPU timing jitter of a 40-frame pass. **Use K=15
+  and compare launch means** (one pass is ~0.7 s of play); a lever below ~0.2 ms/f on the GS thread needs more launches.
+- **Fake slowdown recovered within 0.1 ms/f on both threads.** g10 `GOW_GSW_FAKE_WORKER_US=500` (one spin per present: 42
+  per 40 frames, expected +0.525 ms/f): worker **+0.529**, GS thread -0.08, wall +0.31 (the worker is not the whole
+  critical path). g11 `GOW_GSW_FAKE_GST_US=500`: GS thread **+0.586** (+0.518 without its GPU wait, +0.068), worker -0.008.
+- Absolute level: the replay runs worker ~15.5, GS thread ~14.9 (13.4 busy), GPU ~14.6 ms/f with the EE parked (the clocks are the
+  sys-clk profile's at the title, not pinned: `[switch-power]` shows cpu 1785 MHz at t=5 s and 1020 at t=135 s): not the game's ms/f (see the
+  limit above), the bench is for differences.
+- Not done: no A/B (none was asked for tonight); the bench is ready for one: a candidate package built on gswb2, one
+  capture shared, K=15, launches alternated with the base.
+
 **What 40 frames measure.** A 40-frame capture is under one second of play (40 presents at ~55-60 fps = ~0.7 s): the bench
 says whether a change gains at that point of the crowd fight, not over the whole scene or the whole game. Repeatability
 is judged on the passes (warm spread <= 0.2 ms/f); when the spread is above that, raise K (10-20 passes), not the frame
