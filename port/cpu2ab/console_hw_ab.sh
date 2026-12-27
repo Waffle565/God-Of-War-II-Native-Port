@@ -181,6 +181,7 @@ finish() { # <run dir>
   sw_close "$1"; sleep 2
   F get switch/gow2/log.txt "$1/log.txt" >/dev/null || echo "log not pulled"
   savepath_check "$1"
+  source "$G2/port/hw/build_check.sh"; build_check "$1" # (perf-comb11: the override really ran)
   if grep -q "GOW_PC_SAMPLE" "$1/env.txt" 2>/dev/null; then # (gow2-nat30: a sampler run on a test build: its pcs files)
     for t in GameThread GSWorker GSStage GSThread; do F get switch/gow2/pcs_$t.txt "$1/pcs_$t.txt" >/dev/null 2>&1 && gzip -f "$1/pcs_$t.txt"; F rm switch/gow2/pcs_$t.txt >/dev/null 2>&1; done
   fi
