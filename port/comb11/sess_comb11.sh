@@ -123,6 +123,6 @@ print('HEAT soc %.1f pcb %.1f bat %.1f C (%d lines)%s' % (s, c, b, len(p), ' OVE
   return 0
 }
 seq=$1
-for (( i = 0; i < ${#seq}; i++ )); do one "${seq:i:1}" || break; done
+for (( i = 0; i < ${#seq}; i++ )); do [ $i -gt 0 ] && [ "${RGAP:-0}" -gt 0 ] && { echo "$(date +%T) cooling gap ${RGAP} s"; sleep $RGAP; }; one "${seq:i:1}" || break; done
 echo "session done $(date '+%H:%M') ($(( $(date +%s) - s0 )) s)"
 echo SESS_DONE
