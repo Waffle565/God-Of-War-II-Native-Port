@@ -1247,6 +1247,16 @@ gs_dk_shaders_gen / gs_hw_backend + link) -> **update_gpucut1** (port/switch/out
 **fb1fafc2be99cc23af1413f8d69cd5b8**, ELF /root/elf_update_gpucut1.elf), test only, never a default.
 Console sessions: port/gpucut/sess_gpucut.sh (letters B / A / K / T / G / L / C, see its header), summaries
 port/gpucut/absum.py, image check port/gpucut/imgcmp_con.py. Results below (in progress).
+**Console image check (session 1, 2026-12-27 10:53-11:14, sess_gpucut.sh `BGBT`, REP_K=3, `GOW_GPU_IMGHASH=1`, handheld on
+the charger, profile claude, heat <= 37.0 / 39.4 / 30.2 C, default restored + read back 61d8e6a8 after every run, capture
+removed, user saves of both games unchanged vs 2026-12-26_1149)**: G = all three cuts (`GOW_GPU_CUT_ATNEVER=1
+GOW_GPU_CUT_KEYS=1 GOW_GPU_CUT_TILEBAR=2`) and T = the tile barrier alone (level 2) against B: **111 / 111 frame images
+identical** (`python -I port/gpucut/imgcmp_con.py g01_B.img g02_G.img 37`; G vs B, T vs B, B vs B all 111 / 111),
+hash_bad 0, draws_pf 484.1 in every pass. The console prints 37 images per pass, not 42 (the PC prints 42): some presents
+of a replay pass reach GSHwBackend::Present on the PC but not on the Switch's threaded path; identical in all four runs, so
+the line-by-line compare holds. Counters (G): per 600 presents ~11 580 ATST-NEVER batches without a pass draw (5 486 of
+them barrier runs), 6 092 fail-draw barriers dropped, 42 932 tile barriers; `[gpu-cut] key=020000 / 00cc21 deko3d build
+used`. The readback makes the check runs slow (wall ~30 ms/f): their ms are not used.
 
 ### Worker levers on the GS chain bench, step 1: real worker CPU and the bench worker profile (agent perf-gswwk, 2026-12-27, console) - HANDOFF
 **Bench CPU field fixed.** The old `cpu_*_mspf` read -1 / frames (-0.025) because the kernel refuses `svcGetInfo
