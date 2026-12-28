@@ -77,3 +77,8 @@ port/gswb/cap/
 *.gswb
 port/c11d/exefs_bak/
 port/comb12/exefs_bak/
+
+# Publishing (docs/publishing.md): run save stores and title icons stay local
+port/**/store/
+port/**/store_after/
+port/switch/icons/
