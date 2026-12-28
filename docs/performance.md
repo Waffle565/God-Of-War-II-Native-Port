@@ -1898,6 +1898,11 @@ games UNCHANGED, POSTCHECK OK 03:32. **The chain's "session 1500 reported a stop
 artefact**: its `grep "STOP\|stopping"` matched the run description line (env `... GOW_THERM_STOP_C=48 ...`). Fixed in
 chain_s6.sh (499a1e7): that line is skipped, and the game log is read for a real `[switch-therm] STOP`. The 60 min
 session was then run as `HLIST=3600 bash port/comb11/chain_s6.sh` (port/comb11/chain_s6b.out).
+**s6, 60 min session (r57_h_Z, 06:35-07:40, 3888 s)**: installed test main 39e31506, build check 195 shaders, ACCEPT ok,
+54.5 fps, min 5 s 49.6 (after the boot window), 18 reload cycles (17 menu reloads, 0 deaths); per 5 min 54.2 / 55.3 /
+52.6 / 53.9 / 52.8 / 55.4 / 54.8 / 55.2 / 54.1 / 55.4 / 55.1 / 55.3 / 53.6 fps (no progressive drop); heat max soc 44.1 /
+pcb 45.7 / battery 31.3 C (no thermal stop); default 61d8e6a8 read back, switch/gow2 = log / users / lang, user saves of
+both games UNCHANGED, POSTCHECK OK 07:49, CHAIN_DONE. **The 25 min and 60 min sessions of the default-change rule: met.**
 
 ### Shuffle column chain in one pass: GOW_GPU_CUT_SHUFFUSE (agent perf-shufuse, 2026-12-28, PC + console) - exact, GPU -0.25 / -0.30 ms/f (below the 0.4 threshold), not a default
 **Step 1, map** (GPU census base run port/gpucensus/runs/cen_base3, last pass; no new instrumentation: rows of kind
