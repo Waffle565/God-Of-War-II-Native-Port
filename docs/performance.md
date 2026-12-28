@@ -1812,3 +1812,26 @@ min and a 60 min session, the full rollback test. Not installed; default stays u
 update_comb11g (package, overlay, ELF), update_cullsoa2 (package + ELF), port/cullsoa/bin. Kept for others: /root/gpucut-ov,
 /root/cullsoa-ov (lower layer of comb11-ov), update_gpucut1. Next session: `S4=xbxbsrsr bash port/comb11/chain_s4.sh`
 only after the console launches the override again (first launch must show 195 shaders / the power meter).
+**After the held-L fault (user's yes, 2026-12-27 23:4x)**: every bot button released, one launch of the installed default
+as it is (port/comb11/verify_default.sh, phase K, no install, test card in claude's folder): **193 deko3d shaders, mc2
+native store, direct hardware calls on = update_irxfix runs again**; default 61d8e6a8 read back, user saves of both games
+unchanged, POSTCHECK OK 23:58. Guards now shared: `tools/switch_bot.py release` (GoW 1 repo) and `sw_ready` releases every
+button before every launch; `port/hw/build_check.sh` (called by console_hw_ab / heat / walk after each run) marks a run
+whose log has < 190 shaders (or != EXPECT_SHADERS) "LAUNCH CHECK FAIL: build" = invalid. Recheck of every console log since
+2026-12-26 12:00 (cpu2ab, gswb, gswl1, gswwk, cullsoa, gpucut, slotubo, gpuvs, comb11): shader counts 193 (gswb-based
+branches and cpu2ab's fair runs), 195 (gpucut / gpuvs / comb11), 253 (slotubo) as expected per package; **the only
+wrong-build run is comb11's g10_b of 23:16** (already excluded). Proposal for the cause itself: docs/atmosphere-override.md.
+**Session s5 (23:58-01:43, update_comb11, `xbbxsrrssr`, RGAP 150 s; build check 195 shaders on all 10 runs; heat <= 45.1 /
+46.7 / 32.8 C; default read back after every run; user saves of both games unchanged; POSTCHECK OK 01:48).** Crowd fight,
+pooled with s4's valid runs (b: s4 g13 g20 + s5 g12 g13, g10 dropped as the heavy outlier; x: s4 g11 g12 + s5 g11 g14):
+
+| arm | launches | fps | min 5 s | worker | GS thread | GPU |
+|---|---|---|---|---|---|---|
+| b (off) | 4 | 54.96 | 50.3 | 15.70 | 15.84 | 16.51 |
+| x (ON) | 4 | 56.00 | 52.65 | 15.49 | 13.62 | 15.32 |
+| x - b | | **+1.0** | **+2.3** | -0.21 | **-2.22** | **-1.19** |
+
+Worst scene, s5 (3 + 3): cutscene minutes 2 / 3 worst 5-s window r 30.6 / 30.4, 31.2 / 31.0, 30.8 / 30.6 vs s 30.6 / 30.8,
+30.2 / 30.4, 30.8 / 30.8; audio dropped 0, missing max 31-35 k both, 989 / IRX errors none; heat equal. **The lower minima
+of s4 (29.4 / 27.0) do not repeat: noise** (s4 g16_s's 10 fps minute 4 is the end-of-scene load / FMV landing in a
+different minute). Worst scene not worse: shown (s4 + s5: 5 r, 6 s).
