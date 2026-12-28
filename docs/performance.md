@@ -1890,6 +1890,14 @@ different minute). Worst scene not worse: shown (s4 + s5: 5 r, 6 s).
   read back, saves intact) which needs the coordinator's / user's go because it installs a default. Not installed;
   default stays update_irxfix 61d8e6a8. Flags for a future default: `GOW_VU1_CULLSOA=1 GOW_GS_SETUP_STAGE=1
   GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1` (as env.txt lines or flipped defaults in a new build of gow2-comb11).
+**s6, 25 min session (r56_h_Z, 02:49-03:21, 1934 s, perf-comb11 continued 2026-12-28)**: build check 195 shaders, ACCEPT
+ok, 53.4 fps, min 5 s 47.6 (after the boot window), 8 reload cycles (6 menu reloads, 2 menu steps dropped and play went
+on, 1 death answered); per 5 min 53.2 / 54.0 / 53.7 / 53.1 / 54.2 / 54.6 fps (no progressive drop); heat max soc 44.3 /
+pcb 46.4 / battery 31.9 C (cap 48 / 48 / 38: no `[switch-therm] STOP`); default 61d8e6a8 read back, user saves of both
+games UNCHANGED, POSTCHECK OK 03:32. **The chain's "session 1500 reported a stop: no further session" was a script
+artefact**: its `grep "STOP\|stopping"` matched the run description line (env `... GOW_THERM_STOP_C=48 ...`). Fixed in
+chain_s6.sh (499a1e7): that line is skipped, and the game log is read for a real `[switch-therm] STOP`. The 60 min
+session was then run as `HLIST=3600 bash port/comb11/chain_s6.sh` (port/comb11/chain_s6b.out).
 
 ### Shuffle column chain in one pass: GOW_GPU_CUT_SHUFFUSE (agent perf-shufuse, 2026-12-28, PC + console) - exact, GPU -0.25 / -0.30 ms/f (below the 0.4 threshold), not a default
 **Step 1, map** (GPU census base run port/gpucensus/runs/cen_base3, last pass; no new instrumentation: rows of kind
