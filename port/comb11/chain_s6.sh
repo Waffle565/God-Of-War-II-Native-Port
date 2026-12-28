@@ -8,6 +8,10 @@ export MIG_PATH=switch/gow2/users/$UIDD/hw_mig.mcd CARD_PATH=switch/gow2/users/$
 for h in ${HLIST:-1500 3600}; do
   HSECS=$h EST=$((h + 900)) CAP=$((h + 1800)) MAXW=3600 bash $O/sess_walk_w.sh h Z > $C/sess_s6_$h.out 2>&1
   echo "h $h done $(date +%T)"; bash $C/pcheck.sh $C/post_s6_$h.out || { echo "POSTCHECK not OK: stop"; exit 3; }
-  grep -q "STOP\|stopping" $C/sess_s6_$h.out && { echo "session $h reported a stop: no further session"; exit 4; }
+  # (2026-12-28: skip the "run rNN ... env '...GOW_THERM_STOP_C=48...'" description line: it matched STOP and ended
+  # the chain after a clean 1500 s session; real stops print ": STOP" / "stopping" / a thermal-stop line)
+  rd=$(sed -n 's/^ACCEPT ok (\(.*\))$/\1/p' $C/sess_s6_$h.out | tail -1)
+  [ -n "$rd" ] && grep -aq "\[switch-therm\] STOP" "$rd/log.txt" && { echo "session $h: thermal stop in the game log: no further session"; exit 5; }
+  grep -v "^[0-9:]* run r[0-9]" $C/sess_s6_$h.out | grep -q "STOP\|stopping" && { echo "session $h reported a stop: no further session"; exit 4; }
 done
 echo CHAIN_DONE
