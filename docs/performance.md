@@ -1770,6 +1770,42 @@ layout (not reproducible run to run here), so the committed table is gow2-gpucut
 **Console**: 2026-12-27 ~23:35 the coordinator stopped all console use (the other agent found the console running an old
 build instead of the installed exefs override); session 1 (N / Q: the barrier share of the no-fragment floor) was still
 queued behind the lock and was stopped before it took it: nothing launched.
+**Switch build** port/gpualpha/build_sw_locked.sh -> **update_gpualpha1** (port/switch/out/update_gpualpha1, main
+**ad7f90eaf76a589ff48259f29adea7b4**, ELF /root/elf_update_gpualpha1.elf, overlay /root/gpualpha-ov 1.2 GB on
+/root/gpucut-ov; 196 deko3d shaders), test only, never a default.
+**Console** (after the held-L fix 99b1117; port/gpualpha/chain2.sh; every launch: all bot buttons released first, run
+INVALID unless the log's deko3d shader count is the expected build's (196 / update_gpuvs4 195): all passed; handheld on
+the charger, profile claude, default restored + read back 61d8e6a8 after every run, capture removed, user saves of both
+games unchanged (2 + 7 files), **POSTCHECK OK** after both sessions (02:07, 02:48)):
+- s2 image check (01:48-01:59, `BS`, REP_K=3, `GOW_GPU_IMGHASH=1`): **111 / 111 frame images identical**
+  (port/gpualpha/imgcmp_s2.txt), hash_bad 0, `[gpu-cut] key=206825 deko3d build used` in S.
+- s3 timing (02:08-02:43, `BSSBNQ`, K=15, one package; every launch 14 warm passes, hash_checked 1110 / hash_bad 0, heat
+  <= 38.9 / 40.9 / 31.2 C; port/gpualpha/absum_s3.txt, absum_nq.txt), ms/f, all arms with ATNEVER + KEYS:
+
+  | arm | launches | wall | worker | GS thread | GS wait | GS busy | GPU | draws_pf |
+  |---|---|---|---|---|---|---|---|---|
+  | B | g03 g06 | 15.954 | 15.575 | 14.289 | 1.104 | 13.185 | 13.551 (13.559 / 13.543) | 421.2 |
+  | S (MESHSEL) | g04 g05 | 15.942 | 15.552 | 14.128 | 0.969 | 13.159 | **12.714** (12.697 / 12.731) | 418.4 |
+  | delta | | -0.01 | -0.02 | -0.16 | -0.14 | -0.03 | **-0.84** | -2.8 |
+  | N (NOFILL=2, update_gpuvs4) | g07 | 15.533 | 15.196 | 12.777 | 0.008 | 12.769 | 3.601 | 421.2 |
+  | Q (N + NOBARRIER=3) | g08 | 15.547 | 15.218 | 12.739 | 0.004 | 12.735 | 3.480 | 421.2 |
+
+  **MESHSEL takes 0.84 ms/f off the GPU at 460.8 MHz, exact** (~1.0 at 384); the wall does not move (the bench worker,
+  15.5, is the limiter, as before). **Barriers in the no-fragment floor: Q - N = 0.12 ms/f** of 3.6: once the fragments
+  are gone the texture / render-target barriers cost almost nothing, i.e. their 2-3 ms in the full frame (gpu-mesh.md
+  s. 20) is the fragment work they serialise, not the barrier itself; the floor is per-draw / vertex cost.
+**Verdict / handoff**: cut `GOW_GPU_CUT_MESHSEL` (ext gow2-gpualpha 6ab930e) is exact (PC 126 / 126, console 111 / 111) and
+worth -0.84 ms/f GPU on the bench: carry it into the combined package with ATNEVER + KEYS (GPU 13.55 -> 12.71, i.e. ~2 ms/f
+below gpucut's base 14.65 together). It is the only exact one-draw class in this capture: the big pool (67.9 Z-writing
+mesh batches/f, ~1.65 M fragments) has no exact one-draw or cheaper-fail form, because with Z writes the result depends on
+the fragment order within the batch. Still to reach 384 MHz: ~1.2 ms/f more; candidates: the shuffles (1.9 ms/present,
+fusing the chain), fewer per-draw costs in the 3.6 ms floor (barriers are not it). Not done: the in-game A/B (the GPU-only
+cut cannot move fps at 460.8 in the crowd fight, gpucut s4; the combined package's in-game A/B measures it). Kept:
+/root/gpualpha-ov + /root/elf_update_gpualpha1.elf (delete with `rm -rf /root/gpualpha-ov /root/elf_update_gpualpha1.elf;
+rmdir /root/src-gpualpha /root/gpualpha-switch-build` once the combined package carries the cut), package
+port/switch/out/update_gpualpha1, PC exe port/gpualpha/bin, ext temp branch tmp-gpualpha-pc (PC proof only). Deleted:
+/root/gpuvs-ov and /root/elf_update_gpuvs4.elf (the N / Q diagnostics are done; the package update_gpuvs4 stays), the
+census CSVs of the PC proof runs. No default change (installed default stays update_irxfix).
 **Step 4, in game (session s4, 21:16-22:49, cut by the PC blue screen at 22:49 during g21_x; run dirs kept locally in
 port/comb11/runs/s4_cut; every finished run: default 61d8e6a8 read back, launch check ok).** Crowd fight (Rhodes card copy,
 `GOW_WARP=SPIR38`, block held 230 s, runtime clocks 1785 / 460.8 / 1600, handheld on the charger), window (arrival + 30,

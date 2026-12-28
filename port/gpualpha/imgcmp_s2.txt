@@ -1,0 +1,5 @@
+A port/gpualpha/g01_B.img (111 images)  B port/gpualpha/g02_S.img (111 images), 3 passes of 37
+  pass 1: identical 37 / 37
+  pass 2: identical 37 / 37
+  pass 3: identical 37 / 37
+TOTAL identical 111 / 111

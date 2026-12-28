@@ -1,0 +1,6 @@
+[gsw-rep] loaded sdmc:/switch/gow2/gswb1.gswb bytes=124724285 jobs=74 presents=42 full=40 hashes=74 K=3 ahead=2 fake_worker_us=0 fake_gst_us=0
+[gsw-rep] cold pass=1 frames=40 presents=42 jobs=74 wall_mspf=29.953 worker_mspf=15.043 gs_mspf=31.659 gswait_mspf=12.970 gpu_mspf=13.067 cpu_worker_mspf=-0.025 cpu_stage_mspf=-0.025 cpu_gs_mspf=-0.025 runs_pf=0.0 draws_pf=418.4 ram_writes=2710 ram_waits=7 hash_checked=74 hash_bad=0
+[gsw-rep] warm pass=2 frames=40 presents=42 jobs=74 wall_mspf=28.297 worker_mspf=14.748 gs_mspf=29.684 gswait_mspf=12.712 gpu_mspf=12.836 cpu_worker_mspf=-0.025 cpu_stage_mspf=-0.025 cpu_gs_mspf=-0.025 runs_pf=0.0 draws_pf=418.4 ram_writes=2532 ram_waits=8 hash_checked=74 hash_bad=0
+[gsw-rep] warm pass=3 frames=40 presents=42 jobs=74 wall_mspf=28.280 worker_mspf=14.828 gs_mspf=29.795 gswait_mspf=12.709 gpu_mspf=12.828 cpu_worker_mspf=-0.025 cpu_stage_mspf=-0.025 cpu_gs_mspf=-0.025 runs_pf=0.0 draws_pf=418.4 ram_writes=2532 ram_waits=8 hash_checked=74 hash_bad=0
+[gsw-rep] warm passes=2 (2..3) mean/sd/range ms/f: wall 28.288/0.012/0.017 worker 14.788/0.057/0.081 gs 29.739/0.078/0.110 gswait 12.711/0.002/0.003 gpu 12.832/0.006/0.008 cpu_worker -0.025/0.000/0.000 cpu_gs -0.025/0.000/0.000
+[gsw-rep] done (game thread parked; close the title)
