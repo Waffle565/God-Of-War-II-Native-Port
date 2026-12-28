@@ -8,7 +8,8 @@ source port/hw/build_lock.sh; source port/comb11/pcgate.sh ; source port/comb12/
 build_lock_wait "perf-gpunext (PC replay check)" 14400 || exit 1
 trap build_lock_release EXIT
 SW="GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_GPU_IMGHASH=1"
-for v in ${VARS:-"off:" "on:GOW_GPU_CUT_BARCHAIN=1"}; do
+IFS=';' read -r -a ARMS <<< "${VARS:-off:;on:GOW_GPU_CUT_BARCHAIN=1}"   # arms separated by ;
+for v in "${ARMS[@]}"; do
   t=${v%%:*}; e=${v#*:}
   while tasklist 2>/dev/null | grep -qi ps2EntryRunner; do sleep 20; done
   pc_gate; gradle_wait

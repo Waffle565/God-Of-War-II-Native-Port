@@ -1,5 +1,5 @@
 #!/bin/bash
-# perf-gpunext (2026-12-28, TEST PACKAGE, not installed): copy of port/comb12/build_sw.sh for ext gow2-barchain (= gow2-comb12 ccd69e8 + GOW_GPU_CUT_BARCHAIN, gs_hw_backend only); overlay /root/barchain-ov over comb12's upper /root/comb12-ov, same PGO profile. cleanup: rm -rf /root/barchain-ov /root/elf_<name>.elf; rmdir /root/src-barchain /root/barchain-switch-build. Original header below.
+# perf-gpunext (2026-12-28, TEST PACKAGE, not installed): copy of port/comb12/build_sw.sh for ext gow2-runedge (= gow2-comb12 ccd69e8 + GOW_GPU_CUT_RUNEDGE, gs_hw_backend only); overlay /root/runedge-ov over comb12's upper /root/comb12-ov, same PGO profile /root/pgo-data-comb11. cleanup: rm -rf /root/runedge-ov /root/elf_<name>.elf; rmdir /root/src-runedge /root/runedge-switch-build. Original header below.
 # comb12 (2026-12-28, TEST PACKAGE, not installed): ext gow2-comb12 = gow2-comb11 851e067 (comb11d, four flags on) + gow2-gpualpha (GOW_GPU_CUT_MESHSEL, key 206825, deko3d table 196) + MESHSEL default on. Overlay /root/comb12-ov over comb11d's upper (/root/comb11-ov), same PGO profile /root/pgo-data-comb11 (MODE=USE only). Original header (perf-comb11, 2026-12-27): ext gow2-comb11 (= gow2-gpucut: lot 1a GOW_GS_SETUP_STAGE + GPU
 # cuts ATNEVER / KEYS / TILEBAR, merged with gow2-cullsoa: GOW_VU1_CULLSOA + gswwk's bench CPU; + the setupRows hoist), all
 # flags off by default. Copy of port/cullsoa/build_sw.sh: overlay over cullsoa's upper (/root/cullsoa-ov) over gswwk's and
@@ -20,11 +20,11 @@ for d in /root/comb12-ov/iu /root/comb12-ov/su /root/comb12-ov/bu /root/comb11-o
     [ -d "$d" ] || { echo "missing lower layer $d"; exit 1; }
 done
 unset PS2X_DK_DEBUG PS2X_PGO_NOMISMATCH
-if [ "$MODE" = GEN ]; then echo "barchain: MODE=USE only"; exit 1
+if [ "$MODE" = GEN ]; then echo "runedge: MODE=USE only"; exit 1
 elif false; then
   T=comb11g; export PS2X_PGO=GEN PS2X_PGO_DIR= PS2X_PGO_SOURCES=
 elif [ "$MODE" = USE ]; then
-  T=barchain; P=${PGO_DIR:-/root/pgo-data-comb11}; [ -d "$P" ] || { echo "no $P (merge first)"; exit 1; }
+  T=runedge; P=${PGO_DIR:-/root/pgo-data-comb11}; [ -d "$P" ] || { echo "no $P (merge first)"; exit 1; }
   export PS2X_PGO=USE PS2X_PGO_DIR=$P PS2X_PGO_SOURCES="src/lib/vu/ps2_vu1_core.cpp;src/lib/ps2_vif1_interpreter.cpp"
 else echo "MODE=GEN or USE"; exit 1; fi
 O=/root/$T-ov; mkdir -p $O/su $O/sw $O/bu $O/bw $O/iu $O/iw /root/src-$T /root/$T-switch-build
@@ -37,7 +37,7 @@ unshare -m bash -c "set -euo pipefail; mount --make-rprivate /
   grep -c gow2WarpPoll \$F
   mount -t overlay overlay -o lowerdir=/root/comb12-ov/su:/root/comb11-ov/su:/root/cullsoa-ov/su:/root/gswwk-ov/su:/root/gswb-ov/su:/root/irxwarp-ov/su:/root/irxpwr-ov/su:/root/irxfix-ov/su:/root/src-comb9,upperdir=$O/su,workdir=$O/sw /root/src-$T
   mount -t overlay overlay -o lowerdir=/root/comb12-ov/bu:/root/comb11-ov/bu:/root/cullsoa-ov/bu:/root/gswwk-ov/bu:/root/gswb-ov/bu:/root/irxwarp-ov/bu:/root/irxpwr-ov/bu:/root/irxfix-ov/bu:/root/comb9-switch-build,upperdir=$O/bu,workdir=$O/bw /root/$T-switch-build
-  GOW2_OVR_PATCHES=port/irxwarp/warp_hook.patch KEEP=99 INPUTS=/root/g2sw/inputs-ee2 JOBS=2 nice -n 19 bash '$G2/tools/switch/build_private.sh' $T gow2-barchain"
+  GOW2_OVR_PATCHES=port/irxwarp/warp_hook.patch KEEP=99 INPUTS=/root/g2sw/inputs-ee2 JOBS=2 nice -n 19 bash '$G2/tools/switch/build_private.sh' $T gow2-runedge"
 ELF=/root/elf_$T.elf bash "$G2/port/switch/nsp/make_update.sh" "$1"
 mv /root/elf_$T.elf /root/elf_$1.elf
 md5sum "$G2/port/switch/out/$1/atmosphere/contents/0100D0D0600C0000/exefs/main"

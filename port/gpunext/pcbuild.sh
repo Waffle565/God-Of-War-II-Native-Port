@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# perf-gpunext (2026-12-28): copy of port/comb12/pcbuild.sh for tmp-barchain-pc (= tmp-comb12-pc + gow2-barchain d531509 cherry-picked: GOW_GPU_CUT_BARCHAIN). exe -> port/gpunext/bin. Heavy lock.
+# perf-gpunext (2026-12-28): copy of port/comb12/pcbuild.sh for PCBR (default tmp-runedge-pc = tmp-comb12-pc + gow2-runedge cherry-picked; tmp-barchain-pc = + gow2-barchain). exe -> port/gpunext/bin. Heavy lock.
 set -e
 source "/c/Users/lovas/Claude/God Of War II/port/comb11/pcgate.sh"; pc_gate
 source "/c/Users/lovas/Claude/God Of War II/port/comb12/gradle_wait.sh"; gradle_wait
 source "/c/Users/lovas/Claude/God Of War II/port/hw/build_lock.sh" 
-build_lock_wait "perf-gpunext (PC build tmp-barchain-pc)" 14400 || exit 1
+build_lock_wait "perf-gpunext (PC build ${PCBR:-tmp-runedge-pc})" 14400 || exit 1
 # gow2-comb10 (coordinator 2026-12-23, RAM): RelWithDebInfo optimisation flags (/O2 /Ob1 /DNDEBUG: same code) WITHOUT /Zi and
 # /debug (dash spelling: Git Bash rewrites a leading /O2 into a path): the runner's unity files writing one PDB through mspdbsrv took 4.3 GB. No PDB = no symbols in the exe.
 export MSYS2_ENV_CONV_EXCL=CL
@@ -14,7 +14,7 @@ T=ext/PS2Recomp-cpu2
 ORIG=$(git -C $T rev-parse --abbrev-ref HEAD); echo "tree was on $ORIG"
 restore() { git -C "$ROOT/$T" checkout -q "$ORIG" && echo "tree back on $ORIG"; build_lock_release; }
 trap restore EXIT
-git -C $T checkout -q tmp-barchain-pc || { echo "checkout tmp-barchain-pc failed"; exit 1; }
+git -C $T checkout -q ${PCBR:-tmp-runedge-pc} || { echo "checkout ${PCBR:-tmp-runedge-pc} failed"; exit 1; }
 free=$(powershell -NoProfile -c "[int]((Get-PSDrive C).Free/1GB)" | tr -d "\r"); [ "$free" -lt 10 ] && { echo "C: < 10 GB, stop"; exit 1; }  # df on /c hangs in Git Bash here
 ram=$(powershell -NoProfile -c "[int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB)" | tr -d "\r"); [ "$ram" -lt 6 ] && { echo "free RAM ${ram} GB < 6, stop"; exit 1; }
 bash tools/iop/iopn_sync.sh copy ext/PS2Recomp-cpu2/ps2xIOP/src/native
