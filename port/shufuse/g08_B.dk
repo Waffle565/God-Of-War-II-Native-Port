@@ -1,0 +1,70 @@
+[gs-dk] draws=21979 submits=109 presents=109 waits=0 wait_ms=0.0 uploads=370 upload_kb=8211 textures=273
+[gs-dk-gpu] busy_ms=925.7 clear=7.7 upload=9.8 copy=0.0 readback=0.0 acquire=11.4 draw=809.5 shuffle=43.5 present=10.4 scale=33.3
+[gs-dk-gpu-vs] 3b5a0c37=217.2/186.48M b277d635=109.2/64.45M 7ab6f1f0=100.2/66.07M c0c45b2e=99.1/56.57M 3ea47acd=95.0/39.53M f4f8c0f6=50.3/23.11M d09ee034=43.5/24.77M 1a5ff9bc=42.6/22.64M 5786cbd5=42.3/29.19M 00000001=33.3/98.61M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=100.2/66.07M p32:draw:e38c6d18=99.1/56.57M p19:draw:38cf861d=80.6/49.42M p24:draw:e30c3439=70.5/24.77M p18:draw:e38c6d18=50.3/23.11M p12:draw:658f3721=43.8/25.74M p4:shuffle:5f5948f7=43.5/24.77M p35:draw:a07bba2b=42.6/22.64M
+[gow-perf] t=5.00 window=5.00 ee_ms=1474.68 vu_ms=0.00 gs_ms=249.89 iop_ms=315.24 guest_wait_ms=3210.68 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=78.69
+[gs-dk] draws=57116 submits=289 presents=289 waits=0 wait_ms=0.0 uploads=484 upload_kb=6459 textures=464
+[gs-dk-gpu] busy_ms=2441.3 clear=22.0 upload=12.0 copy=0.0 readback=0.0 acquire=0.5 draw=2169.6 shuffle=117.8 present=28.2 scale=91.1
+[gs-dk-gpu-vs] 3b5a0c37=536.2/390.04M b277d635=301.5/177.11M 7ab6f1f0=271.8/180.02M c0c45b2e=266.7/154.90M 3ea47acd=257.7/106.77M f4f8c0f6=144.4/63.15M 5786cbd5=121.1/82.80M d09ee034=117.8/67.21M 1a5ff9bc=117.1/63.17M 00000001=91.1/266.34M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=271.8/180.02M p32:draw:e38c6d18=266.7/154.90M p19:draw:38cf861d=221.4/135.19M p24:draw:e30c3439=192.9/67.21M p18:draw:e38c6d18=144.4/63.15M p36:draw:b4679809=121.1/82.80M p4:shuffle:5f5948f7=117.8/67.21M p35:draw:a07bba2b=117.1/63.17M
+[gow-perf] t=10.00 window=5.00 ee_ms=1423.60 vu_ms=0.00 gs_ms=449.26 iop_ms=205.17 guest_wait_ms=3373.59 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=22.28
+[gs-dk] draws=58445 submits=291 presents=291 waits=0 wait_ms=0.0 uploads=300 upload_kb=300 textures=464
+[gs-dk-gpu] busy_ms=2498.1 clear=21.3 upload=4.4 copy=0.0 readback=0.0 acquire=0.5 draw=2231.6 shuffle=120.7 present=28.4 scale=91.2
+[gs-dk-gpu-vs] 3b5a0c37=549.4/399.59M b277d635=309.7/181.51M 7ab6f1f0=277.5/184.34M c0c45b2e=275.9/158.60M 3ea47acd=264.0/109.33M f4f8c0f6=154.9/64.85M 5786cbd5=123.9/84.78M d09ee034=120.7/68.81M 1a5ff9bc=119.7/64.68M 00000001=91.2/268.19M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=277.5/184.34M p32:draw:e38c6d18=275.9/158.60M p19:draw:38cf861d=227.0/138.60M p24:draw:e30c3439=197.8/68.81M p18:draw:e38c6d18=154.9/64.85M p36:draw:b4679809=123.9/84.78M p4:shuffle:5f5948f7=120.7/68.81M p35:draw:a07bba2b=119.7/64.68M
+[gow-perf] t=15.00 window=5.00 ee_ms=1376.39 vu_ms=0.00 gs_ms=442.64 iop_ms=59.54 guest_wait_ms=3566.02 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.40
+[gs-dk] draws=58343 submits=296 presents=296 waits=0 wait_ms=0.0 uploads=300 upload_kb=300 textures=464
+[gs-dk-gpu] busy_ms=2497.3 clear=21.7 upload=4.4 copy=0.0 readback=0.0 acquire=0.6 draw=2228.7 shuffle=120.7 present=28.8 scale=92.5
+[gs-dk-gpu-vs] 3b5a0c37=549.1/399.36M b277d635=309.5/181.34M 7ab6f1f0=277.6/184.32M c0c45b2e=272.6/158.59M 3ea47acd=264.0/109.32M f4f8c0f6=156.7/64.66M 5786cbd5=123.9/84.78M d09ee034=120.7/68.81M 1a5ff9bc=119.5/64.68M 00000001=92.5/272.79M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=277.6/184.32M p32:draw:e38c6d18=272.6/158.59M p19:draw:38cf861d=226.7/138.42M p24:draw:e30c3439=197.8/68.81M p18:draw:e38c6d18=156.7/64.66M p36:draw:b4679809=123.9/84.78M p4:shuffle:5f5948f7=120.7/68.81M p12:draw:658f3721=119.6/70.04M
+[gow-perf] t=20.00 window=5.00 ee_ms=1367.90 vu_ms=0.00 gs_ms=438.83 iop_ms=60.66 guest_wait_ms=3573.19 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.16
+[gs-dk] draws=58495 submits=295 presents=295 waits=0 wait_ms=0.0 uploads=300 upload_kb=300 textures=464
+[gs-dk-gpu] busy_ms=2498.2 clear=22.0 upload=4.4 copy=0.0 readback=0.0 acquire=0.5 draw=2229.4 shuffle=120.7 present=28.8 scale=92.4
+[gs-dk-gpu-vs] 3b5a0c37=549.1/399.13M b277d635=309.3/181.15M 7ab6f1f0=277.5/184.34M c0c45b2e=273.3/158.59M 3ea47acd=264.1/109.33M f4f8c0f6=156.9/64.48M 5786cbd5=123.9/84.78M d09ee034=120.7/68.81M 1a5ff9bc=119.6/64.69M 00000001=92.4/271.87M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=277.5/184.34M p32:draw:e38c6d18=273.3/158.59M p19:draw:38cf861d=226.5/138.24M p24:draw:e30c3439=197.8/68.81M p18:draw:e38c6d18=156.9/64.48M p36:draw:b4679809=123.9/84.78M p4:shuffle:5f5948f7=120.7/68.81M p35:draw:a07bba2b=119.6/64.69M
+[gow-perf] t=25.01 window=5.00 ee_ms=1371.52 vu_ms=0.00 gs_ms=445.82 iop_ms=60.48 guest_wait_ms=3568.61 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.69
+[gs-dk] draws=58674 submits=295 presents=295 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-gpu] busy_ms=2509.7 clear=21.8 upload=4.5 copy=0.0 readback=0.0 acquire=0.5 draw=2240.6 shuffle=121.1 present=28.8 scale=92.5
+[gs-dk-gpu-vs] 3b5a0c37=550.9/400.69M b277d635=310.6/181.94M 7ab6f1f0=278.4/184.93M c0c45b2e=274.3/159.11M 3ea47acd=264.9/109.68M f4f8c0f6=161.4/64.88M 5786cbd5=124.3/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.0/64.89M 00000001=92.5/271.87M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=278.4/184.93M p32:draw:e38c6d18=274.3/159.11M p19:draw:38cf861d=227.5/138.88M p24:draw:e30c3439=198.5/69.04M p18:draw:e38c6d18=161.4/64.88M p36:draw:b4679809=124.3/85.06M p4:shuffle:5f5948f7=121.1/69.04M p12:draw:658f3721=120.1/70.28M
+[gow-perf] t=30.01 window=5.00 ee_ms=1376.19 vu_ms=0.00 gs_ms=436.53 iop_ms=60.58 guest_wait_ms=3564.37 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.33
+[gs-dk] draws=58679 submits=298 presents=298 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-gpu] busy_ms=2512.1 clear=22.3 upload=4.5 copy=0.0 readback=0.0 acquire=0.5 draw=2241.5 shuffle=121.1 present=29.1 scale=93.1
+[gs-dk-gpu-vs] 3b5a0c37=550.9/400.69M b277d635=310.6/181.94M 7ab6f1f0=278.5/184.95M c0c45b2e=273.2/159.10M 3ea47acd=265.0/109.69M f4f8c0f6=164.1/64.88M 5786cbd5=124.4/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.1/64.91M 00000001=93.1/274.64M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=278.5/184.95M p32:draw:e38c6d18=273.2/159.10M p19:draw:38cf861d=227.6/138.88M p24:draw:e30c3439=198.5/69.04M p18:draw:e38c6d18=164.1/64.88M p36:draw:b4679809=124.4/85.06M p4:shuffle:5f5948f7=121.1/69.04M p35:draw:a07bba2b=120.1/64.91M
+[gow-perf] t=35.01 window=5.00 ee_ms=1381.55 vu_ms=0.00 gs_ms=436.34 iop_ms=58.78 guest_wait_ms=3560.03 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.38
+[gs-dk] draws=58623 submits=294 presents=294 waits=0 wait_ms=0.0 uploads=301 upload_kb=301 textures=464
+[gs-dk-gpu] busy_ms=2515.9 clear=21.8 upload=4.5 copy=0.0 readback=0.0 acquire=0.5 draw=2247.2 shuffle=121.1 present=28.8 scale=92.0
+[gs-dk-gpu-vs] 3b5a0c37=551.0/400.92M b277d635=310.9/182.13M 7ab6f1f0=278.5/184.94M c0c45b2e=275.4/159.13M 3ea47acd=265.0/109.68M f4f8c0f6=165.7/65.06M 5786cbd5=124.4/85.06M d09ee034=121.1/69.04M 1a5ff9bc=120.1/64.89M 00000001=92.0/270.95M
+[gs-dk-gpu-prog] p23:draw:a5e58b3e=278.5/184.94M p32:draw:e38c6d18=275.4/159.13M p19:draw:38cf861d=227.7/139.06M p24:draw:e30c3439=198.5/69.04M p18:draw:e38c6d18=165.7/65.06M p36:draw:b4679809=124.4/85.06M p4:shuffle:5f5948f7=121.1/69.04M p35:draw:a07bba2b=120.1/64.89M
+[gow-perf] t=40.01 window=5.00 ee_ms=1380.23 vu_ms=0.00 gs_ms=429.01 iop_ms=59.84 guest_wait_ms=3561.34 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1.51
+[gow-perf] t=45.01 window=5.00 ee_ms=4338.77 vu_ms=0.00 gs_ms=255.53 iop_ms=0.00 guest_wait_ms=7.13 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=940.54
+[gs-dk] draws=51827 submits=117 presents=117 waits=10 wait_ms=117.4 uploads=342 upload_kb=5993 textures=689
+[gs-dk-gpu] busy_ms=1591.0 clear=8.8 upload=7.5 copy=0.0 readback=0.0 acquire=0.2 draw=1305.3 shuffle=219.2 present=12.0 scale=38.0
+[gs-dk-gpu-vs] 3b5a0c37=351.2/283.93M f4f8c0f6=230.8/75.21M b277d635=228.3/84.18M d09ee034=219.2/128.91M f41ff93c=114.8/79.03M 8ebd988b=97.5/25.12M 79502dfe=79.3/14.00M 00000001=38.0/107.83M dced16cd=30.9/7.32M 3ea47acd=24.1/12.54M
+[gs-dk-gpu-prog] p18:draw:e38c6d18=230.8/75.21M p4:shuffle:5f5948f7=219.2/128.91M p19:draw:38cf861d=192.3/79.22M p39:draw:e38c6d18=97.5/25.12M p52:draw:cc0d0737=95.3/72.52M p53:draw:658ba1ce=87.3/25.46M p12:draw:658f3721=84.8/53.01M p20:draw:a07bba2b=75.2/13.44M
+[gow-perf] t=50.01 window=5.00 ee_ms=3675.52 vu_ms=0.00 gs_ms=416.13 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=925.37
+[gs-dk] draws=83685 submits=185 presents=185 waits=13 wait_ms=188.6 uploads=185 upload_kb=185 textures=689
+[gs-dk-gpu] busy_ms=2550.5 clear=14.2 upload=5.8 copy=0.0 readback=0.0 acquire=0.4 draw=2089.3 shuffle=361.1 present=19.1 scale=60.7
+[gs-dk-gpu-vs] 3b5a0c37=563.3/458.44M f4f8c0f6=371.5/123.14M b277d635=370.1/133.55M d09ee034=361.1/212.17M f41ff93c=188.2/131.31M 8ebd988b=160.3/41.87M 79502dfe=138.8/21.40M 00000001=60.7/170.50M dced16cd=49.6/12.20M 60866836=37.0/8.04M
+[gs-dk-gpu-prog] p18:draw:e38c6d18=371.5/123.14M p4:shuffle:5f5948f7=361.1/212.17M p19:draw:38cf861d=313.4/126.95M p39:draw:e38c6d18=160.3/41.87M p52:draw:cc0d0737=158.8/120.86M p53:draw:658ba1ce=145.5/42.43M p20:draw:a07bba2b=132.9/20.47M p12:draw:658f3721=131.0/85.63M
+[gow-perf] t=55.01 window=5.00 ee_ms=4582.87 vu_ms=0.00 gs_ms=359.75 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=1094.59
+[gs-dk] draws=83685 submits=185 presents=185 waits=15 wait_ms=196.4 uploads=185 upload_kb=185 textures=689
+[gs-dk-gpu] busy_ms=2550.2 clear=14.1 upload=7.6 copy=0.0 readback=0.0 acquire=1.6 draw=2090.1 shuffle=357.5 present=19.0 scale=60.3
+[gs-dk-gpu-vs] 3b5a0c37=564.9/458.44M f4f8c0f6=370.9/123.14M b277d635=368.8/133.55M d09ee034=357.5/212.17M f41ff93c=190.1/131.31M 8ebd988b=161.1/41.87M 79502dfe=135.6/21.39M 00000001=60.3/170.50M dced16cd=51.5/12.20M 60866836=36.9/8.04M
+[gs-dk-gpu-prog] p18:draw:e38c6d18=370.9/123.14M p4:shuffle:5f5948f7=357.5/212.17M p19:draw:38cf861d=312.2/126.95M p39:draw:e38c6d18=161.1/41.87M p52:draw:cc0d0737=159.4/120.86M p53:draw:658ba1ce=145.4/42.43M p12:draw:658f3721=130.5/85.63M p20:draw:a07bba2b=128.6/20.47M
+[gow-perf] t=60.01 window=5.00 ee_ms=2518.74 vu_ms=0.00 gs_ms=226.19 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=547.38
+[gow-perf] t=65.01 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=70.01 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=75.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=80.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=85.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=90.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=95.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=100.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=105.02 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=110.03 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=115.03 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=120.03 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=125.03 window=5.00 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00
+[gow-perf] t=134.40 window=9.37 ee_ms=0.00 vu_ms=0.00 gs_ms=0.00 iop_ms=0.00 guest_wait_ms=0.00 upload_ms=0.00 host_wait_ms=0.00 guest_flip_hz=0.00 host_hz=0.00 gsq_wait_ms=0.00

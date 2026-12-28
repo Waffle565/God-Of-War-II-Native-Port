@@ -1891,7 +1891,7 @@ different minute). Worst scene not worse: shown (s4 + s5: 5 r, 6 s).
   default stays update_irxfix 61d8e6a8. Flags for a future default: `GOW_VU1_CULLSOA=1 GOW_GS_SETUP_STAGE=1
   GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1` (as env.txt lines or flipped defaults in a new build of gow2-comb11).
 
-### Shuffle column chain in one pass: GOW_GPU_CUT_SHUFFUSE (agent perf-shufuse, 2026-12-28, PC + console) - IN PROGRESS
+### Shuffle column chain in one pass: GOW_GPU_CUT_SHUFFUSE (agent perf-shufuse, 2026-12-28, PC + console) - exact, GPU -0.25 / -0.30 ms/f (below the 0.4 threshold), not a default
 **Step 1, map** (GPU census base run port/gpucensus/runs/cen_base3, last pass; no new instrumentation: rows of kind
 shuffle in order, GL target / texture names, colour masks, changed pixels). Per frame (111 of the 126 replay frames; the
 other 15 have no shuffles) the shuffles are, in GL order:
@@ -1944,3 +1944,27 @@ lock after a wait for a game on the PC to close: con_spir38 K=3, Switch settings
 census images equal pass to pass. Every replay frame's chain (24 passes) fused (match = 8 triplets). Per frame (last
 pass, analyze.py): shuffle draws 24.1 -> 3.7, shuffle fragments 1.061 M -> 0.663 M (**-0.398 M**), draws 421 -> 400,
 FBO changes 38 -> 25, own-target shuffle barriers 9.2 -> 2.8; everything else unchanged.
+**Console** (update_shufuse1 = ext gow2-shufuse acd72f4, main md5 6ef7ddd7; update_shufuse2 = 328fa28, + test flag
+`GOW_GPU_CUT_SHUFFUSE_FULLMASK=1`: the fused pass writes all four bytes, the others are T's own; PC 126 / 126 identical too;
+md5 fad389f5; both 198 deko3d shaders = gow2-gpualpha's 196 kept binaries + the shuffuse pair, build_check ok every run;
+handheld 460.8 MHz, con_spir38 replay, cuts ATNEVER + KEYS + MESHSEL + GOW_DK_GPU_FS in every arm; port/shufuse/chain.sh,
+chain2.sh, 2026-12-28 04:50-06:25):
+- image check (REP_K=3, `GOW_GPU_IMGHASH=1`): F and M vs B **111 / 111 identical** (all [gpu-img] lines; imgcmp_con.py
+  84 / 84 over the two warm passes); hash_bad 0.
+- timing B F F B (K=15, g03-g06): F - B: **gpu -0.251**, wall +0.014, worker +0.002, GS thread +0.249, GS busy +0.293 ms/f.
+- timing B M M B (K=15, g08-g11): M - B: **gpu -0.303**, wall -0.006, worker +0.008, GS thread +0.081, GS busy +0.143 ms/f.
+  hash_bad 0 / 1110 every run, draws/frame 418.4 -> 398.1.
+- deko3d spans (dksum.py): shuffle 1.926 ms / 1.136 Mfrag per present -> plain shuffles 0.873 / 0.484 + the fused pass
+  0.760 / 0.226 (shuffuse family): the fused pass costs 3.4 ns per fragment, twice the plain shuffle's 1.7, so most of the
+  shuffle time is not per-fragment work (the span opens with an own-target barrier that drains the frame's earlier
+  fragment work; the fused pass keeps one such barrier). Removing 594 K fragments, 20 draws, 7 barriers and 13 target
+  changes saved ~0.3 ms, not the estimated 0.6-1.0.
+- GS thread: the F arm's +0.29 ms/f GS busy (M +0.14; not credible at 0.4, the GS thread is ~2.6 ms under the wall) is not
+  explained (one cached match per frame, 24 small pass copies); a check would need a CPU profile of the GS thread.
+Verdict: exact and safe behind the flag (default off), worth ~0.3 ms/f of the 1.2 ms needed for 384 MHz; FULLMASK makes
+no credible difference. Not a default by itself. Further shuffle gain would need the remaining full-frame shuffles
+(A <- G, A <- Z: 0.46 Mfrag, single passes) folded into their consumer draws, a draw-pipeline change, or fewer own-target
+barriers in the frame. Session note: chain.sh's s2 ended without its SESS_DONE line because the agent edited
+sess_shufuse.sh while that session ran (bash reads scripts as it goes): all four runs had completed, each restored the
+default (read back 61d8e6a8), the exit trap removed the capture and verified both games' saves, POSTCHECK OK. Recipes
+never edit a running session script now (sess_shufuse2.sh is a copy).
