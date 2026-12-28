@@ -2117,3 +2117,36 @@ unchanged (save_verify re-run standalone 12:56-13:01, see the note). **Note**: s
 (port/comb12/sess_s2.out) is empty: a monitor of this agent removed and recreated it after the session had opened it, so
 the session wrote into the removed file (its checks still ran: every per-run log port/comb12/runs/g0N_*.log has the
 build check, the md5 read back and the heat line). Lesson: never `rm` a file a running session writes to.
+**Console s3, crowd fight** (`bxxbdccd`, RGAP 120 s, 13:02-14:29; Rhodes card copy in claude's folder, `GOW_WARP=SPIR38`,
+block held 230 s, window (arrival + 30, + 180] s, port/bench1/spread.py, port/comb12/fight_s3.txt; one package
+update_comb12, b / d = `GOW_GPU_CUT_MESHSEL=0` (= comb11d), x / c = default; d / c with env.txt `GOW_GPU_MHZ=384` (the
+runtime's test-launch clock line, log: gpu 307.2 -> 384 MHz; sys-clk config untouched); build check 196 on all 8 runs,
+default b6136cfe read back after every run; heat <= 44.2 / 45.3 / 32.1 C), means of 2 launches, ms/f:
+
+| arm | launches | fps | min 5 s | GameThread | worker | GS thread (wait) | GPU | runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|
+| b (MESHSEL=0, 460.8) | g07 g10 | 52.45 | 48.0 | 12.45 | 16.88 | 15.55 (1.84) | 15.61 | 2104 | 518 |
+| x (default, 460.8) | g08 g09 | 55.30 | 51.4 | 12.04 | 15.85 | 13.84 (0.82) | 14.67 | 1923 | 492 |
+| d (MESHSEL=0, GPU 384) | g11 g14 | 49.38 | 44.5 | 12.10 | 15.38 | 20.01 (6.58) | 18.77 | 2056 | 526 |
+| c (default, GPU 384) | g12 g13 | **50.69** | 45.5 | 12.23 | 15.58 | 18.61 (5.29) | **17.95** | 2027 | 514 |
+
+x - b: fps +2.85, min +3.4, GPU -0.94, but b's launches had the heavier stretches of the fight (2104 vs 1923 VU runs/f,
+the scene's own noise; g07 / g10 are 2105 / 2103): the 460.8 gain is overstated. c - d at 384 (similar load, 2027 vs
+2056 runs/f): **fps +1.3, min +1.0, GPU -0.82, GS wait -1.3 ms/f**. At 384 the frame is still GPU-bound (GS thread waits
+5.3 ms/f on the GPU; GPU 17.95 ms/f): **~50.7 fps at 384 with comb12** vs 49.4 for comb11d's behaviour in the same
+session (comb11's single 384 launch g17 in perf-comb11 s4 gave 47.0: a heavier stretch). For 60 fps at 384 the GPU
+still needs ~1.3 ms/f off (17.95 -> 16.7), for a 50 fps floor the min 5 s (45.5) needs ~2 ms/f in the heavy stretches.
+s3 end: capture and env.txt removed (switch/gow2 = log.txt / users / lang, claude's folder = user.txt only), user saves of
+both games unchanged, POSTCHECK OK 14:33 (GoW II main b6136cfe = CURRENT_DEFAULT, GoW 1 exefs / env.txt verified).
+**Verdict / handoff (comb12, 2026-12-28 14:3x)**: update_comb12 is exact (PC 126 / 126 vs comb11d with and without the
+flags, console 111 / 111 MESHSEL=0 vs default) and takes **0.82 ms/f off the GPU** on the bench at 460.8 MHz (0.82 also
+in the crowd fight at 384), wall unchanged where the CPU limits. At GPU 384 the crowd fight goes 49.4 -> 50.7 fps (min 5 s
+44.5 -> 45.5), still GPU-bound. **Not installed** (default stays update_comb11d b6136cfe); the default steps (install +
+rollback test, 25 / 60 min session, save / load x3, as c11d's chain_inst.sh / sess_walk_d.sh / sess_sv_d.sh with
+`EXPECT_SHADERS=196`) are the coordinator's decision. Not tested: docked / TV, worst scene (st_RHOD50 cutscene), long
+sessions, save / load, a no-env.txt launch of update_comb12 (phase N), GPU 384 bench (only the crowd fight at 384).
+Kept: /root/comb12-ov (1.2 GB, upper over /root/comb11-ov: keep comb11-ov while comb12-ov exists),
+/root/elf_update_comb12.elf, port/switch/out/update_comb12, port/comb12/bin (PC exe), ext tmp-comb12-pc (PC proof only);
+cleanup `rm -rf /root/comb12-ov /root/elf_update_comb12.elf; rmdir /root/src-comb12 /root/comb12-switch-build`.
+/root/gpualpha-ov + /root/elf_update_gpualpha1.elf are now carried by comb12 (perf-gpualpha's note: delete them once the
+combined package carries the cut; left to the coordinator, nothing deleted here).
