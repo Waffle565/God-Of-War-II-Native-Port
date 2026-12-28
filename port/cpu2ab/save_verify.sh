@@ -12,8 +12,8 @@ if [ -z "${NOLOCK:-}" ]; then
 fi
 D="D:/Claude Archive/GoW-Saves-Backup"; RED="$G2/port/hw/redact_run.py"; SO="$O/save_one.py"
 # Reference manifests (fair-long2 2026-12-26: new backup 2026-12-26_1149; the GoW 1 one = that backup's manifest without
-# env.txt, GoW1 port/g1long/manifests/). A missing manifest is a BLOCKING failure (stop.req, exit 4), never a manual re-check.
-M2="${GOW2_MANIFEST:-$D/GoW2/2026-12-26_1149/manifest.txt}"; M1="${GOW1_MANIFEST:-C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt}"
+# env.txt, GoW1 port/g1long/manifests.local/: real account ids, local and gitignored, GoW1 docs/publishing.md). A missing manifest is a BLOCKING failure (stop.req, exit 4), never a manual re-check.
+M2="${GOW2_MANIFEST:-$D/GoW2/2026-12-26_1149/manifest.txt}"; M1="${GOW1_MANIFEST:-C:/Users/lovas/Claude/God Of War/port/g1long/manifests.local/gow1_users_play_2026-12-26_1149.txt}"
 for m in "$M2" "$M1"; do [ -f "$m" ] || { touch "$O/stop.req"; echo "USER SAVE READ-BACK NOT OK: manifest missing ($m): STOP, stop.req set"; exit 4; }; done
 cd "/c/Users/lovas/Claude/God Of War"
 rc=0

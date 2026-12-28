@@ -27,6 +27,16 @@ the disc, ISO, ELF, IRX and PAK files are ignored (`.gitignore`), the game is ow
 | Switch packages (`port/switch/nsp/romfs/`, `exefs_bak/`, built NSP / exefs) | game data and builds | ignored |
 | Console address and FTP login | network credentials | never committed: scripts read them from GoW1's local, ignored `port/switch/ftp_cred.txt` / `bot_ip.txt` |
 
+## Real ids live in gitignored local files
+
+Tools that need the real Switch account folder ids read them from local files that git ignores, never from tracked
+files: `port/cpu2ab/save_verify.sh` compares against the protected backup manifest
+`D:\Claude Archive\GoW-Saves-Backup\GoW2\<date>\manifest.txt` (outside the repo) and GoW1's gitignored
+`port/g1long/manifests.local/gow1_users_play_<date>.txt` (`GOW2_MANIFEST` / `GOW1_MANIFEST` override them); GoW1's
+g1long scripts read `port/g1long/ids.local.sh` (GoW1 docs/publishing.md). Tracked files, session summaries and docs
+write `<uid>`; console tool output goes through `port/hw/redact_run.py`. Never commit a real id, also not in a file
+name (`*.local.sh`, `*.local.txt`, `manifests.local/` are ignored in both repos).
+
 ## Audit before a push
 
 The 2026-12-28 publish was audited over the full history (every blob and commit message): console / LAN
@@ -38,7 +48,8 @@ checks before every later push; files over 50 MB must not be committed (GitHub's
 ## Local repo vs published history
 
 The published history is a filtered copy, so its commit ids differ from the local repo's history before
-2026-12-28. The local `master` is re-based on the published history once no agent is committing into it (plan in
-the publish report: back up as a bundle, replay the commits made after the snapshot onto the published tip, move
-`master` with an old-value check, keep the removed files on disk as ignored files). Until then, do not push the
-local `master` to the public repo: it still holds the unfiltered history.
+2026-12-28. The local `master` was re-based on the published history on 2026-12-28 (bundle backup
+`D:\Claude Archive\GoW-Archive\git-bundles\gow2-pre-rebase-2026-12-28.bundle`; the commits after the snapshot 9fbf527
+replayed onto the published tip; the removed icons and save stores kept on disk as ignored files). Remote `native` =
+the public repo; push `master` normally. The worktree branches (`eenat/*`, `perf/*`) still sit on the old,
+unfiltered history: never push them; move them with `git rebase --onto <published commit> 9fbf527 <branch>` first.

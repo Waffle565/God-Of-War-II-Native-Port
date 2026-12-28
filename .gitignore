@@ -83,3 +83,8 @@ port/runedge2/exefs_bak/
 port/**/store/
 port/**/store_after/
 port/switch/icons/
+
+# Real Switch account ids: local only, never in git (docs/publishing.md)
+*.local.sh
+*.local.txt
+manifests.local/
