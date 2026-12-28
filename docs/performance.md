@@ -2151,6 +2151,77 @@ cleanup `rm -rf /root/comb12-ov /root/elf_update_comb12.elf; rmdir /root/src-com
 /root/gpualpha-ov + /root/elf_update_gpualpha1.elf are now carried by comb12 (perf-gpualpha's note: delete them once the
 combined package carries the cut; left to the coordinator, nothing deleted here).
 
+### comb12 install: update_comb12 = THE CONSOLE DEFAULT since 2026-12-28 evening (agent comb12-inst)
+Same procedure as comb11d (above), recipes in port/comb12: `chain_inst.sh` (steps n1 w1 i1-i5), `sess_comb12.sh` (new
+letters N = phase N of console_hw_c11d.sh, r / s = worst scene), `sess_walk_d.sh` / `sess_sv_d.sh` (c11d's with
+update_comb12 / EXPECT_SHADERS 196), `line_comb12.txt` / `line_comb11d.txt` (the two CURRENT_DEFAULT lines). Every
+phase-N / worst-scene session backed the SD exefs (main + main.npdm) up to port/comb12/exefs_bak/<stamp> and checked its md5
+before writing; every session ended with the default restored + read back, env.txt / capture / test cards gone
+(switch/gow2 = log.txt / users / lang, claude's folder = user.txt), save_verify of both games (all profiles: unchanged) and
+POSTCHECK OK. Handheld on the charger, profile Claude, console unused at every start (title check).
+- **n1** (14:39-14:55, port/comb12/sess_n1.txt): update_comb12 as a test package with NO env.txt (checked by a listing), title
+  menu: 196 shaders, `[comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1` (CULLSOA + SETUP_STAGE), 8 `[gpu-cut]
+  presents` lines (ATNEVER), `key=00cc21 deko3d build used` (KEYS). **The MESHSEL marker `key=206825` cannot show at the
+  title menu**: no GPU mesh batch there takes a state-only alpha plan (`meshsel ... select=0 kept=0` over 4800 presents; as
+  KEYS' second key 020000, which comb11d's phase N did not show either). It shows in every in-game run without flag env:
+  the three w1 `s` runs and the i4 session (env.txt with only GOW_DK_GPU_TIME / GOW_PWR_LOG / GOW_THERM_STOP_C: the flag
+  reads "unset = on", the same with or without an env.txt), never in the `r` (=0) runs. Default b6136cfe read back.
+- **w1, worst scene** (14:56-15:53, `rssrrs`, RGAP 120; st_RHOD50 card copy, Load + 150 s: gameplay then the in-engine
+  cutscene; r = `GOW_GPU_CUT_MESHSEL=0` = comb11d's behaviour, s = default; port/comb12/worst_w1.txt), fps per minute,
+  mean / worst 5-s window:
+
+| run | min 2 | min 3 (cutscene) | audio missing max / dropped | heat soc / pcb / bat C |
+|---|---|---|---|---|
+| g16 r | 48.0 / 30.8 | 35.1 / 29.2 | 35072 / 0 | 41.3 / 42.9 / 31.1 |
+| g19 r | 48.0 / 30.8 | 35.4 / 30.2 | 30720 / 0 | 42.2 / 44.6 / 31.9 |
+| g20 r | 48.5 / 31.2 | 35.0 / 30.2 | 30720 / 0 | 42.3 / 44.2 / 32.0 |
+| g17 s | 47.9 / 30.4 | 35.3 / 30.4 | 33792 / 0 | 42.2 / 44.4 / 31.4 |
+| g18 s | 48.2 / 31.0 | 35.6 / 30.6 | 34816 / 0 | 42.2 / 43.9 / 31.6 |
+| g21 s | 48.4 / 30.8 | 35.6 / 28.6 | 30976 / 0 | 42.2 / 44.2 / 31.9 |
+
+  Means r / s: minute 2 48.17 / 48.17, cutscene minute 35.17 / 35.50; 989 ERROR none, IRX err 0, native error paths 0 in all
+  six; 196 shaders every run. **Not worse** (the one 28.6 window of g21 is inside the scene's spread: comb11's s4 had 27.0,
+  r here 29.2). Default b6136cfe read back after every run, POSTCHECK OK 16:01.
+- **Install + full rollback test** (chain_inst.sh i1-i3, 16:02-16:55; each step: CURRENT_DEFAULT line committed first, SD
+  exefs backed up + md5 checked, one phase-N launch, restore + read back, save_verify, POSTCHECK):
+
+| step | CURRENT_DEFAULT | installed before (backup) | launch shaders | read back | POSTCHECK |
+|---|---|---|---|---|---|
+| i1 install | update_comb12 | b6136cfe (exefs_bak/20261228_160329) | 196 | **a1b7785a** | OK 16:19 |
+| i2 rollback | update_comb11d | a1b7785a (exefs_bak/20261228_162020) | 195 | **b6136cfe** | OK 16:37 |
+| i3 reinstall | update_comb12 | b6136cfe (exefs_bak/20261228_163755) | 196 | **a1b7785a** | OK 16:55 |
+
+  main.npdm f5ea5ffb in every backup; user saves of both games unchanged after each step.
+- **i4, 25 min on the installed default** (r61_h_D, 16:56-17:27, sess_walk_d.sh h D, HSECS 1500: New Game arena fight kept
+  going by checkpoint restarts, power meter + thermal stop 48, no flag env): run 1864 s, 196 shaders, ACCEPT ok, clocks
+  1785 / 1600 / 460.8, **52.9 fps, min 5 s 48.8** (comb11d's r59: 54.4 / 48.0), GameThread 12.32, worker 15.79, GS thread
+  15.85 (wait 2.15), GPU 14.38 ms/f, **2059 VU runs/f, 488 draws/f** (r59: 1869 / 471: a heavier stretch of the fight; the
+  worker, which MESHSEL does not touch, is +0.87 ms/f with it), 8 loads, heat soc 45.8 / pcb 47.4 / battery 33.2 C max (no
+  thermal stop), audio 329 stats windows missing max 30720 / dropped 0, 989 ERROR none, IRX 0 / native error paths 0,
+  `key=206825 deko3d build used`, one `[gs-hw] shader error: no deko3d build` (the uber fallback also in comb11d's r59 and
+  comb11's r56, not new). Default a1b7785a read back, saves unchanged, POSTCHECK OK 17:37.
+- **i5, save / quit / reopen / load x3 on the installed default** (r62_sv_Z, 17:38-18:0x, sess_sv_d.sh: claude's test card
+  hw_test.mcd + its store, no flag env, check port/comb11/svcheck.py): all 6 launches 196 shaders + ACCEPT ok, LOADCHK ok x3;
+  3 / 3 saves loaded on a fresh boot with the bytes written (fnv de09adb3.. / e0ca012b.. / efcdfa9e..), heat <= 43.1 / 45.4
+  C; test card and store removed (switch/gow2/users = the two user.txt), default a1b7785a read back, saves unchanged,
+  POSTCHECK OK 18:13.
+**md5s**: new default update_comb12 main **a1b7785a4175ed3639305cb5bca8ebef**; fallback update_comb11d main
+**b6136cfe8e40f0ee8e93358a01a28e66**; older fallback update_irxfix 61d8e6a8b52b548b1a7a4ed4e1b94b2c (all main.npdm
+f5ea5ffbe7ab9945d71c766be288024d); the three packages in port/switch/out and in
+`D:\Claude Archive\GoW-Archive\gow2\port\switch\out\` (update_comb12 copied 2026-12-28, md5 checked).
+**Rollback** (tested as i2): put `port/comb12/line_comb11d.txt` back as CURRENT_DEFAULT, commit, then
+`EXPECT_INSTALLED=a1b7785a4175ed3639305cb5bca8ebef NPK=update_comb11d NSH_N=195 N_INSTALL=1 bash port/comb12/sess_comb12.sh N`
++ POSTCHECK (port/comb11/pcheck.sh). Session scripts restore CURRENT_DEFAULT by themselves (port/hw/cur_default.sh).
+**Not tested**: docked / TV output (every run handheld on the charger); the MESHSEL marker in a no-env.txt launch (title
+menu only: see n1; in game it shows without any flag env); i4 / i5 do not back the exefs up themselves (installed md5
+a1b7785a read back by i3's restore and the POSTCHECK before them; the content = port/switch/out/update_comb12); no 60 min
+session, no full-game walk or fullcheck suite on comb12; GPU 384 bench; other profiles only read back (save_verify), never
+launched; GoW 1 untouched (exefs / env.txt only read back by the POSTCHECK).
+**Cleanup after the pass** (docs/storage.md "comb12-inst"): deleted `/root/elf_update_gpualpha1.elf`,
+`/root/elf_update_gpucut1.elf`, `/root/elf_update_gswwk1.elf` (2.43 GB). Kept: `/root/gpualpha-ov` + `/root/gpucut-ov`
+(lower layers of /root/shufuse-ov, an open flag-off line), `/root/gswwk-ov` (a lower layer of comb11-ov / comb12-ov, the
+default's own stack), comb12-ov, comb11-ov + cullsoa-ov, the comb11d / irxfix packages.
+
 ### GPU census of comb12 and the run-edge cut: GOW_GPU_CUT_RUNEDGE (agent perf-gpunext, 2026-12-28, PC only) - test package, NOT installed
 **Why**: comb12 gives 50.7 fps at GPU 384 MHz in the crowd fight, still GPU-bound; 60 fps there needs ~1.3 ms/f more off the
 GPU (~2 ms/f in the heavy stretches). Excluded before: SLOTUBO, TILEBAR, lever 1b; done: ATNEVER, KEYS, MESHSEL, CULLSOA,

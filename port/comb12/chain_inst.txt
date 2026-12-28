@@ -1,0 +1,87 @@
+=== i1 16:02:58
+CURRENT_DEFAULT: update_comb12 main_md5=a1b7785a4175ed3639305cb5bca8ebef source=
+installed exefs backed up to port/comb12/exefs_bak/20261228_160329: main b6136cfe8e40f0ee8e93358a01a28e66, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+16:03:42 run g22_N (update_comb12 phase N, env '') battery 100 %
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+phase N: no env.txt on the SD (switch/gow2: <redacted> lang )
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+save path check ok (no env.txt): sdmc:/switch/gow2/<redacted>
+build check ok: 196 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 8 | [gpu-cut] key=00cc21 deko3d build used  | gpu-img lines 0
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 16:19:49
+=== i2 16:19:49
+CURRENT_DEFAULT: update_comb11d main_md5=b6136cfe8e40f0ee8e93358a01a28e66 source
+installed exefs backed up to port/comb12/exefs_bak/20261228_162020: main a1b7785a4175ed3639305cb5bca8ebef, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+16:20:33 run g23_N (update_comb11d phase N, env '') battery 100 %
+installed test md5 b6136cfe8e40f0ee8e93358a01a28e66 (want b6136cfe8e40f0ee8e93358a01a28e66)
+phase N: no env.txt on the SD (switch/gow2: <redacted> lang )
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+save path check ok (no env.txt): sdmc:/switch/gow2/<redacted>
+build check ok: 195 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 8 | [gpu-cut] key=00cc21 deko3d build used  | gpu-img lines 0
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 16:37:24
+=== i3 16:37:24
+CURRENT_DEFAULT: update_comb12 main_md5=a1b7785a4175ed3639305cb5bca8ebef source=
+installed exefs backed up to port/comb12/exefs_bak/20261228_163755: main b6136cfe8e40f0ee8e93358a01a28e66, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+16:38:08 run g24_N (update_comb12 phase N, env '') battery 100 %
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+phase N: no env.txt on the SD (switch/gow2: <redacted> lang )
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+save path check ok (no env.txt): sdmc:/switch/gow2/<redacted>
+build check ok: 196 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 9 | [gpu-cut] key=00cc21 deko3d build used  | gpu-img lines 0
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 16:55:18
+=== i4 16:55:18
+16:56:22 run r61_h_D (update_comb12 1, clocks 'runtime default', env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r61_h_D/run1)
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+SESS_DONE
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 17:37:46
+=== i5 17:37:46
+17:38:50 run r62_sv_Z (update_comb12 phases 1b 2 x3, claude test card) battery 100 %
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run1b)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run1b_2)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_2)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_2)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run1b_3)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_3)
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+cycle 1: saved(state 20)=True write=de09adb3cc7f06c0 load 9->11=True read=de09adb3cc7f06c0 max soc/pcb save=(41.3, 42.9) load=(42.8, 44.8) -> ok
+cycle 2: saved(state 20)=True write=e0ca012b0556089d load 9->11=True read=e0ca012b0556089d max soc/pcb save=(42.2, 43.7) load=(42.8, 44.7) -> ok
+cycle 3: saved(state 20)=True write=efcdfa9ef6ad9435 load 9->11=True read=efcdfa9ef6ad9435 max soc/pcb save=(42.4, 44.9) load=(43.1, 45.4) -> ok
+SV_DONE
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 18:13:03
+CHAIN_DONE

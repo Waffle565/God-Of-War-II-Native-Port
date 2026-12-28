@@ -1,0 +1,41 @@
+17:38:46 lock free 60 s: go
+17:38:50 run r62_sv_Z (update_comb12 phases 1b 2 x3, claude test card) battery 100 %
+C: free 165 GB
+run done 18:02:40
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run1b)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run1b_2)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_2)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_2)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run1b_3)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r62_sv_Z/run2_3)
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+restored
+exit 0
+cycle 1: saved(state 20)=True write=de09adb3cc7f06c0 load 9->11=True read=de09adb3cc7f06c0 max soc/pcb save=(41.3, 42.9) load=(42.8, 44.8) -> ok
+cycle 2: saved(state 20)=True write=e0ca012b0556089d load 9->11=True read=e0ca012b0556089d max soc/pcb save=(42.2, 43.7) load=(42.8, 44.7) -> ok
+cycle 3: saved(state 20)=True write=efcdfa9ef6ad9435 load 9->11=True read=efcdfa9ef6ad9435 max soc/pcb save=(42.4, 44.9) load=(43.1, 45.4) -> ok
+SVCHECK ok
+SV_DONE
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow2/users/<uid> attempt 1 failed: error_temp: 451 
+  LIST switch/gow2/users/<uid> attempt 2 failed: error_temp: 451 
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+  RETR switch/gow/users/<uid>/user.txt attempt 1 failed: error_temp: 451 ; 0 of 7 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 2 failed: ConnectionResetError: [WinError 10054] Connessione in corso interrotta forzatamente dall'host remoto; 0 of 7 bytes
+  RETR switch/gow/users/<uid>/play.mcd attempt 1 failed: TimeoutError: timed out; 0 of 8650752 bytes
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK

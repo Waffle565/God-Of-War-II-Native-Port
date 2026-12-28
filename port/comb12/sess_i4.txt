@@ -1,0 +1,29 @@
+16:56:18 lock free 60 s: go
+session lock taken 16:56 (h D)
+16:56:22 run r61_h_D (update_comb12 1, clocks 'runtime default', env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+C: free 167 GB
+run time 1864 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r61_h_D/run1)
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+restored
+exit 0
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+GOW_DK_GPU_TIME=1 
+| r61_h_D | D | 44 | 52.9 | 48.8 | 12.32 | 15.79 | 7.67 | 15.85 (2.15) | 28.1 | 14.38 | 29.5 | 2058.7 | 488 |
+session done 17:27 (1871 s)
+SESS_DONE
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow2/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+  RETR switch/gow/users/<uid>/play.mcd attempt 1 failed: TimeoutError: timed out; 0 of 8650752 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 1 failed: error_temp: 451 ; 0 of 10 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 2 failed: ConnectionResetError: [WinError 10054] Connessione in corso interrotta forzatamente dall'host remoto; 0 of 10 bytes
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK

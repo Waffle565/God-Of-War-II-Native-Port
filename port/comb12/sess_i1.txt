@@ -1,0 +1,36 @@
+16:03:29 lock free: go
+session lock taken 16:03 (N), CURRENT_DEFAULT update_comb12 a1b7785a4175ed3639305cb5bca8ebef
+installed exefs backed up to port/comb12/exefs_bak/20261228_160329: main b6136cfe8e40f0ee8e93358a01a28e66, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+16:03:42 run g22_N (update_comb12 phase N, env '') battery 100 %
+C: free 169 GB
+run time 341 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+phase N: no env.txt on the SD (switch/gow2: <redacted> lang )
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok (no env.txt): sdmc:/switch/gow2/<redacted>
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g22_N/runN)
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 8 | [gpu-cut] key=00cc21 deko3d build used  | gpu-img lines 0
+session done 16:09 (354 s)
+SESS_DONE
+capture removed from the SD
+env.txt not on the SD
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow2/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+  RETR switch/gow/users/<uid>/user.txt attempt 1 failed: error_temp: 451 ; 0 of 7 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 2 failed: error_temp: 451 ; 0 of 7 bytes
+  RETR switch/gow/users/<uid>/play.mcd attempt 1 failed: TimeoutError: timed out; 0 of 8650752 bytes
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK

@@ -478,3 +478,21 @@ branch gow2-irxwarp-p1 ef35a63 (gow2-irxpwr 448be2a, gow2-irxpwr2 0fe51e6 and go
 - Test package `port/switch/out/update_comb11` (39e31506, the four flags off by default) + `/root/elf_update_comb11.elf`:
   kept while the comb11 line is open (the X arm of port/c11d/sess_c11d.sh).
 - PC: `port/c11d/bin` (exe e45bd48d of ext tmp-comb11d-pc), `port/comb11/bin` (bcd847de): replay oracles, small.
+
+## comb12-inst (2026-12-28 evening): default update_comb12, update_comb11d the fallback, update_irxfix the older fallback
+- **Default package**: `port/switch/out/update_comb12` (main a1b7785a4175ed3639305cb5bca8ebef, 196 deko3d shaders, ELF
+  `/root/elf_update_comb12.elf`), built by `bash port/comb12/build_sw_locked.sh update_comb12` on `/root/comb12-ov`
+  (upper over `/root/comb11-ov`, which is over cullsoa / gswwk / gswb / irxwarp / irxpwr / irxfix uppers, comb9) with the
+  profile `/root/pgo-data-comb11`: **keep all of them** (gswwk-ov is a lower layer of the default's stack).
+- **Fallback (keep)**: `port/switch/out/update_comb11d` (b6136cfe, 195 shaders) + `/root/elf_update_comb11d.elf`; rollback
+  text `port/comb12/line_comb11d.txt`, recipe in docs/performance.md "comb12 install" (tested as its i2).
+  **Older fallback (keep)**: update_irxfix (61d8e6a8) as in "c11d" above.
+- **Archive copies** (md5 checked 2026-12-28): `D:\Claude Archive\GoW-Archive\gow2\port\switch\out\update_comb12\` next to
+  `...\update_comb11d\` and `...\update_irxfix\`. SD exefs backups of the install steps: `port/comb12/exefs_bak/<stamp>/`
+  (gitignored).
+- **Deleted** (superseded by comb12, which carries gpucut's / gpualpha's cuts and gswwk's work): `/root/elf_update_gpualpha1.elf`,
+  `/root/elf_update_gpucut1.elf`, `/root/elf_update_gswwk1.elf` (2.43 GB freed in WSL).
+- **Not deleted, on purpose**: `/root/gpualpha-ov` and `/root/gpucut-ov` are lower layers of `/root/shufuse-ov`
+  (port/shufuse/build_sw.sh; SHUFFUSE is an open flag-off test line), `/root/gswwk-ov` is a lower layer of comb11-ov /
+  comb12-ov / runedge-ov / texself (the default's own stack). Delete gpualpha-ov + gpucut-ov together with shufuse-ov once
+  the SHUFFUSE line closes (1.2 GB each).
