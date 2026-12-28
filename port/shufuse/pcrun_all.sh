@@ -9,7 +9,8 @@ build_lock_wait "perf-shufuse (PC replay proof)" 14400 || exit 1
 trap build_lock_release EXIT
 CUTS="GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1 GOW_GPU_CUT_MESHSEL=1 GOW_GPU_IMGHASH=1"
 pcfree() { powershell -NoProfile -c '$o=Get-CimInstance Win32_OperatingSystem; $g=Get-Process | Where-Object { $_.WorkingSet64 -gt 1.5GB -and $_.Name -notmatch "^(Memory Compression|vmmem|vmmemWSL|MsMpEng|chrome|claude.*|node|Code|ps2EntryRunner)$" } | Select-Object -First 1 -ExpandProperty Name; "{0} {1} {2}" -f [int]($o.FreePhysicalMemory/1MB), [int]($o.FreeVirtualMemory/1MB), $g' | tr -d '\r'; }
-for v in ${VARS:-"base:$CUTS" "fuse:$CUTS GOW_GPU_CUT_SHUFFUSE=1"}; do
+IFS=';' read -ra ARMS <<< "${VARS:-base:$CUTS;fuse:$CUTS GOW_GPU_CUT_SHUFFUSE=1}"  # VARS: arms "tag:env words", separated by ;
+for v in "${ARMS[@]}"; do
   t=${v%%:*}; e=${v#*:}
   while tasklist 2>/dev/null | grep -qi ps2EntryRunner; do sleep 20; done
   while :; do
