@@ -1835,3 +1835,22 @@ Worst scene, s5 (3 + 3): cutscene minutes 2 / 3 worst 5-s window r 30.6 / 30.4, 
 30.2 / 30.4, 30.8 / 30.8; audio dropped 0, missing max 31-35 k both, 989 / IRX errors none; heat equal. **The lower minima
 of s4 (29.4 / 27.0) do not repeat: noise** (s4 g16_s's 10 fps minute 4 is the end-of-scene load / FMV landing in a
 different minute). Worst scene not worse: shown (s4 + s5: 5 r, 6 s).
+**HANDOFF perf-comb11 (2026-12-28 01:55, context limit; fresh agent continues).**
+- Done: A (held-L fault cleared, default verified running, saves / POSTCHECK OK), B (release-all in the shared bot
+  helpers, build_check.sh in console_hw_ab / heat / walk, recheck: only comb11 g10_b of 23:16 ran the wrong build), C
+  (docs/atmosphere-override.md: per-title `config.ini` `override_key=!SR` proposal + rollback, NOT written; syntax to
+  verify first), D part 1 (s5: crowd fight 4 b + 4 x, worst scene 5 r + 6 s; table above).
+- **Running at handoff (unattended, safe)**: `port/comb11/chain_s6.sh` (started 01:51, queued behind perf-gpualpha's
+  console lock, MAXW 3600 s per session): update_comb11 + all four flags (sess_walk_w.sh arm Z, group h = New Game arena
+  fight with checkpoint restarts, power meter, thermal stop 48), first HSECS 1500 (25 min), post-check, then HSECS 3600
+  (60 min), post-check; test card in claude's folder. Results: port/comb11/chain_s6.out, sess_s6_1500.out /
+  sess_s6_3600.out, run dirs port/cpu2ab/rNN_h_Z (sess_walk_w.sh numbering), post_s6_*.out. Check there: ACCEPT, build check
+  195 shaders, heat maxima, fps per 5 min (no progressive drop), restarts ok, default read back, USER SAVES UNCHANGED.
+  If the queue timed out (QUEUE TIMEOUT in sess_s6_*.out), rerun `bash port/comb11/chain_s6.sh` (or `HLIST=3600`).
+- Default-change rule status: A/B >= 2 per side **met** (bench BXXB + crowd fight 4 + 4: fps +1.0, min +2.3, GS -2.2, GPU
+  -1.2 ms/f); worst scene not worse **met** (s5). **Still missing**: the 25 min and 60 min sessions (s6, see above),
+  a save / quit / reopen / load check on update_comb11 with the flags (as fair-readiness r46 on the default: GoW 1 repo
+  docs/fair-readiness.md), and the full rollback test (install comb11 as default -> play -> restore update_irxfix ->
+  read back, saves intact) which needs the coordinator's / user's go because it installs a default. Not installed;
+  default stays update_irxfix 61d8e6a8. Flags for a future default: `GOW_VU1_CULLSOA=1 GOW_GS_SETUP_STAGE=1
+  GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1` (as env.txt lines or flipped defaults in a new build of gow2-comb11).
