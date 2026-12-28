@@ -1,0 +1,68 @@
+=== w1 14:56:41
+14:57:25 run g16_r (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GPU_CUT_MESHSEL=0') battery 100 %
+build check ok: 196 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used  | gpu-img lines 0
+HEAT soc 41.3 pcb 42.9 bat 31.1 C (50 lines)
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 35072, dropped max 0
+  IRX nonzero lines: 0
+  fps per minute (mean/min 5-s window): 0:53.5/14.8 1:56.7/53.6 2:48.0/30.8 3:35.1/29.2 4:56.9/56.8
+15:06:40 run g17_s (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+build check ok: 196 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | gpu-img li
+HEAT soc 42.2 pcb 44.4 bat 31.4 C (49 lines)
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 33792, dropped max 0
+  IRX nonzero lines: 0
+  fps per minute (mean/min 5-s window): 0:53.7/16.2 1:56.4/54.4 2:47.9/30.4 3:35.3/30.4 4:57.2/56.8
+15:15:47 run g18_s (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+build check ok: 196 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | gpu-img li
+HEAT soc 42.2 pcb 43.9 bat 31.6 C (50 lines)
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 34816, dropped max 0
+  IRX nonzero lines: 0
+  fps per minute (mean/min 5-s window): 0:53.7/15.4 1:57.3/55.6 2:48.2/31.0 3:35.6/30.6 4:56.7/56.0
+15:24:58 run g19_r (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GPU_CUT_MESHSEL=0') battery 100 %
+build check ok: 196 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used  | gpu-img lines 0
+HEAT soc 42.2 pcb 44.6 bat 31.9 C (50 lines)
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 30720, dropped max 0
+  IRX nonzero lines: 0
+  fps per minute (mean/min 5-s window): 0:53.8/15.8 1:57.2/55.6 2:48.0/30.8 3:35.4/30.2 4:57.1/56.0
+15:34:00 run g20_r (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GPU_CUT_MESHSEL=0') battery 100 %
+build check ok: 196 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used  | gpu-img lines 0
+HEAT soc 42.3 pcb 44.2 bat 32.0 C (50 lines)
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 30720, dropped max 0
+  IRX nonzero lines: 0
+  fps per minute (mean/min 5-s window): 0:53.5/15.8 1:57.1/56.0 2:48.5/31.2 3:35.0/30.2 4:55.9/54.6
+15:43:18 run g21_s (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+build check ok: 196 deko3d shaders
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | gpu-img li
+HEAT soc 42.2 pcb 44.2 bat 31.9 C (50 lines)
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 30976, dropped max 0
+  IRX nonzero lines: 0
+  fps per minute (mean/min 5-s window): 0:53.8/16.0 1:57.1/55.2 2:48.4/30.8 3:35.6/28.6 4:56.1/55.6
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 16:01:01
+CHAIN_DONE

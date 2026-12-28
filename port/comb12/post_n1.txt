@@ -1,0 +1,7 @@
+GoW II exefs main b6136cfe8e40f0ee8e93358a01a28e66 (default b6136cfe8e40f0ee8e93358a01a28e66)
+switch/gow2: log.txt users lang 
+  [atmosphere/contents/0100D0D0600A0000/exefs] atmosphere/contents/0100D0D0600A0000/exefs: 2 files listed: main.npdm(992), main(29807260)
+  [atmosphere/contents/0100D0D0600A0000/exefs]   RETR atmosphere/contents/0100D0D0600A0000/exefs/main attempt 1 failed: TimeoutError: timed out; 0 of 29807260 bytes
+G1VERIFY OK
+ENVRESTORE OK: switch/gow/env.txt = b9e9aa2a20c807a8dbfac93cf948fdb4, switch/gow holds only: log.txt env.txt lang play.mcd users 
+POSTCHECK OK

@@ -1,0 +1,13 @@
+comb12-inst w1 (2026-12-28 14:56-15:53), worst scene: st_RHOD50 card copy, Load + 150 s (gameplay, then the in-engine
+cutscene), one package update_comb12 (not installed; comb11d b6136cfe restored + read back after every run), handheld on
+the charger, runtime clocks; r = env GOW_GPU_CUT_MESHSEL=0, s = no flag env. port/cpu2ab/aud_sum.py, per minute mean / min 5-s window.
+run   | min 1     | min 2     | min 3 (cutscene) | min 4     | audio missing max / dropped | heat soc / pcb / bat
+g16 r | 56.7/53.6 | 48.0/30.8 | 35.1/29.2        | 56.9/56.8 | 35072 / 0 | 41.3 / 42.9 / 31.1
+g19 r | 57.2/55.6 | 48.0/30.8 | 35.4/30.2        | 57.1/56.0 | 30720 / 0 | 42.2 / 44.6 / 31.9
+g20 r | 57.1/56.0 | 48.5/31.2 | 35.0/30.2        | 55.9/54.6 | 30720 / 0 | 42.3 / 44.2 / 32.0
+g17 s | 56.4/54.4 | 47.9/30.4 | 35.3/30.4        | 57.2/56.8 | 33792 / 0 | 42.2 / 44.4 / 31.4
+g18 s | 57.3/55.6 | 48.2/31.0 | 35.6/30.6        | 56.7/56.0 | 34816 / 0 | 42.2 / 43.9 / 31.6
+g21 s | 57.1/55.2 | 48.4/30.8 | 35.6/28.6        | 56.1/55.6 | 30976 / 0 | 42.2 / 44.2 / 31.9
+means: min 2 r 48.17 / s 48.17; min 3 r 35.17 / s 35.50; worst 5-s window min 3 r 29.2-30.2 / s 28.6-30.6.
+989 ERROR none, IRX err 0, native error paths 0 in all six; build check 196 every run; key=206825 used in s only.
+Verdict: not worse (means equal / +0.3; the single 28.6 window of g21 is within the scene's spread, comb11 s4 had 27.0).

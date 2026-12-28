@@ -1,0 +1,171 @@
+14:57:12 lock free: go
+session lock taken 14:57 (rssrrs), CURRENT_DEFAULT update_comb11d b6136cfe8e40f0ee8e93358a01a28e66
+installed exefs backed up to port/comb12/exefs_bak/20261228_145712: main b6136cfe8e40f0ee8e93358a01a28e66, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+14:57:25 run g16_r (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GPU_CUT_MESHSEL=0') battery 100 %
+C: free 169 GB
+run time 431 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok: sdmc:/switch/gow2/<redacted> (run nonce ok)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g16_r/run3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g16_r/run3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used  | gpu-img lines 0
+HEAT soc 41.3 pcb 42.9 bat 31.1 C (50 lines)
+  [switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+  [gow2-save] t=45.7 game state 9 -> 11
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 35072, dropped max 0
+  IRX nonzero lines: 0
+  temps: soc 34.4-41.3 pcb 38.6-42.9 bat 30.6-31.1
+  fps per minute (mean/min 5-s window): 0:53.5/14.8 1:56.7/53.6 2:48.0/30.8 3:35.1/29.2 4:56.9/56.8
+15:04:36 cooling gap 120 s
+15:06:40 run g17_s (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+C: free 169 GB
+run time 423 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok: sdmc:/switch/gow2/<redacted> (run nonce ok)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g17_s/run3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g17_s/run3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | gpu-img lines 0
+HEAT soc 42.2 pcb 44.4 bat 31.4 C (49 lines)
+  [switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+  [gow2-save] t=45.6 game state 9 -> 11
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 33792, dropped max 0
+  IRX nonzero lines: 0
+  temps: soc 35.3-42.2 pcb 39.7-44.4 bat 31.1-31.4
+  fps per minute (mean/min 5-s window): 0:53.7/16.2 1:56.4/54.4 2:47.9/30.4 3:35.3/30.4 4:57.2/56.8
+15:13:44 cooling gap 120 s
+15:15:47 run g18_s (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+C: free 169 GB
+run time 427 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok: sdmc:/switch/gow2/<redacted> (run nonce ok)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g18_s/run3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g18_s/run3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | gpu-img lines 0
+HEAT soc 42.2 pcb 43.9 bat 31.6 C (50 lines)
+  [switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+  [gow2-save] t=45.7 game state 9 -> 11
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 34816, dropped max 0
+  IRX nonzero lines: 0
+  temps: soc 35.6-42.2 pcb 39.6-43.9 bat 31.3-31.6
+  fps per minute (mean/min 5-s window): 0:53.7/15.4 1:57.3/55.6 2:48.2/31.0 3:35.6/30.6 4:56.7/56.0
+15:22:55 cooling gap 120 s
+15:24:58 run g19_r (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GPU_CUT_MESHSEL=0') battery 100 %
+C: free 169 GB
+run time 418 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok: sdmc:/switch/gow2/<redacted> (run nonce ok)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g19_r/run3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g19_r/run3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used  | gpu-img lines 0
+HEAT soc 42.2 pcb 44.6 bat 31.9 C (50 lines)
+  [switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+  [gow2-save] t=45.4 game state 9 -> 11
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 30720, dropped max 0
+  IRX nonzero lines: 0
+  temps: soc 35.7-42.2 pcb 40.4-44.6 bat 31.5-31.9
+  fps per minute (mean/min 5-s window): 0:53.8/15.8 1:57.2/55.6 2:48.0/30.8 3:35.4/30.2 4:57.1/56.0
+15:31:57 cooling gap 120 s
+15:34:00 run g20_r (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GPU_CUT_MESHSEL=0') battery 100 %
+C: free 169 GB
+run time 434 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok: sdmc:/switch/gow2/<redacted> (run nonce ok)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g20_r/run3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g20_r/run3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used  | gpu-img lines 0
+HEAT soc 42.3 pcb 44.2 bat 32.0 C (50 lines)
+  [switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+  [gow2-save] t=45.8 game state 9 -> 11
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 30720, dropped max 0
+  IRX nonzero lines: 0
+  temps: soc 35.8-42.3 pcb 40.4-44.2 bat 31.7-32.0
+  fps per minute (mean/min 5-s window): 0:53.5/15.8 1:57.1/56.0 2:48.5/31.2 3:35.0/30.2 4:55.9/54.6
+15:41:15 cooling gap 120 s
+15:43:18 run g21_s (update_comb12 phase R, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+C: free 169 GB
+run time 428 s
+installed test md5 a1b7785a4175ed3639305cb5bca8ebef (want a1b7785a4175ed3639305cb5bca8ebef)
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok: sdmc:/switch/gow2/<redacted> (run nonce ok)
+build check ok: 196 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g21_s/run3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/comb12/runs/g21_s/run3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 20 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | gpu-img lines 0
+HEAT soc 42.2 pcb 44.2 bat 31.9 C (50 lines)
+  [switch-therm] armed: stop when soc or pcb >= 48.0 C or battery >= 38.0 C in 3 readings in a row
+  [gow2-save] t=45.9 game state 9 -> 11
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 49: missing max 30976, dropped max 0
+  IRX nonzero lines: 0
+  temps: soc 35.7-42.2 pcb 40.0-44.2 bat 31.7-31.9
+  fps per minute (mean/min 5-s window): 0:53.8/16.0 1:57.1/55.2 2:48.4/30.8 3:35.6/28.6 4:56.1/55.6
+session done 15:50 (3194 s)
+SESS_DONE
+capture removed from the SD
+env.txt not on the SD
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow2/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+  LIST switch/gow/users/<uid> attempt 1 failed: TimeoutError: timed out
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+  RETR switch/gow/users/<uid>/user.txt attempt 1 failed: error_temp: 451 ; 0 of 7 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 2 failed: error_temp: 451 ; 0 of 7 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 1 failed: error_temp: 451 ; 0 of 6 bytes
+  RETR switch/gow/users/<uid>/user.txt attempt 2 failed: TimeoutError: timed out; 0 of 6 bytes
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
