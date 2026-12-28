@@ -1,0 +1,13 @@
+comb12 PC replay (2026-12-28 11:47-11:59, exe port/comb12/bin = ext tmp-comb12-pc a71b70b, con_spir38 K=3, GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1)
+d0: hash_bad       3 hash_bad=0 | [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | atnever batches=20573 runs=9747 failbar=10826
+m0: hash_bad       3 hash_bad=0 | [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | atnever batches=20573 runs=9747 failbar=10826
+d00: hash_bad       3 hash_bad=0 | [comb11d] effective GOW_GS_SETUP_STAGE=0 GOW_VU1_CULLSOA=0 | 
+d0 (no env) vs c11d d0: TOTAL identical 126 / 126
+m0 (MESHSEL=0) vs c11d d0: TOTAL identical 126 / 126
+d0 vs m0: TOTAL identical 126 / 126
+d00 (all five =0) vs c11d d00: TOTAL identical 126 / 126
+c11d d0 atnever: atnever batches=20592 runs=9756 failbar=10836
+census arms (GOW_GPU_CENSUS=1, else as d0): c1 = no env (MESHSEL on), cm0 = GOW_GPU_CUT_MESHSEL=0; mean of the last occurrence per replay frame (126 frames):
+  c1  draws/f 400.6 frags/f 24.175 M; cm0 draws/f 403.3 frags/f 26.477 M (frame 125: draws 452 vs 455, as gpualpha's alp_sel / alp_base 452 / 455)
+  c1 vs cm0 images 126 / 126 identical; c1 vs c11d d0 126 / 126 identical; hash_bad 0 every pass of both
+note: the [gpu-cut] meshsel always / zbonly / allpass / select / kept fields read 0 in every log (also gpualpha's own S runs): the 600-present counter lines come outside the replay frames, not a sign the cut is off
