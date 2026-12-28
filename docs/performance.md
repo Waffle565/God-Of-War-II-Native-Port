@@ -2003,3 +2003,70 @@ barriers in the frame. Session note: chain.sh's s2 ended without its SESS_DONE l
 sess_shufuse.sh while that session ran (bash reads scripts as it goes): all four runs had completed, each restored the
 default (read back 61d8e6a8), the exit trap removed the capture and verified both games' saves, POSTCHECK OK. Recipes
 never edit a running session script now (sess_shufuse2.sh is a copy).
+
+### comb11d: update_comb11 with its four flags on by default = THE CONSOLE DEFAULT since 2026-12-28 (agent c11d)
+**Code**: ext gow2-comb11 **851e067** (= 30081ff + the flip): `GOW_VU1_CULLSOA` and `GOW_GS_SETUP_STAGE` default 1,
+`GOW_GPU_CUT_ATNEVER` and `GOW_GPU_CUT_KEYS` default on; `=0` in env.txt turns each off (PC proof below). The edits inside
+the PGO unit's files (ps2_vu1_pkt_vtx.inl's g_soa initializer) are same-line edits, so no function of ps2_vu1_core.cpp moves
+and the profile's line checksums stay valid; `int vu1CullSoaMode()` is appended at the very end of ps2_vu1_core.cpp, and
+gs_frontend.cpp prints once `[comb11d] effective GOW_GS_SETUP_STAGE=<n> GOW_VU1_CULLSOA=<n>` (the two flags have no log
+line of their own in mode 1). On-markers of the other two: `[gpu-cut] presents=...` lines (ATNEVER) and `[gpu-cut]
+key=00cc21 / 020000 deko3d build used` (KEYS). PC branch ext tmp-comb11d-pc 4eb6f6f (= tmp-comb11-pc + the same commit).
+**Build**: `MODE=USE bash port/comb11/build_sw_locked.sh update_comb11d` (same overlay /root/comb11-ov, same profile
+/root/pgo-data-comb11, no coverage mismatch, 4 TUs rebuilt: gs_frontend, gs_dk, gs_hw_backend, ps2_vu1_core) ->
+**update_comb11d main b6136cfe8e40f0ee8e93358a01a28e66** (main.npdm f5ea5ffb, as comb11 / irxfix), log
+port/c11d/build_update_comb11d.log.
+**PC replay** (port/c11d/pcbuild.sh + pchash_all.sh, exe port/c11d/bin e45bd48d, con_spir38 K=3, Switch settings
+`GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1` + `GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1`, port/c11d/pc_result.txt):
+no flag env vs comb11 with the four flags (port/comb11/runs/comb11_rep_on): **126 / 126 identical, hash_bad 0** (74 / 74
+every pass), `[comb11d] effective ... =1 ... =1`, ATNEVER counters on; all four `=0` vs comb11 off: 126 / 126 identical,
+effective 0 / 0, no ATNEVER lines.
+**Console bench** (port/c11d/sess_c11d.sh `XDDXN`, 08:54-09:20, handheld on the charger, profile Claude; X = update_comb11 +
+flags in env.txt, D = update_comb11d, no flag in env.txt; K=15, port/c11d/absum_s3.txt), ms/f:
+
+| run | wall | worker | GS thread | GS busy | GPU |
+|---|---|---|---|---|---|
+| g01 X | 15.320 | 14.889 | 13.804 | 12.628 | 13.550 |
+| g02 D | 15.279 | 14.865 | 13.918 | 12.716 | 13.547 |
+| g03 D | 15.308 | 14.886 | 13.763 | 12.576 | 13.557 |
+| g04 X | 15.293 | 14.861 | 13.863 | 12.662 | 13.499 |
+
+D - X: wall -0.01, worker 0.00, GS 0.00, GPU +0.03: **equal** (same as comb11 X in s3: 15.32 / 14.89 / 13.88 / 13.55).
+hash_bad 0 / 1110, draws_pf 421.2 every run, 195 deko3d shaders every run, heat <= 36.8 / 39.2 / 29.9 C. D's logs show all
+four on-markers. **Phase N** (g05: NO env.txt on the SD at launch, checked by a listing; card = a copy of hw_test.mcd as
+claude's own per-account `users/<claude>/play.mcd`, removed after): log has no `[switch] env` line, `[switch] saves:
+.../users/<claude>/play.mcd (existing card)`, 195 shaders, title menu recognised, `[comb11d] effective ...=1 ...=1`,
+`[gpu-cut] presents` lines, `key=00cc21 deko3d build used`, mc2 native store + direct hardware on. Default 61d8e6a8 read
+back, saves unchanged, POSTCHECK OK.
+**Install + full rollback test** (port/c11d/chain_inst.sh, 09:32-10:17; every step: exefs main + main.npdm read from the SD
+to port/c11d/exefs_bak/<stamp> first and its md5 checked, one phase-N launch (no env.txt, title menu, Claude), the restore
+installs CURRENT_DEFAULT and reads it back, save_verify both games (all profiles), POSTCHECK):
+- i1: CURRENT_DEFAULT -> update_comb11d (committed first); installed before: 61d8e6a8; launch 195 shaders, markers on;
+  **read back b6136cfe**; saves unchanged; POSTCHECK OK 09:46.
+- i2 (rollback): CURRENT_DEFAULT -> update_irxfix; installed before: b6136cfe; launch 193 shaders; **read back 61d8e6a8**;
+  saves unchanged; POSTCHECK OK 10:01.
+- i3 (reinstall): CURRENT_DEFAULT -> update_comb11d; installed before: 61d8e6a8; launch 195; **read back b6136cfe**; saves
+  unchanged; POSTCHECK OK 10:17.
+**Session on the installed default** (i4, r59_h_D, 10:18-10:50, port/c11d/sess_walk_d.sh h D, HSECS 1500: New Game arena
+fight kept going by checkpoint restarts, power meter + thermal stop 48, no flag env): 1938 s, build check 195, ACCEPT ok,
+**54.4 fps, min 5 s 48.0** (r56 on comb11 + flags: 53.4 / 47.6), 8 loads (9 -> 11), heat max soc 45.0 / pcb 46.6 /
+battery 32.7 C (no thermal stop), audio 351 stats lines missing_audible 0 / dropped 0, IRX 0 / failsoft 0 (352 lines),
+one `[gs-hw] shader error: no deko3d build` (uber fallback of variant 000c61 at a game-state 11 -> 14 change: also in
+comb11's r56 and earlier runs, not new); default b6136cfe read back, saves unchanged, POSTCHECK OK 10:59.
+**Save / quit / reopen / load x3 on the installed default** (i5, r60_sv_Z, 11:00-11:2x, port/c11d/sess_sv_d.sh = sess_sv11.sh on
+update_comb11d without flag env, claude's test card hw_test.mcd + its store; check port/comb11/svcheck.py): all 6 launches
+195 shaders + ACCEPT ok; 3 / 3 saves loaded on a fresh boot with the bytes written (fnv 48c8d61f.. / 6aefce12.. /
+5812bed9..), heat <= 42.4 / 44.1 C; test card and store removed, default b6136cfe read back, saves unchanged, POSTCHECK.
+**Numbers behind the change** (comb11 + flags = comb11d, perf-comb11, above): crowd fight 4 + 4 **55.0 -> 56.0 fps, min 5 s
+50.3 -> 52.7**; r56 25 min 53.4 / 47.6; r57 60 min 54.5 / 49.6 (heat <= 44.1 / 45.7 / 31.3 C); r58 save / load x3 ok;
+worst scene not worse; c11d's r59 25 min 54.4 / 48.0.
+**md5s**: new default update_comb11d main **b6136cfe8e40f0ee8e93358a01a28e66**; old default / fallback update_irxfix main
+**61d8e6a8b52b548b1a7a4ed4e1b94b2c** (both main.npdm f5ea5ffbe7ab9945d71c766be288024d); packages in port/switch/out and in
+`D:\Claude Archive\GoW-Archive\gow2\port\switch\out\` (docs/storage.md "c11d").
+**Not tested**: docked / TV output (every run here and in perf-comb11 handheld on the charger); GoW 1 untouched (its exefs /
+env.txt only read back by the POSTCHECK); no full-game walk or fullcheck suite on comb11d (the fullcheck ran on comb10 /
+irxfix); other profiles only read back (save_verify), never launched.
+**Rollback** (tested as i2): put the irxfix line back (`port/c11d/line_irxfix.txt`) as CURRENT_DEFAULT, commit, then
+`EXPECT_INSTALLED=b6136cfe8e40f0ee8e93358a01a28e66 NPK=update_irxfix NSH=193 bash port/c11d/sess_c11d.sh N` + POSTCHECK.
+Session scripts restore CURRENT_DEFAULT by themselves (port/hw/cur_default.sh, console_hw*.sh restore, GoW 1
+port/g1long/post_check.sh), so nothing else hard-codes the md5.

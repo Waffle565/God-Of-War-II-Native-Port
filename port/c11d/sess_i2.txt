@@ -1,0 +1,32 @@
+09:47:28 lock free: go
+session lock taken 09:47 (N), CURRENT_DEFAULT update_irxfix 61d8e6a8b52b548b1a7a4ed4e1b94b2c
+installed exefs backed up to port/c11d/exefs_bak/20261228_094728: main b6136cfe8e40f0ee8e93358a01a28e66, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+09:47:40 run g07_N (update_irxfix phase N, env '') battery 100 %
+C: free 171 GB
+run time 342 s
+installed test md5 61d8e6a8b52b548b1a7a4ed4e1b94b2c (want 61d8e6a8b52b548b1a7a4ed4e1b94b2c)
+phase N: no env.txt on the SD (switch/gow2: <redacted> lang )
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok (no env.txt): sdmc:/switch/gow2/<redacted>
+build check ok: 193 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/c11d/runs/g07_N/runN)
+marker: no [comb11d] effective line
+marker: no [gpu-cut] presents line
+marker: no [gpu-cut] key line
+[gow2-hw] direct hardware calls: on
+[mc2] native save store: sdmc:/switch/gow2/<redacted> (format
+readback md5 61d8e6a8b52b548b1a7a4ed4e1b94b2c default 61d8e6a8b52b548b1a7a4ed4e1b94b2c
+restored
+exit 0
+markers:  | atnever lines 0 | 
+session done 09:53 (354 s)
+SESS_DONE
+capture removed from the SD
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK

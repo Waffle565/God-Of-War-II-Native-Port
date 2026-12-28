@@ -1,0 +1,32 @@
+09:33:14 lock free: go
+session lock taken 09:33 (N), CURRENT_DEFAULT update_comb11d b6136cfe8e40f0ee8e93358a01a28e66
+installed exefs backed up to port/c11d/exefs_bak/20261228_093314: main 61d8e6a8b52b548b1a7a4ed4e1b94b2c, main.npdm f5ea5ffbe7ab9945d71c766be288024d
+09:33:23 run g06_N (update_comb11d phase N, env '') battery 100 %
+C: free 171 GB
+run time 308 s
+installed test md5 b6136cfe8e40f0ee8e93358a01a28e66 (want b6136cfe8e40f0ee8e93358a01a28e66)
+phase N: no env.txt on the SD (switch/gow2: <redacted> lang )
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+save path check ok (no env.txt): sdmc:/switch/gow2/<redacted>
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/c11d/runs/g06_N/runN)
+[comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1
+[gpu-cut] presents=600 atnever batches=11663 runs=5526 failbar=6136 tilebar=0
+[gpu-cut] key=00cc21 deko3d build used
+[gow2-hw] direct hardware calls: on
+[mc2] native save store: sdmc:/switch/gow2/<redacted> (format
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | atnever lines 8 | [gpu-cut] key=00cc21 deko3d build used 
+session done 09:38 (318 s)
+SESS_DONE
+capture removed from the SD
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK

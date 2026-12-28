@@ -1,0 +1,24 @@
+10:18:32 lock free 60 s: go
+session lock taken 10:18 (h D)
+10:18:35 run r59_h_D (update_comb11d 1, clocks 'runtime default', env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+C: free 171 GB
+run time 1938 s
+installed test md5 b6136cfe8e40f0ee8e93358a01a28e66 (want b6136cfe8e40f0ee8e93358a01a28e66)
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r59_h_D/run1)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+launch check ok: GoW II (tile + title), <redacted> Claude (picker); save path checked after close
+launch check ok: GoW II title menu on screen (shot 1)
+[switch] mode handheld; clocks (Hz, start -> now): cpu 1020000000 -> 1785000000 (rc=0), emc 1331200000 -> 1600000000 (rc=0), gpu 307200000 -> 460800000 (rc=0)
+GOW_DK_GPU_TIME=1 
+| r59_h_D | D | 44 | 54.4 | 48.0 | 11.74 | 14.92 | 7.99 | 13.77 (1.26) | 26.6 | 13.97 | 29.7 | 1868.7 | 471 |
+session done 10:50 (1943 s)
+SESS_DONE
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK

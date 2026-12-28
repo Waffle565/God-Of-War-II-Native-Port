@@ -581,3 +581,15 @@ All 6 launches: build check 195 shaders, ACCEPT ok; every save loaded on a fresh
 the end: default 61d8e6a8 read back, switch/gow2 = log.txt / users / lang (no env.txt), the test card and stores removed
 from claude's folder (users/* = user.txt only), save_verify (2026-12-26_1149) UNCHANGED both games, POSTCHECK below.
 POSTCHECK OK 08:25 (port/comb11/post_sv11.out): GoW II main 61d8e6a8, switch/gow2 = log.txt / users / lang, GoW 1 env.txt restored.
+
+## Console save / quit / reopen / load x3 on the INSTALLED default update_comb11d, r60 (agent c11d, 2026-12-28 11:00-11:2x, profile Claude)
+`bash port/c11d/sess_sv_d.sh` = r58's recipe (port/comb11/sess_sv11.sh) on update_comb11d with NO flag env (the four flags
+are its defaults), claude's TEST card `users/<claude uid>/hw_test.mcd` + store, phases "1b 2 1b 2 1b 2"
+(+ GOW_DK_GPU_TIME / GOW_PWR_LOG / GOW_THERM_STOP_C=48). Installed main b6136cfe before and after (read back).
+| cycle | save (game states) | slot 2 written (fnv) | reopen + Load | read back (fnv) | heat max soc / pcb |
+|---|---|---|---|---|---|
+| 1 | reaches 20 (Save complete) | 48c8d61fae2f0088 | LOADCHK ok | 48c8d61fae2f0088 | 42.4 / 44.1 C |
+| 2 | same | 6aefce126c85ddca | LOADCHK ok | 6aefce126c85ddca | 42.0 / 43.6 C |
+| 3 | same | 5812bed99c5ec22b | LOADCHK ok | 5812bed99c5ec22b | 42.0 / 43.8 C |
+All 6 launches: build check 195 shaders, ACCEPT ok. Test card and stores removed from claude's folder, save_verify
+(2026-12-26_1149) UNCHANGED both games, POSTCHECK (port/c11d/post_i5.out).

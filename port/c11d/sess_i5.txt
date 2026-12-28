@@ -1,0 +1,35 @@
+11:00:24 lock free 60 s: go
+11:00:27 run r60_sv_Z (update_comb11d phases 1b 2 x3, claude test card) battery 100 %
+C: free 171 GB
+run done 11:25:27
+installed test md5 b6136cfe8e40f0ee8e93358a01a28e66 (want b6136cfe8e40f0ee8e93358a01a28e66)
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run1b)
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run2)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run2)
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run1b_2)
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run2_2)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run2_2)
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run1b_3)
+build check ok: 195 deko3d shaders
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run2_3)
+LOADCHK ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r60_sv_Z/run2_3)
+readback md5 b6136cfe8e40f0ee8e93358a01a28e66 default b6136cfe8e40f0ee8e93358a01a28e66
+restored
+exit 0
+cycle 1: saved(state 20)=True write=48c8d61fae2f0088 load 9->11=True read=48c8d61fae2f0088 max soc/pcb save=(41.5, 43.2) load=(42.4, 44.1) -> ok
+cycle 2: saved(state 20)=True write=6aefce126c85ddca load 9->11=True read=6aefce126c85ddca max soc/pcb save=(41.8, 43.1) load=(42.0, 43.6) -> ok
+cycle 3: saved(state 20)=True write=5812bed99c5ec22b load 9->11=True read=5812bed99c5ec22b max soc/pcb save=(42.0, 43.2) load=(42.0, 43.8) -> ok
+SVCHECK ok
+SV_DONE
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow2/users: 2 files listed: <uid>/user.txt(7), <uid>/user.txt(10)
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+server: 220 Hello! | SYST 215 UNIX Type: L8
+switch/gow: 7 files listed: play.mcd(8650752), users/<uid>/user.txt(7), users/<uid>/play.mcd(8650752), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(10), users/<uid>/play.mcd(8650752), users/<uid>/user.txt(6)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
