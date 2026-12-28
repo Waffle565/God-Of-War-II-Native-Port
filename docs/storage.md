@@ -461,3 +461,20 @@ branch gow2-irxwarp-p1 ef35a63 (gow2-irxpwr 448be2a, gow2-irxpwr2 0fe51e6 and go
   g2sw/inputs-ee2.
 - Not touched (named keep in the 2026-12-25 audit until their lines close): `/root/{cpu2,een2,pwr,stg1,comb10}-ov` and the
   ELFs of cpu2 / een2 / pwr1 / stg1 (~10 GB together).
+
+## c11d (2026-12-28): default update_comb11d, update_irxfix the fallback
+- **Default package**: `port/switch/out/update_comb11d` (main b6136cfe8e40f0ee8e93358a01a28e66, ELF
+  `/root/elf_update_comb11d.elf`), built by `MODE=USE port/comb11/build_sw_locked.sh update_comb11d` on the overlay
+  `/root/comb11-ov` (over cullsoa / gswwk / gswb / irxwarp / irxpwr / irxfix uppers, comb9) and the profile
+  `/root/pgo-data-comb11`: **keep all of them** (the default's incremental build tree and its PGO data).
+- **Fallback package (keep)**: `port/switch/out/update_irxfix` (main 61d8e6a8b52b548b1a7a4ed4e1b94b2c, the previous
+  default) + `/root/elf_update_irxfix.elf` + `irxfix-ov`. Rollback: put its CURRENT_DEFAULT line back (text in
+  `port/c11d/line_irxfix.txt`, the c11d chain's `setline irxfix`) and run any session script (its restore installs it and
+  reads the md5 back), e.g. `EXPECT_INSTALLED=b6136cfe8e40f0ee8e93358a01a28e66 NPK=update_irxfix NSH=193 bash
+  port/c11d/sess_c11d.sh N` (tested 2026-12-28, docs/performance.md "comb11d").
+- **Archive copies** (md5 checked): `D:\Claude Archive\GoW-Archive\gow2\port\switch\out\update_irxfix\` and
+  `...\update_comb11d\` (exefs main + main.npdm). The exefs read from the SD before each install step:
+  `port/c11d/exefs_bak/<stamp>/` (gitignored).
+- Test package `port/switch/out/update_comb11` (39e31506, the four flags off by default) + `/root/elf_update_comb11.elf`:
+  kept while the comb11 line is open (the X arm of port/c11d/sess_c11d.sh).
+- PC: `port/c11d/bin` (exe e45bd48d of ext tmp-comb11d-pc), `port/comb11/bin` (bcd847de): replay oracles, small.

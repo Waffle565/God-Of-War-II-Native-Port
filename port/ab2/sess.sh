@@ -11,7 +11,7 @@
 cd "$(dirname "$0")/../.."
 source port/hw/console_lock.sh
 L=port/switch/console.lock
-source port/hw/cur_default.sh # DEFN / DEFM = the CURRENT_DEFAULT line (update_irxfix since 2026-12-25)
+source port/hw/cur_default.sh # DEFN / DEFM = the CURRENT_DEFAULT line (update_comb11d since 2026-12-28; fallback update_irxfix)
 t0=$(date +%s); el() { echo $(( $(date +%s) - t0 )); }
 free0=-1; last=""
 while :; do
