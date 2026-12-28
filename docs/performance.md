@@ -2268,3 +2268,32 @@ identical. The 37.9 texSelf barriers left: 4c61 (28.6, see above) and single-tri
 **~0.07-0.23 ms/f at 384**; the 200c03 pass (212 K fragments per frame) also stops serialising: if it reached the plain
 fragment rate (3.74 vs 10.9 ns/frag at 307.2, census NS307) up to ~1.2 ms/f at 384, an upper bound. Together with
 RUNEDGE + SHUFFUSE (~0.5-1.1 ms/f at 384): ~0.6-1.3 ms/f at 384, about the 1.3 ms/f 60 fps needs in the crowd fight.
+**PC proof** (port/texself/pcbuild.sh + pchash_all.sh, heavy lock, below-normal priority, hidden desktop, audio off;
+con_spir38 K=3, `GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1`;
+port/texself/pc_result.txt): exe of tmp-texself-pc e885d54 (= tmp-runshuf-pc 35cfa36 + 7bacdbd). At 1x: off vs TEXSELF,
+RUNEDGE vs RUNEDGE + TEXSELF, comb12's own exe (no flag) vs off / TEXSELF / RUNEDGE + TEXSELF / all three (R + S + T)
+**126 / 126** each; at the default scale 2: off vs TEXSELF vs all three vs comb12_rep_d0 126 / 126 (the test always
+fails at scale 2: inert); hash_bad 0 in every pass of every arm. One all-three arm had one cold-pass frame (pass 1, frame
+24) unlike comb12; two repeats of the same arm and a RUNEDGE + SHUFFUSE repeat were 126 / 126 against comb12: the known
+cold-pass nondeterminism, not the cut (a missing barrier would show in the warm passes, which replay the same frames).
+**Switch build** port/texself/build_sw.sh (+ _locked; overlay /root/texself-ov over runedge's upper /root/runedge-ov (over
+/root/comb12-ov ...), PGO profile /root/pgo-data-comb11 reused: no PGO TU touched; only gs_hw_backend rebuilt + link, no
+coverage warning; log port/texself/build_update_runedge2.log).
+**Package**: **update_runedge2** (port/switch/out/update_runedge2, main **6863e0e1d7898346c37aea2585889505**, main.npdm
+f5ea5ffb as comb12; ELF /root/elf_update_runedge2.elf) = comb12's five default flags + RUNEDGE / SHUFFUSE /
+SHUFFUSE_FULLMASK / TEXSELF test flags (all four off by default), **198 deko3d shaders** (as update_runedge1: no shader
+change). Test only, never a default; **not run on the console** (the console was another agent's). It supersedes
+update_runedge1 for the console A/B (same B / R / S arms plus TEXSELF).
+**Console A/B to schedule** (one package, env.txt letters; session = a copy of port/comb12/sess_comb12.sh with
+`U=update_runedge2 NSH=198` and these letters; never edit a session script while it runs): B = no flag env (comb12),
+S = `GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1`, T = S + `GOW_GPU_CUT_TEXSELF=1`. (1) image check REP_K=3
+`GOW_GPU_IMGHASH=1`: S and T vs B 111 / 111 (port/gpucut/imgcmp_con.py); (2) bench K=15 `BSTB` at 460.8 (GPU ms/f; T - S
+isolates TEXSELF, T - B is the whole set; threshold 0.4); (3) crowd fight at `GOW_GPU_MHZ=384`, b / s / t pairs (fps, min
+5 s, GPU). Marker: `[gpu-cut] ... texself batches=N own=M` with M > 0 (absent without the flag; own = 0 would mean the test
+failed on the console, e.g. not at 1x).
+Kept: /root/texself-ov (1.2 GB, upper over /root/runedge-ov: keep runedge-ov and comb12-ov while it exists),
+/root/elf_update_runedge2.elf, port/texself/bin (PC exe of tmp-texself-pc), census runs port/gpucensus/runs/cen_ts_on /
+cen_rst_on and replay runs port/texself/runs (local, gitignored).
+Cleanup when done: `rm -rf /root/texself-ov /root/elf_update_runedge2.elf; rmdir /root/src-texself /root/texself-switch-build`
+(update_runedge1 / runedge-ov become removable once the console A/B uses update_runedge2).
+ext branches: gow2-texself 7bacdbd (package, = gow2-runedge 8af6c90 + the cut), PC proof only: tmp-texself-pc e885d54.
