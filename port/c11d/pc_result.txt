@@ -1,0 +1,5 @@
+c11d PC replay (2026-12-28 08:42-08:50, exe port/c11d/bin e45bd48d = ext tmp-comb11d-pc 4eb6f6f, con_spir38 K=3, Switch settings GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 + GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1)
+c11d/runs/c11d_rep_d0:       3 hash_checked=74 hash_bad=0 | [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | [gpu-cut] presents lines 2
+c11d/runs/c11d_rep_d00:       3 hash_checked=74 hash_bad=0 | [comb11d] effective GOW_GS_SETUP_STAGE=0 GOW_VU1_CULLSOA=0 | [gpu-cut] presents lines 0
+d0 (no flag env) vs comb11 ON (comb11_rep_on): TOTAL identical 126 / 126
+d00 (all four =0) vs comb11 off (comb11_rep_off): TOTAL identical 126 / 126
