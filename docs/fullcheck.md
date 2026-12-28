@@ -562,3 +562,22 @@ cursor past the newest save onto an empty slot (no load, LOADCHK FAIL, stopped b
 the GoW II Load menu opens ON the newest save. At the end the restore removed play.mcd / play.saves(.bak) from claude's
 folder (back to user.txt only); save_verify (2026-12-26_1149) UNCHANGED both games, so the user's GoW II folder
 (user.txt only, no saves) was never written.
+
+## Console save / quit / reopen / load x3 on update_comb11 + flags, r58 (perf-comb11, 2026-12-28 07:51-08:16, TEST package, profile Claude)
+`bash port/comb11/sess_sv11.sh` = `UPD=update_comb11 EXPECT_SHADERS=195 CLOCK_ENV= STAY_CMD= PB_TAIL=20 LOAD_STAY=20
+LOAD2_MOVES=0 CARD_PATH=switch/gow2/users/<claude uid>/hw_test.mcd bash port/cpu2ab/runcon_walk.sh r58_sv_Z
+"1b 2 1b 2 1b 2" "<flags>"`, flags `GOW_VU1_CULLSOA=1 GOW_GS_SETUP_STAGE=1 GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1`
+(+ GOW_DK_GPU_TIME / GOW_PWR_LOG / GOW_THERM_STOP_C=48). As r46 but on the test package (installed main 39e31506, the
+default restored and read back at the end) and on claude's TEST card (hw_test.mcd + its hw_test.saves store), not
+play.mcd. Each 1b: a fresh hw_test copy, New Game, debug save (GOW_DEBUG_SAVE=60) into slot 2, short fight, close; each
+2: reopen, Load of the newest save, gameplay, close. Check: port/comb11/svcheck.py (data01.bin fnv written in 1b = fnv
+read in the next 2, state 20 reached, LOADCHK).
+| cycle | save (game states) | slot 2 written (fnv) | reopen + Load | read back (fnv) | heat max soc / pcb |
+|---|---|---|---|---|---|
+| 1 | 11 -> 17 -> 19 -> 20 -> 11 | d7da4dcedcea1ddd | LOADCHK ok | d7da4dcedcea1ddd | 41.6 / 42.9 C |
+| 2 | same | bba20cc5272e0677 | LOADCHK ok | bba20cc5272e0677 | 42.2 / 43.9 C |
+| 3 | same | 86fc059cc934d6b0 | LOADCHK ok | 86fc059cc934d6b0 | 42.4 / 44.0 C |
+All 6 launches: build check 195 shaders, ACCEPT ok; every save loaded on a fresh boot with the exact bytes written. At
+the end: default 61d8e6a8 read back, switch/gow2 = log.txt / users / lang (no env.txt), the test card and stores removed
+from claude's folder (users/* = user.txt only), save_verify (2026-12-26_1149) UNCHANGED both games, POSTCHECK below.
+POSTCHECK OK 08:25 (port/comb11/post_sv11.out): GoW II main 61d8e6a8, switch/gow2 = log.txt / users / lang, GoW 1 env.txt restored.

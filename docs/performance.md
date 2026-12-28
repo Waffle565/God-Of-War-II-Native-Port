@@ -1903,6 +1903,28 @@ session was then run as `HLIST=3600 bash port/comb11/chain_s6.sh` (port/comb11/c
 52.6 / 53.9 / 52.8 / 55.4 / 54.8 / 55.2 / 54.1 / 55.4 / 55.1 / 55.3 / 53.6 fps (no progressive drop); heat max soc 44.1 /
 pcb 45.7 / battery 31.3 C (no thermal stop); default 61d8e6a8 read back, switch/gow2 = log / users / lang, user saves of
 both games UNCHANGED, POSTCHECK OK 07:49, CHAIN_DONE. **The 25 min and 60 min sessions of the default-change rule: met.**
+**Save / quit / reopen / load x3 on update_comb11 + flags (r58_sv_Z, 07:51-08:16, port/comb11/sess_sv11.sh, claude's
+test card): 3 / 3 saves loaded on a fresh boot with the bytes written** (fnv d7da4dce.. / bba20cc5.. / 86fc059c..), 6 / 6
+launches 195 shaders + ACCEPT ok, heat <= 42.4 / 44.0 C; default read back, saves UNCHANGED, POSTCHECK (docs/fullcheck.md
+r58).
+**HANDOFF perf-comb11 (2026-12-28 08:2x).** Default-change rule for update_comb11 + the four flags: A/B **met**, worst
+scene **met**, 25 min **met** (r56), 60 min **met** (r57), save / load x3 **met** (r58). **Only the full rollback test is
+left, and it needs the user's go** (it installs a default). Not installed; default stays update_irxfix 61d8e6a8.
+Exact steps for the rollback test (none done):
+1. A default runs with NO env.txt on the SD, so the four flags must be on in the build: commit on gow2-comb11 flipping
+   `GOW_VU1_CULLSOA` / `GOW_GS_SETUP_STAGE` / `GOW_GPU_CUT_ATNEVER` / `GOW_GPU_CUT_KEYS` to default 1 on Switch (as
+   comb10 did for GOW_CD_NATIVE etc.), build `update_comb11d` with port/comb11/build_sw_locked.sh `MODE=USE` on the same
+   merged profile (/root/pgo-data-comb11); PC: port/comb11/pchash_all.sh without env = comb11 with env (identical
+   hashes). Console: one bench pair (comb11 + env vs comb11d without env, sess_comb11.sh), images equal, 195 shaders.
+2. With the user's go: CURRENT_DEFAULT in docs/status.md -> `update_comb11d main_md5=<md5>` (previous update_irxfix
+   61d8e6a8, rollback copy port/switch/out/update_irxfix), then `UPD=update_comb11d bash port/irxdef/inst.sh c11i1`
+   (1b + Rhodes 3: ACCEPT, LOADCHK; its restore installs CURRENT_DEFAULT and reads the md5 back). Add the build check:
+   `EXPECT_SHADERS=195` and `CONSOLE_HW=port/cpu2ab/console_hw_walk.sh` (console_hw_c10.sh has no build_check).
+3. Play on the installed default: r46-style save / load x3 (`UPD=update_comb11d ON_DEFAULT=1 ... "Pb 2 Pb 2 Pb 2"`,
+   card claude's play.mcd), save_verify both games, POSTCHECK.
+4. Rollback: CURRENT_DEFAULT back to `update_irxfix main_md5=61d8e6a8b52b548b1a7a4ed4e1b94b2c`, `UPD=update_irxfix bash
+   port/irxdef/inst.sh c11rb` -> readback 61d8e6a8, port/comb11/verify_default.sh (one launch: 193 shaders), save_verify
+   both games UNCHANGED, POSTCHECK OK. Then re-install update_comb11d only if the user keeps it.
 
 ### Shuffle column chain in one pass: GOW_GPU_CUT_SHUFFUSE (agent perf-shufuse, 2026-12-28, PC + console) - exact, GPU -0.25 / -0.30 ms/f (below the 0.4 threshold), not a default
 **Step 1, map** (GPU census base run port/gpucensus/runs/cen_base3, last pass; no new instrumentation: rows of kind
