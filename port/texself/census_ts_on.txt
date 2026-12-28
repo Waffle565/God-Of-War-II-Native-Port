@@ -1,0 +1,35 @@
+run cen_ts_on: presents/pass 42 full 40 census frames 126 -> passes 3; pass 3 = frames 84..125
+  pass 1 images equal to pass 3: 42 / 42
+  pass 2 images equal to pass 3: 42 / 42
+  pass 3 images equal to pass 3: 42 / 42
+  per full frame: fragments 6371648 (22.2 per 640x448 pixel), draws 296, fbo changes 38, mem barriers 68
+    mesh         draws   193.5 frags   2670936 samples   1766300
+    plain        draws    33.5 frags   1111348 samples   1725936
+    plain+run    draws    41.6 frags   1288193 samples   1088046
+    present      draws     3.1 frags    240307 samples    240307
+    shuffle      draws    24.1 frags   1060864 samples   1060864
+  no-compare draws per frame: {}
+  draws that changed no pixel (per frame: draws, fragments):
+    mesh     dynamic:no-sample-passed                    68.1    495710
+    mesh     dynamic:same-values                          0.5       568
+    mesh     store-stage(vertex writes storage)          13.9      2425
+    plain    dynamic:no-sample-passed                     9.0      2445
+    present  clear-same-values                            0.1         0
+  texture barriers per frame (class: barriers, fragments of the draws right after them):
+    own-pixel                    5.5    901367
+    shuffle-own-target           9.2    636518
+    texself                     37.9    500122
+  fragments per frame under keys without a Switch variant: 1089262 (3 keys)
+    206825    604295
+    020000    424346
+    00cc21     60621
+pass 3: groups of >= 2 same-state draws (per frame; tbar = barriers between draws of the group)
+group                                             groups   draws    tbar     frags   disj% tbar_dj
+k00705 key4c61 p31 fbo6 cm7                          0.9    29.6    28.6    121242      0%     0.0
+k00000 keye01000 p95 fbo2 cm15                       0.9     7.4     0.0     29187      0%     0.0
+k02000 key50201000 p126 fbo2 cm15                    3.6     8.3     0.0     16890     23%     0.0
+total listed: groups 5.5 draws 45.3 tbar 28.6 frags 167319 tbar in disjoint groups 0.0
+A cen_re_on  B cen_ts_on  (bench hash_bad A 0 B 0)
+  pass 1: images identical 42 / 42
+  pass 2: images identical 42 / 42
+  pass 3: images identical 42 / 42

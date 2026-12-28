@@ -2219,3 +2219,52 @@ port/gpunext/bin (PC exe of tmp-runshuf-pc), census runs port/gpucensus/runs/cen
 Cleanup when done: `rm -rf /root/runedge-ov /root/elf_update_runedge1.elf; rmdir /root/src-runedge /root/runedge-switch-build`.
 ext branches: gow2-runedge 8af6c90 (package), gow2-barchain ab72bcb (tried, not used), PC proof only: tmp-runedge-pc e638267,
 tmp-runshuf-pc 35cfa36, tmp-barchain-pc.
+
+### texSelf own-texel cut: GOW_GPU_CUT_TEXSELF (agent perf-texself, 2026-12-28, PC only) - test package, NOT installed
+**Why**: after RUNEDGE the census's strip barriers left were texSelf: 200c03 (T8H strips, 28.7 per frame) and 4c61 (bloom
+strips, 28.6). drawRuns' texSelf rule barriers wherever two triangles' vertex boxes touch, so every 32 px strip and each
+half of it got its own barrier.
+**What the two batches read** (`GOW_GS_HW_TEXSELFLOG` on the con_spir38 replay at 1x, port/texself/runs/texself_rep_diag2):
+- 200c03 = selfKind 2 (the CT32 frame at FBP 8 read back as PSMT8H at TBP 0x100, TBW 8 = FBW, point sampled): 16 sprites
+  of 32 x 448, u = x and v = y (FST). Every fragment reads exactly the texel it writes.
+- 4c61 = selfKind 1 (the 256 x 256 CT24 bloom target read as itself, **bilinear**), ping-pong 32 px strips at u = x - 0.5 /
+  u = x + 0.5: strip k's taps reach column 32 k - 1 (written by strip k - 1 just before: a real read-after-write) or
+  32 k + 32 (written by strip k + 1 just after: write-after-read), and its two halves read each other's pixels. Every
+  barrier there is needed: **no exact cut** for 4c61 (a reorder would change what the GS reads).
+**The cut**: ext branch **gow2-texself** (worktree ext/PS2Recomp-barchain, from gow2-runedge 8af6c90): **7bacdbd**
+`GOW_GPU_CUT_TEXSELF=1` (test flag, default off; gs_hw_backend.cpp texSelfOwnTexel + drawRuns): a texSelf barrier-run
+batch whose every fragment provably reads only the texel it writes is an own-pixel batch (as DATE / shader blend: the
+ARB_texture_barrier exception "one read and one write of a texel, by the same fragment") and takes drawRuns' exact rule
+(barrier only where two triangles may share a sample; with RUNEDGE the side-by-side strips and the two halves of a strip
+share one run). Barriers stay texture barriers, the batch's start barrier stays. The proof (comment at texSelfOwnTexel),
+per triangle, else the batch keeps the old texSelf rule:
+- scale 1 (host pixel = GS pixel: glW = pxW, glH = pxH), FST, point sampled, kind 1 (own colour) or 2 (reinterpreted);
+- u - x and v - y the same on all three vertices, |du|, |dv| <= 1/4: the noperspective vUV is the plane u = x + du, so the
+  fragment of sample column c has u in [c + 1/4, c + 3/4] (interpolation error far below 1/8);
+- the flat UV clamp (every vertex's, cu0 <= cu1) satisfies cu0 <= ix0 + 7/8 and cu1 >= ix1 + 1/8 over the triangle's
+  sample box clipped to the GL scissor and the viewport (the only place fragments exist): u stays in [c + 1/8, c + 7/8],
+  the shader's 1/16 truncation moves it by < 1/16: texel c; same for v / rows;
+- kind 1: host texel floor(u * glW / pxW + 0.001) = c, inside the texture (no wrap); kind 2: ip = c inside [0, TW - 1]
+  and [0, TH - 1] (the shader's clamp is a no-op), the texture format has the target's page layout (same table content,
+  page shifts, 32-bit slots), TBP = FBP * 32, TBW = FBW, x < FBW * 64, y < the target height: reinterpretTexel's address
+  is the identity, read with nearest filtering at (c + gRtSub) / pxW = host pixel c.
+At the PC's default scale 2 the test fails at the first condition (the flag changes nothing there).
+Counter line `[gpu-cut] presents=N texself batches=... own=... owntris=... run barriers=...` (every 600 presents, every 42nd
+during a replay).
+**Census** (port/texself/census_run.sh: port/gpucensus/census.py with the exe of tmp-texself-pc, con_spir38 K=3, Switch
+settings incl. `PS2X_GS_HW_SCALE=1`; summaries port/texself/census_ts_on.txt, census_rst_on.txt; warm passes
+image-identical, hash_bad 0). Per frame (last pass):
+| arm | draws | texture barriers (own-pixel / shuffle / texSelf) | fragments |
+|---|---|---|---|
+| comb12 (cen_c12base) | 421 | 177.5 (74.9 / 9.2 / 93.4) | 6.37 M |
+| RUNEDGE (cen_re_on) | 324 | 81.3 (5.5 / 9.2 / 66.6) | 6.37 M |
+| RUNEDGE + TEXSELF (cen_ts_on) | **296** | **52.6** (5.5 / 9.2 / **37.9**) | 6.37 M |
+| RUNEDGE + SHUFFUSE (cen_rs_on) | 304 | 74.9 | 5.97 M |
+| RUNEDGE + SHUFFUSE + TEXSELF (cen_rst_on) | **275** | **46.2** (5.5 / 2.8 / 37.9) | 5.97 M |
+The 200c03 group goes from 29.6 draws / 28.7 barriers to one draw, no barrier inside (`port/gpunext/runs.py`: the group
+is gone from the list); `imgcmp.py`: cen_ts_on vs cen_re_on and cen_rst_on vs cen_rs_on / cen_c12base 3 x 42 / 42
+identical. The 37.9 texSelf barriers left: 4c61 (28.6, see above) and single-triangle batches' start barriers.
+**Expected GPU** (to be measured on the console): -28.7 barriers at ~2-6.7 us each (perf-gpunext's range at 460.8) =
+**~0.07-0.23 ms/f at 384**; the 200c03 pass (212 K fragments per frame) also stops serialising: if it reached the plain
+fragment rate (3.74 vs 10.9 ns/frag at 307.2, census NS307) up to ~1.2 ms/f at 384, an upper bound. Together with
+RUNEDGE + SHUFFUSE (~0.5-1.1 ms/f at 384): ~0.6-1.3 ms/f at 384, about the 1.3 ms/f 60 fps needs in the crowd fight.

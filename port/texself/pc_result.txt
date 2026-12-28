@@ -1,0 +1,13 @@
+perf-texself PC replay proof of GOW_GPU_CUT_TEXSELF (2026-12-28 17:00-17:47; exe port/texself/bin md5 6113f9142f0592b84adf6715ffcafac6 = ext tmp-texself-pc e885d54 (= tmp-runshuf-pc 35cfa36 + gow2-texself 7bacdbd); comb12 exe port/comb12/bin md5 de17812be8799ded463969d22cb90fde; con_spir38 K=3, GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1; suffix 1 = PS2X_GS_HW_SCALE=1 (the Switch's 1x), no suffix = the PC default scale 2; R = RUNEDGE, S = SHUFFUSE, T = TEXSELF)
+hash_bad 0 in all 3 passes of every arm: off1 ts1 re1 rets1 all1 all1b all1c rs1b c12_1 off ts all
+1x  off1 (no flag)  vs ts1 (T):        126 / 126
+1x  re1 (R)         vs rets1 (R T):    126 / 126
+1x  off1            vs rets1:          126 / 126
+1x  c12_1 (comb12 exe, no flag) vs off1 / ts1 / rets1: 126 / 126 each
+1x  c12_1 vs all1 (R S T): 125 / 126 (cold pass 1 frame 24 only; warm passes identical) -> repeated:
+1x  c12_1 vs all1b (R S T): 126 / 126;  c12_1 vs all1c (R S T): 126 / 126;  c12_1 vs rs1b (R S): 126 / 126;  rs1b vs all1c: 126 / 126
+    (all1's one cold frame = the known cold-pass nondeterminism, docs/performance.md comb12 / census notes)
+2x  off vs ts: 126 / 126;  off vs all: 126 / 126;  comb12_rep_d0 (comb12 exe, no flag) vs off: 126 / 126, vs all: 126 / 126
+    (at scale 2 the own-texel test always fails: own=0, the flag is inert there)
+counters: all1 [gpu-cut] presents=1428 texself batches=2694 own=97 owntris=3104; all (2x) own=0
+Census (Switch 1x, port/texself/census_ts_on.txt / census_rst_on.txt): R+T draws 296, barriers 52.6 (texSelf 37.9); R+S+T draws 275, barriers 46.2; images = cen_re_on / cen_rs_on / cen_c12base 3 x 42 / 42.
