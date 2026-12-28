@@ -2150,3 +2150,72 @@ Kept: /root/comb12-ov (1.2 GB, upper over /root/comb11-ov: keep comb11-ov while 
 cleanup `rm -rf /root/comb12-ov /root/elf_update_comb12.elf; rmdir /root/src-comb12 /root/comb12-switch-build`.
 /root/gpualpha-ov + /root/elf_update_gpualpha1.elf are now carried by comb12 (perf-gpualpha's note: delete them once the
 combined package carries the cut; left to the coordinator, nothing deleted here).
+
+### GPU census of comb12 and the run-edge cut: GOW_GPU_CUT_RUNEDGE (agent perf-gpunext, 2026-12-28, PC only) - test package, NOT installed
+**Why**: comb12 gives 50.7 fps at GPU 384 MHz in the crowd fight, still GPU-bound; 60 fps there needs ~1.3 ms/f more off the
+GPU (~2 ms/f in the heavy stretches). Excluded before: SLOTUBO, TILEBAR, lever 1b; done: ATNEVER, KEYS, MESHSEL, CULLSOA,
+GS_SETUP_STAGE.
+**Census** (port/gpunext/census_run.sh: port/gpucensus/census.py with exe port/comb12/bin, con_spir38 K=3, Switch settings
+incl. `PS2X_GS_HW_SCALE=1`, hidden desktop, audio off; run port/gpucensus/runs/cen_c12base, summary
+port/gpunext/census_c12base.txt; warm passes image-identical, hash_bad 0). Per frame (last pass): **421 draws, 6.37 M
+fragments, 177.5 texture barriers (own-pixel 74.9, texSelf 93.4, shuffle 9.2), 38 FBO changes, 68 memory barriers**.
+Ranked by the GPU time they hold (per-stage ms from perf-gpuvs' deko3d spans at 460.8, before MESHSEL):
+| # | pool | per frame | GPU (est.) | exact lever left |
+|---|---|---|---|---|
+| 1 | alpha-tested mesh batches, pass + fail draw (mesh draws) | 193.5 draws, 2.67 M frags; 68 draws / 0.50 M frags shade with no sample passing | ~5.2 ms/present (6.0 before MESHSEL) | none: with Z writes the result depends on the fragment order (gpualpha) |
+| 2 | **barrier-run strip passes** (plain+run: DATE / shader blend / Z alias / texSelf strips, 16 x 32 px sprites per batch) | **166.5 draws, 1.29 M frags, ~168 barriers** | a07bba2b-class 10.9 ns/frag (3-4x plain): the runs serialise | **RUNEDGE (below): -96 barriers, -97 draws** |
+| 3 | shuffles | 24.1 draws, 1.06 M frags | 1.9 ms/present | SHUFFUSE -0.3 (measured); the A <- G / A <- Z full-frame folds (a): ~0.1-0.3 each, draw-pipeline work |
+| 4 | plain draws | 33.5 draws, 1.11 M frags | ~1.7 (38cf861d) | - |
+| 5 | fixed floor (NOFILL=2) | 3.6 ms/f: mesh vertex ~1.0 (overlapped), barriers 0.12, present 0.3 | the rest ~1.3-2.2 over ~420 draws | (b) per-draw state: drawn state is already filtered (gs_dk.cpp flushFixedState / bindProgramResources / flushVertices bind only changes); RUNEDGE cuts 23 % of the draws as a side effect |
+The surprise in the census: in every strip batch (16 sprites of 32 px, one batch) each sprite is its own GL draw behind its own
+barrier (`port/gpunext/runs.py`: same-state groups 20000 / 8000 / 300000 / 24c61 / 24c21 own-pixel, 200c03 / 4c61 texSelf).
+drawRuns' exact rule (gpu-sh8) puts a barrier where two triangles' sample-centre boxes meet; at 1x the sprites sit at
+x = 32 k + 0.5, so the sample column 32 k lies exactly on the shared edge and both boxes hold it.
+**Tried first, kept as a record**: ext **gow2-barchain** (d531509 + ab72bcb, PC tmp-barchain-pc, `GOW_GPU_CUT_BARCHAIN=1`):
+drop a batch's *start* barrier when the only GPU work since the last barrier is earlier own-pixel batches into the same target
+with disjoint boxes. PC: exact, but **0 barriers skipped** (`GOW_GPU_CUT_BARCHAIN_LOG`: the strip passes are one batch each;
+the barriers are inside drawRuns, and consecutive strip batches cover the same pixels). Not carried on.
+**The cut**: ext branch **gow2-runedge** (worktree ext/PS2Recomp-barchain, from gow2-comb12 ccd69e8): **93df514**
+`GOW_GPU_CUT_RUNEDGE=1` (test flag, default off; gs_hw_backend.cpp drawRuns, exact mode only = own-pixel reads, not texSelf):
+a triangle never covers a sample centre on its largest x (that x lies on a right edge or a rightmost vertex, and the
+rasterizer's top-left rule leaves such samples out: every non-horizontal edge through the rightmost point is a right edge);
+when that x is on the rasterizer's 1/256 sub-pixel grid (no snapping can move it), the box's last column is x - 1. y and the
+left side keep the conservative closed box. Then side-by-side sprites have disjoint boxes and share one run. Counter line
+`[gpu-cut] presents=N runedge edges=... run barriers=...` (every 600 presents, every 42nd during a replay).
+Then **8af6c90 = merge of gow2-shufuse 328fa28** (`GOW_GPU_CUT_SHUFFUSE` / `_FULLMASK`, default off, deko3d table 198 =
+gpualpha's 196 + the shuffuse pair): one package carries both test flags for the console A/B.
+**PC proof** (port/gpunext/pcbuild.sh + pchash_all.sh, heavy lock, below-normal priority, hidden desktop, audio off;
+con_spir38 K=3, `GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1`;
+port/gpunext/pc_result.txt): exe of tmp-runedge-pc e638267: off vs RUNEDGE=1 **126 / 126 identical** at the PC's default
+scale and **126 / 126 at `PS2X_GS_HW_SCALE=1`** (the Switch's 1x); both equal comb12's own no-env run (comb12_rep_d0) 126 / 126;
+hash_bad 0 in every pass of every arm. Package-branch exe (tmp-runshuf-pc 35cfa36: the same PC-only delta as comb12's, line for
+line): no flag vs RUNEDGE=1 + SHUFFUSE=1 126 / 126 at 1x and at the default scale, no flag = the runedge exe's no flag 126 / 126,
+hash_bad 0. (One cold-pass frame of an earlier flag-off run differed from comb12_rep_d0 with identical code: cold frames are not
+deterministic run to run, as the census noted before; every comparison above is 126 / 126.)
+**Census with the cut** (port/gpunext/census_re_on.txt, census_rs_on.txt; `imgcmp.py` vs cen_c12base 3 x 42 / 42 identical
+for both): RUNEDGE: draws 421 -> **324**, own-pixel barriers 74.9 -> **5.5**, texSelf-class 93.4 -> 66.6 (the own-pixel
+Z-alias batches that also read another target), total barriers 177.5 -> **81.3 (-96.2)**, fragments unchanged.
+RUNEDGE + SHUFFUSE: draws **304**, fragments 5.97 M (-0.40 M), FBO changes 25, barriers **74.9**.
+**Expected GPU** (to be measured on the console): a barrier in a full frame costs ~2-6.7 us at 460.8 (sh8's 2.2-2.9 ms/f for
+340-410 barriers is the top; these follow small 14 K-fragment strip draws), so RUNEDGE **~0.2-0.65 ms/f at 460.8,
+~0.25-0.8 at 384**; with SHUFFUSE (-0.25 / -0.30 measured at 460.8) **~0.5-1.1 ms/f at 384**. Probably not the whole 1.3 ms
+for 60 fps alone. The remaining strip barriers are texSelf (200c03 T8H strips 28.7, 4c61 bloom strips 28.6 per frame): the
+next exact extension is a texel read box for point-sampled FST strips (uv is clamped to the sprite's own range before the
+floor in the draw fragment shader), not built. SHUFFUSE should be combined (independent and exact together; the package carries both).
+**Switch build** port/gpunext/build_sw.sh (+ _locked; overlay /root/runedge-ov over comb12's upper /root/comb12-ov, PGO
+profile /root/pgo-data-comb11 reused: no PGO TU touched; gs_hw_backend + gs_dk_shaders_gen + link) -> see the package line below.
+**Package**: **update_runedge1** (port/switch/out/update_runedge1, main **b43a094b3b6601b23ac2e5a4e16addee**, main.npdm
+f5ea5ffb as comb12; ELF /root/elf_update_runedge1.elf; log port/gpunext/build_update_runedge1.log: only gs_dk_shaders_gen /
+gs_hw_backend rebuilt + link, no coverage warning) = comb12's five default flags + RUNEDGE / SHUFFUSE / SHUFFUSE_FULLMASK test
+flags (all three off by default), **198 deko3d shaders** (comb12: 196). Test only, never a default; **not run on the console**
+(the console was another agent's).
+**Console A/B to schedule** (one package, env.txt letters; session recipe = a copy of port/comb12/sess_comb12.sh with
+`U=update_runedge1 NSH=198` and these letters; never edit a session script while it runs): B = no flag env (comb12's behaviour), R = `GOW_GPU_CUT_RUNEDGE=1`, S = R +
+`GOW_GPU_CUT_SHUFFUSE=1`. (1) image check REP_K=3 `GOW_GPU_IMGHASH=1`: R and S vs B 111 / 111 (port/gpucut/imgcmp_con.py);
+(2) bench K=15 `BRRB` + `BSSB` at 460.8 (GPU ms/f, threshold 0.4); (3) crowd fight at `GOW_GPU_MHZ=384` b / r / s pairs (fps, min
+5 s, GPU). Marker: the `[gpu-cut] ... runedge edges=` line (absent without the flag).
+Kept: /root/runedge-ov (1.2 GB, upper over /root/comb12-ov: keep comb12-ov while it exists), /root/elf_update_runedge1.elf,
+port/gpunext/bin (PC exe of tmp-runshuf-pc), census runs port/gpucensus/runs/cen_c12base / cen_re_on / cen_rs_on (CSV, local).
+Cleanup when done: `rm -rf /root/runedge-ov /root/elf_update_runedge1.elf; rmdir /root/src-runedge /root/runedge-switch-build`.
+ext branches: gow2-runedge 8af6c90 (package), gow2-barchain ab72bcb (tried, not used), PC proof only: tmp-runedge-pc e638267,
+tmp-runshuf-pc 35cfa36, tmp-barchain-pc.

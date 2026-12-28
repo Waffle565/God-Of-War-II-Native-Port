@@ -1,0 +1,18 @@
+perf-gpunext PC replay proof of GOW_GPU_CUT_RUNEDGE (2026-12-28 15:40-15:56, exe port/gpunext/bin md5 65b1fa7d8f43be0eb04e51f4ee515717 = ext tmp-runedge-pc e638267 (= tmp-comb12-pc a71b70b + gow2-runedge 93df514), con_spir38 K=3, GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1 GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1; off/on at the PC default scale, off1/on1 with PS2X_GS_HW_SCALE=1 = the Switch's 1x)
+off:  3 hash_bad=0
+on:  3 hash_bad=0
+off1:  3 hash_bad=0
+on1:  3 hash_bad=0
+off vs on: TOTAL identical 126 / 126
+off1 vs on1: TOTAL identical 126 / 126
+comb12 d0 vs off: TOTAL identical 126 / 126
+comb12 d0 vs on: TOTAL identical 126 / 126
+on1 counters: [gpu-cut] presents=1470 runedge edges=191640 run barriers=6933
+
+Package branch (gow2-runedge 8af6c90 = + merge of gow2-shufuse 328fa28): PC exe md5 d0495d9a766290898a1df80b1081965b = ext tmp-runshuf-pc 35cfa36 (= tmp-runedge-pc + tmp-shufuse-pc's 9 commits cherry-picked; PC-only delta vs gow2-runedge = comb12's delta, line-identical), 2026-12-28 16:06-16:18:
+rsoff1:  3 hash_bad=0
+rs1:  3 hash_bad=0
+rs:  3 hash_bad=0
+rsoff1 (no flag, 1x) vs off1 (runedge exe, no flag, 1x): TOTAL identical 126 / 126
+rsoff1 vs rs1 (RUNEDGE=1 SHUFFUSE=1, 1x): TOTAL identical 126 / 126
+off vs rs (default scale): TOTAL identical 126 / 126
