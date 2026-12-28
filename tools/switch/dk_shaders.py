@@ -353,7 +353,10 @@ def programs(ext, keys):
     ] if 'kStencilOneFs' in k else []) + ([
         # gow2-shuf: the native shuffle chain pass (GOW_GS_SHUFNAT)
         ('shufnat', [('vert', k['kShufNatVs']), ('frag', k['kShufNatFs'])]),
-    ] if 'kShufNatFs' in k else [])
+    ] if 'kShufNatFs' in k else []) + ([
+        # perf-shufuse: the fused shuffle column chain (GOW_GPU_CUT_SHUFFUSE)
+        ('shuffuse', [('vert', k['kShufFuseVs']), ('frag', k['kShufFuseFs'])]),
+    ] if 'kShufFuseFs' in k else [])
 
 
 def wsl_path(path):
