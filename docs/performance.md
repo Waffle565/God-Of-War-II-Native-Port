@@ -1890,3 +1890,44 @@ different minute). Worst scene not worse: shown (s4 + s5: 5 r, 6 s).
   read back, saves intact) which needs the coordinator's / user's go because it installs a default. Not installed;
   default stays update_irxfix 61d8e6a8. Flags for a future default: `GOW_VU1_CULLSOA=1 GOW_GS_SETUP_STAGE=1
   GOW_GPU_CUT_ATNEVER=1 GOW_GPU_CUT_KEYS=1` (as env.txt lines or flipped defaults in a new build of gow2-comb11).
+
+### Shuffle column chain in one pass: GOW_GPU_CUT_SHUFFUSE (agent perf-shufuse, 2026-12-28, PC + console) - IN PROGRESS
+**Step 1, map** (GPU census base run port/gpucensus/runs/cen_base3, last pass; no new instrumentation: rows of kind
+shuffle in order, GL target / texture names, colour masks, changed pixels). Per frame (111 of the 126 replay frames; the
+other 15 have no shuffles) the shuffles are, in GL order:
+1. **A <- G in place, full frame** (target 11 = the 512 x 448 frame, own pixel, cm A, 229 376 fragments). A plain draw
+   writing G over the whole frame (229 376 frags) follows, then other draws: not fusable with the next shuffles.
+2. **The shadow pass's column chain: 24 consecutive shuffle passes, no GL draw between them**: for each of 8 columns of
+   64 x 448 px: (a) temp target 586 (64 x 512, fbp 344).A <- frame column.G; (b) frame column.G <- its own A (in
+   place, own-target barrier); (c) frame column.A <- temp.A. 8 x 3 x 28 672 = **688 128 fragments, 24 draws, 8 texture
+   barriers, 16 target changes** (temp -> frame -> temp ...; each a fragment barrier on deko3d). The temp target is read
+   after the chain (a draw samples it): its final content is column 7's (a). Between the steps the GS stream has only
+   things the renderer draws nothing for (a CT16-view sprite onto the CT32 frame, skipped as `view`; TEXFLUSH; CLUT loads
+   from memory): docs/gs.md "Native shuffle chains" read them as a chain break ("a real draw between the steps"), but no
+   draw reaches the GPU there.
+3. **A <- Z[15:8], full frame** (229 376 fragments; fog alpha), separate.
+Every intermediate of the chain (temp.A of columns 0-6, the frame column between (b) and (c)) is read only by the next
+step of the same column; each step reads only its own pixel (b) or the matching pixel of the other target ((a), (c):
+temp(x, y) <-> frame(64 k + x, y)). **Exact fused form**: per frame pixel p of column k, with t = frame(p) before the chain
+and m = temp(p - 64 k): m' = put(m, conv(t, hs_a)) (only A's bytes); r = put(t, conv(t, hs_b)); r = put(r, conv(m', hs_c));
+write r's G / A bytes. conv / put are kShuffleFs's halfword move with its TEXA bit-7 map (and AEM) per step, so the
+arithmetic is the same integers. The temp target's final bytes are column 7's (a) pass, drawn first as it is (it reads the
+frame before the fused pass changes it; the fused pass reads only temp's bytes that (a) does not write).
+Fused: 28 672 (temp) + 229 376 (frame) = 258 048 fragments, 2 draws, 1 barrier, 2 target changes instead of 688 128 /
+24 / 8 / 16. **Estimate**: -430 K fragments at the shuffle's 1.7 ns (perf-gpuvs: 1.90 ms for 1.12 M) = ~-0.7 ms/present,
+the fused shader a few ALU ops more per fragment, the 14 saved target changes / 7 barriers drain the pipe in a frame full of
+fragment work (~0.05-0.1 ms each in the full frame, gpualpha's floor says they are cheap only without fragments):
+**~0.6-1.0 ms/f at 460.8 MHz**. The other two shuffles are single passes (nothing to fuse; a cut would need the
+consumer draws to read G / Z directly, a draw-pipeline change).
+**Step 2, code**: ext branch **gow2-shufuse** (worktree ext/PS2Recomp-gpucut, from gow2-gpualpha 6ab930e) ec20475:
+`GOW_GPU_CUT_SHUFFUSE=1` (test flag, default off; gs_hw_backend.cpp). With the flag, a shuffle pass that ends because the
+next sprite is another shuffle (or a TEXFLUSH / CLUT load from memory / skipped view sprite with nothing pending) is kept
+(sealShuffle) instead of drawn; any other flush (flushShuffle: every draw, upload, clear, CLUT load from a target,
+present) draws the kept passes: runs of >= 2 column triplets fused (matchColumnChain checks: one rectangle per pass, no Z
+source, (a)'s offset = -(c)'s, (b) / (c) the same column, (b) in place, the same temp rectangle and the same halfwords /
+bytes / TEXA per step in every column, columns disjoint), everything else pass by pass as before. Bookkeeping (target
+versions, write serials, batch count) as the page path. New program kShufFuseVs / kShufFuseFs (deko3d family `shuffuse`,
+tools/switch/dk_shaders.py; built only with the flag; without a deko3d build the chain is drawn pass by pass).
+Counters: `[gpu-cut] presents=N shuffuse chains / triplets / raw passes / seals / program`. PC proof branch ext
+tmp-shufuse-pc (= tmp-gpualpha-pc + b855073); recipes port/shufuse/ (pcbuild.sh, pcrun.py, pcrun_all.sh, dkgen.sh +
+dkmerge.py, build_sw.sh, sess_shufuse.sh letters B / F, chain.sh).
