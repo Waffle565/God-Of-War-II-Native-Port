@@ -75,3 +75,4 @@ port/fc10/nop2.req
 # perf-gswb: GS chain bench captures hold game data: local only, never in git
 port/gswb/cap/
 *.gswb
+port/c11d/exefs_bak/
