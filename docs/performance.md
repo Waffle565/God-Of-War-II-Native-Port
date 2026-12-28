@@ -2070,3 +2070,50 @@ irxfix); other profiles only read back (save_verify), never launched.
 `EXPECT_INSTALLED=b6136cfe8e40f0ee8e93358a01a28e66 NPK=update_irxfix NSH=193 bash port/c11d/sess_c11d.sh N` + POSTCHECK.
 Session scripts restore CURRENT_DEFAULT by themselves (port/hw/cur_default.sh, console_hw*.sh restore, GoW 1
 port/g1long/post_check.sh), so nothing else hard-codes the md5.
+
+### comb12: update_comb11d + GOW_GPU_CUT_MESHSEL on by default (agent comb12, 2026-12-28) - test package, NOT installed
+**Why**: comb11d gives 47.0 fps in the crowd fight with the GPU at 384 MHz (GPU-bound); about 1.2 ms/f of GPU is missing
+for 50 / 60 fps there. MESHSEL (perf-gpualpha, above) is exact and worth -0.84 ms/f GPU on the bench. Already excluded:
+SLOTUBO (+1.43 GPU), TILEBAR, lever 1b; SHUFFUSE below the 0.4 threshold.
+**Code**: ext branch **gow2-comb12** (worktree ext/PS2Recomp-comb12) = gow2-comb11 851e067 + merge of gow2-gpualpha
+(fa93833 / ffee165 / 6ab930e, no conflict: 4c6d34f) + **ccd69e8**: `GOW_GPU_CUT_MESHSEL` default on (=0 off) in
+gs_hw_backend.cpp (cutMeshSelOn) and gs_dk.cpp (key 206825 hold-back). With comb11d's four defaults: **five flags on**
+(GOW_VU1_CULLSOA, GOW_GS_SETUP_STAGE, GOW_GPU_CUT_ATNEVER, GOW_GPU_CUT_KEYS, GOW_GPU_CUT_MESHSEL), env `=0` turns each
+off. deko3d table = gow2-gpualpha's (gow2-gpucut's 195 + the 206825 fragment stage) = **196 shaders**; dk_shaders.py
+fix 27dae4a is in main. On-marker of MESHSEL: `[gpu-cut] key=206825 deko3d build used` (absent with =0). The `meshsel
+always / zbonly / ...` fields of the `[gpu-cut] presents=` line read 0 everywhere (also in gpualpha's S runs): those
+lines come every 600 presents, which falls before the replay frames, so they are no on / off sign.
+PC branch ext tmp-comb12-pc a71b70b (= tmp-comb11d-pc + fa93833 / ffee165 cherry-picked + the flip).
+**Build**: `bash port/comb12/build_sw_locked.sh update_comb12` (overlay /root/comb12-ov on comb11d's upper
+/root/comb11-ov, **PGO profile /root/pgo-data-comb11 reused**: no PGO TU changed, only gs_dk_shaders_gen / gs_dk /
+gs_hw_backend recompiled, no coverage mismatch, no re-profile) -> **update_comb12 main a1b7785a4175ed3639305cb5bca8ebef**,
+main.npdm f5ea5ffb (port/switch/out/update_comb12, ELF /root/elf_update_comb12.elf; port/comb12/update_comb12.md5).
+**PC replay** (port/comb12/pcbuild.sh + pchash_all.sh, exe port/comb12/bin, con_spir38 K=3, Switch settings
+`GOW_GPU_MESH_RING_MB=8 GOW_VU1PKT_PARTKEYS=1 GOW_VU1PKT_PARTEEXP=1` + `GOW_GSW_HASH=1 GOW_GPU_IMGHASH=1`,
+port/comb12/pc_result.txt): no flag env (MESHSEL on) vs comb11d no env (c11d_rep_d0): **126 / 126 identical**;
+MESHSEL=0 vs c11d_rep_d0: 126 / 126; all five `=0` vs comb11d's four `=0` (c11d_rep_d00): **126 / 126**; hash_bad 0 in
+every pass of every arm. Census arms (GOW_GPU_CENSUS=1): default vs MESHSEL=0 images 126 / 126 identical, draws/f 400.6
+vs 403.3, fragments/f -8.7 % (frame 125: draws 452 vs 455, as gpualpha's alp_sel / alp_base): the cut is active on PC.
+**Console s1, image check** (port/comb12/sess_comb12.sh `BT`, REP_K=3, GOW_GPU_IMGHASH=1; B = update_comb12 +
+`GOW_GPU_CUT_MESHSEL=0` in env.txt, T = update_comb12 without flag env, one package; 12:02-12:22): **111 / 111 [gpu-img]
+lines identical** (imgcmp_con.py 84 / 84 over the warm passes, port/comb12/imgcmp_s1.txt), hash_bad 0, 196 shaders both
+runs, 206825 deko3d build used in T only. Default b6136cfe read back after each run, capture and env.txt removed, user
+saves of both games unchanged, POSTCHECK OK 12:22.
+**Console s2, bench** (`BTTB`, K=15, 12:24-12:56, handheld on the charger, 460.8 MHz, profile claude; build check 196
+every run; heat <= 37.5 / 39.8 / 30.5 C; port/comb12/absum_s2.txt), ms/f:
+
+| run | wall | worker | GS thread | GS wait | GS busy | GPU | draws_pf |
+|---|---|---|---|---|---|---|---|
+| g03 B (MESHSEL=0) | 15.183 | 14.752 | 13.878 | 1.207 | 12.671 | 13.570 | 421.2 |
+| g04 T (default) | 15.158 | 14.756 | 13.681 | 1.007 | 12.675 | 12.756 | 418.4 |
+| g05 T (default) | 15.141 | 14.748 | 13.713 | 1.021 | 12.692 | 12.728 | 418.4 |
+| g06 B (MESHSEL=0) | 15.161 | 14.742 | 13.844 | 1.201 | 12.643 | 13.557 | 421.2 |
+| T - B | -0.02 | +0.01 | -0.16 | -0.19 | +0.03 | **-0.82** | -2.8 |
+
+B equals comb11d's own bench (c11d D: GPU 13.55), so B is comb11d's behaviour; **GPU -0.82 ms/f at 460.8** (threshold
+0.4), hash_bad 0 / 1110 every run; wall unchanged (the bench worker, 14.75, is the limiter). Default b6136cfe read back
+after every run; switch/gow2 = log.txt / users / lang after the session; POSTCHECK OK 12:55; user saves of both games
+unchanged (save_verify re-run standalone 12:56-13:01, see the note). **Note**: s2's session summary file
+(port/comb12/sess_s2.out) is empty: a monitor of this agent removed and recreated it after the session had opened it, so
+the session wrote into the removed file (its checks still ran: every per-run log port/comb12/runs/g0N_*.log has the
+build check, the md5 read back and the heat line). Lesson: never `rm` a file a running session writes to.
