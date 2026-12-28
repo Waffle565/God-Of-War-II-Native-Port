@@ -76,3 +76,4 @@ port/fc10/nop2.req
 port/gswb/cap/
 *.gswb
 port/c11d/exefs_bak/
+port/comb12/exefs_bak/
