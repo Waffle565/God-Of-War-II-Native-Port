@@ -1,0 +1,79 @@
+=== s2 18:46:26
+18:48:22 run g04_B (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=15') battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 4 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines:  | gpu-img lines 0
+HEAT soc 39.4 pcb 41.2 bat 31.2 C (25 lines)
+18:53:20 run g05_S (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=15 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1') battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 25 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=2688 runedge edges=4
+HEAT soc 39.8 pcb 41.2 bat 31.4 C (25 lines)
+18:58:24 run g06_R (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=15 GOW_GPU_CUT_RUNEDGE=1') battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 21 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=2688 runedge edges=4
+HEAT soc 39.1 pcb 41.1 bat 31.5 C (25 lines)
+19:03:25 run g07_T (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=15 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1 GOW_GPU_CUT_TEXSELF=1') battery 1
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 42 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=2688 texself batches
+HEAT soc 40.1 pcb 41.4 bat 31.7 C (25 lines)
+19:08:19 run g08_B (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=15') battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 4 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines:  | gpu-img lines 0
+HEAT soc 40.1 pcb 41.5 bat 31.7 C (25 lines)
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 19:22:30
+=== s3 19:22:30
+19:23:14 run g09_b (update_runedge2 phase 3, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600', clock GOW_GPU_MHZ=384) battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 27 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines:  | gpu-img lines 0
+HEAT soc 43.8 pcb 45.7 bat 32.3 C (63 lines)
+19:33:40 run g10_s (update_runedge2 phase 3, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1', clock GOW_GPU_MHZ=384) battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 78 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=15600 shuffuse chain
+HEAT soc 44.1 pcb 45.4 bat 32.8 C (63 lines)
+19:43:55 run g11_t (update_runedge2 phase 3, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1 GOW_GPU_CUT_TEXSELF=1', clock GOW_GPU_MHZ=384) battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 116 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=17400 shuffuse chai
+HEAT soc 44.6 pcb 46.0 bat 33.0 C (63 lines)
+19:54:45 run g12_t (update_runedge2 phase 3, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1 GOW_GPU_CUT_TEXSELF=1', clock GOW_GPU_MHZ=384) battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 112 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=16800 shuffuse chai
+HEAT soc 44.9 pcb 45.9 bat 33.1 C (63 lines)
+20:05:04 run g13_s (update_runedge2 phase 3, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1', clock GOW_GPU_MHZ=384) battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 81 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=16200 shuffuse chain
+HEAT soc 44.3 pcb 45.9 bat 33.2 C (62 lines)
+20:15:25 run g14_b (update_runedge2 phase 3, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_PAD_P1_ONLY=1 GOW_WARP=SPIR38 GOW_WARP_STAY=600', clock GOW_GPU_MHZ=384) battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 29 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines:  | gpu-img lines 0
+HEAT soc 44.8 pcb 46.8 bat 33.2 C (63 lines)
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 20:35:33
+=== h60 20:35:33
+20:36:37 run r63_h_D (update_comb12 1, clocks 'runtime default', env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48') battery 100 %
+ACCEPT ok (/c/Users/lovas/Claude/God Of War II/port/cpu2ab/r63_h_D/run1)
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+SESS_DONE
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES CHANGED: 3 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK NOT OK (exit 3): STOP, stop.req set
+USER SAVES: read-back failed or changed: STOP
+h60: user saves not confirmed: STOP

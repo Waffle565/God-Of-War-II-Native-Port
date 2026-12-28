@@ -1,0 +1,24 @@
+=== s1 18:18:25
+18:20:22 run g01_B (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=3 GOW_GPU_IMGHASH=1') battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 3 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines:  | gpu-img lines 111
+HEAT soc 38.6 pcb 40.6 bat 31.2 C (25 lines)
+18:25:27 run g02_S (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=3 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1 GOW_GPU_IMGHASH=1') battery 100 %
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 12 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=2268 runedge edges=3
+HEAT soc 38.8 pcb 40.9 bat 31.2 C (25 lines)
+18:30:31 run g03_T (update_runedge2 phase Tp, env 'GOW_DK_GPU_TIME=1 GOW_PWR_LOG=1 GOW_THERM_STOP_C=48 GOW_GSW_REPLAY=sdmc:/switch/gow2/gswb1.gswb GOW_GSW_HASH=1 GOW_GSW_REPLAY_K=3 GOW_GPU_CUT_RUNEDGE=1 GOW_GPU_CUT_SHUFFUSE=1 GOW_GPU_CUT_TEXSELF=1 GOW_GPU_IMGH
+build check ok: 198 deko3d shaders
+readback md5 a1b7785a4175ed3639305cb5bca8ebef default a1b7785a4175ed3639305cb5bca8ebef
+markers: [comb11d] effective GOW_GS_SETUP_STAGE=1 GOW_VU1_CULLSOA=1 | presents lines 18 | [gpu-cut] key=00cc21 deko3d build used [gpu-cut] key=020000 deko3d build used [gpu-cut] key=206825 deko3d build used  | cut lines: [gpu-cut] presents=2268 texself batches
+HEAT soc 38.6 pcb 40.6 bat 31.1 C (25 lines)
+switch/gow2 now: log.txt users lang 
+claude's folder now: user.txt 
+USER SAVES UNCHANGED: 2 files of 2026-12-26_1149 (/GoW2/2026-12-26_1149/manifest.txt)
+USER SAVES UNCHANGED: 7 files of manifests (C:/Users/lovas/Claude/God Of War/port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+USER SAVE READ-BACK OK
+POSTCHECK OK 18:45:42
+port/runedge2/chain_re2.sh: line 35: syntax error near unexpected token `;;'
+port/runedge2/chain_re2.sh: line 35: `e2.sh "${IS:-BST}" ;;'

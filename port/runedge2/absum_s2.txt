@@ -1,0 +1,10 @@
+g04_B warm 14 hash_checked 1110 hash_bad 0 draws_pf 418.4 | wall 15.341 worker 14.962 wk_cpu 14.947 gs 13.747 gswait 1.001 gsbusy 12.746 gpu 12.760 | range 0.13 0.12 0.09 0.58 0.60 0.16 0.17
+g05_S warm 14 hash_checked 1110 hash_bad 0 draws_pf 301.9 | wall 15.444 worker 15.036 wk_cpu 14.999 gs 13.665 gswait 0.912 gsbusy 12.753 gpu 12.227 | range 0.26 0.13 0.09 0.51 0.61 0.34 0.75
+g06_R warm 14 hash_checked 1110 hash_bad 0 draws_pf 322.2 | wall 15.432 worker 15.044 wk_cpu 15.017 gs 13.464 gswait 0.972 gsbusy 12.492 gpu 12.515 | range 0.20 0.13 0.06 0.42 0.61 0.28 0.20
+g07_T warm 14 hash_checked 1110 hash_bad 0 draws_pf 273.2 | wall 15.446 worker 15.036 wk_cpu 15.012 gs 13.646 gswait 0.885 gsbusy 12.761 gpu 12.089 | range 0.21 0.16 0.07 0.73 0.55 0.33 1.08
+g08_B warm 14 hash_checked 1110 hash_bad 0 draws_pf 418.4 | wall 15.373 worker 14.979 wk_cpu 14.948 gs 13.776 gswait 1.007 gsbusy 12.769 gpu 12.780 | range 0.19 0.23 0.08 0.53 0.60 0.26 0.10
+B (2 launches): wall 15.357 worker 14.970 wk_cpu 14.948 gs 13.761 gswait 1.004 gsbusy 12.757 gpu 12.770
+R (1 launches): wall 15.432 worker 15.044 wk_cpu 15.017 gs 13.464 gswait 0.972 gsbusy 12.492 gpu 12.515 | delta vs B wall +0.075 worker +0.073 wk_cpu +0.069 gs -0.298 gswait -0.032 gsbusy -0.266 gpu -0.255
+S (1 launches): wall 15.444 worker 15.036 wk_cpu 14.999 gs 13.665 gswait 0.912 gsbusy 12.753 gpu 12.227 | delta vs B wall +0.087 worker +0.066 wk_cpu +0.052 gs -0.096 gswait -0.092 gsbusy -0.004 gpu -0.542*
+T (1 launches): wall 15.446 worker 15.036 wk_cpu 15.012 gs 13.646 gswait 0.885 gsbusy 12.761 gpu 12.089 | delta vs B wall +0.089 worker +0.066 wk_cpu +0.064 gs -0.115 gswait -0.118 gsbusy +0.003 gpu -0.681*
+(* = |delta| >= 0.4 ms/f, the minimum credible difference)

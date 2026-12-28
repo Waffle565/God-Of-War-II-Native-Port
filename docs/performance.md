@@ -16,6 +16,15 @@ run any console script's restore). Every console script restores the CURRENT_DEF
 (port/ab1-3, port/clk1-3 sess*.sh) take DEFN / DEFM from `port/hw/cur_default.sh` at start, so their test arms and
 readback guard follow the line too. The sweep sections below were measured with update_comb10 / irxfix as named.
 
+## Standing rule: bundle cuts, change the default only for a clear gain (coordinator, 2026-12-28)
+- **Bundle cuts**: exact cuts that pass their own console A/B are not installed one by one; they are collected into one
+  candidate package (flags on by default), and the default changes only when the bundle is worth it.
+- **Only for a clear gain**: the candidate must beat the installed default clearly (beyond the scene-load noise of the
+  crowd fight / bench, judged with VU runs per frame), with images exact and audio / saves / heat not worse.
+- **60 min first**: before a candidate is installed it must run one 60 min in-game session (port/comb12/sess_walk_d.sh
+  `h`, HSECS 3600, Claude's profile, post-session checks) as a test package; the install itself follows the usual
+  install + rollback recipe ("comb12 install" below).
+
 ## Power
 Agent pwr-dyn, 2026-12-24, ext branch **gow2-pwr** (worktree `ext/PS2Recomp-pwr`, from gow2-comb10 3bffa1f), items 0
 and 1 of optimize-plan.md s. 11. Both features are **off by default** and Switch-only: with the switches off the
@@ -2368,3 +2377,87 @@ cen_rst_on and replay runs port/texself/runs (local, gitignored).
 Cleanup when done: `rm -rf /root/texself-ov /root/elf_update_runedge2.elf; rmdir /root/src-texself /root/texself-switch-build`
 (update_runedge1 / runedge-ov become removable once the console A/B uses update_runedge2).
 ext branches: gow2-texself 7bacdbd (package, = gow2-runedge 8af6c90 + the cut), PC proof only: tmp-texself-pc e885d54.
+
+### runedge2 console A/B: RUNEDGE / SHUFFUSE / TEXSELF on the console (agent perf-re2con, 2026-12-28 evening) - test package, NOT installed
+**Package** update_runedge2 (main 6863e0e1, 198 deko3d shaders, all four test flags off by default) as the test package of
+every run; the installed default update_comb12 (a1b7785a) restored and read back after every run. Recipe
+port/runedge2/ (`sess_re2.sh` = a copy of port/comb12/sess_comb12.sh with `U=update_runedge2 NSH=198`, letters below;
+`runcon_re2.sh`; `chain_re2.sh` steps s1 / s2 / s3 / h60, each one console lock + its own end checks + POSTCHECK).
+Letters: B = no flag (= comb12), R = `GOW_GPU_CUT_RUNEDGE=1`, S = R + `GOW_GPU_CUT_SHUFFUSE=1`, T = S +
+`GOW_GPU_CUT_TEXSELF=1`; lower case = the same sets in the crowd fight at `GOW_GPU_MHZ=384` (env.txt). Handheld on the
+charger, profile claude, build check 198 on every run, console unused at every start (title check).
+**s1, image check** (`BST`, REP_K=3, `GOW_GPU_IMGHASH=1`, 18:18-18:34, port/runedge2/imgcmp_s1.txt): S and T vs B **111 /
+111 [gpu-img] lines identical** each (imgcmp_con.py 84 / 84 over the warm passes), hash_bad 0 every pass. T's counter
+`[gpu-cut] presents=2268 texself batches=4726 own=101 owntris=3232` (**own > 0: the own-texel test passes on the
+console**), S / T `runedge edges=...` present, absent in B. Heat <= 38.8 / 40.9 / 31.2 C. POSTCHECK OK.
+**s2, bench** (`BSRTB`, K=15, 460.8 MHz, 18:46-19:13, port/runedge2/absum_s2.txt; hash_bad 0 / 1110 every run; heat
+<= 40.1 / 41.5 / 31.7 C), warm-pass means, ms/f:
+
+| run | wall | worker | GS thread | GS wait | GS busy | GPU | draws_pf |
+|---|---|---|---|---|---|---|---|
+| g04 B | 15.341 | 14.962 | 13.747 | 1.001 | 12.746 | 12.760 | 418.4 |
+| g05 S (R + SHUFFUSE) | 15.444 | 15.036 | 13.665 | 0.912 | 12.753 | 12.227 | 301.9 |
+| g06 R (RUNEDGE) | 15.432 | 15.044 | 13.464 | 0.972 | 12.492 | 12.515 | 322.2 |
+| g07 T (R + S + TEXSELF) | 15.446 | 15.036 | 13.646 | 0.885 | 12.761 | 12.089 | 273.2 |
+| g08 B | 15.373 | 14.979 | 13.776 | 1.007 | 12.769 | 12.780 | 418.4 |
+| R - B | +0.08 | +0.07 | -0.30 | -0.03 | -0.27 | -0.26 | -96 |
+| S - B | +0.09 | +0.07 | -0.10 | -0.09 | -0.00 | **-0.54** | -116 |
+| T - B | +0.09 | +0.07 | -0.12 | -0.12 | +0.00 | **-0.68** | -145 |
+
+B = comb12's own bench (s2 of comb12: GPU 12.74), so B is the default's behaviour. At 460.8: RUNEDGE -0.26, SHUFFUSE
+another -0.29 (= its own earlier -0.25 / -0.30), TEXSELF another -0.14 (alone below the 0.4 threshold, on top of S it
+crosses it): **T - B = -0.68 ms/f GPU**. Wall +0.09 (the bench is worker-bound: worker 14.97 -> 15.04, +0.07, inside the
+launch range 0.12-0.23; GS thread / GPU not the limiter there). POSTCHECK OK 19:22.
+**s3, crowd fight at GPU 384** (`bsttsb`, RGAP 120, 19:22-20:35; Rhodes card copy, `GOW_WARP=SPIR38`, block held 230 s,
+window (arrival + 30, + 180] s, port/bench1/spread.py, port/runedge2/fight_s3.txt; log `gpu 307200000 -> 384000000`;
+heat <= 44.9 / 46.8 / 33.2 C), per launch and means of 2 launches, ms/f:
+
+| arm | launch | fps | min 5 s | GameThread | worker | GS thread (wait) | GPU | VU runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|
+| b (comb12) | g09 | 52.83 | 46.0 | 12.12 | 15.54 | 18.40 (4.96) | 17.57 | 2007 | 514 |
+| b | g14 | 55.02 | 50.6 | 11.99 | 15.55 | 15.15 (2.51) | 17.01 | 1851 | 473 |
+| s (R + S) | g10 | 50.05 | 45.2 | 12.35 | 16.12 | 19.38 (5.10) | 17.64 | 2112 | 401 |
+| s | g13 | 53.11 | 44.2 | 12.24 | 15.78 | 17.94 (4.08) | 17.27 | 2040 | 388 |
+| t (R + S + T) | g11 | 55.53 | 53.0 | 11.90 | 15.71 | 13.60 (1.06) | 16.12 | 1839 | 304 |
+| t | g12 | 54.61 | 49.4 | 12.04 | 15.47 | 17.58 (4.03) | 17.01 | 2003 | 365 |
+| **b mean** | | 53.93 | 48.3 | 12.06 | 15.55 | 16.78 (3.74) | 17.29 | 1929 | 493 |
+| **s mean** | | 51.58 | 44.7 | 12.30 | 15.95 | 18.66 (4.59) | 17.46 | **2076** | 395 |
+| **t mean** | | **55.07** | **51.2** | 11.97 | 15.59 | 15.59 (2.55) | **16.57** | 1921 | 335 |
+
+Scene load: **s drew the heaviest stretches** (2076 VU runs/f vs 1929 / 1921), so s - b (fps -2.4) is the scene, not the
+cut: against b's own load line (g09 / g14: +0.0036 ms/f GPU per VU run/f) b at 2076 runs would be ~17.8 ms/f GPU, s is
+17.46 (~-0.35). **t and b ran the same load (1921 vs 1929)**: t - b **fps +1.1, min 5 s +2.9, GPU -0.72, GS wait -1.2
+ms/f**; load-matched launch pairs: g12 t vs g09 b (2003 / 2007 runs) fps +1.8, GPU -0.56; g11 t vs g14 b (1839 / 1851)
+fps +0.5, GPU -0.89. comb12's own 384 arm (comb12 s3 c: 50.7 fps, GPU 17.95 at 2027 runs) fits b's load line. Still
+GPU-bound at 384 (GS thread waits on the GPU in every heavy launch). POSTCHECK OK 20:35.
+**h60, 60 min on the installed default update_comb12** (coordinator's addition; r63_h_D, 20:36-21:43, 3990 s,
+port/comb12/sess_walk_d.sh `h D` with HSECS 3600 = comb12-inst's i4 recipe, New Game arena fight kept going by checkpoint
+restarts, power meter + thermal stop 48, no flag env; port/runedge2/h60_r63_vs_r57.txt): 196 shaders, ACCEPT ok, 18
+reload cycles (18 menu reloads, 0 deaths), no thermal stop. Against comb11's r57 (60 min, same recipe):
+
+| run | fps (ab.py window) | min 5 s (window) | fps all minutes 1-62 | worst 5 s window, whole run | VU runs/f | draws/f | GPU | heat max soc / pcb / bat | heat at start | audio missing max / dropped |
+|---|---|---|---|---|---|---|---|---|---|---|
+| r57 comb11 | 54.5 | 49.6 | 54.53 | 47.6 | 1628 | 415 | 12.48 | 44.1 / 45.7 / 31.3 | 31.0 / 35.4 / 27.6 | 31744 / 0 |
+| r63 comb12 | **55.6** | **52.6** | **54.78** | 44.8 (minute 34, the reload at t 2093 s) | **1769** | 444 | 12.90 | 46.1 / 47.8 / 34.4 | 35.9 / 40.6 / 32.3 | 34048 / 0 |
+
+Per 5 min r63: 54.9 / 55.3 / 54.8 / 54.7 / 55.1 / 55.5 / 54.5 / 55.2 / 53.5 / 54.4 / 53.8 / 54.6 / 55.5 (no progressive
+drop). fps not worse on a heavier stretch (+141 VU runs/f); the one 44.8 window falls in a reload minute (loads are in the
+per-minute series). Heat peaks +2.0 / +2.1 / +3.1 C over r57, but r63 started +4.9 / +5.2 / +4.7 C warmer (after 2.3 h
+of A/B runs, room warmer), so the rise is smaller; pcb 47.8 stayed under the 3-readings stop. Audio within the range
+of the other sessions (30720-35072, dropped 0); 989 ERROR none, IRX 0, native error paths 0. **Not worse: comb12 stays the
+default** (no reinstall of comb11d). Default a1b7785a read back; switch/gow2 = log.txt / users / lang. GoW II user saves
+UNCHANGED.
+**Save read-back after h60: GoW 1 reported CHANGED (stop.req set, no further console work, POSTCHECK of h60 not run).**
+Cause found locally: the GoW 1 reference manifest (GoW 1 repo port/g1long/manifests/gow1_users_play_2026-12-26_1149.txt)
+was rewritten at 20:37 with the account folder ids replaced by `<uid>` (another agent's public-history clean-up, GoW 1
+repo 16e1d4f "account ids removed from the whole public history"), so save_verify saw every user path as "missing" /
+"new". The manifest otherwise equals the protected backup (D:\Claude Archive\GoW-Saves-Backup\GoW1\2026-12-26_1149,
+rows / sizes / mtimes / md5 identical after the same redaction); the console listing after h60 showed the same 7 paths and
+sizes as s3's at 20:35 (UNCHANGED against the old manifest). save_verify needs a manifest with the real ids (local only,
+never committed) before the next console session; stop.req left for the coordinator.
+**Verdict (perf-re2con)**: all three cuts exact on the console (111 / 111), TEXSELF's own-texel test fires at 1x (own >
+0). GPU: RUNEDGE -0.26, + SHUFFUSE -0.54, + TEXSELF **-0.68 ms/f at 460.8**; crowd fight at 384, same load: t vs b
+**+1.1 fps, min 5 s +2.9, GPU -0.72 ms/f**. Wall unchanged where the CPU limits (bench). Recommendation: bundle all three
+(RUNEDGE + SHUFFUSE + TEXSELF on by default; SHUFFUSE_FULLMASK stays off) into the next candidate (comb13), then the
+default steps of the bundle rule (60 min first, install + rollback). Not tested: docked / TV, worst scene, save / load, a
+no-env.txt launch, the R letter in the crowd fight.

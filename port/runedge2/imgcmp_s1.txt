@@ -1,0 +1,12 @@
+A port/runedge2/runs/g01_B.img (111 images)  B port/runedge2/runs/g02_S.img (111 images), 2 passes of 42
+  pass 1: identical 42 / 42
+  pass 2: identical 42 / 42
+TOTAL identical 84 / 84
+g02_S vs g01_B: all 111 [gpu-img] lines identical
+A port/runedge2/runs/g01_B.img (111 images)  B port/runedge2/runs/g03_T.img (111 images), 2 passes of 42
+  pass 1: identical 42 / 42
+  pass 2: identical 42 / 42
+TOTAL identical 84 / 84
+g03_T vs g01_B: all 111 [gpu-img] lines identical
+T cut counters (g03_T):
+[gpu-cut] presents=2268 texself batches=4726 own=101 owntris=3232 run barriers=3390

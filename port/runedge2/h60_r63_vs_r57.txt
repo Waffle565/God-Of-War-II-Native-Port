@@ -1,0 +1,20 @@
+== r57_h_Z
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 740: missing max 31744, dropped max 0
+  temps: soc 31.0-44.1 pcb 35.4-45.7 bat 27.6-31.3
+minutes 63 mean(min1..) 54.53 min5s(min1..) 47.6 worst minutes [(21, 52.0, 47.6), (20, 49.3, 47.8), (13, 51.9, 48.0)]
+per5 [54.2, 55.3, 52.7, 53.9, 52.8, 55.4, 54.8, 55.2, 54.1, 55.4, 55.1, 55.4, 53.7]
+| run | arm | win | fps | min 5 s | GameThread | worker | wk/1000 runs | GS thread (wait) | GS us/draw | GPU | GPU us/draw | runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r57_h_Z | X | 44 | 54.5 | 49.6 | 11.30 | 13.45 | 8.26 | 11.94 (0.93) | 26.5 | 12.48 | 30.1 | 1627.7 | 415 |
+== r63_h_D
+  989 ERROR: none
+  smpd-loader last: IRX err 0 other 0; native error paths 0 reports 0 other
+  audio-stats windows 741: missing max 34048, dropped max 0
+  temps: soc 35.9-46.1 pcb 40.6-47.8 bat 32.3-34.4
+minutes 63 mean(min1..) 54.78 min5s(min1..) 44.8 worst minutes [(34, 53.1, 44.8), (47, 51.6, 47.4), (40, 49.8, 48.0)]
+per5 [54.9, 55.3, 54.8, 54.7, 55.1, 55.5, 54.5, 55.2, 53.5, 54.4, 53.8, 54.6, 55.5]
+| run | arm | win | fps | min 5 s | GameThread | worker | wk/1000 runs | GS thread (wait) | GS us/draw | GPU | GPU us/draw | runs/f | draws/f |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| r63_h_D | X | 43 | 55.6 | 52.6 | 11.48 | 14.35 | 8.11 | 12.57 (0.76) | 26.6 | 12.90 | 29.1 | 1769.0 | 444 |
