@@ -1,0 +1,4 @@
+A port/comb12/runs/g01_B.img (111 images)  B port/comb12/runs/g02_T.img (111 images), 2 passes of 42
+  pass 1: identical 42 / 42
+  pass 2: identical 42 / 42
+TOTAL identical 84 / 84
