@@ -1931,3 +1931,16 @@ tools/switch/dk_shaders.py; built only with the flag; without a deko3d build the
 Counters: `[gpu-cut] presents=N shuffuse chains / triplets / raw passes / seals / program`. PC proof branch ext
 tmp-shufuse-pc (= tmp-gpualpha-pc + b855073); recipes port/shufuse/ (pcbuild.sh, pcrun.py, pcrun_all.sh, dkgen.sh +
 dkmerge.py, build_sw.sh, sess_shufuse.sh letters B / F, chain.sh).
+Follow-up commits (ext gow2-shufuse): the column passes are ~56 rectangles each (the game's sprites are mapped one by
+one), so the match works on 8x8 block maps (cached by the passes' map-key signatures; the fused pass draws C's own quads);
+diagnostics `[gpu-cut] shuffuse emits by <what flushed>` and `GOW_GPU_CUT_SHUFFUSE_LOG=<n>` (replay only); the first PC
+run fused nothing: every frame's chain was cut after column 0's (b) by a **TEX0 write without a CLUT load (CLD 0, CBP 0
+inside the bloom target at fbp 0)**, which LoadClut flushed conservatively: it now keeps the chain (GSTextureStore reads
+nothing for CLD 0 / 6 / 7; a real CLUT load from a target still draws the chain first).
+**PC proof** (2026-12-28 04:35-04:44, exe from ext tmp-shufuse-pc a24f8b5, port/shufuse/pcrun_all.sh under the heavy build
+lock after a wait for a game on the PC to close: con_spir38 K=3, Switch settings, `GOW_GSW_HASH=1`, census on,
+`GOW_GPU_IMGHASH=1`, hidden desktop, audio off; both arms ATNEVER + KEYS + MESHSEL): base vs `GOW_GPU_CUT_SHUFFUSE=1`:
+**images identical 126 / 126** (port/gpucut/imgcmp_con.py on the two run.log), hash_bad 0 (74 / 74 every pass, both),
+census images equal pass to pass. Every replay frame's chain (24 passes) fused (match = 8 triplets). Per frame (last
+pass, analyze.py): shuffle draws 24.1 -> 3.7, shuffle fragments 1.061 M -> 0.663 M (**-0.398 M**), draws 421 -> 400,
+FBO changes 38 -> 25, own-target shuffle barriers 9.2 -> 2.8; everything else unchanged.
